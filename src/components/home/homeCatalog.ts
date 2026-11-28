@@ -73,6 +73,7 @@ const SHORT_SIZE: Record<string, string> = {
   'hero-banner': 'Web banner',
   'brand-logo': 'Logo',
   certificate: 'Certificate',
+  logo: 'Logo',
   'business-card': 'Business card',
   postcard: 'Postcard',
   'greeting-card': 'Greeting card',
@@ -86,8 +87,8 @@ const SHORT_SIZE: Record<string, string> = {
 /**
  * The badge on a card's preview: the sheet the design prints on.
  *
- * Named sizes read as names ("A4", "Tabloid"); anything else falls back to its measurements, so a
- * template with a bespoke page still says what it is instead of showing nothing.
+ * Named sizes read as names ("A4", "Tabloid"), then the category, and only then the measurements, so
+ * a template with a bespoke page still says what it is instead of showing nothing.
  */
 export function templateSizeLabel(tpl: TemplateDefinition): string {
   const page = tpl.project.pages[0];
@@ -97,10 +98,13 @@ export function templateSizeLabel(tpl: TemplateDefinition): string {
     const named = /(\d)\s*[×x]\s*(\d)\s*tarpapel/i.exec(tpl.name);
     return named ? `${named[1]}×${named[2]} Tarpapel` : 'Tarpapel';
   }
-  const direct = SHORT_SIZE[tpl.project.pageSizeName];
+  // Name first, then kind, then measurement. A certificate is a 1056 × 816 sheet, and 1056 × 816 is
+  // also letter landscape and also a trifold, so a dimensions-first lookup labelled every
+  // certificate in the gallery "Trifold" — the measurement was right and the answer was wrong.
+  const named = SHORT_SIZE[tpl.project.pageSizeName] ?? SHORT_SIZE[tpl.category.toLowerCase()];
+  if (named) return named;
   const bySize = PAGE_SIZES.find((s) => s.width === page.width && s.height === page.height);
   if (bySize && SHORT_SIZE[bySize.name]) return SHORT_SIZE[bySize.name];
-  if (direct) return direct;
   return `${Math.round(page.width)} × ${Math.round(page.height)}`;
 }
 

@@ -239,6 +239,10 @@ const SCHOOL = 'San Roque National High School';
 const depedHeader = (
   id: string,
   box: { x: number; y: number; width: number; ink: string; muted: string },
+  // The letterhead names the school, and a K–3 award is issued by the elementary school, not by the
+  // high school the rest of the DepEd set belongs to. Passed in rather than swapped afterwards:
+  // one block, one source.
+  school = SCHOOL,
 ): PublisherElement[] => {
   const crest = 60;
   // 16px of air would put the line 76px in — 4px off the step, and the polish pass would slide it.
@@ -255,7 +259,7 @@ const depedHeader = (
     text(
       `${id}-region`,
       { x: box.x + inset, y: box.y + 32, width: box.width - inset * 2, height: 16 },
-      `Region VI – Western Visayas • ${SCHOOL}`,
+      `Region VI – Western Visayas • ${school}`,
       { fontFamily: BODY, fontSize: 10, fontWeight: '600', color: box.muted, letterSpacing: 0.8 },
     ),
   ];
@@ -318,7 +322,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #1e3a8a 0%, #f59e0b 100%)',
     project: {
       id: 'proj-cert-honor',
-      name: 'Honor Roll Certificate.pub',
+      name: 'Honor Roll Certificate',
       pageSizeName: 'certificate',
       colorScheme: 'ocean-navy',
       activePageIndex: 0,
@@ -479,7 +483,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #0ea5e9 0%, #facc15 100%)',
     project: {
       id: 'proj-cert-star',
-      name: 'Student Star Award.pub',
+      name: 'Student Star Award',
       pageSizeName: 'certificate',
       colorScheme: 'ocean-navy',
       activePageIndex: 0,
@@ -569,6 +573,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('cs-name', { x: 140, y: 264, width: 776, height: 80 }, 'Awesome Student Name', {
+              autoFit: 'shrink',
               fontFamily: DISPLAY,
               fontSize: 50,
               fontWeight: 'bold',
@@ -626,7 +631,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #0891b2 0%, #1e3a8a 100%)',
     project: {
       id: 'proj-cert-stem',
-      name: 'STEM Science Fair Award.pub',
+      name: 'STEM Science Fair Award',
       pageSizeName: 'certificate',
       colorScheme: 'ocean-navy',
       activePageIndex: 0,
@@ -693,6 +698,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('st-name', { x: 312, y: 232, width: 664, height: 80 }, 'Young Scientist Name', {
+              autoFit: 'shrink',
               fontFamily: DISPLAY,
               fontSize: 48,
               fontWeight: 'bold',
@@ -736,7 +742,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #0f172a 0%, #f59e0b 100%)',
     project: {
       id: 'proj-cert-emp',
-      name: 'Employee of the Month.pub',
+      name: 'Employee of the Month',
       pageSizeName: 'certificate',
       colorScheme: 'slate-gold',
       activePageIndex: 0,
@@ -803,6 +809,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('em-name', { x: 88, y: 288, width: 880, height: 80 }, 'Recipient Full Name', {
+              autoFit: 'shrink',
               fontFamily: DISPLAY,
               fontSize: 54,
               fontWeight: 'bold',
@@ -845,7 +852,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #0f766e 0%, #4f46e5 100%)',
     project: {
       id: 'proj-cert-training',
-      name: 'Training Completion.pub',
+      name: 'Training Completion',
       pageSizeName: 'certificate',
       colorScheme: 'emerald-forest',
       activePageIndex: 0,
@@ -913,6 +920,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('tr-name', { x: 120, y: 280, width: 816, height: 80 }, 'Participant Full Name', {
+              autoFit: 'shrink',
               fontFamily: DISPLAY,
               fontSize: 48,
               fontWeight: 'bold',
@@ -974,7 +982,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #881337 0%, #f59e0b 100%)',
     project: {
       id: 'proj-cert-apprec',
-      name: 'Service Appreciation.pub',
+      name: 'Service Appreciation',
       pageSizeName: 'certificate',
       colorScheme: 'crimson-editorial',
       activePageIndex: 0,
@@ -1054,6 +1062,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('ap-name', { x: 140, y: 256, width: 776, height: 96 }, 'Honoree Full Name', {
+              autoFit: 'shrink',
               fontFamily: SCRIPT,
               fontSize: 56,
               fontWeight: 'normal',
@@ -1161,32 +1170,33 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
             ),
             art(
               'dp-ac-seal',
-              { x: 480, y: 304, width: 96, height: 96 },
+              { x: 488, y: 296, width: 80, height: 80 },
               stickerUri('cert-seal-gold-foil'),
               'Gold Foil Seal',
             ),
             text(
               'dp-ac-order',
-              { x: 176, y: 408, width: 704, height: 16 },
+              { x: 176, y: 384, width: 704, height: 16 },
               'DepEd Order No. 015, s. 2026 • General Average of 90 and Above',
               { fontFamily: BODY, fontSize: 11, fontWeight: 'bold', color: '#7a5a1e', letterSpacing: 1.4 },
             ),
-            text('dp-ac-name', { x: 152, y: 432, width: 752, height: 72 }, 'Juan Miguel A. Dela Cruz', {
+            text('dp-ac-name', { x: 152, y: 408, width: 752, height: 72 }, 'Juan Miguel A. Dela Cruz', {
+              autoFit: 'shrink',
               fontFamily: SCRIPT,
               fontSize: 50,
               color: '#241f18',
             }),
             art(
               'dp-ac-rule',
-              { x: 328, y: 528, width: 400, height: 32 },
+              { x: 328, y: 496, width: 400, height: 32 },
               stockUri('cert-line-gold-flourish'),
               'Gold Flourish Rule',
               { zIndex: 4 },
             ),
             text(
               'dp-ac-citation',
-              { x: 176, y: 568, width: 704, height: 48 },
-              'For attaining a general average of ninety (90) or higher in all learning areas, and for the discipline and diligence that earned this distinction for School Year 2025–2026.',
+              { x: 176, y: 536, width: 704, height: 64 },
+              'For attaining a general average of ninety (90) or higher in all learning areas, and for the discipline and diligence that earned this distinction for School Year 2026–2027.',
               { fontFamily: BODY, fontSize: 15, color: '#3f3a2f', lineHeight: 1.4 },
             ),
             ...signature(
@@ -1236,7 +1246,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
           guides: [],
           elements: [
             ...drawnSheet('dp-k3m', 'cert-bg-k3-pastel-sky', 'cert-border-k3-crayon-stars'),
-            ...depedHeader('dp-k3m', { x: 208, y: 136, width: 644, ink: '#26445c', muted: '#4c667a' }),
+            ...depedHeader('dp-k3m', { x: 208, y: 136, width: 644, ink: '#26445c', muted: '#4c667a' }, 'San Roque Elementary School'),
             text(
               'dp-k3m-title',
               { x: 152, y: 208, width: 752, height: 56 },
@@ -1264,7 +1274,9 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('dp-k3m-name', { x: 152, y: 344, width: 752, height: 72 }, 'Andrea Sofia L. Mercado', {
+              autoFit: 'shrink',
               fontFamily: BALOO,
+              fontWeight: 'bold',
               fontSize: 52,
               color: '#123c5a',
             }),
@@ -1278,7 +1290,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
             text(
               'dp-k3m-citation',
               { x: 232, y: 496, width: 592, height: 64 },
-              'For showing remarkable progress, cheerful participation, and a genuine love of learning in the early grades this School Year 2025–2026.',
+              'For showing remarkable progress, cheerful participation, and a genuine love of learning in the early grades this School Year 2026–2027.',
               { fontFamily: SOFT, fontSize: 16, color: '#2f4a5c', lineHeight: 1.4 },
             ),
             art(
@@ -1334,18 +1346,23 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
           guides: [],
           elements: [
             ...drawnSheet('dp-ct', 'cert-bg-k3-pastel-sky', 'cert-border-emerald-modern'),
-            ...depedHeader('dp-ct', { x: 176, y: 144, width: 708, ink: '#1f3f4a', muted: '#4a6a72' }),
+            ...depedHeader('dp-ct', { x: 176, y: 144, width: 708, ink: '#1f3f4a', muted: '#4a6a72' }, 'San Roque Elementary School'),
             text(
               'dp-ct-title',
-              { x: 152, y: 216, width: 752, height: 56 },
+              // 56px box on the 8px step at y208: the sign's rim and extrusion hang ~12px below the
+              // glyphs, and the Core Values band starts at 288 — this leaves the band 18px of air.
+              { x: 152, y: 208, width: 752, height: 56 },
               'CHARACTER TRAITS AWARD',
               {
                 fontFamily: ROUND,
-                fontSize: 40,
+                fontSize: 42,
                 fontWeight: 'bold',
                 color: '#065f46',
                 isWordArt: true,
-                wordArtStyle: 'reading-nook-sage',
+                // Sage foil on a pastel-sky ground is the same value at thumbnail size. This is a
+                // gold sign with a pine keyline: it holds its edge at any scale, and the keyline is
+                // the style's own contrast, so the colour pass leaves it alone.
+                wordArtStyle: 'eco-champion',
               },
             ),
             // The four Core Values, in one band: the exact wording is fixed by the Department, so
@@ -1358,9 +1375,18 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
             }),
             text(
               'dp-ct-values',
-              { x: 232, y: 296, width: 592, height: 16 },
+              { x: 232, y: 296, width: 592, height: 24 },
               'Maka-Diyos • Makatao • Makakalikasan • Makabansa',
-              { fontFamily: BODY, fontSize: 11, fontWeight: 'bold', color: '#ffffff', letterSpacing: 1.6 },
+              {
+                fontFamily: BODY,
+                fontSize: 12,
+                fontWeight: 'bold',
+                color: '#ffffff',
+                letterSpacing: 1.6,
+                // 24px line inside a 40px pill at y288: 8px of air above and below, which is what
+                // "centred" means here — `middle` centres the line box, not the glyphs.
+                verticalAlign: 'middle',
+              },
             ),
             text('dp-ct-kicker', { x: 176, y: 352, width: 704, height: 16 }, 'AWARDED TO', {
               fontFamily: BODY,
@@ -1370,7 +1396,9 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               letterSpacing: 2.4,
             }),
             text('dp-ct-name', { x: 152, y: 376, width: 752, height: 64 }, 'Josefina Marie T. Alonzo', {
+              autoFit: 'shrink',
               fontFamily: BALOO,
+              fontWeight: 'bold',
               fontSize: 48,
               color: '#123c5a',
             }),
@@ -1457,7 +1485,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
           guides: [],
           elements: [
             ...drawnSheet('dp-att', 'cert-bg-k3-pastel-sky', 'cert-border-k3-crayon-stars'),
-            ...depedHeader('dp-att', { x: 208, y: 136, width: 644, ink: '#26445c', muted: '#4c667a' }),
+            ...depedHeader('dp-att', { x: 208, y: 136, width: 644, ink: '#26445c', muted: '#4c667a' }, 'San Roque Elementary School'),
             // The coral ramp runs from rose to deep wine, so it needs a dark ground to read on and
             // a light one would repaint it. The plaque is that ground: a plum board the way a
             // classroom has one, rimmed in the same coral the letters are painted with.
@@ -1485,7 +1513,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
             text(
               'dp-att-ribbon',
               { x: 288, y: 304, width: 480, height: 40 },
-              'FIRST QUARTER • SY 2025–2026',
+              'FIRST QUARTER • SY 2026–2027',
               {
                 fontFamily: SOFT,
                 fontSize: 18,
@@ -1496,7 +1524,9 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('dp-att-name', { x: 152, y: 360, width: 752, height: 64 }, 'Nathaniel P. Rivera', {
+              autoFit: 'shrink',
               fontFamily: BALOO,
+              fontWeight: 'bold',
               fontSize: 50,
               color: '#123c5a',
             }),
@@ -1510,7 +1540,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
             text(
               'dp-att-citation',
               { x: 248, y: 488, width: 560, height: 64 },
-              'For completing the First Quarter of School Year 2025–2026 with zero absences and zero tardiness, as recorded in School Form 2 (SF2).',
+              'For completing the First Quarter of School Year 2026–2027 with zero absences and zero tardiness, as recorded in School Form 2 (SF2).',
               { fontFamily: SOFT, fontSize: 16, color: '#2f4a5c', lineHeight: 1.4 },
             ),
             art(
@@ -1581,26 +1611,27 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('dp-lead-name', { x: 152, y: 304, width: 752, height: 72 }, 'Maria Isabel D. Santos', {
+              autoFit: 'shrink',
               fontFamily: SCRIPT,
               fontSize: 50,
               color: '#2a1a14',
             }),
             art(
               'dp-lead-seal',
-              { x: 480, y: 400, width: 96, height: 96 },
+              { x: 484, y: 384, width: 88, height: 88 },
               stickerUri('cert-seal-torch-laurel'),
               'Torch and Laurel Seal',
             ),
             art(
               'dp-lead-rule',
-              { x: 328, y: 512, width: 400, height: 32 },
+              { x: 328, y: 480, width: 400, height: 32 },
               stockUri('cert-line-gold-flourish'),
               'Gold Flourish Rule',
               { zIndex: 4 },
             ),
             text(
               'dp-lead-citation',
-              { x: 176, y: 552, width: 704, height: 56 },
+              { x: 176, y: 520, width: 704, height: 64 },
               'For outstanding leadership and service as an officer of the Supreme Student Government, and for representing the school in the 2026 Division Leadership Congress.',
               { fontFamily: BODY, fontSize: 15, color: '#3f2a22', lineHeight: 1.4 },
             ),
@@ -1666,6 +1697,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('dp-lac-name', { x: 152, y: 288, width: 752, height: 56 }, 'Rosalie D. Fernandez', {
+              autoFit: 'shrink',
               fontFamily: BODY,
               fontSize: 36,
               fontWeight: 'bold',

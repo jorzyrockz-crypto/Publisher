@@ -175,8 +175,8 @@
   -webkit-text-stroke: 0.028em #7c2d12;
   paint-order: stroke fill;
   filter:
-    drop-shadow(0px 2px 3px rgba(120,53,15,0.35))
-    drop-shadow(0px 4px 10px rgba(0,0,0,0.18));
+    drop-shadow(0em 0.028em 0.042em rgba(120,53,15,0.35))
+    drop-shadow(0em 0.056em 0.139em rgba(0,0,0,0.18));
 }
 
 .wordart-rainbow {
@@ -186,7 +186,7 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   filter:
-    drop-shadow(0px 2px 4px rgba(0,0,0,0.15));
+    drop-shadow(0em 0.028em 0.056em rgba(0,0,0,0.15));
 }
 
 .wordart-outline {
@@ -196,7 +196,7 @@
   -webkit-text-stroke: 0.028em #0f766e;
   paint-order: stroke fill;
   filter:
-    drop-shadow(2px 3px 0px rgba(15,118,110,0.3));
+    drop-shadow(0.028em 0.042em 0em rgba(15,118,110,0.3));
 }
 
 .wordart-retro {
@@ -204,8 +204,8 @@
   font-family: 'Montserrat', sans-serif;
   color: #ec4899;
   filter:
-    drop-shadow(3px 3px 0px #06b6d4)
-    drop-shadow(5px 5px 0px #3b82f6);
+    drop-shadow(0.042em 0.042em 0em #06b6d4)
+    drop-shadow(0.069em 0.069em 0em #3b82f6);
 }
 
 .wordart-neon-glow {
@@ -213,9 +213,9 @@
   font-family: 'Montserrat', sans-serif;
   color: #e0f2fe;
   filter:
-    drop-shadow(0px 0px 6px #38bdf8)
-    drop-shadow(0px 0px 14px #0284c7)
-    drop-shadow(0px 0px 28px #ec4899);
+    drop-shadow(0em 0em 0.083em #38bdf8)
+    drop-shadow(0em 0em 0.194em #0284c7)
+    drop-shadow(0em 0em 0.389em #ec4899);
 }
 
 .wordart-chrome {
@@ -227,7 +227,7 @@
   -webkit-text-stroke: 0.021em #1e293b;
   paint-order: stroke fill;
   filter:
-    drop-shadow(0px 2px 3px rgba(15,23,42,0.45));
+    drop-shadow(0em 0.028em 0.042em rgba(15,23,42,0.45));
 }
 
 .wordart-fire {
@@ -237,7 +237,7 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   filter:
-    drop-shadow(0px 3px 8px rgba(239,68,68,0.55));
+    drop-shadow(0em 0.042em 0.111em rgba(239,68,68,0.55));
 }
 
 .wordart-comic-pop {
@@ -247,7 +247,7 @@
   -webkit-text-stroke: 0.028em #0f172a;
   paint-order: stroke fill;
   filter:
-    drop-shadow(4px 4px 0px #0f172a);
+    drop-shadow(0.056em 0.056em 0em #0f172a);
 }
 
 .wordart-emerald-3d {
@@ -255,10 +255,10 @@
   font-family: 'Montserrat', sans-serif;
   color: #10b981;
   filter:
-    drop-shadow(1px 1px 0px #065f46)
-    drop-shadow(2px 2px 0px #064e3b)
-    drop-shadow(3px 3px 0px #022c22)
-    drop-shadow(4px 5px 8px rgba(0,0,0,0.35));
+    drop-shadow(0.014em 0.014em 0em #065f46)
+    drop-shadow(0.028em 0.028em 0em #064e3b)
+    drop-shadow(0.042em 0.042em 0em #022c22)
+    drop-shadow(0.056em 0.069em 0.111em rgba(0,0,0,0.35));
 }
 
 .wordart-sunset-gradient {
@@ -268,7 +268,7 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   filter:
-    drop-shadow(0px 2px 4px rgba(236,72,153,0.3));
+    drop-shadow(0em 0.028em 0.056em rgba(236,72,153,0.3));
 }
 
 .wordart-gradient-blue {
@@ -278,7 +278,7 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   filter:
-    drop-shadow(0px 2px 4px rgba(29,78,216,0.35));
+    drop-shadow(0em 0.028em 0.056em rgba(29,78,216,0.35));
 }
 
 .wordart-cinematic {
@@ -291,8 +291,8 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 3px 10px rgba(255,176,74,0.45))
-    drop-shadow(0px 10px 26px rgba(0,0,0,0.55));
+    drop-shadow(0em 0.042em 0.139em rgba(255,176,74,0.45))
+    drop-shadow(0em 0.139em 0.361em rgba(0,0,0,0.55));
 }
 
 .wordart-cinematic::after {
@@ -318,8 +318,8 @@
   -webkit-text-stroke: 0.028em #160f2e;
   paint-order: stroke fill;
   filter:
-    drop-shadow(0px 0px 12px rgba(34,211,238,0.5))
-    drop-shadow(0px 2px 4px rgba(10,10,30,0.45));
+    drop-shadow(0em 0em 0.167em rgba(34,211,238,0.5))
+    drop-shadow(0em 0.028em 0.056em rgba(10,10,30,0.45));
 }
 
 .wordart-varsity {
@@ -329,7 +329,7 @@
   -webkit-text-stroke: 0.056em #ffffff;
   paint-order: stroke fill;
   filter:
-    drop-shadow(4px 4px 0px #1e293b);
+    drop-shadow(0.056em 0.056em 0em #1e293b);
 }
 
 .wordart-synth-chrome {
@@ -342,14 +342,14 @@
   -webkit-text-stroke: 0.028em #fef08a;
   paint-order: stroke fill;
   filter:
-    drop-shadow(0.8px 1.3px 0px #ff7b00)
-    drop-shadow(0.8px 1.3px 0px #eb6800)
-    drop-shadow(0.8px 1.3px 0px #d75500)
-    drop-shadow(0.8px 1.3px 0px #c24200)
-    drop-shadow(0.8px 1.3px 0px #ae2f00)
-    drop-shadow(0.8px 1.3px 0px #9a1c00)
-    drop-shadow(0px 10px 16px rgba(0, 0, 0, 0.65))
-    drop-shadow(0px 0px 14px rgba(168, 85, 247, 0.55));
+    drop-shadow(0.011em 0.018em 0em #ff7b00)
+    drop-shadow(0.011em 0.018em 0em #eb6800)
+    drop-shadow(0.011em 0.018em 0em #d75500)
+    drop-shadow(0.011em 0.018em 0em #c24200)
+    drop-shadow(0.011em 0.018em 0em #ae2f00)
+    drop-shadow(0.011em 0.018em 0em #9a1c00)
+    drop-shadow(0em 0.139em 0.222em rgba(0, 0, 0, 0.65))
+    drop-shadow(0em 0em 0.194em rgba(168, 85, 247, 0.55));
 }
 
 .wordart-liquid-glass {
@@ -361,12 +361,12 @@
   -webkit-text-stroke: 0.021em #ffffff;
   paint-order: stroke fill;
   filter:
-    drop-shadow(0px 1.2px 0px #64748b)
-    drop-shadow(0px 1.2px 0px #48556b)
-    drop-shadow(0px 1.2px 0px #2b364a)
-    drop-shadow(0px 1.2px 0px #0f172a)
-    drop-shadow(0px 8px 14px rgba(15, 23, 42, 0.45))
-    drop-shadow(0px 0px 12px rgba(125, 211, 252, 0.45));
+    drop-shadow(0em 0.017em 0em #64748b)
+    drop-shadow(0em 0.017em 0em #48556b)
+    drop-shadow(0em 0.017em 0em #2b364a)
+    drop-shadow(0em 0.017em 0em #0f172a)
+    drop-shadow(0em 0.111em 0.194em rgba(15, 23, 42, 0.45))
+    drop-shadow(0em 0em 0.167em rgba(125, 211, 252, 0.45));
 }
 
 .wordart-rose-gold {
@@ -378,13 +378,13 @@
   -webkit-text-stroke: 0.028em #ffedd5;
   paint-order: stroke fill;
   filter:
-    drop-shadow(0.6px 1.2px 0px #be185d)
-    drop-shadow(0.6px 1.2px 0px #a2134c)
-    drop-shadow(0.6px 1.2px 0px #850f3b)
-    drop-shadow(0.6px 1.2px 0px #690a2a)
-    drop-shadow(0.6px 1.2px 0px #4c0519)
-    drop-shadow(0px 8px 14px rgba(0, 0, 0, 0.45))
-    drop-shadow(0px 0px 12px rgba(251, 113, 133, 0.4));
+    drop-shadow(0.008em 0.017em 0em #be185d)
+    drop-shadow(0.008em 0.017em 0em #a2134c)
+    drop-shadow(0.008em 0.017em 0em #850f3b)
+    drop-shadow(0.008em 0.017em 0em #690a2a)
+    drop-shadow(0.008em 0.017em 0em #4c0519)
+    drop-shadow(0em 0.111em 0.194em rgba(0, 0, 0, 0.45))
+    drop-shadow(0em 0em 0.167em rgba(251, 113, 133, 0.4));
 }
 
 .wordart-cyber-acid {
@@ -398,13 +398,13 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(1.2px 1.2px 0px #ec4899)
-    drop-shadow(1.2px 1.2px 0px #d23c84)
-    drop-shadow(1.2px 1.2px 0px #b8306e)
-    drop-shadow(1.2px 1.2px 0px #9d2459)
-    drop-shadow(1.2px 1.2px 0px #831843)
-    drop-shadow(0px 8px 12px rgba(0, 0, 0, 0.6))
-    drop-shadow(0px 0px 14px rgba(163, 230, 53, 0.5));
+    drop-shadow(0.017em 0.017em 0em #ec4899)
+    drop-shadow(0.017em 0.017em 0em #d23c84)
+    drop-shadow(0.017em 0.017em 0em #b8306e)
+    drop-shadow(0.017em 0.017em 0em #9d2459)
+    drop-shadow(0.017em 0.017em 0em #831843)
+    drop-shadow(0em 0.111em 0.167em rgba(0, 0, 0, 0.6))
+    drop-shadow(0em 0em 0.194em rgba(163, 230, 53, 0.5));
 }
 
 .wordart-cyber-acid::after {
@@ -431,11 +431,11 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0.5px 1.1px 0px #b45309)
-    drop-shadow(0.5px 1.1px 0px #8f4007)
-    drop-shadow(0.5px 1.1px 0px #6a2d05)
-    drop-shadow(0.5px 1.1px 0px #451a03)
-    drop-shadow(0px 6px 12px rgba(0, 0, 0, 0.5));
+    drop-shadow(0.007em 0.015em 0em #b45309)
+    drop-shadow(0.007em 0.015em 0em #8f4007)
+    drop-shadow(0.007em 0.015em 0em #6a2d05)
+    drop-shadow(0.007em 0.015em 0em #451a03)
+    drop-shadow(0em 0.083em 0.167em rgba(0, 0, 0, 0.5));
 }
 
 .wordart-obsidian-gold::after {
@@ -462,12 +462,12 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 1.4px 0px #881337)
-    drop-shadow(0px 1.4px 0px #791030)
-    drop-shadow(0px 1.4px 0px #6a0c28)
-    drop-shadow(0px 1.4px 0px #5b0921)
-    drop-shadow(0px 1.4px 0px #4c0519)
-    drop-shadow(0px 8px 12px rgba(76, 5, 25, 0.4));
+    drop-shadow(0em 0.019em 0em #881337)
+    drop-shadow(0em 0.019em 0em #791030)
+    drop-shadow(0em 0.019em 0em #6a0c28)
+    drop-shadow(0em 0.019em 0em #5b0921)
+    drop-shadow(0em 0.019em 0em #4c0519)
+    drop-shadow(0em 0.111em 0.167em rgba(76, 5, 25, 0.4));
 }
 
 .wordart-candy-gloss::after {
@@ -494,7 +494,7 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 4px 10px rgba(15, 23, 42, 0.28));
+    drop-shadow(0em 0.056em 0.139em rgba(15, 23, 42, 0.28));
 }
 
 .wordart-sticker-royal::after {
@@ -521,7 +521,7 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 5px 12px rgba(20, 83, 45, 0.28));
+    drop-shadow(0em 0.069em 0.167em rgba(20, 83, 45, 0.28));
 }
 
 .wordart-sticker-forest::after {
@@ -548,7 +548,7 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 5px 12px rgba(153, 27, 27, 0.28));
+    drop-shadow(0em 0.069em 0.167em rgba(153, 27, 27, 0.28));
 }
 
 .wordart-sticker-coral::after {
@@ -575,7 +575,7 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 4px 10px rgba(19, 78, 74, 0.25));
+    drop-shadow(0em 0.056em 0.139em rgba(19, 78, 74, 0.25));
 }
 
 .wordart-sticker-teal::after {
@@ -610,9 +610,9 @@
     drop-shadow(-0.034em -0.034em 0 #18181b)
     drop-shadow(0em -0.049em 0 #18181b)
     drop-shadow(0.034em -0.034em 0 #18181b)
-    drop-shadow(0px 1.5px 0px #18181b)
-    drop-shadow(0px 1.5px 0px #18181b)
-    drop-shadow(0px 5px 8px rgba(15, 23, 42, 0.35));
+    drop-shadow(0em 0.021em 0em #18181b)
+    drop-shadow(0em 0.021em 0em #18181b)
+    drop-shadow(0em 0.069em 0.111em rgba(15, 23, 42, 0.35));
 }
 
 .wordart-cartoon-bubble-blue::after {
@@ -647,9 +647,9 @@
     drop-shadow(-0.034em -0.034em 0 #18181b)
     drop-shadow(0em -0.049em 0 #18181b)
     drop-shadow(0.034em -0.034em 0 #18181b)
-    drop-shadow(0px 1.5px 0px #18181b)
-    drop-shadow(0px 1.5px 0px #18181b)
-    drop-shadow(0px 5px 8px rgba(15, 23, 42, 0.35));
+    drop-shadow(0em 0.021em 0em #18181b)
+    drop-shadow(0em 0.021em 0em #18181b)
+    drop-shadow(0em 0.069em 0.111em rgba(15, 23, 42, 0.35));
 }
 
 .wordart-cartoon-bubble-pink::after {
@@ -684,9 +684,9 @@
     drop-shadow(-0.034em -0.034em 0 #18181b)
     drop-shadow(0em -0.049em 0 #18181b)
     drop-shadow(0.034em -0.034em 0 #18181b)
-    drop-shadow(0px 1.5px 0px #18181b)
-    drop-shadow(0px 1.5px 0px #18181b)
-    drop-shadow(0px 4px 6px rgba(15, 23, 42, 0.22));
+    drop-shadow(0em 0.021em 0em #18181b)
+    drop-shadow(0em 0.021em 0em #18181b)
+    drop-shadow(0em 0.056em 0.083em rgba(15, 23, 42, 0.22));
 }
 
 .wordart-cartoon-bubble-magenta::after {
@@ -721,9 +721,9 @@
     drop-shadow(-0.034em -0.034em 0 #18181b)
     drop-shadow(0em -0.049em 0 #18181b)
     drop-shadow(0.034em -0.034em 0 #18181b)
-    drop-shadow(0px 1.5px 0px #18181b)
-    drop-shadow(0px 1.5px 0px #18181b)
-    drop-shadow(0px 4px 6px rgba(15, 23, 42, 0.22));
+    drop-shadow(0em 0.021em 0em #18181b)
+    drop-shadow(0em 0.021em 0em #18181b)
+    drop-shadow(0em 0.056em 0.083em rgba(15, 23, 42, 0.22));
 }
 
 .wordart-cartoon-bubble-cyan::after {
@@ -758,9 +758,9 @@
     drop-shadow(-0.034em -0.034em 0 #18181b)
     drop-shadow(0em -0.049em 0 #18181b)
     drop-shadow(0.034em -0.034em 0 #18181b)
-    drop-shadow(0px 1.5px 0px #18181b)
-    drop-shadow(0px 1.5px 0px #18181b)
-    drop-shadow(0px 4px 6px rgba(15, 23, 42, 0.22));
+    drop-shadow(0em 0.021em 0em #18181b)
+    drop-shadow(0em 0.021em 0em #18181b)
+    drop-shadow(0em 0.056em 0.083em rgba(15, 23, 42, 0.22));
 }
 
 .wordart-cartoon-bubble-purple::after {
@@ -795,7 +795,7 @@
     drop-shadow(-0.031em -0.031em 0 #18181b)
     drop-shadow(0em -0.044em 0 #18181b)
     drop-shadow(0.031em -0.031em 0 #18181b)
-    drop-shadow(0px 3px 4px rgba(15, 23, 42, 0.2));
+    drop-shadow(0em 0.042em 0.056em rgba(15, 23, 42, 0.2));
 }
 
 .wordart-cartoon-body-black::after {
@@ -847,11 +847,11 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 1.5px 0px #14532d)
-    drop-shadow(0px 1.5px 0px #0f4725)
-    drop-shadow(0px 1.5px 0px #0a3a1e)
-    drop-shadow(0px 1.5px 0px #052e16)
-    drop-shadow(0px 6px 10px rgba(5, 46, 22, 0.35));
+    drop-shadow(0em 0.021em 0em #14532d)
+    drop-shadow(0em 0.021em 0em #0f4725)
+    drop-shadow(0em 0.021em 0em #0a3a1e)
+    drop-shadow(0em 0.021em 0em #052e16)
+    drop-shadow(0em 0.083em 0.139em rgba(5, 46, 22, 0.35));
 }
 
 .wordart-eco-champion::after {
@@ -878,7 +878,7 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 4px 8px rgba(20, 83, 45, 0.25));
+    drop-shadow(0em 0.056em 0.111em rgba(20, 83, 45, 0.25));
 }
 
 .wordart-eco-leaf::after {
@@ -904,7 +904,7 @@
   -webkit-text-fill-color: transparent;
   --wordart-backdrop: #78350f;
   filter:
-    drop-shadow(2px 4px 4px rgba(42, 20, 6, 0.75));
+    drop-shadow(0.028em 0.056em 0.056em rgba(42, 20, 6, 0.75));
 }
 
 .wordart-eco-ribbon {
@@ -926,7 +926,7 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 3px 8px rgba(0, 0, 0, 0.28));
+    drop-shadow(0em 0.042em 0.111em rgba(0, 0, 0, 0.28));
 }
 
 .wordart-forest-script-sticker::after {
@@ -952,13 +952,13 @@
   -webkit-text-stroke: 0.035em #fef9c3;
   paint-order: stroke fill;
   filter:
-    drop-shadow(0.5px 1.3px 0px #b45309)
-    drop-shadow(0.5px 1.3px 0px #984508)
-    drop-shadow(0.5px 1.3px 0px #7d3706)
-    drop-shadow(0.5px 1.3px 0px #612805)
-    drop-shadow(0.5px 1.3px 0px #451a03)
-    drop-shadow(0px 8px 14px rgba(0, 0, 0, 0.65))
-    drop-shadow(0px 0px 16px rgba(250, 204, 21, 0.48));
+    drop-shadow(0.007em 0.018em 0em #b45309)
+    drop-shadow(0.007em 0.018em 0em #984508)
+    drop-shadow(0.007em 0.018em 0em #7d3706)
+    drop-shadow(0.007em 0.018em 0em #612805)
+    drop-shadow(0.007em 0.018em 0em #451a03)
+    drop-shadow(0em 0.111em 0.194em rgba(0, 0, 0, 0.65))
+    drop-shadow(0em 0em 0.222em rgba(250, 204, 21, 0.48));
 }
 
 .wordart-fiesta-mosaic {
@@ -971,7 +971,7 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 5px 12px rgba(0, 0, 0, 0.4));
+    drop-shadow(0em 0.069em 0.167em rgba(0, 0, 0, 0.4));
 }
 
 .wordart-fiesta-mosaic::after {
@@ -1008,7 +1008,7 @@
   z-index: 0;
   --wordart-backdrop: #78350f;
   filter:
-    drop-shadow(0px 4px 6px rgba(0, 0, 0, 0.7));
+    drop-shadow(0em 0.056em 0.083em rgba(0, 0, 0, 0.7));
 }
 
 .wordart-folklore-wood::after {
@@ -1035,11 +1035,11 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 1.5px 0px #1d4ed8)
-    drop-shadow(0px 1.5px 0px #1d47be)
-    drop-shadow(0px 1.5px 0px #1e41a4)
-    drop-shadow(0px 1.5px 0px #1e3a8a)
-    drop-shadow(0px 6px 10px rgba(30, 58, 138, 0.3));
+    drop-shadow(0em 0.021em 0em #1d4ed8)
+    drop-shadow(0em 0.021em 0em #1d47be)
+    drop-shadow(0em 0.021em 0em #1e41a4)
+    drop-shadow(0em 0.021em 0em #1e3a8a)
+    drop-shadow(0em 0.083em 0.139em rgba(30, 58, 138, 0.3));
 }
 
 .wordart-storybook-crayon::after {
@@ -1065,8 +1065,8 @@
   -webkit-text-stroke: 0.035em #ffffff;
   paint-order: stroke fill;
   filter:
-    drop-shadow(0px 5px 10px rgba(49, 46, 129, 0.3))
-    drop-shadow(0px 0px 12px rgba(192, 132, 252, 0.55));
+    drop-shadow(0em 0.069em 0.139em rgba(49, 46, 129, 0.3))
+    drop-shadow(0em 0em 0.167em rgba(192, 132, 252, 0.55));
 }
 
 .wordart-reading-nook-sage {
@@ -1079,7 +1079,7 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 4px 10px rgba(6, 78, 59, 0.38));
+    drop-shadow(0em 0.056em 0.139em rgba(6, 78, 59, 0.38));
 }
 
 .wordart-reading-nook-sage::after {
@@ -1104,7 +1104,7 @@
   -webkit-text-fill-color: transparent;
   --wordart-backdrop: #c2410c;
   filter:
-    drop-shadow(0px 2px 4px rgba(67, 20, 7, 0.45));
+    drop-shadow(0em 0.028em 0.056em rgba(67, 20, 7, 0.45));
 }
 
 .wordart-champs-basa-blue {
@@ -1117,7 +1117,7 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 3px 6px rgba(30, 58, 138, 0.3));
+    drop-shadow(0em 0.042em 0.083em rgba(30, 58, 138, 0.3));
 }
 
 .wordart-champs-basa-blue::after {
@@ -1144,7 +1144,7 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 2px 5px rgba(159, 18, 57, 0.26));
+    drop-shadow(0em 0.028em 0.069em rgba(159, 18, 57, 0.26));
 }
 
 .wordart-champs-kasadya-coral::after {
@@ -1169,7 +1169,7 @@
   -webkit-text-fill-color: transparent;
   --wordart-backdrop: #0f766e;
   filter:
-    drop-shadow(0px 2px 4px rgba(24, 24, 27, 0.4));
+    drop-shadow(0em 0.028em 0.056em rgba(24, 24, 27, 0.4));
 }
 
 .wordart-champs-level-emergent {
@@ -1206,7 +1206,7 @@
   position: relative;
   z-index: 0;
   filter:
-    drop-shadow(0px 3px 8px rgba(3, 105, 161, 0.35));
+    drop-shadow(0em 0.042em 0.111em rgba(3, 105, 161, 0.35));
 }
 
 .wordart-underwater-bubble::after {
@@ -1257,7 +1257,7 @@
   -webkit-text-stroke: 0.021em #d97706;
   paint-order: stroke fill;
   filter:
-    drop-shadow(0px 4px 12px rgba(15, 23, 42, 0.22));
+    drop-shadow(0em 0.056em 0.167em rgba(15, 23, 42, 0.22));
 }
 
 .wordart-portfolio-indigo {
@@ -1269,7 +1269,7 @@
   -webkit-text-stroke: 0.021em #ffffff;
   paint-order: stroke fill;
   filter:
-    drop-shadow(0px 6px 16px rgba(37, 99, 235, 0.22));
+    drop-shadow(0em 0.083em 0.222em rgba(37, 99, 235, 0.22));
 }
 /* end WordArt styles */
 

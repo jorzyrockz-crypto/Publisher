@@ -33,6 +33,7 @@ import {
   wordArtGlints,
 } from '../../utils/wordArt';
 import { useImageAspect } from '../../hooks/useImageAspect';
+import { useFontsReady } from '../../hooks/useFontsReady';
 import { elementClipPath } from '../../utils/shapeClip';
 
 interface ElementRendererProps {
@@ -160,10 +161,18 @@ const TextRenderer: React.FC<{
     [element, resolvedText]
   );
 
+  // Measurements taken before the webfont arrives are measurements of the fallback, and a cached
+  // one does not heal by itself: the glyphs repaint in the real face and the line that was fitted to
+  // Helvetica is now wider than its box. Re-laying out whenever the document's fonts settle is what
+  // keeps a Baloo name from sitting shifted right and clipped in the gallery.
+  const fontsReady = useFontsReady();
   // A style can carry an arc (0.15 = a gentle smile); the element's own Curve control still wins,
   // and a style's arc only applies while the type is one line — `layoutText` resolves all of that
   // through `resolveTextCurve`, so there is nothing to pre-compute here.
-  const layout = useMemo(() => layoutText(layoutElement), [layoutElement]);
+  // `layoutText` measures the document's fonts, and the tick is the only handle on them — the rule
+  // cannot see through the call, so it reads the dependency as redundant when it is the point.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const layout = useMemo(() => layoutText(layoutElement), [layoutElement, fontsReady]);
   const offset = useMemo(() => verticalOffset(layout, layoutElement), [layout, layoutElement]);
 
   // Keyboard input is captured on every keystroke so nothing is lost if the
@@ -746,6 +755,10 @@ const TextRenderer: React.FC<{
         style={{
           position: 'absolute',
           inset: 0,
+          // The shadow stack is in `em` (see `shadowCss`), so the element carrying it has to know
+          // the type size — inherited from the page it would be 16px, and every sign would get a
+          // shadow sized for body copy.
+          fontSize: `${layout.fontSize}px`,
           ...(waFilter ? { filter: waFilter } : {}),
         }}
       >

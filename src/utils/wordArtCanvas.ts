@@ -245,32 +245,36 @@ export function renderWordArtCanvas(
   // not part of the lettering.
   drawBrushBackdrop(ctx, line.box, spec.id, scale);
 
-  const rimWidth =
-    wordArtRimWidth(spec) * RIM_MULTIPLIER * scale * ((options.fontSize ?? RIM_REFERENCE_SIZE) / RIM_REFERENCE_SIZE);
+  // The paint specs are authored at a 72 px letter, so everything soft in them — the cast shadow,
+  // the authored shadows, the bloom, the extrusion depth — is a *fraction of the type*, not a fixed
+  // number of pixels. The stylesheet says so in em; this is the same ratio for the canvas, or a
+  // gallery thumbnail exports with a shadow the size of its letters.
+  const typeRatio = (options.fontSize ?? RIM_REFERENCE_SIZE) / RIM_REFERENCE_SIZE;
+  const rimWidth = wordArtRimWidth(spec) * RIM_MULTIPLIER * scale * typeRatio;
   const gradient = createAngledGradient(ctx, spec, line.box);
 
   // 1. Light behind the letters, furthest first: the bloom, then the long cast
   // shadow, then any authored shadows. Each is a blurred copy, which is what
   // `drop-shadow()` paints — not a solid duplicate.
   for (const bloom of spec.bloom ?? []) {
-    paint({ mode: 'fill', style: bloom.color, offsetX: 0, offsetY: 0, blur: bloom.blur });
+    paint({ mode: 'fill', style: bloom.color, offsetX: 0, offsetY: 0, blur: bloom.blur * typeRatio });
   }
   if (spec.castShadow) {
     paint({
       mode: 'fill',
       style: spec.castShadow.color,
-      offsetX: spec.castShadow.dx * scale,
-      offsetY: spec.castShadow.dy * scale,
-      blur: spec.castShadow.blur,
+      offsetX: spec.castShadow.dx * scale * typeRatio,
+      offsetY: spec.castShadow.dy * scale * typeRatio,
+      blur: spec.castShadow.blur * typeRatio,
     });
   }
   for (const shadow of spec.shadows) {
     paint({
       mode: 'fill',
       style: shadow.color,
-      offsetX: shadow.dx * scale,
-      offsetY: shadow.dy * scale,
-      blur: shadow.blur,
+      offsetX: shadow.dx * scale * typeRatio,
+      offsetY: shadow.dy * scale * typeRatio,
+      blur: shadow.blur * typeRatio,
     });
   }
 
@@ -280,8 +284,8 @@ export function renderWordArtCanvas(
     const { steps, dx, dy, startColor, endColor } = spec.extrusion;
     for (let i = steps; i >= 1; i -= 1) {
       const colour = lerpHex(startColor, endColor, steps === 1 ? 0 : (i - 1) / (steps - 1));
-      const offsetX = dx * i * scale;
-      const offsetY = dy * i * scale;
+      const offsetX = dx * i * scale * typeRatio;
+      const offsetY = dy * i * scale * typeRatio;
       paint({ mode: 'fill', style: colour, offsetX, offsetY, blur: 0 });
       if (rimWidth > 0) {
         paint({ mode: 'stroke', style: colour, lineWidth: rimWidth, offsetX, offsetY, blur: 0 });

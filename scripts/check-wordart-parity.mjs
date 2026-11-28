@@ -190,6 +190,25 @@ for (const style of WORD_ART_STYLES) {
   );
 }
 
+// 8. Soft parts scale with the type. A cast shadow is authored in pixels at the 72 px reference,
+//    and a pixel shadow on a 12 px gallery tile is a halo twice the height of the letters — the
+//    reason the award styles looked out of focus in the template gallery. In em it is the same
+//    fraction of the letter at every size.
+for (const style of WORD_ART_STYLES) {
+  const rule = ruleFor(style.className);
+  if (!rule) continue;
+  const filter = /filter:([^;]+);/.exec(rule)?.[1] ?? '';
+  if (!filter.trim()) continue;
+  check(`${style.id} paints its shadows in em, not px`, !/[\d.]px/.test(filter), filter.trim().slice(0, 80));
+  // Glows are *meant* to be wide — neon is a bloom, not a shadow. The cast shadow is the one that
+  // reads as a dark halo, so that is the one held to a quarter-em.
+  const cast = wordArtPaint(style.id)?.castShadow;
+  if (cast) {
+    check(`${style.id} cast shadow blurs under a quarter em`, cast.blur / 72 <= 0.25, `${(cast.blur / 72).toFixed(3)}em`);
+    check(`${style.id} cast shadow offset is under an eighth em`, cast.dy / 72 <= 0.15, `${(cast.dy / 72).toFixed(3)}em`);
+  }
+}
+
 // 7. Every one of the styles, through the canvas default painter: strokes in their own colour,
 //    drawn where the line says, blur scaled with the export multiplier.
 function stubContext() {
@@ -413,6 +432,31 @@ check(
   renderer.includes("overflow: element.isWordArt ? 'visible' : 'hidden'"),
   'expected the view box to opt out of clipping for word art'
 );
+
+// 9. The canvas halves its shadows with the type: the same 72 px reference means a sign set at
+//    36 px paints the cast shadow at half the spec's offset, which is what the stylesheet's em does.
+{
+  const spec = wordArtSpec('trophy-gold');
+  const blurAt = (fontSize) => {
+    const { ctx, filters } = stubContext();
+    renderWordArtCanvas(
+      ctx,
+      spec,
+      { text: 'AWARD', x: 0, y: 60, box: { x: 0, y: 0, width: 400, height: 80 } },
+      { fontSize }
+    );
+    return filters.filter((f) => String(f).startsWith('blur(')).map((f) => Number.parseFloat(String(f).slice(5)));
+  };
+  const atReference = blurAt(72);
+  const atHalfType = blurAt(36);
+  check('trophy-gold casts a blurred shadow', atReference.length > 0);
+  check(
+    'a 36 px sign casts half the shadow blur of a 72 px one',
+    atReference.length === atHalfType.length &&
+      atReference.every((value, index) => Math.abs(atHalfType[index] - value / 2) < 0.001),
+    `${JSON.stringify(atReference)} vs ${JSON.stringify(atHalfType)}`,
+  );
+}
 
 console.log(failures === 0 ? 'ALL CHECKS PASSED' : `${failures} FAILURES`);
 process.exitCode = failures === 0 ? 0 : 1;

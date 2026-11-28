@@ -122,6 +122,10 @@ const isBackground = (el, page) =>
   (el.type === 'shape' || el.type === 'image') &&
   el.width * el.height >= page.width * page.height * 0.85;
 
+/** The DepEd letterhead's prefix (`dp-ac`, `dp-k3m`, …), read from the page it belongs to. */
+const prefixOf = (elements, spec) =>
+  (elements.find((el) => el.type === 'text' && /-region$/.test(el.id))?.id ?? '-region').replace(/-region$/, '');
+
 const signatureIds = (elements) =>
   [
     ...new Set(
@@ -192,6 +196,8 @@ const SPECS = {
     logoSlots: ['dp-ac-crest-left', 'dp-ac-crest-right'],
     script: { 'dp-ac-name': ['Kaushan Script', 50] },
     signatures: ['dp-ac-sig-l', 'dp-ac-sig-r'],
+    citation: { id: 'dp-ac-citation', clear: 16 },
+    schoolYear: '2026–2027',
   },
   'cert-deped-k3-merit': {
     wordArt: {
@@ -201,12 +207,17 @@ const SPECS = {
     logoSlots: ['dp-k3m-crest-left', 'dp-k3m-crest-right'],
     script: { 'dp-k3m-name': ['Baloo 2', 52] },
     signatures: ['dp-k3m-sig-l', 'dp-k3m-sig-r'],
+    school: 'San Roque Elementary School',
+    schoolYear: '2026–2027',
   },
   'cert-deped-character-traits': {
-    wordArt: { 'dp-ct-title': ['reading-nook-sage', 'Fredoka'] },
+    wordArt: { 'dp-ct-title': ['eco-champion', 'Fredoka'] },
     logoSlots: ['dp-ct-crest-left', 'dp-ct-crest-right'],
     script: {},
     signatures: ['dp-ct-sig-l', 'dp-ct-sig-r'],
+    school: 'San Roque Elementary School',
+    // The Core Values band: the line is centred inside the pill, not sitting on its top edge.
+    pill: { text: 'dp-ct-values', shape: 'dp-ct-values-pill' },
   },
   'cert-deped-perfect-attendance': {
     wordArt: {
@@ -216,12 +227,15 @@ const SPECS = {
     logoSlots: ['dp-att-crest-left', 'dp-att-crest-right'],
     script: { 'dp-att-name': ['Baloo 2', 50] },
     signatures: ['dp-att-sig-l', 'dp-att-sig-r'],
+    school: 'San Roque Elementary School',
+    schoolYear: '2026–2027',
   },
   'cert-deped-leadership-special': {
     wordArt: { 'dp-lead-title': ['trophy-gold', 'Playfair Display'] },
     logoSlots: ['dp-lead-crest-left', 'dp-lead-crest-right'],
     script: { 'dp-lead-name': ['Kaushan Script', 50] },
     signatures: ['dp-lead-sig-l', 'dp-lead-sig-r'],
+    citation: { id: 'dp-lead-citation', clear: 32 },
   },
   'cert-deped-inset-lac': {
     wordArt: { 'dp-lac-title': ['portfolio-indigo', 'Plus Jakarta Sans'] },
@@ -442,6 +456,58 @@ for (const template of CERTIFICATE_TEMPLATES) {
       value !== null && value >= floor,
       `${value} vs ${floor}`,
     );
+  }
+
+  /* the citation stops short of the signatures, with the air the template promises */
+  if (spec?.citation) {
+    const citation = byId.get(spec.citation.id);
+    const rules = (spec.signatures ?? []).map((id) => byId.get(`${id}-line`)).filter(Boolean);
+    const ruleTop = rules.length ? Math.min(...rules.map((rule) => rule.y)) : page.height;
+    check(`${label}:${spec.citation.id}: exists`, Boolean(citation));
+    if (citation) {
+      const gap = ruleTop - (citation.y + citation.height);
+      check(
+        `${label}:${spec.citation.id}: clears the signatures by ${spec.citation.clear}px`,
+        gap >= spec.citation.clear,
+        `${Math.round(gap)}px`,
+      );
+      // A taller box is only worth it if the copy actually sits inside one — an empty band under
+      // the citation is the same bug wearing a bigger number.
+      check(
+        `${label}:${spec.citation.id}: stays above the signatures`,
+        citation.y + citation.height <= ruleTop,
+      );
+    }
+  }
+
+  /* the letterhead names the school that issues this award */
+  if (spec?.school) {
+    const region = byId.get(`${prefixOf(elements, spec)}-region`);
+    check(
+      `${label}: letterhead names ${spec.school}`,
+      Boolean(region) && region.text.includes(spec.school),
+      region?.text,
+    );
+  }
+
+  /* the school year on an award follows the order it is issued under */
+  if (spec?.schoolYear) {
+    const dated = elements.filter((el) => el.type === 'text' && /School Year|SY \d{4}/.test(el.text ?? ''));
+    check(`${label}: has a dated line`, dated.length > 0);
+    for (const el of dated) {
+      check(
+        `${label}:${el.id}: carries ${spec.schoolYear}`,
+        el.text.includes(spec.schoolYear),
+        el.text.slice(0, 60),
+      );
+    }
+  }
+
+  /* a label inside a pill is centred in it, not sitting on the pill's top edge */
+  if (spec?.pill) {
+    const line = byId.get(spec.pill.text);
+    const pill = byId.get(spec.pill.shape);
+    check(`${label}:${spec.pill.text}: centred in its pill`, Boolean(line && pill) && line.verticalAlign === 'middle' && line.y + line.height / 2 === pill.y + pill.height / 2, line && pill ? `${line.y + line.height / 2} vs ${pill.y + pill.height / 2}` : 'missing');
   }
 
   /* the signature band belongs to the signatures */
