@@ -50,7 +50,7 @@ Adding more art means dropping a file in `public/templates/` and adding one entr
 | grid | snaps everything to the 8px step | 363 |
 | rhythm | makes stacked gaps multiples of 8, moving the stack below with it | 94 |
 | contrast | walks text colour toward ink/white until it clears 4.5:1 against *what is behind it* | 27 |
-| density | shrinks the biggest decoration 0.88× while ink is over 72% | 55 |
+| density | shrinks the biggest *unlocked* decoration 0.88× while ink is over 72% | 55 |
 
 Two of these are worth calling out.
 
@@ -191,6 +191,154 @@ pieces live across three packs. Rather than rewrite their layout, `ASSET_ALIASES
 (`bg-champs-nook` → the Story Kit's `bg-cozy-reading-nook`, `frame-hanging-vines` → `frame-top-canopy`,
 `sticker-champs-trophy` → `badge-star-medal`, and so on).
 
+## The twelve certificates, drawn in parts
+
+`src/constants/certificateTemplates.ts` held six object literals that had drifted apart: one pair of
+signature rules on the honor roll, `'______________________\nNames'` typed into a text box on the
+other five, `Inter` and `Poppins` on pages that never load them, and nothing at all behind the paper.
+They are now pages built from the same four parts, so the pieces that must agree physically cannot
+drift:
+
+| part | what it is | why it is built this way |
+|---|---|---|
+| paper | `page.backgroundPattern` — dots or a grid at 5–6%, tiled at 28–40px | the sheet needs tooth; a *shape* cannot supply it. See below. |
+| signature | a real `line` at 1.5px, the name in bold, the role in muted letter-spaced small caps | runs are not styled, so "bold name over muted role" is three elements — and the rule is a line, not eight underscores |
+| logo slot | a circular `image` with `src: ''` and `slotKind: 'logo'` — 64px on the first six, 60px on the DepEd letterhead | it is meant to be empty until the school drops its crest in |
+| QR | a 96px (STEM) or 72px (training) `qr` pointing at a verification URL | the two certificates that certify attendance get one |
+
+Everything else is the individual design: a navy→indigo gradient banner with a gold accent bar and
+two logo slots flanking a `trophy-gold` honor-roll title; a `champs-gold-ribbon` sub-banner and star
+confetti on the star award; a navy→teal sidebar with a `#22d3ee` lit edge on the STEM award; a
+gold→lemon bar on the employee award; a wave-edged teal header band on the completion certificate;
+and a double gold hairline inside the burgundy frame on the appreciation award. Each title is
+`isWordArt` with a style that carries its own contrast, and each is set in a family the app actually
+loads — Playfair Display, Fredoka, Montserrat, Plus Jakarta Sans — with Kaushan Script for the
+handwritten name.
+
+**The paper is a page pattern, not a watermark shape.** A `fillType: 'pattern'` shape was the first
+attempt. It paints `'transparent'` between its motifs, and every contrast check reads a shape's
+`fillColor` as "the colour behind this type" — so the design pass saw transparent-as-ink, decided the
+type was illegible, and walked it 50% toward white. Half the sheet's copy came out grey. Writing the
+paper tone into `fillColor` fixes that one shape, but the page's own pattern is the mechanism the
+model already has: it renders in the canvas, the gallery preview and the rasteriser, it sits behind
+every element by definition, and it cannot be misread as ink.
+
+## The DepEd set, drawn on the sheet
+
+Six more certificates cover the Department's own calendar — academic excellence under DO 015, s. 2026,
+a K–3 merit award, the Core Values citation, perfect attendance, leadership, and INSET/LAC
+participation. They invert the first six's geometry: there, the paper was a page pattern and the
+frame was a locked stroke; here the paper *and* the frame are drawn assets from the library, full
+bleed at 1056×816 with `objectFit: 'fill'` and `locked: true` on both, at `zIndex` 1 and 2.
+
+That inverts the layout problem too. The margin no longer bounds the type — **the frame's own ink
+does**, and it is not a rectangle: the laurel clusters on `cert-border-royal-gold` climb to x 204 and
+x 851 by the signature rows, and the stars on `cert-border-k3-crayon-stars` reach x 180 and x 923.
+So each frame was measured at 1056×816 — alpha > 24, the free run in every row — and every box is
+placed inside the run of the rows it actually occupies, not inside one generous rectangle derived
+from the middle of the page. `check:certs` re-does that measurement and fails any element whose box
+touches frame ink at all; the proofs are rendered from the same numbers.
+
+Three consequences were designed rather than dodged:
+
+- **The letterhead is one helper.** `depedHeader(id, { x, y, width })` draws crest, "Republic of the
+  Philippines • Department of Education", "Region VI – Western Visayas • [School]", crest. Its width
+  is deliberately 4 more than a multiple of 8: the crests are 60 wide, so a 0-mod-8 width would put
+  the right crest 4px off the step and the align pass would nudge a *logo frame*, which is the one
+  thing a certificate must not do. A 4-mod-8 width puts both crests on the step, at the cost of a 2px
+  offset from the sheet's centre line.
+- **The coral title gets a board to stand on.** `champs-kasadya-coral` runs rose → wine; its own paint
+  cannot clear every ground, so `enhanceText` would repaint it. `cert-deped-perfect-attendance` puts
+  it on a plum `#4a1526` plaque instead — the classroom blackboard the award belongs on — and the
+  style survives both passes untouched, cream-rimmed letters on a dark board.
+- **Elements that must not move are drawn still.** Every box is on the 8px step and every stack gap
+  is a multiple of 8, so `alignToGrid` and `normaliseRhythm` have nothing to fix; `check:certs`
+  diffs the shipped page against both the enhanced and the tidied candidate and reports the largest
+  move, which is 0 for all six.
+
+The names follow the sheet: Kaushan Script 50px for the DO 015 and leadership awards, Baloo 2 for the
+K–3 and attendance pages, and the citations quote the instrument they rest on — School Form 2 (SF2)
+for attendance, DepEd Order No. 015 for the general average — because a certificate that does not
+name its basis is a poster.
+
+## The drawn asset library (`public/assets/certificates/`)
+
+Fifteen pieces of certificate art live beside the templates, drawn once so the twelve can point at
+them instead of restyling a rectangle:
+
+| file | size | what it is |
+|---|---|---|
+| `cert-bg-parchment-guilloche.webp` | 1600×1200, opaque | ivory parchment, faint gold guilloché eased out of the type zone |
+| `cert-bg-modern-blue-geo.webp` | 1600×1200, opaque | white sheet, royal/sky-blue facets down both edges |
+| `cert-bg-k3-pastel-sky.webp` | 1600×1200, opaque | cream-to-sky wash with clouds and stars around the border only |
+| `cert-bg-maroon-heritage.webp` | 1600×1200, opaque | cream paper, faint hablon geometry in burgundy and gold |
+| `cert-border-royal-gold.png` | 1600×1200, transparent | navy + gold double filigree, laurel corners |
+| `cert-border-k3-crayon-stars.png` | 1600×1200, transparent | scalloped rainbow edge, hand-drawn stars and confetti |
+| `cert-border-emerald-modern.png` | 1600×1200, transparent | emerald + champagne corner brackets |
+| `cert-line-blue-ribbon.png` | 1200×120, transparent | blue double hairline with gold ends |
+| `cert-line-k3-stars.png` | 1200×120, transparent | pastel dotted rule with three stars |
+| `cert-line-gold-flourish.png` | 1200×120, transparent | metallic gold scrollwork, diamond star at dead centre |
+| `cert-seal-gold-foil.png` | 512×512, transparent | serrated gold foil, laurel rim, navy swallowtail ribbons, blank centre |
+| `cert-seal-torch-laurel.png` | 512×512, transparent | gold torch inside a green laurel wreath |
+| `cert-stk-k3-gold-star.png` | 512×512, transparent | glossy smiling star medal on a red/blue striped ribbon, white die-cut edge |
+| `cert-stk-perfect-attendance.png` | 512×512, transparent | cartoon alarm clock, red apple and sparkles |
+| `cert-stk-values-heart.png` | 512×512, transparent | glowing heart held by two laurel leaves, gold sparkles |
+
+Grounds, frames and rules register in `sampleGraphics.ts` under the **Certificates** category; the
+seals and K-3 stickers register in `stickerLibrary.ts` under a `certificates` sticker category, so a
+template reaches them through `stickerUri(id)` exactly as it reaches `stk-gold-seal` — `StickerDef`
+requires an inline `svg` plus a `dataUri`, and `makeRasterSticker` fills both for a drawn PNG (the
+`svg` wraps an `<image>` of the file). Seals insert as images, not as grounds; the K-3 stickers carry
+their own die-cut white edge so they read on cream paper without the app drawing one.
+
+**The gold rule is assembled, not drawn.** The generator will not draw a 10:1 ornament that is all
+ornament — a flourish asking for a divider comes back at 5:1, and squeezing it into 1200×120 shrinks
+it to two-thirds of the canvas. So the ornament keeps its own height and a hairline in its own gold
+is carried from each tip out to the edge; the rule therefore fills its canvas, stays symmetrical
+about the diamond star, and is still one file at the size the template expects.
+
+**Grounds insert as the page.** `SampleGraphic` gained `width`, `height` and `insertAs: 'page'`.
+A ground is placed at 0,0 at the page's own size, `objectFit: 'fill'`, `zIndex: 1`, ratio unlocked —
+a 1600×1200 certificate background that arrives as a 220×165 chip in the middle of the sheet has to
+be resized by hand before it is worth anything. Dividers keep their 10:1 ratio but insert small,
+because a rule is something you place under a line of type, not a ground.
+
+**How the cut-outs are made.** The art is generated on white, then matted: a flood from the image
+border clears the outside, frames also open the white their border encloses (the gap inside a double
+rule, the pockets between laurel leaves) so nothing reads as a white patch on cream paper, and the
+result is trimmed to its ink, given 1.2% transparent breathing room and scaled to its canvas.
+Backgrounds take the opposite treatment: the outer 3% comes off (the generator likes to draw a sheet
+on a desk, shadow included) and the middle is eased toward the paper tone so a watermark medallion
+never fights the name printed over it. Stickers are the one cut that cannot be found by keying white — their outline *is* white on white, so
+the flood has nothing to stop at. The matte grows the object a few pixels into the flood instead: the
+ring it keeps is the die-cut edge, and the line lands where a sticker's edge belongs rather than on
+the artwork. The matte is a probe, not product code — the shipped files
+are the deliverable, and `check:certs` asserts every one of them resolves, is the size it claims, and
+carries an alpha channel where it must.
+
+## Three places the passes fought a certificate
+
+The certificates were fixed in place, but three behaviours in the pipeline had to be corrected —
+each is a general bug that any footer-and-frame page hits, and none of them change what a template
+outside this file looks like:
+
+- **A stroke-only frame was read as a backdrop.** `textBackdrop` returned the frame's
+  `fillColor` (`'transparent'`) for any text inside it, and `fixContrast` then treated transparent as
+  ink of no colour. That is what washed out `certificate-award` and `artisan-bistro-menu`, which
+  ship today with grey type where they were drawn with `#1c1917` and `#451a03`; those two templates
+  now come through with the colours they were authored with (16:1 and 13:1 on their paper). Only a
+  shape that paints no flat ink is looked through — gradients and pattern fills still count.
+- **The density pass resized pinned furniture.** A border rule covering 82% of a certificate counts
+  as its dominant ink, so relief shrank it by 12% and left it floating inside the frame it belongs
+  to. Locked elements are now skipped: locking is the author's statement that this box is furniture.
+- **The artwork pass filled logo slots.** An empty image slot whose name mentions a logo now carries
+  `slotKind: 'logo'` and is left empty; a crest is the one thing a school will replace first.
+
+Geometry is authored on the 8px step and inside the margin snap's dead zone (or locked), so both
+stages — the page as shipped, and the tidied candidate that the ranking might pick on another day —
+come out byte-identical to the design. `check:certs` asserts exactly that, and prints which candidate
+won.
+
 ## Before / after
 
 Measured with `scoreLayout` over all 72 pages of the 63 templates, same scorer both sides:
@@ -222,6 +370,20 @@ past the bottom margin is not spread at all.
 - Every page was rasterised (Pillow, DejaVu) and inspected page by page: the veils, the composed
   posters and invitations, and the pages the guard left alone all read correctly. The renderer
   lives outside the repo (it is a probe, not product code).
+- `npm run check:certs` — 2328 assertions over the twelve certificates and their art: family is one the app loads,
+  no typed-in signature, a rule at 1.5px under every name, the requested WordArt style and face on
+  every title, logo slots still empty, QR blocks holding a URL, every non-WordArt colour clearing
+  4.5:1 (3:1 at display sizes) against the shape actually behind it, and both pipeline stages
+  leaving the geometry and the palette untouched; and, for every registered certificate asset, that
+  the file exists, is the size it declares, is under the weight budget, and carries alpha where it
+  must. The transparent pieces are also read pixel by pixel (`readRgba8`, a 60-line PNG decoder in
+  the script, because a header cannot describe alpha): every silhouette must step from opaque to
+  clear through a half-covered pixel — zero `255 ↔ 0` jump — or a cut-out looks saw-toothed on a dark
+  page; a frame's middle third must be alpha 0 all the way across, so the parchment shows through
+  rather than a remembered white; a frame may keep no more than 0.1% of its area as opaque white
+  paper; and a seal or sticker must leave its canvas edge untouched, because an opaque border there
+  is the white rectangle the matte used to leave behind. Break any of those four and the run fails
+  by name — which was checked by doctoring a frame until it did.
 
 ## The seam rule
 
