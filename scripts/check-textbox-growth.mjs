@@ -13,6 +13,8 @@ import {
   textBoxContentHeight,
 } from '../src/utils/textBoxGrowth.ts';
 import { resizeTextBox } from '../src/utils/textResize.ts';
+import { buildFontString, cssFontFamily } from '../src/utils/textLayout.ts';
+import { GOOGLE_FONTS_CATALOG, SYSTEM_FONTS } from '../src/constants/fonts.ts';
 
 let failures = 0;
 const check = (name, condition, detail = '') => {
@@ -130,6 +132,58 @@ const bornWordArt = projectTextGeometry(
 check('a new word-art box is inset for its paint', (bornWordArt[0].effectInset ?? 0) > 0, String(bornWordArt[0].effectInset));
 const bornPlain = projectTextGeometry([base], []);
 check('a new plain box is inserted as authored', bornPlain[0].height === base.height);
+
+// 11. Every font string the app builds is one a canvas will accept.
+//
+//    `ctx.font = '700 52px Baloo 2'` does not parse — the context keeps the font it already had,
+//    `measureText` answers with the wrong advances, and a name measured at a fifth of its width is
+//    laid out centred in a frame it then paints clean out of. This is not a hypothetical: it is why
+//    the gallery's Baloo names sat shifted right and cut off at the frame edge. So: a family with a
+//    space or a digit in its name must arrive quoted, always.
+{
+  const families = [
+    ...new Set([
+      ...SYSTEM_FONTS.map((f) => f.family),
+      ...GOOGLE_FONTS_CATALOG.map((f) => f.family),
+      // The families the templates and the WordArt styles name directly.
+      'Baloo 2',
+      'Fredoka',
+      'Nunito',
+      'Playfair Display',
+      'Kaushan Script',
+      'Montserrat',
+      'Plus Jakarta Sans',
+      'Bungee',
+      'Lilita One',
+      'Bangers',
+    ]),
+  ];
+  const needsQuotes = (family) => !/^[A-Za-z][A-Za-z-]*$/.test(family);
+  for (const family of families) {
+    const font = buildFontString({ fontFamily: family, fontWeight: 'bold', fontStyle: 'normal' }, 52);
+    const quoted = font.includes(`"${family}"`);
+    check(
+      `"${family}" is quoted in a canvas font string`,
+      needsQuotes(family) ? quoted : quoted || font.endsWith(` ${family}`),
+      font
+    );
+    // A family list is passed through untouched — re-quoting a stack names a font nobody has.
+    check(
+      `"${family}" survives as a bare family with no stray quote`,
+      !font.includes('""') && !/px\s*$/.test(font),
+      font
+    );
+  }
+  check(
+    'the shorthand keeps its weight, size and family in that order',
+    buildFontString({ fontFamily: 'Baloo 2', fontWeight: 'bold', fontStyle: 'normal' }, 52) ===
+      '700 52px "Baloo 2"',
+    buildFontString({ fontFamily: 'Baloo 2', fontWeight: 'bold', fontStyle: 'normal' }, 52)
+  );
+  check('a stack is left alone', cssFontFamily('Georgia, serif') === 'Georgia, serif');
+  check('an empty family still says something', cssFontFamily('') === 'sans-serif');
+  check('an already-quoted family is not double-quoted', cssFontFamily('"Baloo 2"') === '"Baloo 2"');
+}
 
 console.log(failures === 0 ? 'ALL CHECKS PASSED' : `${failures} FAILURES`);
 process.exitCode = failures === 0 ? 0 : 1;

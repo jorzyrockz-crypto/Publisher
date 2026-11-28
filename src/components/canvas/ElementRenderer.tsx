@@ -34,6 +34,7 @@ import {
 } from '../../utils/wordArt';
 import { useImageAspect } from '../../hooks/useImageAspect';
 import { useFontsReady } from '../../hooks/useFontsReady';
+import { cssFontFamily } from '../../utils/textLayout';
 import { elementClipPath } from '../../utils/shapeClip';
 
 interface ElementRendererProps {
@@ -258,7 +259,7 @@ const TextRenderer: React.FC<{
           height: '100%',
           padding: `${element.padding}px`,
           color: waCss.color ?? element.color,
-          fontFamily: element.fontFamily,
+          fontFamily: cssFontFamily(element.fontFamily),
           // Paint at the fitted size so typing inside a shrunk box does not jump.
           fontSize: `${layout.fontSize}px`,
           fontWeight: (waCss.fontWeight ?? element.fontWeight) as React.CSSProperties['fontWeight'],
@@ -712,7 +713,7 @@ const TextRenderer: React.FC<{
           // look broken rather than placed, so word art is allowed out; plain text still cannot
           // bleed onto the page.
           overflow: element.isWordArt ? 'visible' : 'hidden',
-          fontFamily: element.fontFamily,
+          fontFamily: cssFontFamily(element.fontFamily),
           fontWeight: (waCss.fontWeight ?? element.fontWeight) as React.CSSProperties['fontWeight'],
           // style-level italic (synthwave, liquid metal) slants the type too
           fontStyle: waCss.fontStyle ?? element.fontStyle,
@@ -730,7 +731,7 @@ const TextRenderer: React.FC<{
             fontSize: `${layout.dropCap.size}px`,
             lineHeight: 1,
             fontWeight: 'bold',
-            fontFamily: element.fontFamily,
+            fontFamily: cssFontFamily(element.fontFamily),
             color: baseColor,
             whiteSpace: 'pre',
             ...strokeStyle,

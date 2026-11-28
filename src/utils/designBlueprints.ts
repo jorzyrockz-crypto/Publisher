@@ -5,6 +5,7 @@ import {
   ShapeElement,
   TextElement,
 } from '../types/publisher';
+import { cssFontFamily } from './textLayout';
 
 export type CompositionStyle = 'auto' | 'editorial' | 'centered';
 
@@ -57,7 +58,9 @@ export function estimateWrappedTextHeight(
   }
 
   const numericWeight = fontWeight === 'bold' ? '700' : fontWeight || '400';
-  ctx.font = `${numericWeight} ${fontSize}px ${fontFamily || 'sans-serif'}`;
+  // Quoted, or the assignment is ignored and every line estimate is measured in whatever font the
+  // context last held (see `cssFontFamily`).
+  ctx.font = `${numericWeight} ${fontSize}px ${cssFontFamily(fontFamily)}`;
 
   for (const para of paragraphs) {
     const words = para.split(/\s+/).filter(Boolean);
