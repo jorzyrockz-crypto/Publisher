@@ -695,6 +695,23 @@ for (const template of CERTIFICATE_TEMPLATES) {
 
   const enhanced = enhanceProject(template.project, 'Certificate', '#6e56cf').project;
 
+  // Prominent recipient/awardee name fields must be prepared to shrink when real names
+  // are longer than the sample copy. This is a content-fit safeguard, not a geometry rewrite.
+  const recipientFields = elements.filter(
+    (el) =>
+      el.type === 'text' &&
+      el.fontSize >= 24 &&
+      /(recipient|awardee|student|learner|honoree|name)/i.test(`${el.id} ${el.name ?? ''}`),
+  );
+  const enhancedById = new Map(enhanced.pages[0].elements.map((el) => [el.id, el]));
+  for (const field of recipientFields) {
+    check(
+      `${label}:${field.id}: long recipient names can shrink to fit`,
+      enhancedById.get(field.id)?.autoFit === 'shrink',
+      String(enhancedById.get(field.id)?.autoFit ?? 'unset'),
+    );
+  }
+
   // Ask the artwork pass directly: a page that keeps the authored candidate never shows what the
   // slot filler would have done, so "the slot was left alone" has to be measured on its own.
   const slotted = placeArtwork(
