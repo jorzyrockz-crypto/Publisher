@@ -139,13 +139,32 @@ export function tacLabel(ink: Cmyk): string {
 }
 
 /** The ink as 8-bit plates, which is what a DeviceCMYK image stream carries. */
-export function cmykBytes(ink: Cmyk): [number, number, number, number] {
-  return [
-    Math.round(clamp01(ink.c) * 255),
-    Math.round(clamp01(ink.m) * 255),
-    Math.round(clamp01(ink.y) * 255),
-    Math.round(clamp01(ink.k) * 255),
-  ];
+export function cmykBytes(ink: Cmyk, tacLimit = PAPER_TAC): [number, number, number, number] {
+  let c = Math.round(clamp01(ink.c) * 255);
+  let m = Math.round(clamp01(ink.m) * 255);
+  let y = Math.round(clamp01(ink.y) * 255);
+  let k = Math.round(clamp01(ink.k) * 255);
+
+  // Enforce TAC after 8-bit rounding too: independently rounding four plates can otherwise
+  // push the stored PDF samples a little above the floating-point conversion ceiling.
+  const safeLimit = Number.isFinite(tacLimit) ? Math.max(0, tacLimit) : PAPER_TAC;
+  const maxTotal = Math.floor(safeLimit * 255 + 1e-9);
+  const chromaticTotal = c + m + y;
+  const chromaticRoom = Math.max(0, maxTotal - k);
+  if (chromaticTotal + k > maxTotal) {
+    if (k > maxTotal) {
+      c = 0;
+      m = 0;
+      y = 0;
+      k = maxTotal;
+    } else if (chromaticTotal > 0) {
+      const scale = chromaticRoom / chromaticTotal;
+      c = Math.floor(c * scale);
+      m = Math.floor(m * scale);
+      y = Math.floor(y * scale);
+    }
+  }
+  return [c, m, y, k];
 }
 
 /**
@@ -180,12 +199,12 @@ export function canvasToCmyk(
     const g = (rgba[i + 1] * alpha + 255 * (1 - alpha)) / 255;
     const b = (rgba[i + 2] * alpha + 255 * (1 - alpha)) / 255;
     const ink = rgbToCmyk(r, g, b, tacLimit);
-    const [c, m, y, k] = cmykBytes(ink);
+    const [c, m, y, k] = cmykBytes(ink, tacLimit);
     out[o] = c;
     out[o + 1] = m;
     out[o + 2] = y;
     out[o + 3] = k;
-    const total = totalInk(ink);
+    const total = (c + m + y + k) / 255;
     if (total > maxInk) maxInk = total;
   }
   return { data: out, maxInk };
