@@ -3,7 +3,7 @@ name: Deploy StudioPress to GitHub Pages
 on:
   push:
     branches:
-      - main
+      - master
       - feature/color-intelligence
   workflow_dispatch:
 
@@ -39,6 +39,7 @@ jobs:
           path: ./dist
 
   deploy:
+    if: github.ref == 'refs/heads/master'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
