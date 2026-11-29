@@ -26,6 +26,17 @@
   --sp-ink-placeholder: #6a7682; /* 4.6:1 */
   --sp-ink-faint: #8d99a5;       /* decorative only */
 
+  /* The identity's own palette, sampled from the delivered artwork (src/constants/brand.ts).
+     These drive marks, ground and identity surfaces; they are deliberately not the interactive accent —
+     mint on white is a beautiful idea and an unreadable button. */
+  --sp-brand-indigo: #180c80;
+  --sp-brand-violet: #5204bd;
+  --sp-brand-mint: #86facf;
+  --sp-brand-coral: #fc97c4;
+  --sp-brand-amber: #fddb4b;
+  --sp-brand-lavender: #e8befb;
+  --sp-brand-ground: #0e0730;
+
   /* Surfaces */
   --sp-line: #e5e9ee;
   --sp-line-soft: #eef1f5;
@@ -1447,14 +1458,29 @@ html {
 }
 
 /* Cinematic startup splash screen animations */
-@keyframes spSplashLogoIn {
+/* The mark fades in and rises; it never scales. A logo that starts at 84% and swells to full is the one
+   thing the identity work must not do — the artwork is shown at the size it will be shown at. */
+@keyframes spSplashMarkIn {
   0% {
     opacity: 0;
-    transform: translateY(16px) scale(0.84);
+    transform: translateY(14px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
+  }
+}
+
+/* Very slow drift on the two colour fields behind the mark: movement you notice only if you look for it. */
+@keyframes spSplashOrb {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2.5%, -2%, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -1479,7 +1505,17 @@ html {
 }
 
 .sp-splash-logo {
-  animation: spSplashLogoIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: spSplashMarkIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  /* A hairline of lavender where the artwork's own rim light ends — a shadow, not a frame. */
+  filter: drop-shadow(0 18px 40px rgba(24, 12, 128, 0.55));
+}
+
+.sp-splash-orb {
+  animation: spSplashOrb 16s ease-in-out infinite;
+}
+
+.sp-splash-orb-delayed {
+  animation: spSplashOrb 21s ease-in-out 2s infinite;
 }
 
 .sp-splash-title {
@@ -1494,6 +1530,26 @@ html {
 
 .sp-splash-bar {
   animation: spSplashBar 1.35s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards;
+}
+
+/* The splash holds still when the system asks for less motion: the mark does not rise, nothing pulses,
+   and the screen is gone on the same timer. */
+@media (prefers-reduced-motion: reduce) {
+  .sp-splash-logo,
+  .sp-splash-title,
+  .sp-splash-sub,
+  .sp-splash-bar {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .sp-splash-bar {
+    width: 100%;
+  }
+  .sp-splash-orb,
+  .sp-splash-orb-delayed {
+    animation: none;
+  }
 }
 
 /* ============================================================================
@@ -2184,10 +2240,10 @@ html.dark .home-shortcut:hover {
 
 .home-blooms {
   background-image:
-    radial-gradient(42vw 42vw at 4% -8%, color-mix(in srgb, #a78bfa 20%, transparent) 0%, transparent 70%),
-    radial-gradient(32vw 32vw at 98% -6%, color-mix(in srgb, #e0a33a 16%, transparent) 0%, transparent 72%),
-    radial-gradient(38vw 38vw at 8% 106%, color-mix(in srgb, #34a68c 15%, transparent) 0%, transparent 72%),
-    radial-gradient(28vw 28vw at 92% 84%, color-mix(in srgb, #e2618f 9%, transparent) 0%, transparent 74%);
+    radial-gradient(42vw 42vw at 4% -8%, color-mix(in srgb, var(--sp-brand-violet) 16%, transparent) 0%, transparent 70%),
+    radial-gradient(32vw 32vw at 98% -6%, color-mix(in srgb, var(--sp-brand-amber) 18%, transparent) 0%, transparent 72%),
+    radial-gradient(38vw 38vw at 8% 106%, color-mix(in srgb, var(--sp-brand-mint) 22%, transparent) 0%, transparent 72%),
+    radial-gradient(28vw 28vw at 92% 84%, color-mix(in srgb, var(--sp-brand-coral) 14%, transparent) 0%, transparent 74%);
 }
 
 html.dark .home-ground {
@@ -2196,10 +2252,10 @@ html.dark .home-ground {
 
 html.dark .home-blooms {
   background-image:
-    radial-gradient(42vw 42vw at 4% -8%, color-mix(in srgb, #a78bfa 16%, transparent) 0%, transparent 70%),
-    radial-gradient(32vw 32vw at 98% -6%, color-mix(in srgb, #e0a33a 12%, transparent) 0%, transparent 72%),
-    radial-gradient(38vw 38vw at 8% 106%, color-mix(in srgb, #34a68c 12%, transparent) 0%, transparent 72%),
-    radial-gradient(28vw 28vw at 92% 84%, color-mix(in srgb, #e2618f 8%, transparent) 0%, transparent 74%);
+    radial-gradient(42vw 42vw at 4% -8%, color-mix(in srgb, var(--sp-brand-violet) 26%, transparent) 0%, transparent 70%),
+    radial-gradient(32vw 32vw at 98% -6%, color-mix(in srgb, var(--sp-brand-amber) 14%, transparent) 0%, transparent 72%),
+    radial-gradient(38vw 38vw at 8% 106%, color-mix(in srgb, var(--sp-brand-mint) 16%, transparent) 0%, transparent 72%),
+    radial-gradient(28vw 28vw at 92% 84%, color-mix(in srgb, var(--sp-brand-coral) 12%, transparent) 0%, transparent 74%);
 }
 
 /* Glass, in one place.

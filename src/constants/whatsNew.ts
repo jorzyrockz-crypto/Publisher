@@ -12,7 +12,7 @@
 
 export interface WhatsNewItem {
   /** Glyph key, resolved to a real icon by the panel — this file holds data, not JSX. */
-  icon: 'layers' | 'fit' | 'zoom' | 'screen' | 'capacity' | 'type' | 'print';
+  icon: 'layers' | 'fit' | 'zoom' | 'screen' | 'capacity' | 'type' | 'print' | 'brand';
   title: string;
   detail: string;
 }
@@ -32,13 +32,13 @@ export const CURRENT_RELEASE: WhatsNewRelease = {
       icon: 'layers',
       title: 'Layers is a panel, not a drawer',
       detail:
-        'Pin it open and work in it: click, Ctrl-click or Shift-click rows, drag to reorder, drop a layer on another to make a folder. Folders take a name and a colour.',
+        'Pin it open and work in it: click, Ctrl-click or Shift-click rows, drag to reorder, drop a layer on another to make a folder. And if the panel covers the page you are working on, the canvas scales it down and centres it in the space left, then puts the view back when you close it — unless you have moved it since.',
     },
     {
-      icon: 'fit',
-      title: 'Opening Layers makes room for the paper',
+      icon: 'brand',
+      title: 'The studio has a face',
       detail:
-        'If the panel covers the page you are working on, the canvas scales it down and centres it in the space left, then puts the view back when you close it — unless you have moved it since.',
+        'The hummingbird is now the app icon, the tab icon, the splash screen and the mark in the top bar — one artwork, scaled, never redrawn. The interface is built around its own six colours: indigo ground, violet, and the mint, coral, amber and lavender of the palette it carries.',
     },
     {
       icon: 'zoom',

@@ -1,10 +1,18 @@
 import React, { useEffect, useState } from 'react';
+import { BRAND, BRAND_GROUND, BRAND_PALETTE } from '../../constants/brand';
 import { StudioPressLogo } from './StudioPressLogo';
 
 /**
- * Cinematic startup splash screen featuring the StudioPress "Freedom to Paint"
- * dove, palette, and fountain pen emblem. Plays once per browser session and
- * can be dismissed immediately with a click or Escape key.
+ * The first second of the app: the identity on its own ground.
+ *
+ * The mark is the official artwork, untouched — not a redrawn emblem, not a recoloured version of it. What the
+ * screen adds is the ground it was designed against (the deep indigo of the icon), one soft bloom of its own
+ * violet and one of its mint far behind it, the wordmark, and a progress thread in the palette. Nothing overlaps
+ * the artwork, nothing animates its proportions, and the exit is a fade rather than a zoom because a logo that
+ * lunges at you is not a premium one.
+ *
+ * Plays once per browser session, dismissable immediately with a click, Escape, Enter or Space. Under
+ * `prefers-reduced-motion` everything holds still and the screen simply leaves.
  */
 export const CinematicSplashScreen: React.FC = () => {
   const [visible, setVisible] = useState<boolean>(() => {
@@ -26,14 +34,12 @@ export const CinematicSplashScreen: React.FC = () => {
       } catch {
         // ignore storage errors
       }
-      window.setTimeout(() => setVisible(false), 480);
+      window.setTimeout(() => setVisible(false), 420);
     };
 
-    const timer = window.setTimeout(dismiss, 1650);
+    const timer = window.setTimeout(dismiss, 1550);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
-        dismiss();
-      }
+      if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') dismiss();
     };
     window.addEventListener('keydown', onKey);
 
@@ -52,69 +58,71 @@ export const CinematicSplashScreen: React.FC = () => {
     } catch {
       // ignore
     }
-    window.setTimeout(() => setVisible(false), 450);
+    window.setTimeout(() => setVisible(false), 400);
   };
 
   return (
     <div
       onClick={handleSkip}
       role="status"
-      aria-label="Loading StudioPress"
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#f4f2ff] dark:bg-[#131720] select-none cursor-pointer overflow-hidden transition-all duration-500 ease-out ${
-        exiting ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
+      aria-label={`Loading ${BRAND.name}`}
+      data-brand-splash="true"
+      className={`fixed inset-0 z-[9999] flex cursor-pointer select-none flex-col items-center justify-center overflow-hidden transition-opacity duration-300 ease-out ${
+        exiting ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
+      style={{ backgroundColor: BRAND_GROUND }}
     >
-      {/* Ambient cinematic aurora glows */}
+      {/* The mark's own two colours, far away and very soft — light on the ground, not decoration on the logo. */}
       <div
-        className="absolute w-[520px] h-[520px] rounded-full blur-[90px] opacity-35 pointer-events-none sp-splash-orb"
+        aria-hidden="true"
+        className="pointer-events-none absolute h-[560px] w-[560px] rounded-full opacity-[0.28] blur-[110px] sp-splash-orb"
         style={{
-          background: 'radial-gradient(circle, #8a6ff0 0%, rgba(138,111,240,0) 70%)',
-          top: '18%',
-          left: '26%',
+          background: `radial-gradient(circle, ${BRAND_PALETTE.violet} 0%, transparent 68%)`,
+          top: '12%',
+          left: '22%',
         }}
       />
       <div
-        className="absolute w-[420px] h-[420px] rounded-full blur-[90px] opacity-25 pointer-events-none sp-splash-orb-delayed"
+        aria-hidden="true"
+        className="pointer-events-none absolute h-[420px] w-[420px] rounded-full opacity-[0.16] blur-[110px] sp-splash-orb-delayed"
         style={{
-          background: 'radial-gradient(circle, #2dd4bf 0%, rgba(45,212,191,0) 70%)',
-          bottom: '16%',
-          right: '24%',
+          background: `radial-gradient(circle, ${BRAND_PALETTE.mint} 0%, transparent 70%)`,
+          right: '20%',
+          bottom: '14%',
         }}
       />
 
-      {/* Center Stage */}
-      <div className="relative flex flex-col items-center text-center px-6">
-        {/* Floating Halo + Option 2 Logo */}
-        <div className="relative mb-5 sp-splash-logo">
-          <div className="absolute -inset-4 rounded-[28px] bg-[#8a6ff0]/20 blur-xl animate-pulse" />
-          <div className="relative rounded-[22px] shadow-[0_20px_50px_rgba(90,68,201,0.22)]">
-            <StudioPressLogo size={88} />
-          </div>
+      <div className="relative flex flex-col items-center px-6 text-center">
+        <div className="sp-splash-logo">
+          <StudioPressLogo size={104} />
         </div>
 
-        {/* Brand Wordmark */}
-        <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.03em] text-[#161a22] sp-splash-title">
-          Studio<span className="text-[#6e56cf]">Press</span>
+        <h1 className="sp-splash-title mt-6 text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl">
+          Studio
+          <span
+            style={{
+              backgroundImage: `linear-gradient(92deg, ${BRAND_PALETTE.lavender} 0%, ${BRAND_PALETTE.mint} 100%)`,
+              WebkitBackgroundClip: 'text',
+              backgroundClip: 'text',
+              color: 'transparent',
+            }}
+          >
+            Press
+          </span>
         </h1>
 
-        {/* Tagline */}
-        <p className="mt-1.5 text-xs sm:text-sm font-medium tracking-[0.04em] text-[#5b6673] sp-splash-sub">
-          Freedom to Paint &bull; Desktop Publishing Studio
+        <p className="sp-splash-sub mt-2 text-xs font-medium tracking-[0.14em] uppercase text-white/55 sm:text-[13px]">
+          {BRAND.tagline} &bull; {BRAND.descriptor}
         </p>
 
-        {/* Sleek Shimmer Progress Bar */}
-        <div className="mt-7 w-48 h-[3px] rounded-full bg-[#e2dcf8] overflow-hidden">
+        <div className="mt-8 h-[3px] w-44 overflow-hidden rounded-full bg-white/12">
           <div
-            className="h-full rounded-full sp-splash-bar"
+            className="sp-splash-bar h-full rounded-full"
             style={{
-              background: 'linear-gradient(90deg, #8a6ff0 0%, #5a44c9 60%, #2dd4bf 100%)',
+              background: `linear-gradient(90deg, ${BRAND_PALETTE.lavender} 0%, ${BRAND_PALETTE.violet} 55%, ${BRAND_PALETTE.mint} 100%)`,
             }}
           />
         </div>
-
-        <span className="mt-4 text-[10px] font-medium text-[#8b94a0] tracking-wider uppercase sp-splash-sub">
-          Click anywhere to enter
-        </span>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 An authentic, modern, desktop-grade clone of **Microsoft Publisher** built with React 19, TypeScript, Tailwind CSS, and Vite.
 
-![StudioPress Designer shell](public/favicon.svg)
+![StudioPress identity](public/brand/studiopress-icon-192.png)
 
 ---
 
