@@ -314,10 +314,54 @@ Prefer Vercel? Create `api/clipart-free/[...path].js` that forwards to
 ## GitHub Pages checklist
 
 - `vite.config.ts` uses `base: './'`, so the bundle works from any sub-path.
-- `.github/workflows/deploy.yml` builds on every push to `main` and publishes
-  `dist/`.
+- `.github/workflows/deploy.yml` builds on every push to `master` and publishes
+  `dist/`. (It also builds `feature/color-intelligence`, but `deploy` is gated on
+  `github.ref == 'refs/heads/master'`, so only master publishes.)
 - `dist/` is git-ignored — only the Actions artifact is published.
 - Deep links are irrelevant (single screen app), so no SPA 404 shim needed.
+
+### Every asset URL must be relative — `npm run check:pages`
+
+`base: './'` only fixes the paths Vite generates itself (the bundle, the CSS,
+`index.html`'s own links). It cannot fix a path written by hand in `src/`, and
+that is where this went wrong: the brand mark, the six Home shortcut cards and
+the four What's New banners were `/brand/…`, `/home/…` and `/whats-new/…`.
+
+Under the project-path deploy that resolves to the **domain root**:
+
+```
+/brand/studiopress-icon-192.png      → 404   (https://<user>.github.io/brand/…)
+/Publisher/brand/studiopress-icon-192.png → 200
+```
+
+The nasty part is *when* it fails. `npm run dev` serves from the root, so every
+absolute path works perfectly for every developer on every machine, and only
+breaks on the deployed site. Nothing in the suite looked at it until
+`scripts/check-pages-paths.mjs` did:
+
+| Check | What it catches |
+| --- | --- |
+| no absolute asset literals in `src/` | `/home/mini-x.webp` instead of `./home/mini-x.webp` — the original bug |
+| the manifest is relative | an absolute `start_url` or icon `src` in an installed PWA |
+| the built `index.html` only references relative URLs | a plugin reintroducing one at build time |
+
+The rule reads *usage*, not prose: block comments are stripped and lines that
+only compare a path (`startsWith('/assets/')`) are skipped, so documentation and
+stored-path normalisation do not trip it.
+
+Written the other way round, a reminder: when adding art to `public/`, reference
+it as `./folder/file.png`. `check:pages` builds nothing itself — `check:perf`
+runs the build, and `check:pages` runs before it, so it validates whichever
+`dist/` is on disk (a stale one is skipped rather than guessed at).
+
+### Service worker: never serve a document stale
+
+`public/sw.js` is network-first for navigations, but it used to serve *every*
+other asset stale-while-revalidate — including `index.html` copies and JS. A
+stale `index.html` names chunk hashes from a build that is no longer deployed,
+which is how a fixed asset bug can survive a deploy for anyone who had the old
+version cached. Cache `v4` makes documents, JS, CSS, JSON and the manifest
+network-first, and bumps the cache name so existing clients drop `v3`.
 
 ## Vercel checklist (project `studiopress`)
 
