@@ -278,8 +278,8 @@ check('FlateDecode image stream inflates to the original CMYK plate bytes', (() 
   const imageAt = pdfText.indexOf('/ColorSpace /DeviceCMYK');
   const dictStart = pdfText.lastIndexOf('<<', imageAt);
   const dict = pdfText.slice(dictStart, imageAt);
-  const length = Number((dict.match(/\\/Length (\\d+)/) || [])[1]);
-  const streamStart = pdfText.indexOf('stream\\n', imageAt) + 7;
+  const length = Number((dict.match(/\/Length (\d+)/) || [])[1]);
+  const streamStart = pdfText.indexOf('stream\n', imageAt) + 7;
   if (!Number.isFinite(length) || streamStart < 7) return false;
   const inflated = inflateSync(pdf.subarray(streamStart, streamStart + length));
   return inflated.equals(Buffer.from(converted.data));
