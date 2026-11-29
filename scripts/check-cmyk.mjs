@@ -2,9 +2,8 @@
  * CMYK for print: the conversion, and the file it ends up in.
  *
  * Two separate promises to keep. The **conversion** has to be printable: neutrals on the black plate alone, no
- * colour made of four plates when three will do, and never more ink than the material holds — a banner takes
- * 280 %, a sheet 300 %. And it has to be *the same answer every time*, because the point of sending CMYK is that
- * nobody downstream converts it again.
+ * colour made of four plates when three will do, and never more ink than the software's configured ceiling — 280 % for a banner, 300 % for a sheet. The output is
+ * untagged DeviceCMYK, so the receiving RIP may still apply its own colour-management behaviour.
  *
  * The **file** has to be a real PDF. It is written by hand — jsPDF cannot emit a DeviceCMYK image — so the check
  * parses what comes out: the xref offsets must land on their objects, the stream lengths must match the bytes,
