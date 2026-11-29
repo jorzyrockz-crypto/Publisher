@@ -2051,7 +2051,20 @@ function buildSwissGridLayout(page: Page, palette: Palette = SWISS_PALETTE): Pag
   }
 
   const cta = roles.ctas[0];
-  if (cta) next.push({ ...cta, x: textX, y: footerY + 10, width: Math.min(round(cta.width || 220), textW), height: 48, fillColor: palette.primary, labelColor: '#ffffff', zIndex: 7 });
+  // Keep the call-to-action in the clear part of the footer. A QR plate occupies the
+  // right-hand 72px; it must not sit on top of the button on narrow social formats.
+  const qrReserve = roles.qrs.length ? 88 : 0;
+  const ctaMaxW = Math.max(0, textW - qrReserve - (roles.qrs.length ? 12 : 0));
+  if (cta && ctaMaxW >= 96) next.push({
+    ...cta,
+    x: textX,
+    y: footerY + 10,
+    width: Math.min(round(cta.width || 220), ctaMaxW),
+    height: 48,
+    fillColor: palette.primary,
+    labelColor: '#ffffff',
+    zIndex: 7,
+  });
 
   const zones: Zones = {
     hero: { x: textX, y: titleY, w: textW, h: titleH },
@@ -2232,14 +2245,6 @@ export function generateDesignRecommendations(
 ): DesignRecommendation[] {
   const recs: DesignRecommendation[] = [
     {
-      id: 'swiss-grid',
-      title: 'Swiss Grid Poster',
-      subtitle: 'Bold typography, strict alignment and one signal colour',
-      category: 'layouts',
-      badge: 'Typographic',
-      previewPage: buildSwissGridLayout(page, PALETTES.swiss),
-    },
-    {
       id: 'wave-hero',
       title: 'Wave Banner Hero',
       subtitle: 'Gradient wave header, headline riding inside it',
@@ -2296,6 +2301,20 @@ export function generateDesignRecommendations(
       previewPage: buildDarkExecutiveLayout(page, PALETTES.dark),
     },
   ];
+
+  // The Swiss layout's lower text column and its footer furniture share the same
+  // vertical band. Until a dedicated table composition exists, don't offer it for
+  // table-heavy pages rather than placing a table over body copy.
+  if (!page.elements.some((element) => element.type === 'table')) {
+    recs.unshift({
+      id: 'swiss-grid',
+      title: 'Swiss Grid Poster',
+      subtitle: 'Bold typography, strict alignment and one signal colour',
+      category: 'layouts',
+      badge: 'Typographic',
+      previewPage: buildSwissGridLayout(page, PALETTES.swiss),
+    });
+  }
 
   const collage = buildPhotoCollageLayout(page);
   if (collage) {
