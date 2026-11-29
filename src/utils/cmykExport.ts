@@ -96,7 +96,13 @@ export async function exportToCmykPdf(
       const px = Math.round(options.bleedIn! * pxPerInchFor(page) * scale);
       const bg =
         page.backgroundColor || (page.backgroundGradient ? page.backgroundGradient.color1 : '#ffffff');
-      canvas = expandCanvasWithBleed(canvas, px, bg);
+      const unbledCanvas = canvas;
+      canvas = expandCanvasWithBleed(unbledCanvas, px, bg);
+      // The expanded canvas owns the copied artwork; release the original backing store now.
+      if (canvas !== unbledCanvas) {
+        unbledCanvas.width = 0;
+        unbledCanvas.height = 0;
+      }
     }
 
     // Preserve the raster dimensions before releasing the canvas backing store below.
