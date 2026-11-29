@@ -1371,6 +1371,70 @@ html {
   }
 }
 
+/* ============================================================
+   What's new — the whole of the "you have been updated" signal: a 260 ms rise as the chip appears and one
+   ring pulse on its dot. Nothing covers the canvas, nothing takes focus. docs/whats-new-plan.md
+   ============================================================ */
+@keyframes spWhatsNewIn {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spWhatsNewDot {
+  0% {
+    box-shadow: 0 0 0 0 rgba(110, 86, 207, 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 5px rgba(110, 86, 207, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(110, 86, 207, 0);
+  }
+}
+
+@keyframes spWhatsNewPanel {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sp-whatsnew-in {
+  animation: spWhatsNewIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sp-whatsnew-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #6e56cf;
+  animation: spWhatsNewDot 1.3s ease-out both;
+}
+
+.sp-whatsnew-panel {
+  transform-origin: bottom right;
+  animation: spWhatsNewPanel 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Less motion, same information: the dot is still there, it just does not pulse. */
+@media (prefers-reduced-motion: reduce) {
+  .sp-whatsnew-in,
+  .sp-whatsnew-dot,
+  .sp-whatsnew-panel {
+    animation: none;
+  }
+}
+
 /* Cinematic startup splash screen animations */
 @keyframes spSplashLogoIn {
   0% {

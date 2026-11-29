@@ -1,0 +1,71 @@
+/**
+ * What changed, in sentences.
+ *
+ * Authored, not generated from commit subjects: half of any release is behaviour that needs explaining, and
+ * a changelog assembled from git reads like plumbing. One release is shown at a time (`CURRENT_RELEASE`);
+ * `RELEASE_HISTORY` is kept three deep so the next release has somewhere to go, and so a reader of this file
+ * can see what "shipped" has meant lately.
+ *
+ * `docs/whats-new-plan.md` is the reasoning. `npm run check:whatsnew` holds the shape: unique ids,
+ * newest-first, a title and a detail on every item, and `CURRENT_RELEASE` at the head of history.
+ */
+
+export interface WhatsNewItem {
+  /** Glyph key, resolved to a real icon by the panel — this file holds data, not JSX. */
+  icon: 'layers' | 'fit' | 'zoom' | 'screen' | 'capacity' | 'type';
+  title: string;
+  detail: string;
+}
+
+export interface WhatsNewRelease {
+  /** Also the "seen" key's value: opening the panel stores this string. */
+  id: string;
+  label: string;
+  items: WhatsNewItem[];
+}
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: '2026.11',
+  label: 'November 2026',
+  items: [
+    {
+      icon: 'layers',
+      title: 'Layers is a panel, not a drawer',
+      detail:
+        'Pin it open and work in it: click, Ctrl-click or Shift-click rows, drag to reorder, drop a layer on another to make a folder. Folders take a name and a colour.',
+    },
+    {
+      icon: 'fit',
+      title: 'Opening Layers makes room for the paper',
+      detail:
+        'If the panel covers the page you are working on, the canvas scales it down and centres it in the space left, then puts the view back when you close it — unless you have moved it since.',
+    },
+    {
+      icon: 'zoom',
+      title: 'The zoom percentage is a menu',
+      detail:
+        'Click it for 300 / 200 / 125 / 100 / 75 / 50 / 25 %, then Fit and Fill, with a tick on the one you are at. No more typing a number.',
+    },
+    {
+      icon: 'screen',
+      title: 'The interface scales to your screen',
+      detail:
+        'On a large monitor the chrome grows instead of looking small, and the artwork keeps its size. Auto by default; Settings › Appearance to override.',
+    },
+    {
+      icon: 'type',
+      title: 'One font style for the whole document',
+      detail:
+        'Eight type voices — DepEd Prestige, K–3 Classroom, Bold Poster and more — swap titles, names, body and captions together. Old English headers and locked text stay put unless you tick the box. One Undo steps the whole thing back.',
+    },
+    {
+      icon: 'capacity',
+      title: 'Room for 150 pages',
+      detail:
+        'A budget of 150 pages or 4,000 elements, measured rather than guessed, with the reason in the tooltip when you reach it — nothing is dropped silently.',
+    },
+  ],
+};
+
+/** Newest first. Three deep is enough to keep this honest and reviewable. */
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE];

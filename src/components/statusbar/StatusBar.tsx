@@ -10,6 +10,7 @@ import { openShortcutsModal } from '../../utils/uiEvents';
 import { ArtboardChip } from './ArtboardChip';
 import { DisplayPopover } from './DisplayPopover';
 import { ZoomMenu } from './ZoomMenu';
+import { WhatsNewChip } from './WhatsNewChip';
 import {
   dismissInstallOffer,
   getInstallOffer,
@@ -161,6 +162,7 @@ export const StatusBar: React.FC = () => {
             is exactly what a status bar is for; neither is worth a 46px bar slot. */}
         <div className="ml-1 flex items-center gap-0.5 border-l border-[#e5e9ee] pl-1.5">
           <DisplayPopover />
+          {!isVeryCompact && <WhatsNewChip />}
           <button
             onClick={openShortcutsModal}
             title="Keyboard shortcuts (?)"
