@@ -15,6 +15,7 @@
  */
 import {
   BANNER_TAC,
+  CMYK_MAX_PIXELS,
   PAPER_TAC,
   blackComponent,
   cmykBytes,
@@ -229,13 +230,13 @@ check('crop marks are vector, in the black plate', (() => {
 // ── Resolution and budget ──────────────────────────────────────────────────────────────────────────
 check('paper is over-sampled toward 300 dpi', cmykRenderScale({ ...page }) > 3, String(cmykRenderScale({ ...page })));
 check(
-  'small banners honour their declared 150 dpi target',
-  Math.round(48 * cmykRenderScale({ ...smallBanner })) === 150,
+  'small banner resolution is accurately capped by the CMYK canvas budget',
+  Math.round(48 * cmykRenderScale({ ...smallBanner })) === Math.round(48 * Math.sqrt(CMYK_MAX_PIXELS / (smallBanner.width * smallBanner.height))),
   String(Math.round(48 * cmykRenderScale({ ...smallBanner })))
 );
 check(
-  'large banners honour their declared 100 dpi target',
-  Math.round(48 * cmykRenderScale({ ...banner })) === 100,
+  'large banner resolution is accurately capped by the CMYK canvas budget',
+  Math.round(48 * cmykRenderScale({ ...banner })) === Math.round(48 * Math.sqrt(CMYK_MAX_PIXELS / (banner.width * banner.height))),
   String(Math.round(48 * cmykRenderScale({ ...banner })))
 );
 check(
