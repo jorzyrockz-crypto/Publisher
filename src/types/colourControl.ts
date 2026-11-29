@@ -20,7 +20,13 @@ export const WORDART_COLOUR_KEYS: WordArtColourKey[] = [
 
 /** A text box can be coloured three ways; a shape has a paint and a frame. */
 export type TextColourRole = 'fill' | 'highlight' | 'stroke';
-export type ShapeColourRole = 'fill' | 'stroke';
+/**
+ * `fill` and `stroke` are the paint and the frame and are what a shape's own colour card offers. `patternInk`,
+ * `patternGround` and `label` are the other colours a shape can carry — a pattern's ink, the ground beneath it,
+ * and the text in the middle — and they are named separately because the panel must write three different
+ * fields. Pointing "Pattern ink" at `fill` would have written `fillColor` and quietly done nothing visible.
+ */
+export type ShapeColourRole = 'fill' | 'stroke' | 'patternInk' | 'patternGround' | 'patternGround2' | 'label';
 
 /** A table names its own colours; a QR code has an ink and a paper. */
 export type TableColourRole = 'headerBg' | 'altRowBg' | 'borderColor';
@@ -41,6 +47,10 @@ export const ROLE_LABELS: Record<TextColourRole | ShapeColourRole | TableColourR
   fill: 'Fill',
   highlight: 'Highlight',
   stroke: 'Stroke',
+  patternInk: 'Pattern ink',
+  patternGround: 'Pattern ground',
+  patternGround2: 'Ground 2',
+  label: 'Label',
   headerBg: 'Header',
   altRowBg: 'Alt row',
   borderColor: 'Border',

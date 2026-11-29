@@ -400,6 +400,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'Step 3 of docs/inspector-map.md, and the one that mattered most: text is what people use, and the Inspector held all of its typography. Bold/italic/underline, the alignments and the size stepper stay on the contextual bar, which is on screen at the same time; a WordArt headline keeps its five sections. Columns, gap, indent and size re-measure through resizeTextBox so the frame agrees with the canvas handles.',
   },
   {
+    id: 'shape-panel',
+    label: 'Shapes: geometry, paint, outline, corners, wavy edge, label',
+    surface: 'Edit drawer (one shape selected)',
+    designer: { file: 'src/components/workspace/ShapePanel.tsx', symbol: 'ShapePanel' },
+    origin: 'Inspector · Case 3 (Shape Formatting)',
+    note: 'Step 4 of docs/inspector-map.md. The eighteen glyphs fit in one grid instead of a floating dropdown, so swapping a shape is one press. Paint, frame, pattern ink, both grounds and the centre label each open the Smart Colour panel on a role of their own — pointing them all at `fill` would have written fillColor and changed nothing visible. Shadow and glow stay in the Inspector: they are recipes, not arranging.',
+  },
+  {
     id: 'margins',
     label: 'Page margins (normal / narrow / wide / none)',
     surface: 'Edit drawer (nothing selected)',

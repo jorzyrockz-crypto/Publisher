@@ -32,6 +32,7 @@ const QR_PANEL = readFileSync(new URL('../src/components/workspace/QrPanel.tsx',
 const COLOUR_PANEL = readFileSync(new URL('../src/components/workspace/ColourControlPanel.tsx', import.meta.url), 'utf8');
 const COLOUR_TYPES = readFileSync(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
 const TYPO_PANEL = readFileSync(new URL('../src/components/workspace/TypographyPanel.tsx', import.meta.url), 'utf8');
+const SHAPE_PANEL = readFileSync(new URL('../src/components/workspace/ShapePanel.tsx', import.meta.url), 'utf8');
 const TEXT_PANE = readFileSync(new URL('../src/components/canvas/TextControlsPanel.tsx', import.meta.url), 'utf8');
 const PANEL_LINES = PANEL.split('\n');
 const DRAWER = readFileSync(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
@@ -159,19 +160,26 @@ const CASES = [
     range: [2944, 3761],
     probe: 'Wavy Side Edge',
     owns: [
-      'Geometry picker (swap the shape)',
-      'Wavy side edge',
       'Diagram next step',
-      'PowerPoint quick shape styles',
-      'Fill mode: solid · gradient · pattern',
-      'Pattern background mode',
-      'Corner radius',
-      'Stroke width, dash, cap',
       'Drop shadow',
       'Outer glow',
+      'Stroke cap',
+    ],
+    // Step 4. What stayed is either once per project (a diagram, a shadow recipe) or belongs to a multi-selection.
+    moved: [
+      'Fill and frame colour (Smart Colour panel)',
+      'X/Y/W/H, rotation, opacity',
+      'Arrange',
+      'Align to page',
+      'Geometry picker (swap the shape)',
+      'Wavy side edge',
+      'PowerPoint quick shape styles',
+      'Fill mode: solid · gradient · pattern',
+      'Pattern background mode, ink and ground',
+      'Corner radius',
+      'Stroke width and dash',
       'Shape label',
     ],
-    moved: ['Fill and frame colour (Smart Colour panel)', 'X/Y/W/H, rotation, opacity', 'Arrange', 'Align to page'],
   },
   {
     id: 'sticker',
@@ -454,6 +462,53 @@ check(
   'those are on TextActionBar, which is on screen at the same time'
 );
 
+/* ── step 4: shapes ─────────────────────────────────────────────────────────────────── */
+
+const SHAPE_COVERAGE = [
+  ['geometry', /SHAPE_CATALOG\.map/],
+  ['quick styles', /QUICK_STYLES\.map/],
+  ['fill mode', /FILL_TYPES\.map/],
+  ['gradient angle', /label="Angle"/],
+  ['pattern type', /PATTERN_CATALOG\.map/],
+  ['pattern scale and strength', /label="Tile size"[\s\S]{0,400}label="Strength"/],
+  ['corner radius', /label="Corner radius"/],
+  ['stroke width', /label="Width"/],
+  ['stroke dash', /DASHES\.map/],
+  ['wavy edge', /EDGES\.map/],
+  ['centre label', /aria-label="Centre label"/],
+];
+for (const [label, pattern] of SHAPE_COVERAGE) {
+  check(`the shape panel covers ${label}`, pattern.test(SHAPE_PANEL), label);
+}
+// The bug this step nearly shipped: "pattern ink" opened the panel on `fill`, which writes fillColor, so the
+// button would have looked live and changed nothing visible. Every colour button must name a role the panel
+// actually maps to a field.
+check(
+  'every colour button in the shape panel opens the panel on a real role',
+  [...SHAPE_PANEL.matchAll(/role: '(\w+)'/g)].every((m) =>
+    ['fill', 'stroke', 'patternInk', 'patternGround', 'patternGround2', 'label'].includes(m[1])
+  ),
+  [...SHAPE_PANEL.matchAll(/role: '(\w+)'/g)].map((m) => m[1]).join(', ')
+);
+// The element, not the word: the file's doc comment says why it avoids the popover.
+check(
+  'the shape panel never opens a colour popover',
+  !/<ColorInput[\s/>]/.test(SHAPE_PANEL) && SHAPE_PANEL.includes('openColourControl('),
+  'a drawer colour is the Smart Colour panel — check:colour-panel enforces it'
+);
+check(
+  'the Edit drawer shows the shape panel for a selected shape',
+  /mode === 'selection' && shape && <ShapePanel/.test(EDIT_PANEL),
+  ''
+);
+// The Neon quick style *sets* a glow, the way the Inspector's preset does — that is a recipe, not a control.
+// What must not appear is a glow switch or a glow size slider: those stay in the Inspector.
+check(
+  'shadow and glow are left in the Inspector on purpose',
+  !/label="Glow|label="Shadow|aria-label="Glow/.test(SHAPE_PANEL),
+  'once-per-project decisions, not arranging'
+);
+
 /* ── every element type has a row ─────────────────────────────────────────────────────── */
 
 const TYPES = ['text', 'shape', 'image', 'table', 'qr'];
@@ -520,7 +575,7 @@ const render = () => {
   const verdict = [
     ['Page', 'yes, for setup', 'gradients, patterns, brand kit card, per-side margins'],
     ['Text', 'half — typography is here', 'case/OpenType, script, drop cap, text effects, curved text, WordArt presets, frame'],
-    ['Shape', 'colour only', 'geometry, gradient/pattern fill, corner radius, stroke, shadow, glow'],
+    ['Shape', 'geometry, paint, outline, label', 'shadow, glow, stroke cap, diagram steps'],
     ['Picture', 'crop, mask, style, tone, shadow', 'print resolution, BorderArt frames, fit/zoom/pan, placeholder swap'],
     ['Table', 'yes', 'nothing — the table card is now a duplicate to retire'],
     ['QR', 'yes', 'nothing — size and position are the drawer’s too'],
@@ -545,7 +600,11 @@ const render = () => {
   lines.push('   the Edit drawer for a selected text box and as a “Letters” section in the Text pane, and it');
   lines.push('   re-measures the box when a change moves the measure. Bold/italic/underline and the size stepper');
   lines.push('   stay on the contextual bar, which is on screen at the same time.');
-  lines.push('4. **Shape** — geometry, fill mode, corner radius and stroke; the pieces people reach for daily.');
+  lines.push('4. ~~**Shape**~~ — **done** (`ShapePanel.tsx`): the eighteen glyphs, the six quick styles, solid /');
+  lines.push('   gradient / pattern paint with angle and the shared swatches, outline width and dash, corner radius,');
+  lines.push('   the wavy edge and the centre label. Paint, frame, pattern ink, both grounds and the label open the');
+  lines.push('   Smart Colour panel on roles of their own — the first version pointed “pattern ink” at `fill`, which');
+  lines.push('   writes `fillColor` and would have looked live while changing nothing visible.');
   lines.push('5. **Multi-selection** — batch crop/BorderArt/filters, which only make sense with two or more');
   lines.push('   selected and are the clearest argument for a drawer that knows about more than one object.');
   lines.push('');

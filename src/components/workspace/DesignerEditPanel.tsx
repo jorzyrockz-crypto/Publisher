@@ -41,11 +41,26 @@ import {
 import { usePublisher } from '../../context/PublisherContext';
 import { PAGE_SIZES } from '../../constants/pageSizes';
 import { resizeTextBox } from '../../utils/textResize';
-import type { ImageElement, PublisherElement, QRElement, TableElement, TextElement } from '../../types/publisher';
-import { PicturePanel } from './PicturePanel';
-import { QrPanel } from './QrPanel';
-import { TypographyPanel } from './TypographyPanel';
-import { TablePanel } from './TablePanel';
+import type {
+  ImageElement,
+  PublisherElement,
+  QRElement,
+  ShapeElement,
+  TableElement,
+  TextElement,
+} from '../../types/publisher';
+// The kind-specific panels are the *second* half of the drawer: nothing here is needed to paint the first
+// screen, and only one of them is ever on at a time. Lazy keeps them out of the startup bundle — the entry
+// module has a budget and had crept past it once these landed eagerly.
+const PicturePanel = React.lazy(() =>
+  import('./PicturePanel').then((m) => ({ default: m.PicturePanel }))
+);
+const TypographyPanel = React.lazy(() =>
+  import('./TypographyPanel').then((m) => ({ default: m.TypographyPanel }))
+);
+const TablePanel = React.lazy(() => import('./TablePanel').then((m) => ({ default: m.TablePanel })));
+const QrPanel = React.lazy(() => import('./QrPanel').then((m) => ({ default: m.QrPanel })));
+const ShapePanel = React.lazy(() => import('./ShapePanel').then((m) => ({ default: m.ShapePanel })));
 import type { ShapeColourRole, TextColourRole } from '../../types/colourControl';
 
 /**
@@ -481,6 +496,11 @@ export const DesignerEditPanel: React.FC = () => {
   const bodyText =
     primary?.type === 'text' && !(primary as TextElement).isWordArt ? (primary as TextElement) : null;
   const qr = primary?.type === 'qr' ? (primary as QRElement) : null;
+  /**
+   * The shape in hand. `ShapePanel` owns geometry, paint, outline and label; the Inspector keeps shadow, glow
+   * and the diagram tools, which are once-per-project decisions rather than something you do while arranging.
+   */
+  const shape = primary?.type === 'shape' ? (primary as ShapeElement) : null;
 
   const selectionSection = primary && (
     <>
@@ -898,10 +918,15 @@ export const DesignerEditPanel: React.FC = () => {
 
       {mode === 'page' && pageSection}
       {mode === 'selection' && selectionSection}
-      {mode === 'selection' && picture && <PicturePanel image={picture} />}
-      {mode === 'selection' && bodyText && <TypographyPanel text={bodyText} />}
-      {mode === 'selection' && table && <TablePanel table={table} />}
-      {mode === 'selection' && qr && <QrPanel qr={qr} />}
+      {/* One suspend for all five: each panel is its own chunk, and a null fallback keeps the drawer from
+          flashing a spinner under the selection header while a 4 kB chunk arrives. */}
+      <React.Suspense fallback={null}>
+        {mode === 'selection' && picture && <PicturePanel image={picture} />}
+        {mode === 'selection' && bodyText && <TypographyPanel text={bodyText} />}
+        {mode === 'selection' && table && <TablePanel table={table} />}
+        {mode === 'selection' && qr && <QrPanel qr={qr} />}
+        {mode === 'selection' && shape && <ShapePanel shape={shape} />}
+      </React.Suspense>
       {mode === 'arrange' && arrangeSection}
 
       {/*

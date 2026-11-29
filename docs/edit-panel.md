@@ -75,6 +75,12 @@ Inspector once its replacement is in and used:
    moves the measure — columns, gap, indent, size — goes through `resizeTextBox`, so the frame is re-measured
    with the handles' own arithmetic rather than grown by a guess. **Next:** text effects → the text panel; then
    shape geometry, fill mode, corner radius and stroke.
+6. **Done:** shapes → `ShapePanel`: the eighteen catalogue glyphs in one grid, the six quick styles, solid /
+   gradient / pattern paint, outline width and dash, corner radius, the wavy edge for rectangles and the centre
+   label. Five of its colour buttons needed five colour *roles* — `patternInk`, `patternGround`, `patternGround2`
+   and `label` are now real `ShapeColourRole`s, because the panel writes one named field per role and pointing
+   "pattern ink" at `fill` would have written `fillColor` and changed nothing visible. Shadow, glow and the
+   diagram tools stay where they are. **Next:** multi-selection — batch crop, BorderArt and filters.
 5. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 `docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`
