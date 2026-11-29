@@ -99,9 +99,12 @@ export async function exportToCmykPdf(
       canvas = expandCanvasWithBleed(canvas, px, bg);
     }
 
+    // Preserve the raster dimensions before releasing the canvas backing store below.
+    const pixelWidth = canvas.width;
+    const pixelHeight = canvas.height;
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('Could not read the rendered page');
-    const image = context.getImageData(0, 0, canvas.width, canvas.height);
+    const image = context.getImageData(0, 0, pixelWidth, pixelHeight);
     const { data, maxInk: pageInk } = canvasToCmyk(image, tacLimitFor(page));
     maxInk = Math.max(maxInk, pageInk);
 
@@ -112,8 +115,8 @@ export async function exportToCmykPdf(
     sheets.push({
       widthPt: box.mediaWidthPt,
       heightPt: box.mediaHeightPt,
-      width: canvas.width,
-      height: canvas.height,
+      width: pixelWidth,
+      height: pixelHeight,
       drawX: box.trimXPt - box.bleedPt,
       drawY: box.trimYPt - box.bleedPt,
       drawWidth: box.trimWidthPt + box.bleedPt * 2,
