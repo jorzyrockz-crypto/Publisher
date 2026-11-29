@@ -88,7 +88,7 @@ try {
     await page.screenshot({ path: `artifacts/browser-visual/${viewport.name}-home.png`, fullPage: false });
     await assertNoHorizontalOverflow(page, viewport.name + ' home');
     if (viewport.width < 600) {
-      const stripCanScroll = await page.locator('.home-strip').evaluate((el) => el.scrollWidth > el.clientWidth);
+      const stripCanScroll = await page.getByRole('group', { name: 'Start a design' }).evaluate((el) => el.scrollWidth > el.clientWidth);
       if (!stripCanScroll) throw new Error('phone home: shortcut strip should scroll horizontally');
     }
     checks += 3;
