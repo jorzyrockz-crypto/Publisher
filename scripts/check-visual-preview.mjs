@@ -109,16 +109,26 @@ const run = async () => {
   sourceCtx.fillStyle = '#ffffff'; sourceCtx.fillRect(112, 48, 16, 24);
   const photoSrc = source.toDataURL('image/png');
 
-  const pageSizeNames = ['a4', 'a3', 'letter', 'legal'];
-  const sizes = pageSizeNames.flatMap((name) => {
+  const getPreset = (name) => {
     const preset = PAGE_SIZES.find((item) => item.name === name);
     if (!preset) throw new Error(`Missing page preset: ${name}`);
-    return [
-      { name: `${preset.displayName} portrait`, width: Math.min(preset.width, preset.height), height: Math.max(preset.width, preset.height) },
-      { name: `${preset.displayName} landscape`, width: Math.max(preset.width, preset.height), height: Math.min(preset.width, preset.height) },
-    ];
-  });
-  sizes.push({ name: 'Custom 1200 × 800', width: 1200, height: 800 });
+    return preset;
+  };
+  const orientations = (preset) => [
+    { name: `${preset.displayName} portrait`, width: Math.min(preset.width, preset.height), height: Math.max(preset.width, preset.height) },
+    { name: `${preset.displayName} landscape`, width: Math.max(preset.width, preset.height), height: Math.min(preset.width, preset.height) },
+  ];
+  // Use only published presets here. Legal is intentionally represented as a custom
+  // 8.5 × 14 in page until the product exposes it in the page-size picker.
+  const sizes = [
+    ...orientations(getPreset('a4')),
+    ...orientations(getPreset('a3')),
+    ...orientations(getPreset('letter')),
+    { name: 'Legal (8.5 × 14 in) portrait', width: 816, height: 1344 },
+    { name: 'Legal (8.5 × 14 in) landscape', width: 1344, height: 816 },
+    { name: 'Explicit A4 Landscape preset', width: getPreset('a4-landscape').width, height: getPreset('a4-landscape').height },
+    { name: 'Custom 1200 × 800', width: 1200, height: 800 },
+  ];
 
   for (const size of sizes) {
     const pad = Math.round(Math.min(size.width, size.height) * 0.06);
