@@ -11,6 +11,9 @@
  *
  *   npm run check:whatsnew
  */
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import { CURRENT_RELEASE, RELEASE_HISTORY } from '../src/constants/whatsNew.ts';
 import {
   hasUnseenRelease,
@@ -52,6 +55,56 @@ check(
   'titles do not end in a full stop',
   CURRENT_RELEASE.items.every((item) => !item.title.trim().endsWith('.')),
   CURRENT_RELEASE.items.map((item) => item.title).find((title) => title.trim().endsWith('.')) ?? ''
+);
+
+/* ── the slices ─────────────────────────────────────────────────────────────────────────── */
+// The panel shows one group at a time, so a lost item is a note nobody ever reads.
+
+const groups = CURRENT_RELEASE.groups;
+const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
+
+check('the release is sliced into groups', groups.length >= 1, `${groups.length} groups`);
+check(
+  'every group has a title and at least one thing in it',
+  groups.every((group) => group.title.trim().length > 2 && group.items.length > 0),
+  groups.filter((group) => group.title.trim().length <= 2 || group.items.length === 0).map((g) => g.id).join(', ')
+);
+check(
+  'group ids are unique and url-safe',
+  new Set(groups.map((group) => group.id)).size === groups.length &&
+    groups.every((group) => /^[a-z0-9-]+$/.test(group.id)),
+  groups.map((group) => group.id).join(', ')
+);
+check(
+  'no group repeats a title',
+  new Set(groups.map((group) => group.title)).size === groups.length,
+  groups.map((group) => group.title).join(', ')
+);
+check(
+  'the slices hold every item, once',
+  groups.reduce((sum, group) => sum + group.items.length, 0) === CURRENT_RELEASE.items.length &&
+    groups.flatMap((group) => group.items).every((item) => CURRENT_RELEASE.items.includes(item))
+);
+check(
+  'the flat list is the slices, in order',
+  groups.flatMap((group) => group.items).every((item, i) => item === CURRENT_RELEASE.items[i])
+);
+// The image is optional — but a declared one must exist, or the slide renders an empty banner.
+const imaged = groups.filter((group) => group.image);
+check(
+  'a declared image is a file that is actually shipped',
+  imaged.every((group) => existsSync(join(PUBLIC_DIR, group.image.replace(/^\//, '')))),
+  imaged.filter((group) => !existsSync(join(PUBLIC_DIR, group.image.replace(/^\//, '')))).map((g) => g.image).join(', ')
+);
+check(
+  'a declared image says what it is',
+  imaged.every((group) => (group.imageAlt ?? '').trim().length > 4),
+  imaged.filter((group) => (group.imageAlt ?? '').trim().length <= 4).map((g) => g.id).join(', ')
+);
+check(
+  'an image is a choice, not a quota',
+  imaged.length >= 1 && imaged.length <= groups.length,
+  `${imaged.length} of ${groups.length} groups have one`
 );
 
 /* ── the history ────────────────────────────────────────────────────────────────────────── */

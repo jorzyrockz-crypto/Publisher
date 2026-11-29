@@ -1,7 +1,7 @@
 # Telling you what changed
 
-**Status:** built, revision 2 — decisions answered (status-bar chip · stays as a quiet entry · this release
-only).
+**Status:** built, revision 3 — the flat list is now sliced per group and paginated, with a chevron next/back
+and an image only where one is applicable.
 
 ## The ask
 
@@ -24,10 +24,20 @@ display scale — arrived silently, which is how a good feature goes unnoticed.
 export const CURRENT_RELEASE = {
   id: '2026.11',
   label: 'November 2026',
-  items: [
-    { title: 'Layers is a panel, not a drawer', detail: 'Pin it open and work in it…' },
+  groups: [
+    {
+      id: 'features',
+      title: 'New features',
+      image: '/home/mini-poster.webp',   // optional — omit it and the slide still works
+      imageAlt: 'A poster laid out in StudioPress, the layers panel beside it',
+      imageFit: 'contain',
+      items: [{ title: 'Layers is a panel, not a drawer', detail: 'Pin it open and work in it…' }, …],
+    },
+    { id: 'improvements', title: 'Improvements', items: […] },   // no image: none was applicable
     …
   ],
+  // groups.flatMap(g => g.items) — kept so checks and simple consumers need no group logic
+  items: [ … ],
 };
 export const RELEASE_HISTORY = [CURRENT_RELEASE, …];   // newest first, three deep
 ```
@@ -56,23 +66,45 @@ that steals focus. One dot, one breath.
 
 ### The panel
 
-`ToolbarPopover`'s card, opening up and right-aligned above the status bar, ~280 px wide — a list of
-sentences, not 40 px rows, so it is a small dedicated card rather than a menu:
+`ToolbarPopover`'s card, opening up and right-aligned above the status bar, 320 px wide — a list of
+sentences, not 40 px rows, so it is a small dedicated card rather than a menu. Seven paragraphs in one card
+was a wall of text, so the card is a **carousel of groups**:
 
 ```
-┌───────────────────────────────┐
-│ WHAT'S NEW        November 2026│
-│                               │
-│ ✷  Layers is a panel, not a drawer
-│    Pin it open and work in it…│
-│ ✷  The paper makes room        │
-│    Open Layers and the page…   │
-│ ✷  Zoom is a menu              │
-│    …                           │
-│ ───────────────────────────── │
-│ Got it                        │
-└───────────────────────────────┘
+┌─────────────────────────────────┐
+│ WHAT'S NEW       November 2026 1/4
+│ ┌─────────────────────────────┐ │
+│ │ ‹      [ image, 128 px ]   › │ │   ← the image is optional; the chevrons are not
+│ └─────────────────────────────┘ │
+│ New features            4 things│
+│ ✷ Layers is a panel, not a drawer
+│   Pin it open and work in it…   │
+│ ✷ WordArt you can take apart    │
+│   …                             │
+│            ● ○ ○ ○              │
+│ ─────────────────────────────── │
+│ ✓ Got it                 2026.11│
+└─────────────────────────────────┘
 ```
+
+* **One group per slide**, sliced by what the reader is looking for: *New features*, *Improvements*, *Look &
+  feel*, and *Print & export* when a release has printing work worth its own page. Titles and details are the
+  authored ones, unchanged — slicing is grouping, not rewriting.
+* **Chevron next/back.** The chevrons sit on the image when the group has one (white discs, legible over any
+  artwork) and in the group's heading row when it does not, so the control is always in the same place on the
+  card. Either way they wrap: the last group's next is the first. `ArrowLeft` / `ArrowRight` do the same, and
+  a horizontal swipe moves the slide on touch screens.
+* **A dot per group** under the slide doubles as the position and a jump target, and `1 / 4` in the header says
+  where you are in words. The footer is unchanged: `Got it`, with the release id in the corner.
+* **The image is a judgement, not a quota.** New features gets a poster; Print & export gets the tarpapel it
+  is about; Look & feel gets the hummingbird mark (`contain`, on the indigo ground so the transparent PNG has a
+  home); Improvements has none, because no shipped picture explains "the view fits your screen" better than
+  the sentence does. The check requires every *declared* image to exist in `public/` and to have alt text, and
+  requires at least one group to have one — it does not require all of them to.
+* **Opening lands on the first group**, always: the panel is a carousel, not a scroll position to resume, and
+  the first slide is the one that answers "what's new".
+* Images are `loading="lazy"` and the slide is capped at 216 px of scrolling text, so a long group scrolls
+  inside the card instead of pushing the footer off the bottom of the screen.
 
 Opening marks the release seen (the dot goes). `Got it` closes and does the same, so either gesture is
 final — no "mark as read" chore.
@@ -83,7 +115,7 @@ final — no "mark as read" chore.
 | --- | --- |
 | W1 | `src/constants/whatsNew.ts` (release + three-deep history) and `src/utils/whatsNew.ts` (`readSeenRelease`, `markReleaseSeen`, `hasUnseenRelease`; key `studiopress.seenRelease`). Pure, checkable. |
 | W2 | `WhatsNewChip.tsx` in the status bar's utility tail, with the entrance keyframes in `index.css` next to the splash ones, and a reduced-motion block that removes them. |
-| W3 | `WhatsNewPanel` card — the popover, the items, `Got it`. |
+| W3 | `WhatsNewPanel` card — the popover, one group per slide with a chevron next/back, an optional image, dots, `Got it`. |
 | W4 | `npm run check:whatsnew` (ids unique and descending, every item has a title and a detail, the current release is the newest, unseen logic round-trips), affordance row, README line, this doc. |
 
 ## Risks
@@ -111,8 +143,9 @@ final — no "mark as read" chore.
 | --- | --- | --- |
 | W1 | `CURRENT_RELEASE` (id `2026.11`, five items with icon keys, titles and a paragraph each) and a three-deep `RELEASE_HISTORY`; `readSeenRelease` / `markReleaseSeen` / `hasUnseenRelease` over one key | `src/constants/whatsNew.ts`, `src/utils/whatsNew.ts` |
 | W2 | `WhatsNewChip`: the trigger, the dot, outside-click and Escape, and a visually-hidden `role="status"` line so the arrival is announced rather than mysterious | `src/components/statusbar/WhatsNewChip.tsx` |
-| W3 | The card: 296 px, popover tokens, five icon + title + detail lines, a hairline, `Got it` with the release id in the corner | same file |
-| W4 | `spWhatsNewIn` (260 ms rise), `spWhatsNewDot` (one 1.3 s ring pulse), `spWhatsNewPanel` (140 ms), all removed under `prefers-reduced-motion`; `npm run check:whatsnew` (19 checks); affordance row; README | `src/index.css`, `scripts/check-whats-new.mjs` |
+| W3 | The card: 320 px, popover tokens, one group per slide (heading, optional 128 px image with chevron discs over it, icon + title + detail lines, dots), a hairline, `Got it` with the release id in the corner | same file |
+| W4 | `spWhatsNewIn` (260 ms rise), `spWhatsNewDot` (one 1.3 s ring pulse), `spWhatsNewPanel` (140 ms), `spWhatsNewSlide` (160 ms, one per group change), all removed under `prefers-reduced-motion`; `npm run check:whatsnew` (28 checks, 9 of them on the slices); affordance row; README | `src/index.css`, `scripts/check-whats-new.mjs` |
+| W5 | Revision 3: the release is sliced into `groups` with an optional image, the panel paginates with chevrons / arrows / swipe / dots, and `CURRENT_RELEASE.items` is derived from the slices so there is one list, not two | `src/constants/whatsNew.ts`, `src/components/statusbar/WhatsNewChip.tsx` |
 
 **Three things the build settled.**
 
@@ -122,9 +155,19 @@ final — no "mark as read" chore.
 2. **The animation is the whole signal.** No modal on load, no focus steal, no toast to catch. A 5 px dot, a
    260 ms rise, one ring pulse — and under `prefers-reduced-motion` the dot is simply there, because the
    information was never the motion.
-3. **The notes are written, not generated.** Five sentences someone had to type, each explaining a behaviour
+3. **The notes are written, not generated.** Seven sentences someone had to type, each explaining a behaviour
    rather than name-dropping a file. The check enforces the shape (ids, ordering, a real detail on every item,
    titles without full stops) because the failure mode is a half-finished sentence shipped to a user.
+4. **Slicing is grouping, not rewriting.** The seven authored notes were split across four groups — four are
+   features, one is print & export, two are improvements, one is the look & feel — and every sentence is the
+   one that shipped. `items` is now derived with `groups.flatMap`, so the flat list can never disagree with
+   the slides, and the check proves it ("the slices hold every item, once", "the flat list is the slices, in
+   order").
+5. **The image had to earn its place.** The temptation was a banner on every slide; a card with four banners
+   is a brochure. Instead: a poster for features, the tarpapel for printing, the brand mark for the look, and
+   nothing for improvements — the chevrons move to the heading row there, which is the same gesture in the
+   same corner of the card.
 
-**Not verified here.** The feel of 260 ms and the ring pulse — there is no browser in this sandbox. The
-durations are in one CSS block, so tuning them is a one-line change.
+**Not verified here.** The feel of 260 ms, the ring pulse and the 160 ms slide — there is no browser in this
+sandbox. The durations are in one CSS block, so tuning them is a one-line change; the images were checked for
+aspect ratio and existence, not yet seen inside the card on a real screen.

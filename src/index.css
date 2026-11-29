@@ -1448,11 +1448,28 @@ html {
   animation: spWhatsNewPanel 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* One group per slide: the next group fades and rises in, the same breath as the panel itself. */
+@keyframes spWhatsNewSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sp-whatsnew-slide {
+  animation: spWhatsNewSlide 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Less motion, same information: the dot is still there, it just does not pulse. */
 @media (prefers-reduced-motion: reduce) {
   .sp-whatsnew-in,
   .sp-whatsnew-dot,
-  .sp-whatsnew-panel {
+  .sp-whatsnew-panel,
+  .sp-whatsnew-slide {
     animation: none;
   }
 }
