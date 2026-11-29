@@ -9,7 +9,7 @@ Now a preset is a **seed** and the box carries the differences.
   [`src/utils/wordArt.ts`](../src/utils/wordArt.ts).
 - **The bar:** [`WordArtActionBar.tsx`](../src/components/canvas/WordArtActionBar.tsx).
 - **The panel:** [`WordArtRailPanel.tsx`](../src/components/canvas/WordArtRailPanel.tsx).
-- **The gate:** `npm run check:wordart-config` (476 checks).
+- **The gate:** `npm run check:wordart-config` (484 checks).
 
 ## The data, and why it is deltas
 
@@ -100,6 +100,17 @@ opening by itself. The split is deliberate:
 
 Reset appears only when there is something to reset. Remove WordArt sets `isWordArt: false` and leaves the words
 and the config alone, so turning the treatment back on brings the customisation back with it.
+
+The size control stops at **600 px**, not the text bar's old 200: a certificate title or a tarpaulin headline is
+set at 300–400 px, and a bar showing "356" while its own `+` refused to pass 200 could not describe the thing it
+was editing. Both bars now use the same ceiling.
+
+The chrome is the toolbar's own, deliberately: 40 px chips on a `#f8fafb` ground with a hairline border, the
+accent border when the section is open, 36 px inner buttons for the stepper and the alignment group, hairline
+separators, a bare icon button for Reset and the red one for Remove — the same measurements as `TextActionBar`,
+so a WordArt headline's bar reads as the same toolbar with different contents. It leads with the preset chip
+rather than a "WordArt" label, and it **wraps** instead of scrolling: a single row cropped at the right edge is how
+the remove button ended up half off-screen when the rail was open.
 
 ## The panel
 

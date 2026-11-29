@@ -35,7 +35,14 @@ const ALIGNMENTS = [
 ] satisfies Array<{ value: TextElement['textAlign']; label: string; Icon: typeof AlignLeft }>;
 
 const MIN_SIZE = 8;
-const MAX_SIZE = 200;
+/**
+ * 600, not 200.
+ *
+ * A certificate title or a tarpaulin headline is set at 300–400 px, and the bar showing "356" while its own
+ * `+` refused to pass 200 was a control that could not describe the thing it was editing. The WordArt bar
+ * uses the same ceiling, so the two bars never disagree about how big type can get.
+ */
+const MAX_SIZE = 600;
 
 /**
  * The text bar, shared by both workspaces.

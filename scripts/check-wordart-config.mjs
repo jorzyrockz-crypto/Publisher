@@ -290,6 +290,31 @@ check(
 );
 check('reset is offered only when there are overrides', bar.includes('{customised && ('));
 check('remove WordArt sets isWordArt false', bar.includes('{ isWordArt: false }'));
+
+// The bar has to look like the toolbar it lives in, and its size control has to be able to describe the type
+// it is editing — a certificate title is 300–400 px.
+check(
+  "the bar's pills use the toolbar's 40 px chrome",
+  /h-10 px-2 rounded-\[10px\] flex items-center gap-1\.5 border/.test(bar)
+);
+check('the bar\'s chips sit on the same faint ground as the text bar', bar.includes('bg-[#f8fafb] text-[#161a22]'));
+check(
+  'the bar leads with the preset chip, like every other toolbar in the app',
+  bar.indexOf("open('wordart-presets')") !== -1 &&
+    bar.indexOf("open('wordart-presets')") < bar.indexOf("open('wordart-fill')")
+);
+check('the bar carries no second label competing with its chips', !bar.includes('>WordArt</span>'));
+check(
+  'a narrow canvas wraps the bar instead of cropping it',
+  bar.includes('flex flex-wrap items-center justify-center'),
+  'a clipped row is how the remove button ended up half off-screen'
+);
+const barMax = Number(/const MAX_SIZE = (\d+);/.exec(bar)?.[1] ?? 0);
+check('the size control can reach display type (≥ 400 px)', barMax >= 400, `cap ${barMax}`);
+const textBar = read('src/components/canvas/TextActionBar.tsx');
+const textMax = Number(/const MAX_SIZE = (\d+);/.exec(textBar)?.[1] ?? 0);
+check('both bars agree about how big type can get', barMax === textMax, `${barMax} vs ${textMax}`);
+check('the bar spells out the font family, like the text bar', bar.includes('{family}') && bar.includes('element.fontFamily'));
 const context = read('src/components/workspace/DesignerContextBar.tsx');
 check(
   'a single WordArt box shows only the WordArt bar',
