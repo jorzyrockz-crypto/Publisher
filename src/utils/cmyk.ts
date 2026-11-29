@@ -1,22 +1,19 @@
 /**
- * sRGB → CMYK, with ink limiting.
+ * Heuristic sRGB → CMYK conversion with a software total-area-coverage (TAC) ceiling.
  *
- * A tarp shop's RIP converts whatever RGB it is given, using whatever profile it happens to have loaded, on the
- * assumption that the file is sRGB. Send it DeviceCMYK and the conversion has already happened, in the open, with an explicit heuristic and a
- * numeric total-ink ceiling. These values are not derived from a printer profile and do not guarantee colour
- * appearance or safe ink behaviour for every printer, ink, or substrate.
+ * This creates untagged DeviceCMYK values using a simple black-generation curve. It does not use a printer
+ * profile, embed an ICCBased colour space or OutputIntent, or predict how a particular RIP, ink set, press,
+ * or substrate will reproduce the design. A numeric TAC ceiling is a software limit, not a validated press
+ * or material specification.
  *
- * **What this is:** a black-generation conversion (GCR) with a total-area-coverage limit. Neutrals become
- * black-only, so small type and thin rules sit on one plate and cannot fringe; saturated colours keep their
- * own plates; anything over the ink limit is pulled back toward the paper, where a banner can actually hold it.
+ * Neutral colours are built on the K plate alone to reduce four-plate registration fringes. Chromatic colours
+ * use a simple black-generation curve, and their chromatic plates are reduced when the configured TAC ceiling
+ * is exceeded. These choices do not guarantee colour fidelity or safe production settings for every print shop.
  *
- * **What this is not:** an ICC colour transform. There is no CMYK profile in a browser to transform *into*, so
- * no honest ΔE can be quoted and none is. What the conversion guarantees is the two things a print shop cares
- * about most: the numbers are already CMYK, and the total ink is inside the material's limit. A shop that wants
- * profile-exact colour still needs its own RIP pass; a shop that just hits Print gets predictable colour
- * instead of a guess.
+ * Treat the RGB swatch as an approximation, not a soft proof. Confirm DeviceCMYK handling and TAC requirements
+ * with the receiving print shop, and request a proof or test print when colour matters.
  *
- * `docs/cmyk-print.md`.
+ * See `docs/cmyk-print.md`.
  */
 
 export interface Cmyk {
