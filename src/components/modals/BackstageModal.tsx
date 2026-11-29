@@ -81,6 +81,7 @@ export const BackstageModal: React.FC = () => {
   // the shop must confirm its RIP's handling and material settings.
   const [pdfColour, setPdfColour] = useState<'srgb' | 'cmyk'>('srgb');
   const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
+  const [cmykProgress, setCmykProgress] = useState<{ done: number; total: number } | null>(null);
   const [tarpapelPreviewMode, setTarpapelPreviewMode] = useState<'map' | 'tile'>('map');
   const [tarpapelInspectTileIdx, setTarpapelInspectTileIdx] = useState<number>(0);
   const [tarpapelInfoOpen, setTarpapelInfoOpen] = useState<'overlap' | 'guides' | null>(null);
@@ -1681,24 +1682,51 @@ export const BackstageModal: React.FC = () => {
                     </p>
                   </div>
                 </div>
+                {cmykProgress && (
+                  <div className="mt-4 space-y-1.5" aria-live="polite">
+                    <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500">
+                      <span>Converting pages</span>
+                      <span>{cmykProgress.done} / {cmykProgress.total}</span>
+                    </div>
+                    <div
+                      className="h-1.5 overflow-hidden rounded-full bg-slate-200"
+                      role="progressbar"
+                      aria-label="CMYK PDF export progress"
+                      aria-valuemin={0}
+                      aria-valuemax={cmykProgress.total}
+                      aria-valuenow={cmykProgress.done}
+                    >
+                      <div
+                        className="h-full rounded-full bg-red-500 transition-[width]"
+                        style={{ width: `${(cmykProgress.done / Math.max(1, cmykProgress.total)) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
                 <button
                   disabled={isPreparingPrint}
-                  onClick={() =>
-                    runExportOrPrintTask(async () => {
-                      if (pdfColour === 'cmyk') {
-                        await exportToCmykPdf(project, {
-                          bleedIn: pdfBleedIn,
-                          cropMarks: pdfCropMarks,
-                        });
-                      } else {
-                        await exportToPdf(project, {
-                          bleedIn: pdfBleedIn,
-                          cropMarks: pdfCropMarks,
-                        });
-                      }
-                      confetti({ particleCount: 35 });
-                    })
-                  }
+                  onClick={async () => {
+                    if (pdfColour === 'cmyk') setCmykProgress({ done: 0, total: project.pages.length });
+                    try {
+                      await runExportOrPrintTask(async () => {
+                        if (pdfColour === 'cmyk') {
+                          await exportToCmykPdf(project, {
+                            bleedIn: pdfBleedIn,
+                            cropMarks: pdfCropMarks,
+                            onProgress: (done, total) => setCmykProgress({ done, total }),
+                          });
+                        } else {
+                          await exportToPdf(project, {
+                            bleedIn: pdfBleedIn,
+                            cropMarks: pdfCropMarks,
+                          });
+                        }
+                        confetti({ particleCount: 35 });
+                      });
+                    } finally {
+                      setCmykProgress(null);
+                    }
+                  }}
                   className="mt-6 w-full py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 active:scale-95 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
                 >
                   {isPreparingPrint ? 'Exporting...' : pdfColour === 'cmyk' ? 'Create CMYK PDF' : 'Create PDF'}
