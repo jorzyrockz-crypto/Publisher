@@ -362,7 +362,9 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     id: 'page-setup',
     label: 'Page size, orientation, background',
     surface: 'Edit drawer (nothing selected)',
-    designer: { file: 'src/components/workspace/DesignerEditPanel.tsx', symbol: 'setPageBackgroundColor' },
+    // The fill itself is chosen in the Smart Colour panel now (docs/smart-colour.md); the Edit drawer
+    // opens it and shows the current colour, which is what this symbol is.
+    designer: { file: 'src/components/workspace/DesignerEditPanel.tsx', symbol: 'openColourControl' },
     origin: 'PageDesignTab · setColorScheme',
   },
   {

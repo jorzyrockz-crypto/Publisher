@@ -12,6 +12,7 @@ import { DesignerSettingsPanel } from './DesignerSettingsPanel';
 import { DesignerVisualsPanel } from './DesignerVisualsPanel';
 import { DesignerMediaPanel } from './DesignerMediaPanel';
 import { TextControlsPanel } from '../canvas/TextControlsPanel';
+import { ColourControlPanel } from './ColourControlPanel';
 import { WordArtRailPanel } from '../canvas/WordArtRailPanel';
 import { CollageControlsPanel } from '../canvas/CollageControlsPanel';
 import { COLLAGE_CONTROL_TITLES, type CollageControlSection } from '../../constants/collageControls';
@@ -63,6 +64,8 @@ export const DesignerToolRail: React.FC = () => {
     textControlSection,
     closeTextControl,
     collageControlSection,
+    colourControl,
+    closeColourControl,
     closeCollageControl,
   } = usePublisher();
 
@@ -110,6 +113,8 @@ export const DesignerToolRail: React.FC = () => {
         title: COLLAGE_CONTROL_TITLES[collageControlSection as CollageControlSection],
         close: closeCollageControl,
       }
+    : colourControl
+    ? { title: colourControl.label, close: closeColourControl }
     : null;
   const pane: DesignerDrawerTab = sidePanel ? 'edit' : activeDrawer;
   const drawerVisible = drawerOpen || Boolean(sidePanel);
@@ -379,6 +384,8 @@ export const DesignerToolRail: React.FC = () => {
                     <WordArtRailPanel variant="pane" />
                   ) : textControlSection ? (
                     <TextControlsPanel variant="pane" />
+                  ) : colourControl ? (
+                    <ColourControlPanel />
                   ) : (
                     <CollageControlsPanel variant="pane" />
                   )}

@@ -57,6 +57,7 @@ import {
   FontScheme,
 } from '../types/publisher';
 import type { TextControlSection } from '../constants/textControls';
+import type { ColourControlRequest } from '../types/colourControl';
 import { buildCollageElements } from '../utils/collageBuild';
 import { adoptCollageIds, freshCollageIds } from '../utils/collageIdentity';
 import type { CollageControlSection } from '../constants/collageControls';
@@ -248,6 +249,18 @@ interface PublisherContextType {
   textControlSection: TextControlSection | null;
   openTextControl: (section: TextControlSection) => void;
   closeTextControl: () => void;
+  /**
+   * The Smart Colour panel. A toolbar chip names the colour it wants — a shape's fill, a WordArt's rim,
+   * the page — and the drawer opens on it; the panel reads the element again when it paints, so the
+   * value on screen is always the document's.
+   */
+  colourControl: ColourControlRequest | null;
+  /**
+   * `returnTo` is the section the colour was opened *from* — tapping "Rim colour" inside WordArt's fill
+   * panel should come back to that panel, not dump you in the Edit drawer with your section lost.
+   */
+  openColourControl: (request: ColourControlRequest, returnTo?: TextControlSection | null) => void;
+  closeColourControl: () => void;
   setIsBrandBoardModalOpen: (open: boolean) => void;
   setIsBrandKitModalOpen: (open: boolean) => void;
   saveBrandKit: (kit: BrandKit) => void;
@@ -845,6 +858,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     null
   );
   const [textControlSection, setTextControlSection] = useState<TextControlSection | null>(null);
+  const [colourControl, setColourControl] = useState<ColourControlRequest | null>(null);
   const [editingCollageState, setEditingCollageState] = useState<{
     meta: import('../utils/borderArtStyles').CollageMeta;
     groupId?: string;
@@ -872,10 +886,28 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const openCollageControl = useCallback((section: CollageControlSection) => {
     setCollageControlSection(section);
     setTextControlSection(null);
+    setColourControl(null);
     // The rail watches these sections and opens the drawer beside the contextual bar.
+  }, []);
+  const colourReturnRef = useRef<TextControlSection | null>(null);
+  const openColourControl = useCallback(
+    (request: ColourControlRequest, returnTo?: TextControlSection | null) => {
+      colourReturnRef.current = returnTo ?? null;
+      setColourControl(request);
+      setTextControlSection(null);
+      setCollageControlSection(null);
+    },
+    []
+  );
+  const closeColourControl = useCallback(() => {
+    setColourControl(null);
+    const back = colourReturnRef.current;
+    colourReturnRef.current = null;
+    if (back) setTextControlSection(back);
   }, []);
   const openTextControl = useCallback((section: TextControlSection) => {
     setTextControlSection(section);
+    setColourControl(null);
     setCollageControlSection(null);
     // The rail watches these sections and opens the drawer beside the contextual bar.
   }, []);
@@ -3506,6 +3538,9 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         closeCollageControl,
         textControlSection,
         openTextControl,
+        colourControl,
+        openColourControl,
+        closeColourControl,
         closeTextControl,
         setIsBrandBoardModalOpen,
         setIsBrandKitModalOpen,

@@ -5,7 +5,6 @@ import { TextActionBar } from '../canvas/TextActionBar';
 import { WordArtActionBar } from '../canvas/WordArtActionBar';
 import { useCollageSelection } from '../../hooks/useCollageSelection';
 import { removeImageBackground } from '../../utils/bgRemoval';
-import { ColorInput } from '../common/ColorInput';
 import type { ImageElement, ShapeElement } from '../../types/publisher';
 import {
   ArrowUp,
@@ -37,6 +36,7 @@ export const DesignerContextBar: React.FC = () => {
     selectedElementIds,
     isRightPanelOpen,
     setIsRightPanelOpen,
+    openColourControl,
     setRightPanelTab,
     updateElement,
     updateSelectedElements,
@@ -197,17 +197,35 @@ export const DesignerContextBar: React.FC = () => {
       {/* Single Shape Quick Fill */}
       {isSingleShape && (
         <>
-          <ColorInput
-            value={(primary as ShapeElement).fillColor || '#6e56cf'}
-            onChange={(e) => updateElement(primary.id, { fillColor: e.target.value })}
-            className="w-8 h-8 rounded-full border border-[#e5e9ee] flex-shrink-0 touch-manipulation"
-            title="Shape Fill"
+          {/* Swatches that open the Smart Colour panel rather than a popover: the same palette with
+              room to see the swatches and their contrast ratios. */}
+          <button
+            type="button"
+            onClick={() =>
+              openColourControl({ kind: 'shape', elementId: primary.id, role: 'fill', label: 'Fill colour' })
+            }
+            className="w-8 h-8 rounded-full border border-[#e5e9ee] flex-shrink-0 touch-manipulation cursor-pointer"
+            style={{ backgroundColor: (primary as ShapeElement).fillColor || '#6e56cf' }}
+            title="Shape fill — smart colours"
+            aria-label="Shape fill colour"
           />
-          <ColorInput
-            value={(primary as ShapeElement).strokeColor || '#5c4bb8'}
-            onChange={(e) => updateElement(primary.id, { strokeColor: e.target.value })}
-            className="w-8 h-8 rounded-full border border-[#e5e9ee] flex-shrink-0 touch-manipulation"
-            title="Shape Stroke"
+          <button
+            type="button"
+            onClick={() =>
+              openColourControl({
+                kind: 'shape',
+                elementId: primary.id,
+                role: 'stroke',
+                label: 'Frame colour',
+              })
+            }
+            className="w-8 h-8 rounded-full flex-shrink-0 touch-manipulation cursor-pointer border border-[#e5e9ee]"
+            style={{
+              backgroundColor: '#ffffff',
+              boxShadow: `inset 0 0 0 5px ${(primary as ShapeElement).strokeColor || '#5c4bb8'}`,
+            }}
+            title="Shape frame — smart colours"
+            aria-label="Shape frame colour"
           />
           <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
         </>
