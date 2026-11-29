@@ -194,7 +194,7 @@ check('the image stream length matches its bytes', text.includes(`/Length ${conv
 check('no compression is claimed when there is none', !text.includes('/Filter /FlateDecode'));
 check('the title reaches the info dictionary as UTF-16BE metadata', text.includes('/Title <feff00410034>'));
 const unicodeMeta = Buffer.from(
-  buildCmykPdf([sheet(a4Box)], { title: 'Oquendo (Aklan)\\n校' })
+  buildCmykPdf([sheet(a4Box)], { title: 'Oquendo (Aklan)\n校' })
 ).toString('latin1');
 check(
   'Unicode and line breaks remain safely encoded in PDF metadata',
