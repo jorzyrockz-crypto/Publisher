@@ -16,6 +16,7 @@ const require = createRequire(import.meta.url);
 const napi = require('@napi-rs/canvas');
 const failures = [];
 let passed = 0;
+let formatCount = 0;
 const check = (name, condition, detail = '') => {
   if (condition) passed += 1;
   else failures.push(detail ? `${name} — ${detail}` : name);
@@ -203,5 +204,5 @@ if (failures.length) {
   console.error(`\\n${failures.length} visual preview check(s) failed:\\n${failures.map((failure) => `  ✗ ${failure}`).join('\\n')}\\n`);
   process.exitCode = 1;
 } else {
-  console.log(`Visual preview QA: ${passed} rendered checks passed across ${sizes.length} formats/orientations.`);
+  console.log(`Visual preview QA: ${passed} rendered checks passed across ${formatCount} formats/orientations.`);
 }
