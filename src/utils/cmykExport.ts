@@ -15,8 +15,17 @@ import type { DocumentProject } from '../types/publisher';
  * discovers — stays importable by a test with no canvas, no DOM and no renderer behind it.
  */
 
-/** Flate (zlib) compression. Refuse an uncompressed fallback: multi-page CMYK data can be enormous. */
-async function deflate(bytes: Uint8Array): Promise<Uint8Array> {
+/**
+ * Convert and Flate-compress a canvas in row batches. Keeping only a small RGBA/CMYK
+ * window in memory avoids allocating a second full-page RGBA ImageData and a full-page
+ * uncompressed CMYK buffer at the same time as the canvas.
+ */
+async function deflateCanvasToCmyk(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  tacLimit: number
+): Promise<{ data: Uint8Array; maxInk: number }> {
   const Stream = (globalThis as { CompressionStream?: typeof CompressionStream }).CompressionStream;
   if (!Stream) {
     throw new Error(
@@ -24,15 +33,23 @@ async function deflate(bytes: Uint8Array): Promise<Uint8Array> {
     );
   }
 
+  const rowsPerChunk = 128;
+  let maxInk = 0;
   try {
     const stream = new Stream('deflate');
     const writer = stream.writable.getWriter();
     const done = new Response(stream.readable).arrayBuffer();
-    await writer.write(bytes as unknown as BufferSource);
+    for (let y = 0; y < height; y += rowsPerChunk) {
+      const rows = Math.min(rowsPerChunk, height - y);
+      const image = context.getImageData(0, y, width, rows);
+      const converted = canvasToCmyk(image, tacLimit);
+      maxInk = Math.max(maxInk, converted.maxInk);
+      await writer.write(converted.data as unknown as BufferSource);
+    }
     await writer.close();
-    return new Uint8Array(await done);
+    return { data: new Uint8Array(await done), maxInk };
   } catch {
-    throw new Error('The browser could not compress the CMYK artwork. Try exporting fewer pages at a time.');
+    throw new Error('The browser could not convert or compress the CMYK artwork. Try exporting fewer pages at a time.');
   }
 }
 
@@ -114,15 +131,12 @@ export async function exportToCmykPdf(
     const pixelHeight = canvas.height;
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('Could not read the rendered page');
-    let image: ImageData | null = context.getImageData(0, 0, pixelWidth, pixelHeight);
-    const { data, maxInk: pageInk } = canvasToCmyk(image!, tacLimitFor(page));
-    maxInk = Math.max(maxInk, pageInk);
+    const converted = await deflateCanvasToCmyk(context, pixelWidth, pixelHeight, tacLimitFor(page));
+    maxInk = Math.max(maxInk, converted.maxInk);
 
-    // Release both the canvas backing store and the temporary RGBA ImageData before compression.
+    // Release the browser-side canvas backing store before moving to the next page.
     canvas.width = 0;
     canvas.height = 0;
-    image = null;
-    const compressed = await deflate(data);
     sheets.push({
       widthPt: box.mediaWidthPt,
       heightPt: box.mediaHeightPt,
@@ -132,7 +146,7 @@ export async function exportToCmykPdf(
       drawY: box.trimYPt - box.bleedPt,
       drawWidth: box.trimWidthPt + box.bleedPt * 2,
       drawHeight: box.trimHeightPt + box.bleedPt * 2,
-      data: compressed,
+      data: converted.data,
       deflated: true,
       marks: options.cropMarks
         ? cropMarkSegments(box.trimXPt, box.trimYPt, box.trimWidthPt, box.trimHeightPt)
