@@ -2,9 +2,9 @@
  * sRGB → CMYK, with ink limiting.
  *
  * A tarp shop's RIP converts whatever RGB it is given, using whatever profile it happens to have loaded, on the
- * assumption that the file is sRGB. Send it CMYK and the conversion has already happened, in the open, with a
- * known ink model and a known total-ink ceiling — which is the entire reason Canva offers "PDF Print · CMYK"
- * and why it is worth having here.
+ * assumption that the file is sRGB. Send it DeviceCMYK and the conversion has already happened, in the open, with an explicit heuristic and a
+ * numeric total-ink ceiling. These values are not derived from a printer profile and do not guarantee colour
+ * appearance or safe ink behaviour for every printer, ink, or substrate.
  *
  * **What this is:** a black-generation conversion (GCR) with a total-area-coverage limit. Neutrals become
  * black-only, so small type and thin rules sit on one plate and cannot fringe; saturated colours keep their
