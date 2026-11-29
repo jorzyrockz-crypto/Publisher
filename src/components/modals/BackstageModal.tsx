@@ -77,8 +77,8 @@ export const BackstageModal: React.FC = () => {
   const [transparentPng, setTransparentPng] = useState<boolean>(false);
   const [pdfBleedIn, setPdfBleedIn] = useState<number>(0);
   const [pdfCropMarks, setPdfCropMarks] = useState<boolean>(false);
-  // sRGB hands the conversion to the RIP (its profile, its guess). CMYK does it here, in the open, with the
-  // material's ink limit — the "PDF Print · CMYK" that Canva offers, and what a tarp shop wants to receive.
+  // sRGB leaves RGB-to-CMYK conversion to the receiving RIP. This option writes untagged DeviceCMYK values;
+  // the shop must confirm its RIP's handling and material settings.
   const [pdfColour, setPdfColour] = useState<'srgb' | 'cmyk'>('srgb');
   const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
   const [tarpapelPreviewMode, setTarpapelPreviewMode] = useState<'map' | 'tile'>('map');
@@ -1669,8 +1669,7 @@ export const BackstageModal: React.FC = () => {
                         <>
                           Converted here — black generation, greys on the black plate alone, total ink held to{' '}
                           {Math.round(tacLimitFor(activePage) * 100)} %. {cmykExportDpi(activePage)} dpi at this
-                          size. A tarp shop prints the numbers as written instead of converting again. This is
-                          not an ICC profile transform.
+                          size. This is untagged DeviceCMYK, not an ICC-managed proof; confirm your print shop accepts it and test output.
                         </>
                       ) : (
                         <>
