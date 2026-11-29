@@ -28,7 +28,7 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
     title: 'New features',
     // Clay banners, in the same language as the tool art on Home: an easel and a stack of panels says
     // "layers, WordArt, type" faster than any screenshot of a toolbar would.
-    image: '/whats-new/features-clay.webp',
+    image: './whats-new/features-clay.webp',
     imageAlt: 'A clay easel holding a rainbow poster beside a stack of layered clay panels',
     items: [
       {
@@ -56,7 +56,7 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
     title: 'Print & export',
     // Recycled: the tarpapel clay render already shipped for the tool on Home, cut to the banner's frame so
     // it fills the slide without an upscale. Same art, no second render.
-    image: '/whats-new/print-clay.webp',
+    image: './whats-new/print-clay.webp',
     imageAlt: 'A clay printer laying down a tiled tarpapel beside a stack of paper',
     items: [
       {
@@ -70,7 +70,7 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
   {
     id: 'improvements',
     title: 'Improvements',
-    image: '/whats-new/improvements-clay.webp',
+    image: './whats-new/improvements-clay.webp',
     imageAlt: 'A clay monitor, ruler and magnifying glass, with arrows growing the view to fit',
     items: [
       {
@@ -90,7 +90,7 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
   {
     id: 'look-and-feel',
     title: 'Look & feel',
-    image: '/whats-new/look-clay.webp',
+    image: './whats-new/look-clay.webp',
     imageAlt: 'The StudioPress hummingbird in clay, beside its six palette colours',
     items: [
       {

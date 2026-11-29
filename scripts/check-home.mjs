@@ -254,8 +254,10 @@ const ok = (cond, msg, extra = '') => {
     // ~22 characters the subtitle truncates and the row stops reading as a set.
     ok(shortcut.subtitle.length <= 22, `${where}: the subtitle will truncate`, shortcut.subtitle);
 
-    ok(/^\/home\/mini-[a-z-]+\.webp$/.test(shortcut.art), `${where}: the artwork is not a /home webp`, shortcut.art);
-    const file = `public${shortcut.art}`;
+    // Relative to the project path, not the domain root: the site is served from /<repo>/ on GitHub Pages and a
+    // leading slash 404s there. `check:pages` holds the general rule; this one holds the naming convention.
+    ok(/^\.\/home\/mini-[a-z-]+\.webp$/.test(shortcut.art), `${where}: the artwork is not a ./home webp`, shortcut.art);
+    const file = `public${shortcut.art.replace(/^\./, '')}`;
     ok(existsSync(file), `${where}: the artwork is missing from public/`, file);
     if (existsSync(file)) {
       const kb = statSync(file).size / 1024;
