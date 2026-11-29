@@ -647,13 +647,17 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
           boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
           transform: `scale(var(--sp-zoom, ${zoom}))`,
           transformOrigin: 'top left',
-          // Only the page being worked on gets its own compositing layer. `will-change` promotes the
-          // element, and a promoted layer costs a GPU surface the size of the page — a letter sheet at
-          // 2× device pixels is ~14 MB — so thirty papers used to reserve ~400 MB before anything was
-          // drawn. The zoom gesture scales every sheet together, which the compositor handles without
-          // a hint per sheet.
-          willChange: isActivePage ? 'transform' : undefined,
+          // No `will-change` here, on purpose. A promoted layer is a texture, and the compositor stretches
+          // that texture as the scale changes instead of re-painting the page at the new size — which is
+          // cheap during a gesture and *blurred* the moment you stop at 240 %. The raster was captured at
+          // the zoom you left, and nothing invalidated it. So the hint is granted for the length of a
+          // gesture only, by `useLiveZoom` (which sets `data-sp-zooming` on the viewport) and the rule in
+          // src/index.css; the instant the gesture settles the hint is withdrawn, the layer is dropped and
+          // the page is painted again at the zoom you are actually looking at. A promoted layer also costs
+          // a GPU surface the size of the page — ~14 MB for a letter sheet at 2× — so this was never a
+          // thing to hold on to per sheet anyway.
         }}
+        data-paper-active={isActivePage ? 'true' : undefined}
         onMouseMove={handleCanvasMouseMove}
         onMouseDown={(e) => {
           setContextMenu(null);

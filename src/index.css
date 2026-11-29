@@ -171,6 +171,17 @@ html {
   background-color: var(--sp-canvas);
 }
 
+/* Zoom gestures get a texture; everything else gets a fresh raster.
+   The active paper is promoted only while `data-sp-zooming` is on its viewport (useLiveZoom sets it for
+   the length of a wheel, pinch, zoom-menu or fit gesture). A promoted layer is stretched by the scale
+   change instead of being re-painted, which keeps the gesture at frame rate; the moment the attribute
+   goes, the hint goes, the layer is dropped and the page is painted at the zoom you stopped at. Keeping
+   `will-change` on the paper all the time was what made a page look soft at 240 % while the papers
+   beside it stayed sharp. */
+[data-canvas-viewport][data-sp-zooming='true'] [data-paper-canvas][data-paper-active='true'] {
+  will-change: transform;
+}
+
 /* Collapsible inspector cards: everything after the first child (the header)
    hides when a card is collapsed. */
 .inspector-card[data-collapsed='true'] > *:not(:first-child) {
