@@ -26,6 +26,9 @@ const WordArtPickerModal = React.lazy(() =>
 const MailMergeModal = React.lazy(() =>
   import('./components/modals/MailMergeModal').then((m) => ({ default: m.MailMergeModal }))
 );
+const BulkCertificateModal = React.lazy(() =>
+  import('./components/modals/BulkCertificateModal').then((m) => ({ default: m.BulkCertificateModal }))
+);
 const AIImageModal = React.lazy(() =>
   import('./components/modals/AIImageModal').then((m) => ({ default: m.AIImageModal }))
 );
@@ -187,6 +190,7 @@ export const AppContent: React.FC = () => {
         <BackstageModal />
         <WordArtPickerModal />
         <MailMergeModal />
+        <BulkCertificateModal />
         <AIImageModal />
         <CollageModal />
         <BrandBoardModal />

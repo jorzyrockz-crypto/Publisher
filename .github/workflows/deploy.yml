@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - feature/color-intelligence
+      - feature/bulk-certificates
   workflow_dispatch:
 
 permissions:
