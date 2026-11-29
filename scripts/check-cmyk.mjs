@@ -154,6 +154,17 @@ const translucent = canvasToCmyk(
   PAPER_TAC
 );
 check('a transparent pixel is paper, not black', translucent.data[3] === 0, [...translucent.data].join(','));
+const halfTransparent = canvasToCmyk(
+  { width: 1, height: 1, data: new Uint8ClampedArray([0, 0, 0, 128]) },
+  PAPER_TAC
+);
+check(
+  'partial alpha is composited onto white before CMYK conversion',
+  halfTransparent.data[0] === 0 &&
+    halfTransparent.data[1] === 0 &&
+    halfTransparent.data[2] === 0 &&
+    near(halfTransparent.data[3] / 255, 128 / 255)
+);
 const multiRowPixels = new Uint8ClampedArray([
   255, 255, 255, 255, 0, 0, 0, 255,
   255, 0, 0, 255, 0, 255, 0, 128,
