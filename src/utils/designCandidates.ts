@@ -56,12 +56,15 @@ function withElements(page: Page, elements: PublisherElement[]): Page {
   return { ...page, elements };
 }
 
-/** Same design, re-composed as another composition style — usually the biggest quality gap. */
-function composeVariants(page: Page): DesignCandidate['page'][] {
-  const styles = ['editorial', 'centered'] as const;
-  const targets: Page[] = [];
+/** Same content, deliberately re-composed in named styles rather than merely recoloured. */
+function composeVariants(page: Page): Array<{ id: string; title: string; subtitle: string; page: Page }> {
+  const styles = [
+    { id: 'composition-editorial', style: 'editorial' as const, title: 'Editorial Reframe', subtitle: 'A clear left-aligned hierarchy with measured supporting copy' },
+    { id: 'composition-centered', style: 'centered' as const, title: 'Centered Showcase', subtitle: 'A balanced, centered composition with a stronger focal point' },
+  ];
+  const targets: Array<{ id: string; title: string; subtitle: string; page: Page }> = [];
 
-  styles.forEach((style) => {
+  styles.forEach((variant) => {
     const elements = composeDesignForTarget(
       clone(page.elements),
       page.width,
@@ -70,9 +73,15 @@ function composeVariants(page: Page): DesignCandidate['page'][] {
       page.height,
       page.margins,
       false,
-      style
+      variant.style
     );
-    if (elements && elements.length > 0) targets.push(withElements(page, elements));
+    const changed = elements.some((el, index) => {
+      const original = page.elements[index];
+      return !original || el.x !== original.x || el.y !== original.y || el.width !== original.width || el.height !== original.height || (el.type === 'text' && original.type === 'text' && (el.fontSize !== original.fontSize || el.textAlign !== original.textAlign));
+    });
+    if (elements.length > 0 && changed) {
+      targets.push({ ...variant, page: withElements(page, elements) });
+    }
   });
 
   return targets;
@@ -142,10 +151,21 @@ export function rankDesignCandidates(
 
   const recommendations = generateDesignRecommendations(page, advice);
 
+  // These are structural alternatives built from the user's own elements, not palette clones.
+  // Surface them beside the named recipes so Design Ideas can offer more than the fixed presets.
+  const composedVariants = composeVariants(page).map((variant): DesignRecommendation => ({
+    id: variant.id,
+    title: variant.title,
+    subtitle: variant.subtitle,
+    category: 'layouts',
+    badge: 'Recompose',
+    previewPage: variant.page,
+  }));
+
   // The advice and the user's own tidy-up enter the same ranking as the blueprints: a suggestion
   // is a suggestion, and the score decides. The advice already arrives as its own recipe (`ai-custom-vibe`), built from the prompt's
   // layout and palette, so it needs no second card here — a duplicate would eat a shelf slot.
-  const candidates: DesignCandidate[] = recommendations.map((rec) => {
+  const candidates: DesignCandidate[] = [...recommendations, ...composedVariants].map((rec) => {
     const isAdvice = rec.id === 'ai-custom-vibe';
     const labelled =
       isAdvice && advice ? { ...rec, title: `${advice.vibeTitle} · custom` } : rec;
@@ -192,5 +212,5 @@ export function rankDesignCandidates(
 
 /** The extra suggestions beyond what the generators already emit, for tests and previews. */
 export function candidateVariants(page: Page): Page[] {
-  return composeVariants(page);
+  return composeVariants(page).map((variant) => variant.page);
 }
