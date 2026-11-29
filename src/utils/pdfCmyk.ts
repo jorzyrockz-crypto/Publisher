@@ -130,8 +130,13 @@ export function buildCmykPdf(
 }
 
 /** How much the exporter may over-sample: the print target, inside a canvas budget. */
-export function cmykRenderScale(page: Page): number {
-  const area = Math.max(1, page.width * page.height);
+export function cmykRenderScale(page: Page, bleedIn = 0): number {
+  const bleedPx = Math.max(0, bleedIn) * pxPerInchFor(page);
+  // Include the bleed expansion in the budget. Otherwise a page that fits exactly before bleed
+  // can exceed the allocation cap as soon as the exporter adds pixels around all four edges.
+  const width = page.width + bleedPx * 2;
+  const height = page.height + bleedPx * 2;
+  const area = Math.max(1, width * height);
   // CMYK export targets 300 dpi on paper; banners use the size-based 150/100 dpi print target.
   const targetDpi = pxPerInchFor(page) < 96 ? printTargetDpi(page) : 300;
   const target = targetDpi / pxPerInchFor(page);
@@ -139,12 +144,12 @@ export function cmykRenderScale(page: Page): number {
 }
 
 /** The DPI a CMYK export will actually land at, for the card to quote before the click. */
-export function cmykExportDpi(page: Page): number {
-  return Math.round(pxPerInchFor(page) * cmykRenderScale(page));
+export function cmykExportDpi(page: Page, bleedIn = 0): number {
+  return Math.round(pxPerInchFor(page) * cmykRenderScale(page, bleedIn));
 }
 
 /** What the export card promises, per page: the resolution and the ink ceiling. */
-export function cmykSummary(page: Page): string {
+export function cmykSummary(page: Page, bleedIn = 0): string {
   const limit = Math.round(tacLimitFor(page) * 100);
-  return `${cmykExportDpi(page)} dpi · ink ≤ ${limit} %`;
+  return `${cmykExportDpi(page, bleedIn)} dpi · ink ≤ ${limit} %`;
 }
