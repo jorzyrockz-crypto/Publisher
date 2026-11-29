@@ -29,6 +29,7 @@ import {
 import { buildCmykPdf, buildCmykPdfParts, cmykRenderScale } from '../src/utils/pdfCmyk.ts';
 import { pdfPageBox } from '../src/utils/printSize.ts';
 import { PAGE_SIZES } from '../src/constants/pageSizes.ts';
+import { deflateSync, inflateSync } from 'node:zlib';
 
 let failures = 0;
 let total = 0;
@@ -269,6 +270,19 @@ check(
 check('a compressed stream is labelled', (() => {
   const deflated = buildCmykPdf([sheet(a4Box, { data: new Uint8Array([120, 156, 3, 0, 0, 0, 0, 1]), deflated: true })]);
   return Buffer.from(deflated).toString('latin1').includes('/Filter /FlateDecode');
+})());
+check('FlateDecode image stream inflates to the original CMYK plate bytes', (() => {
+  const compressed = new Uint8Array(deflateSync(Buffer.from(converted.data)));
+  const pdf = Buffer.from(buildCmykPdf([sheet(a4Box, { data: compressed, deflated: true })]));
+  const pdfText = pdf.toString('latin1');
+  const imageAt = pdfText.indexOf('/ColorSpace /DeviceCMYK');
+  const dictStart = pdfText.lastIndexOf('<<', imageAt);
+  const dict = pdfText.slice(dictStart, imageAt);
+  const length = Number((dict.match(/\\/Length (\\d+)/) || [])[1]);
+  const streamStart = pdfText.indexOf('stream\\n', imageAt) + 7;
+  if (!Number.isFinite(length) || streamStart < 7) return false;
+  const inflated = inflateSync(pdf.subarray(streamStart, streamStart + length));
+  return inflated.equals(Buffer.from(converted.data));
 })());
 check('crop marks are vector, in the black plate', (() => {
   const marked = buildCmykPdf([sheet(a4Box, { marks: [[10, 10, 10, 20]] })]);
