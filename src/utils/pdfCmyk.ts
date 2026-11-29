@@ -150,7 +150,7 @@ export function cmykRenderScale(page: Page, bleedIn = 0): number {
   // CMYK export targets 300 dpi on paper; banners use the size-based 150/100 dpi print target.
   const targetDpi = pxPerInchFor(page) < 96 ? printTargetDpi(page) : 300;
   const target = targetDpi / pxPerInchFor(page);
-  return Math.max(0.5, Math.min(target, Math.sqrt(CMYK_MAX_PIXELS / area)));
+  return Math.max(Number.EPSILON, Math.min(target, Math.sqrt(CMYK_MAX_PIXELS / area)));
 }
 
 /** The DPI a CMYK export will actually land at, for the card to quote before the click. */
