@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Upload, FileSpreadsheet, FileDown, Layers, Check } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import type { Page, TextElement } from '../../types/publisher';
-import { exportToPdf } from '../../utils/pdfExport';
+import { renderPageModelToCanvas } from '../../utils/canvasRenderer';\nimport { resolveMasterElementsForPdf } from '../../utils/pdfExport';
 
 type Row = { id: string; values: string[]; selected: boolean };
 type Preset = 1 | 2 | 4 | 8;
@@ -17,7 +17,7 @@ export const BulkCertificateModal: React.FC = () => {
   const [open, setOpen] = useState(false);\n  useEffect(() => { const show = () => { setOpen(true); setStep(0); }; window.addEventListener('publisher:open-bulk-certificates', show); return () => window.removeEventListener('publisher:open-bulk-certificates', show); }, []);
   const [step, setStep] = useState(0);
   const [raw, setRaw] = useState('Juan Dela Cruz\nMaria Santos\nPedro Reyes');
-  const [rows, setRows] = useState<Row[]>([]);
+  const [rows, setRows] = useState<Row[]>([{id:'0',values:['Juan Dela Cruz'],selected:true},{id:'1',values:['Maria Santos'],selected:true},{id:'2',values:['Pedro Reyes'],selected:true}]);\n  const cancelRef = useRef(false);
   const [preset, setPreset] = useState<Preset>(2);
   const [paper, setPaper] = useState<'Letter'|'A4'|'Folio'>('Letter');
   const [orientation, setOrientation] = useState<'auto'|'portrait'|'landscape'>('auto');
@@ -75,14 +75,47 @@ export const BulkCertificateModal: React.FC = () => {
   };
   const exportSheets = async () => {
     if(!active.length) return;
-    setBusy(true); setProgress(0);
+    setBusy(true); setProgress(0); cancelRef.current = false;
     try {
-      // Keep one recipient page in memory at a time while building the PDF sequence.
-      const pages = active.map(makePage);
-      const exportProject = {...project,pages,activePageIndex:0,name:`${project.name}-Bulk-Certificates`};
-      await exportToPdf(exportProject);
-      setProgress(100);
-    } catch(e) { console.error(e); }
+      const { jsPDF } = await import('jspdf');
+      const dims = paper === 'A4' ? [8.27,11.69] : paper === 'Folio' ? [8.5,13] : [8.5,11];
+      const portrait = orientation === 'auto' ? preset !== 4 : orientation === 'portrait';
+      const sheetWIn = portrait ? dims[0] : dims[1], sheetHIn = portrait ? dims[1] : dims[0];
+      const ptW = sheetWIn * 72, ptH = sheetHIn * 72;
+      const colsN = preset === 1 ? 1 : preset === 2 ? 1 : preset === 4 ? 2 : (portrait ? 2 : 4);
+      const rowsN = preset / colsN;
+      const gapIn = margin / 96;
+      const gapX = gapIn * 96, gapY = gapIn * 96;
+      const sheetCanvas = document.createElement('canvas');
+      sheetCanvas.width = Math.round(sheetWIn * 96); sheetCanvas.height = Math.round(sheetHIn * 96);
+      const ctx = sheetCanvas.getContext('2d');
+      if(!ctx) throw new Error('Could not prepare the sheet canvas.');
+      const pdf = new jsPDF({orientation:portrait?'p':'l',unit:'pt',format:[ptW,ptH]});
+      const tileW = (sheetCanvas.width-gapX*(colsN+1))/colsN;
+      const tileH = (sheetCanvas.height-gapY*(rowsN+1))/rowsN;
+      for(let i=0;i<active.length;i++){
+        if(cancelRef.current) break;
+        const page = makePage(active[i],i);
+        const master = resolveMasterElementsForPdf(project,page);
+        const tile = await renderPageModelToCanvas(page,1,false,master);
+        const slot = i % preset;
+        if(slot===0){ ctx.fillStyle='#ffffff';ctx.fillRect(0,0,sheetCanvas.width,sheetCanvas.height); }
+        const col=slot%colsN,row=Math.floor(slot/colsN);
+        const scale=Math.min(tileW/tile.width,tileH/tile.height);
+        const w=tile.width*scale,h=tile.height*scale;
+        const x=gapX+col*(tileW+gapX)+(tileW-w)/2;
+        const y=gapY+row*(tileH+gapY)+(tileH-h)/2;
+        ctx.drawImage(tile,x,y,w,h);
+        if(cutLines && preset>1){ctx.save();ctx.strokeStyle='#9ca3af';ctx.setLineDash([6,5]);ctx.lineWidth=1;ctx.strokeRect(gapX+col*(tileW+gapX),gapY+row*(tileH+gapY),tileW,tileH);ctx.restore();}
+        if(slot===preset-1 || i===active.length-1){
+          if(i>=preset) pdf.addPage([ptW,ptH],portrait?'p':'l');
+          pdf.addImage(sheetCanvas.toDataURL('image/jpeg',0.94),'JPEG',0,0,ptW,ptH);
+        }
+        setProgress(Math.round(((i+1)/active.length)*100));
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+      if(!cancelRef.current) pdf.save(`${project.name||'Certificates'}-bulk-${preset}up.pdf`);
+    } catch(e) { console.error(e); window.alert(e instanceof Error?e.message:'PDF export failed.'); }
     finally { setBusy(false); }
   };
   const stepNames=['Recipient Data','Field Mapping','Sheet & Export'];
@@ -105,8 +138,8 @@ export const BulkCertificateModal: React.FC = () => {
           <div className="rounded-xl border border-rose-100 bg-rose-50 p-4"><div className="font-bold text-rose-900">Sheet 1 preview</div><div className="mt-2 flex aspect-[4/3] max-h-52 items-center justify-center rounded-lg bg-white p-3"><div className={`grid h-full w-full max-w-sm gap-1 ${preset===1?'grid-cols-1':preset===2?'grid-cols-1 grid-rows-2':preset===4?'grid-cols-2 grid-rows-2':isPortrait?'grid-cols-2 grid-rows-4':'grid-cols-4 grid-rows-2'}`}>{Array.from({length:preset},(_,i)=><div key={i} className="flex items-center justify-center rounded border border-dashed border-rose-300 bg-rose-50/60 text-[10px] text-rose-700">Certificate {i+1}</div>)}</div></div><p className="mt-2 font-semibold text-rose-900">{active.length} learners → {unique?count:Math.ceil(1/slots)} sheets ({preset}-Up {isPortrait?'Portrait':'Landscape'})</p><p className="text-[10px] text-rose-700">Paper: {paper} · Margin/gap: {margin}px · {cutLines?'Cut lines on':'Cut lines off'} · {autoFit?'Auto-fit on':'Auto-fit off'}</p></div>
         </>}
       </main>
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3"><span className="text-[11px] text-slate-500">Master template: {activePage.name}</span><div className="flex gap-2"><button onClick={()=>setStep(s=>Math.max(0,s-1))} disabled={step===0} className="rounded-lg border px-3 py-2 disabled:opacity-40">Back</button>{step<2?<button onClick={()=>setStep(s=>Math.min(2,s+1))} className="rounded-lg bg-rose-600 px-4 py-2 font-semibold text-white">Continue</button>:<><button onClick={createPages} disabled={!active.length} className="flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-2 font-semibold text-rose-700 disabled:opacity-40"><Layers size={14}/> Create Editable Pages (1-Up)</button><button onClick={exportSheets} disabled={!active.length||busy} className="flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-2 font-semibold text-white disabled:opacity-40"><FileDown size={14}/> {busy?'Preparing…':'Export PDF'}</button></>}</div></footer>
-      {busy&&<div className="h-1 bg-rose-100"><div className="h-full bg-rose-600 transition-all" style={{width:`${progress}%`}}/></div>}
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3"><span className="text-[11px] text-slate-500">Master template: {activePage.name}</span><div className="flex gap-2"><button onClick={()=>setStep(s=>Math.max(0,s-1))} disabled={step===0} className="rounded-lg border px-3 py-2 disabled:opacity-40">Back</button>{step<2?<button onClick={()=>setStep(s=>Math.min(2,s+1))} className="rounded-lg bg-rose-600 px-4 py-2 font-semibold text-white">Continue</button>:<><button onClick={createPages} disabled={!active.length} className="flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-2 font-semibold text-rose-700 disabled:opacity-40"><Layers size={14}/> Create Editable Pages (1-Up)</button><button onClick={exportSheets} disabled={!active.length||busy} className="flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-2 font-semibold text-white disabled:opacity-40"><FileDown size={14}/> {busy?'Exporting…':'Export PDF'}</button></>}</div></footer>
+      {busy&&<div className="flex items-center gap-3 border-t border-rose-100 px-4 py-2 text-[11px]"><div className="h-1 flex-1 overflow-hidden rounded bg-rose-100"><div className="h-full bg-rose-600 transition-all" style={{width:`${progress}%`}}/></div><span>{progress}%</span><button onClick={()=>{cancelRef.current=true}} className="rounded border px-2 py-1">Cancel</button></div>}
     </section>
   </div>;
 };
