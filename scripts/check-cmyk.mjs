@@ -215,6 +215,14 @@ check('PDF writer rejects non-finite crop-mark coordinates', (() => {
     return error instanceof Error && error.message.includes('invalid crop-mark coordinates');
   }
 })());
+check('PDF writer rejects crop marks outside the media box', (() => {
+  try {
+    buildCmykPdf([sheet(a4Box, { marks: [[0, 0, a4Box.mediaWidthPt + 1, 10]] })]);
+    return false;
+  } catch (error) {
+    return error instanceof Error && error.message.includes('invalid crop-mark coordinates');
+  }
+})());
 
 const bytes = buildCmykPdf([sheet(a4Box)], { title: 'A4', creator: 'StudioPress (CMYK)' });
 const text = Buffer.from(bytes).toString('latin1');
