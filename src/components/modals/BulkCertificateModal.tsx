@@ -2,12 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Upload, FileSpreadsheet, FileDown, Layers } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import type { Page, TextElement } from '../../types/publisher';
-import { renderPageModelToCanvas } from '../../utils/canvasRenderer';\nimport { resolveMasterElementsForPdf } from '../../utils/pdfExport';
+import { renderPageModelToCanvas } from '../../utils/canvasRenderer';
+import { resolveMasterElementsForPdf } from '../../utils/pdfExport';
 
 type Row = { id: string; values: string[]; selected: boolean };
 type Preset = 1 | 2 | 4 | 8;
 const splitData = (raw: string): string[][] => {
-  const lines = raw.trim().split(/\r?\n/).filter(Boolean);
+  const lines = raw.trim().split(/\r?
+/).filter(Boolean);
   return lines.map(line => line.includes('\t') ? line.split('\t') : line.includes(',') ? line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(v => v.replace(/^"|"$/g,'')) : [line]);
 };
 const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
@@ -16,8 +18,11 @@ export const BulkCertificateModal: React.FC = () => {
   const { project, activePage, setProject } = usePublisher();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
-  const [raw, setRaw] = useState('Juan Dela Cruz\nMaria Santos\nPedro Reyes');
-  const [rows, setRows] = useState<Row[]>([{id:'0',values:['Juan Dela Cruz'],selected:true},{id:'1',values:['Maria Santos'],selected:true},{id:'2',values:['Pedro Reyes'],selected:true}]);\n  const cancelRef = useRef(false);
+  const [raw, setRaw] = useState('Juan Dela Cruz
+Maria Santos
+Pedro Reyes');
+  const [rows, setRows] = useState<Row[]>([{id:'0',values:['Juan Dela Cruz'],selected:true},{id:'1',values:['Maria Santos'],selected:true},{id:'2',values:['Pedro Reyes'],selected:true}]);
+  const cancelRef = useRef(false);
   const [preset, setPreset] = useState<Preset>(2);
   const [paper, setPaper] = useState<'Letter'|'A4'|'Folio'>('Letter');
   const [orientation, setOrientation] = useState<'auto'|'portrait'|'landscape'>('auto');
