@@ -25,26 +25,26 @@ colour. The page and plain objects are covered by the left drawer already.
 | --- | --- | --- |
 | **Several selected**<br>`PropertiesPanel.tsx:516–1012` | · Export selection as a transparent PNG<br>· Batch crop-all-to-ratio<br>· Batch BorderArt (frame, accent, width, mat)<br>· Batch filter & effect presets<br>· The visible layer list with opacity and order<br>· Group opacity as one slider<br>· Clip to shape<br>· Blend mode | · Align & distribute inside the selection<br>· Group / ungroup<br>· Union · combine · subtract · intersect<br>· Duplicate · delete · lock · hide<br>· Bring forward / send backward |
 | **Page (nothing selected)**<br>`PropertiesPanel.tsx:1017–1435` | · Background gradient swatches<br>· Seamless background pattern generator<br>· Per-side margins as four numbers<br>· Active brand kit card (apply / detach) | · Page size<br>· Orientation<br>· Margin presets (normal / narrow / wide / none)<br>· Page fill<br>· Master page (choose, edit, show/hide)<br>· Guides, grid, rulers, snapping, view mode |
-| **Text**<br>`PropertiesPanel.tsx:1438–2941` | · Character / Paragraph / Effects switcher<br>· Quick styles bound to the brand kit<br>· Universal type (make every box like this one)<br>· Font weight & size<br>· Leading, tracking, word spacing, baseline shift<br>· Case & OpenType toggles, small caps, ordinals<br>· Underline / strikethrough, script position, highlight<br>· Text fill as gradient<br>· Horizontal & vertical frame alignment<br>· First-line indent, columns & gap<br>· Lists, tab stops with leaders<br>· Shrink to fit, fit box, hyphenation<br>· Drop cap<br>· Canva-style text effects<br>· Curved / circular text<br>· WordArt style picker<br>· Text drop shadow<br>· Frame inset, fill & border | · Font family (Text drawer)<br>· Text colour, highlight, stroke (Smart Colour panel) |
-| **Shape**<br>`PropertiesPanel.tsx:2944–3761` | · Geometry picker (swap the shape)<br>· Wavy side edge<br>· Diagram next step<br>· PowerPoint quick shape styles<br>· Fill mode: solid · gradient · pattern<br>· Pattern background mode<br>· Corner radius<br>· Stroke width, dash, cap<br>· Drop shadow<br>· Outer glow<br>· Shape label | · Fill and frame colour (Smart Colour panel)<br>· X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page |
+| **Text**<br>`PropertiesPanel.tsx:1438–2941` | · Character / Paragraph / Effects switcher<br>· Quick styles bound to the brand kit<br>· Universal type (make every box like this one)<br>· Case & OpenType toggles, small caps, ordinals<br>· Underline / strikethrough, script position<br>· Text fill as gradient<br>· Vertical frame alignment<br>· Tab stops with leaders<br>· Drop cap<br>· Canva-style text effects<br>· Curved / circular text<br>· WordArt style picker<br>· Text drop shadow<br>· Frame inset, fill & border | · Font family (Text pane)<br>· Text colour, highlight, stroke (Smart Colour panel)<br>· Font weight & size<br>· Leading, tracking, word spacing, baseline shift<br>· Paragraph alignment (also on the text bar)<br>· Lists (bullets, numbers)<br>· First-line indent<br>· Columns & gap<br>· Hyphenation, shrink to fit |
+| **Shape**<br>`PropertiesPanel.tsx:2944–3761` | · Diagram next step<br>· Drop shadow<br>· Outer glow<br>· Stroke cap | · Fill and frame colour (Smart Colour panel)<br>· X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Geometry picker (swap the shape)<br>· Wavy side edge<br>· PowerPoint quick shape styles<br>· Fill mode: solid · gradient · pattern<br>· Pattern background mode, ink and ground<br>· Corner radius<br>· Stroke width and dash<br>· Shape label |
 | **Sticker**<br>`PropertiesPanel.tsx:3763–4160` | · Die-cut contour border<br>· Double contour ring<br>· Sticker finish<br>· Peel / tilt & flip<br>· Recolour the SVG artwork<br>· Background removal for sticker art | · Fill colour (Smart Colour panel)<br>· Geometry, rotation, opacity, arrange |
 | **Picture**<br>`PropertiesPanel.tsx:4163–4944` | · Print resolution at the placed size<br>· Replace / detach / clear a placeholder<br>· Smart recolour (follows the brand and the surface)<br>· Outline (0 px = none)<br>· BorderArt frames<br>· Frame fit, zoom & pan | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Lock / hide<br>· Aspect-ratio crop<br>· Crop to shape (mask)<br>· Rotate inside the frame<br>· Background removal<br>· Filter & effect presets<br>· Colour & tone adjustments<br>· Image drop shadow |
-| **Table**<br>`PropertiesPanel.tsx:4946–5131` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Table themes<br>· Header row & banded rows<br>· Add / remove rows<br>· Add / remove columns<br>· Header, alt-row and border colours<br>· Border width |
-| **QR code**<br>`PropertiesPanel.tsx:5133–5221` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Format presets (URL · Wi-Fi · email · phone)<br>· Content<br>· Ink and paper colour |
-| **Any selection**<br>`PropertiesPanel.tsx:5223–5370` | · Clip to shape<br>· Blend mode | · Opacity slider<br>· Rotation & flip<br>· Lock |
+| **Table**<br>`card retired` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Table themes<br>· Header row & banded rows<br>· Add / remove rows<br>· Add / remove columns<br>· Header, alt-row and border colours<br>· Border width |
+| **QR code**<br>`card retired` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Format presets (URL · Wi-Fi · email · phone)<br>· Content<br>· Ink and paper colour |
+| **Any selection**<br>`PropertiesPanel.tsx:4880–5106` | · Blend mode | · Opacity slider<br>· Rotation & flip<br>· Lock<br>· Clip to shape<br>· Layer order |
 
 ## The reach matrix
 
 | element | drawer alone? | what sends you right anyway |
 | --- | --- | --- |
 | Page | yes, for setup | gradients, patterns, brand kit card, per-side margins |
-| Text | no | weight/size, leading, tracking, lists, columns, effects, WordArt presets, frame |
-| Shape | colour only | geometry, gradient/pattern fill, corner radius, stroke, shadow, glow |
+| Text | half — typography is here | case/OpenType, script, drop cap, text effects, curved text, WordArt presets, frame |
+| Shape | geometry, paint, outline, label | shadow, glow, stroke cap, diagram steps |
 | Picture | crop, mask, style, tone, shadow | print resolution, BorderArt frames, fit/zoom/pan, placeholder swap |
-| Table | yes | nothing — the table card is now a duplicate to retire |
-| QR | yes | nothing — size and position are the drawer’s too |
+| Table | yes | nothing — the Inspector card is retired |
+| QR | yes | nothing — the Inspector card is retired, size and position are the drawer’s too |
 | Sticker | colour only | contour border, finish, tilt, recolour, background removal |
-| Several | arrange only | batch crop, batch BorderArt, batch filters, layer list, blend |
+| Several | arrange, batch crop / filter / frame, opacity, layer order | blend, batch tone sliders, diagram connect |
 
 ## A move order that does not leave holes
 
@@ -56,11 +56,27 @@ colour. The page and plain objects are covered by the left drawer already.
    columns, border width; and for a QR its content, the four presets and the ink/paper pair. Both
    colour them through the Smart Colour panel rather than a popover, which is what `check:colour-panel`
    requires of anything in a drawer.
-3. **Text, part two** — weight/size, leading, tracking and the paragraph switches, into the Text
-   drawer beside the font list it already has.
-4. **Shape** — geometry, fill mode, corner radius and stroke; the pieces people reach for daily.
-5. **Multi-selection** — batch crop/BorderArt/filters, which only make sense with two or more
-   selected and are the clearest argument for a drawer that knows about more than one object.
+3. ~~**Text, part two**~~ — **done** (`TypographyPanel.tsx`): weight, size, the four spacing sliders,
+   alignment, lists, first-line indent, columns and gap, hyphenation and shrink-to-fit. It lives in
+   the Edit drawer for a selected text box and as a “Letters” section in the Text pane, and it
+   re-measures the box when a change moves the measure. Bold/italic/underline and the size stepper
+   stay on the contextual bar, which is on screen at the same time.
+4. ~~**Shape**~~ — **done** (`ShapePanel.tsx`): the eighteen glyphs, the six quick styles, solid /
+   gradient / pattern paint with angle and the shared swatches, outline width and dash, corner radius,
+   the wavy edge and the centre label. Paint, frame, pattern ink, both grounds and the label open the
+   Smart Colour panel on roles of their own — the first version pointed “pattern ink” at `fill`, which
+   writes `fillColor` and would have looked live while changing nothing visible.
+5. ~~**Multi-selection**~~ — **done** (`BatchPicturePanel.tsx`, `BatchArrangePanel.tsx`): crop the
+   batch to one ratio, one filter, one BorderArt, export as a single PNG, match every picture to one
+   size; and for any selection at all, group opacity, layer order and clip-to-shape. Colour stays
+   per-kind — a shape, a text box and a picture do not share a colour model, and one swatch that
+   silently wrote only the shapes would be worse than no button. Every press is one `updateElementsBatch`
+   map, so a batch is one undo step.
+
+   The migration then paid its own bill: moving these in pushed the entry chunk past its 170 kB
+   budget, so `PropertiesPanel` — 5.1k lines that render nothing while the panel is closed — is now
+   lazy, along with the seven kind panels. The entry is 505 kB raw / 135 kB gzipped, down from 690 /
+   174 at the start of this step, and the Inspector arrives only when it is opened.
 
 ## Deliberately not moving
 

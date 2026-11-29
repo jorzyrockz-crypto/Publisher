@@ -13,6 +13,7 @@ import {
 } from '../../constants/fonts';
 import { useFontPreview } from '../../hooks/useFontPreview';
 import { SmartColourPanel } from '../common/SmartColourPanel';
+import { TypographyPanel } from '../workspace/TypographyPanel';
 import type { ColorTarget } from '../../utils/documentPalette';
 import type { TextElement } from '../../types/publisher';
 
@@ -256,6 +257,12 @@ export const TextControlsPanel: React.FC<{ variant?: 'card' | 'pane' }> = ({ var
             </div>
           </div>
         </>
+      )}
+
+      {section === 'letters' && (
+        // The pane's share of typography: weight, size, the four spacing sliders — the items the contextual bar
+        // has no room for. Paragraph, columns and fitting are the Edit drawer's, where the frame lives.
+        <TypographyPanel text={primary} mode="styles" />
       )}
 
       {section === 'colour' && (

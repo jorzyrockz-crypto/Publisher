@@ -4,8 +4,9 @@ import { SmartColourPanel } from '../common/SmartColourPanel';
 import { resolveWordArtConfig } from '../../utils/wordArt';
 import { wordArtConfigPatch } from '../../utils/wordArtConfigWrite';
 import { wordArtColourPatch } from '../../types/colourControl';
-import { QR_COLOUR_ROLES, TABLE_COLOUR_ROLES } from '../../types/colourControl';
+import { IMAGE_COLOUR_ROLES, QR_COLOUR_ROLES, TABLE_COLOUR_ROLES } from '../../types/colourControl';
 import type { ColorTarget } from '../../utils/documentPalette';
+import type { ShapeColourRole } from '../../types/colourControl';
 import type {
   ImageElement,
   PublisherElement,
@@ -24,7 +25,21 @@ const TEXT_ROLES = [
 const SHAPE_ROLES = [
   { id: 'fill', label: 'Fill', glyph: '◼' },
   { id: 'stroke', label: 'Frame', glyph: '▢' },
+  { id: 'patternInk', label: 'Pattern ink', glyph: '▨' },
+  { id: 'patternGround', label: 'Ground', glyph: '▧' },
+  { id: 'patternGround2', label: 'Ground 2', glyph: '◧' },
+  { id: 'label', label: 'Label', glyph: 'Aa' },
 ] as const;
+
+/** Which field each shape role writes. One table, so a role can never point at a field it does not own. */
+const SHAPE_COLOUR_FIELD: Record<ShapeColourRole, keyof ShapeElement> = {
+  fill: 'fillColor',
+  stroke: 'strokeColor',
+  patternInk: 'patternColor',
+  patternGround: 'patternBgColor',
+  patternGround2: 'patternBgColor2',
+  label: 'labelColor',
+};
 
 const TEXT_TARGET: Record<string, ColorTarget> = { fill: 'text', highlight: 'fill', stroke: 'stroke' };
 
@@ -133,6 +148,28 @@ export const ColourControlPanel: React.FC = () => {
     );
   }
 
+  if (request.kind === 'image') {
+    const image = element as ImageElement;
+    const field = request.role === 'accent' ? 'borderArtColor2' : 'borderArtColor';
+    return (
+      <SmartColourPanel
+        value={String((image[field] as string | undefined) || (request.role === 'accent' ? '#4f46e5' : '#ffffff'))}
+        // A frame sits around a picture, so it is judged against paper, not against ink.
+        target="background"
+        roles={IMAGE_COLOUR_ROLES}
+        role={request.role}
+        onRole={(role) =>
+          openColourControl({
+            ...request,
+            role: role as typeof request.role,
+            label: `${IMAGE_COLOUR_ROLES.find((r) => r.id === role)?.label ?? role} colour`,
+          })
+        }
+        onPick={(hex) => updateElement(image.id, { [field]: hex } as Partial<ImageElement>)}
+      />
+    );
+  }
+
   if (request.kind === 'text') {
     const text = element as TextElement;
     const writable =
@@ -156,36 +193,43 @@ export const ColourControlPanel: React.FC = () => {
     );
   }
 
-  // Shapes: one panel, two roles — the paint and the frame around it.
+  // Shapes: one panel, five roles — the paint, the frame around it, and the three colours a patterned or
+  // labelled shape carries. Each role names the field it writes in SHAPE_COLOUR_FIELD, so the panel always
+  // edits the colour the user pressed.
   const shape = element as ShapeElement;
   const isShape = element.type === 'shape';
   const image = element as ImageElement;
-  const value =
-    request.role === 'stroke'
-      ? String((shape.strokeColor ?? '#5c4bb8') as string)
-      : String((isShape ? shape.fillColor ?? '#6e56cf' : image.borderColor ?? '#cbd5e1') as string);
+  const field = request.role === 'stroke' ? 'strokeColor' : SHAPE_COLOUR_FIELD[request.role] ?? 'fillColor';
+  const fallback: Record<string, string> = {
+    fillColor: '#6e56cf',
+    strokeColor: '#5c4bb8',
+    patternColor: '#6e56cf',
+    patternBgColor: '#ffffff',
+    patternBgColor2: '#efeafd',
+    labelColor: '#ffffff',
+  };
+  const rawValue = isShape ? shape[field] : image.borderColor ?? '#cbd5e1';
+  const value = String((rawValue as string | undefined) || fallback[field as string] || '#ffffff');
 
   return (
     <SmartColourPanel
       value={value}
-      target={request.role === 'stroke' ? 'stroke' : 'fill'}
+      target={request.role === 'stroke' ? 'stroke' : request.role === 'label' ? 'text' : 'fill'}
       roles={isShape ? SHAPE_ROLES : undefined}
-      role={request.role}
+      role={request.role === 'fill' ? 'fill' : request.role}
       onRole={(role) =>
         openColourControl({
           ...request,
           role: role as typeof request.role,
-          label: `${role === 'stroke' ? 'Frame' : 'Fill'} colour`,
+          label: `${SHAPE_ROLES.find((r) => r.id === role)?.label ?? role} colour`,
         })
       }
       onPick={(hex) =>
         updateElement(
           element.id,
-          request.role === 'stroke'
-            ? ({ strokeColor: hex } as Partial<PublisherElement>)
-            : isShape
-              ? ({ fillColor: hex } as Partial<PublisherElement>)
-              : ({ borderColor: hex } as Partial<PublisherElement>)
+          isShape
+            ? ({ [field]: hex } as Partial<PublisherElement>)
+            : ({ borderColor: hex } as Partial<PublisherElement>)
         )
       }
     />
