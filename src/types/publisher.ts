@@ -550,6 +550,8 @@ export interface ElementGroupDef {
   color: string;
 }
 
+export type DocumentColorMode = 'rgb' | 'cmyk' | 'grayscale';
+
 export interface DocumentProject {
   id: string;
   name: string;
@@ -557,6 +559,10 @@ export interface DocumentProject {
   activePageIndex: number;
   pageSizeName: string;
   colorScheme: string;
+  /** Working colour mode. RGB is the default for legacy documents. */
+  colorMode?: DocumentColorMode;
+  /** Original editable colour values keyed by object path, retained while a non-RGB mode is active. */
+  colorModeOriginals?: Record<string, string>;
   /** The font scheme last applied, and the custom one if `fontScheme === 'custom'`. */
   fontScheme?: string;
   customFontScheme?: FontScheme;
