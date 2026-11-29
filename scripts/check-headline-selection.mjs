@@ -129,6 +129,19 @@ try {
   }, 'Flyer', 'community reading');
   check('editorial composition declines rather than truncating long copy', longCopy === null);
 
+  const unbreakableHeadline = composeEditorial({
+    id: 'unbreakable-headline-page',
+    name: 'Unbreakable Headline Flyer',
+    width: 816,
+    height: 1056,
+    backgroundColor: '#ffffff',
+    elements: [
+      makeText('flyer-title', 'M'.repeat(80), 44, { y: 60 }),
+      makeText('flyer-description', 'A short supporting description for the event.', 18, { y: 300 }),
+    ],
+  }, 'Flyer', 'community reading');
+  check('editorial composition declines a headline that exceeds its line budget at minimum size', unbreakableHeadline === null);
+
   const crampedCopy = composeEditorial({
     id: 'cramped-copy-page',
     name: 'Cramped Copy Flyer',
