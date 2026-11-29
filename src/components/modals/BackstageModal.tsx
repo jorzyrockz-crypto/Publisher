@@ -1652,7 +1652,10 @@ export const BackstageModal: React.FC = () => {
                           <button
                             key={value}
                             type="button"
-                            onClick={() => setPdfColour(value)}
+                            onClick={() => {
+                              setPdfColour(value);
+                              setCmykResult(null);
+                            }}
                             aria-pressed={pdfColour === value}
                             className={`py-1 rounded-[6px] text-[11px] font-semibold transition cursor-pointer ${
                               pdfColour === value
