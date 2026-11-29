@@ -51,6 +51,11 @@ try {
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'What will you design today?' }).waitFor({ state: 'visible', timeout: 20000 });
+    const splash = page.locator('[data-brand-splash="true"]');
+    if (await splash.count()) {
+      await splash.click();
+      await splash.waitFor({ state: 'detached', timeout: 5000 });
+    }
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: `artifacts/browser-visual/${viewport.name}-home.png`, fullPage: false });
     await assertNoHorizontalOverflow(page, viewport.name + ' home');
@@ -58,7 +63,9 @@ try {
 
     const search = page.getByRole('searchbox', { name: 'Search templates' });
     await search.fill('reading');
-    await page.getByRole('status').waitFor();
+    const searchStatus = page.locator('[role="status"][aria-live="polite"]');
+    await searchStatus.waitFor({ state: 'attached' });
+    await page.waitForFunction(() => document.querySelector('[role="status"][aria-live="polite"]')?.textContent?.includes('templates match'));
     await search.fill('');
     await page.getByRole('button', { name: 'Blank Canvas' }).click();
     await page.locator('.print-page').first().waitFor({ state: 'visible', timeout: 20000 });
