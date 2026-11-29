@@ -116,6 +116,19 @@ try {
   const composedTitle = composed?.elements.find((el) => el.id === 'cmp-title-editorial-headline-page');
   check('editorial composition uses the semantic title instead of the largest name or quote', composedTitle?.type === 'text' && composedTitle.text === 'READING FESTIVAL');
 
+  const longCopy = composeEditorial({
+    id: 'long-copy-page',
+    name: 'Long Copy Flyer',
+    width: 816,
+    height: 1056,
+    backgroundColor: '#ffffff',
+    elements: [
+      makeText('flyer-title', 'COMMUNITY READING DAY', 44, { y: 60 }),
+      makeText('flyer-description', 'A'.repeat(500), 20, { y: 300 }),
+    ],
+  }, 'Flyer', 'community reading');
+  check('editorial composition declines rather than truncating long copy', longCopy === null);
+
   const formalPage = {
     id: 'formal-artwork-page',
     name: 'Formal page',
