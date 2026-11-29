@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import type { PublisherElement, ShapeElement } from '../../types/publisher';
 import { RotateCw } from 'lucide-react';
+import { CANVAS_CHROME, chrome } from '../../constants/canvasChrome';
+
+/** Selected = emerald. It is the one colour in the app that does not mean "brand". */
+export const SELECTION_RING = '#059669';
 
 /** Extra context the canvas needs to resize text boxes intelligently. */
 export interface ResizeMeta {
@@ -159,93 +163,124 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
     window.addEventListener('mouseup', handleMouseUp);
   };
 
+  // Chrome is measured in screen pixels and divided by the zoom — see constants/canvasChrome.ts.
+  // A 2 px ring is 2 px on a 30 % poster and 2 px at 400 %, which is the whole point.
+  const px = (screenPx: number) => chrome(screenPx, zoom);
+
+  /** The eight dots. Positioning is left/top + a translate of half the dot, so nothing to offset. */
+  const handles: Array<{ id: string; left: string; top: string; cursor: string }> = [
+    { id: 'nw', left: '0%', top: '0%', cursor: 'nwse-resize' },
+    { id: 'n', left: '50%', top: '0%', cursor: 'ns-resize' },
+    { id: 'ne', left: '100%', top: '0%', cursor: 'nesw-resize' },
+    { id: 'e', left: '100%', top: '50%', cursor: 'ew-resize' },
+    { id: 'se', left: '100%', top: '100%', cursor: 'nwse-resize' },
+    { id: 's', left: '50%', top: '100%', cursor: 'ns-resize' },
+    { id: 'sw', left: '0%', top: '100%', cursor: 'nesw-resize' },
+    { id: 'w', left: '0%', top: '50%', cursor: 'ew-resize' },
+  ];
+
+  /** Every edge carries a band you can grab, so a selected box moves from anywhere on its rim. */
+  const bands: Array<{ id: string; style: React.CSSProperties }> = [
+    {
+      id: 'top',
+      style: { top: 0, left: '12%', right: '12%', height: `min(${px(CANVAS_CHROME.dragBand)}, ${CANVAS_CHROME.dragBandMax * 100}%)` },
+    },
+    {
+      id: 'bottom',
+      style: { bottom: 0, left: '12%', right: '12%', height: `min(${px(CANVAS_CHROME.dragBand)}, ${CANVAS_CHROME.dragBandMax * 100}%)` },
+    },
+    {
+      id: 'left',
+      style: { left: 0, top: '12%', bottom: '12%', width: `min(${px(CANVAS_CHROME.dragBand)}, ${CANVAS_CHROME.dragBandMax * 100}%)` },
+    },
+    {
+      id: 'right',
+      style: { right: 0, top: '12%', bottom: '12%', width: `min(${px(CANVAS_CHROME.dragBand)}, ${CANVAS_CHROME.dragBandMax * 100}%)` },
+    },
+  ];
+
   return (
     <div
+      data-selection-box="true"
       className="absolute pointer-events-none"
       style={{
         left: 0,
         top: 0,
         width: '100%',
         height: '100%',
-        border: '1.5px solid #059669',
-        boxShadow: '0 0 0 1px rgba(255,255,255,0.8), 0 0 8px rgba(5,150,105,0.25)',
+        border: `${px(CANVAS_CHROME.selectionRing)} solid ${SELECTION_RING}`,
+        borderRadius: px(2),
+        boxShadow: `0 0 0 ${px(CANVAS_CHROME.selectionHalo)} rgba(255,255,255,0.9)`,
       }}
     >
-      {/* 4 Edge Drag Strips so you can always drag the border even while editing text */}
-      {onMoveMouseDown && (
-        <>
+      {/* Four edge bands: you can always drag a selected box, even mid-edit. */}
+      {onMoveMouseDown &&
+        bands.map((band) => (
           <div
-            className="absolute -top-1.5 left-2 right-2 h-3 cursor-move pointer-events-auto"
+            key={band.id}
+            className="absolute cursor-move pointer-events-auto"
+            style={band.style}
             onMouseDown={onMoveMouseDown}
-            title="Drag border to move"
+            title="Drag to move"
           />
-          <div
-            className="absolute -bottom-1.5 left-2 right-2 h-3 cursor-move pointer-events-auto"
-            onMouseDown={onMoveMouseDown}
-            title="Drag border to move"
-          />
-          <div
-            className="absolute top-2 bottom-2 -left-1.5 w-3 cursor-move pointer-events-auto"
-            onMouseDown={onMoveMouseDown}
-            title="Drag border to move"
-          />
-          <div
-            className="absolute top-2 bottom-2 -right-1.5 w-3 cursor-move pointer-events-auto"
-            onMouseDown={onMoveMouseDown}
-            title="Drag border to move"
-          />
-        </>
-      )}
+        ))}
 
-      {/* 8 Modern Circular Resize Handles */}
-      <div
-        className="resize-handle-modern pointer-events-auto -top-1.5 -left-1.5 cursor-nwse-resize"
-        onMouseDown={(e) => handleResizeMouseDown('nw', e)}
-      />
-      <div
-        className="resize-handle-modern pointer-events-auto -top-1.5 left-1/2 -translate-x-1/2 cursor-ns-resize"
-        onMouseDown={(e) => handleResizeMouseDown('n', e)}
-      />
-      <div
-        className="resize-handle-modern pointer-events-auto -top-1.5 -right-1.5 cursor-nesw-resize"
-        onMouseDown={(e) => handleResizeMouseDown('ne', e)}
-      />
-      <div
-        className="resize-handle-modern pointer-events-auto top-1/2 -right-1.5 -translate-y-1/2 cursor-ew-resize"
-        onMouseDown={(e) => handleResizeMouseDown('e', e)}
-      />
-      <div
-        className="resize-handle-modern pointer-events-auto -bottom-1.5 -right-1.5 cursor-nwse-resize"
-        onMouseDown={(e) => handleResizeMouseDown('se', e)}
-      />
-      <div
-        className="resize-handle-modern pointer-events-auto -bottom-1.5 left-1/2 -translate-x-1/2 cursor-ns-resize"
-        onMouseDown={(e) => handleResizeMouseDown('s', e)}
-      />
-      <div
-        className="resize-handle-modern pointer-events-auto -bottom-1.5 -left-1.5 cursor-nesw-resize"
-        onMouseDown={(e) => handleResizeMouseDown('sw', e)}
-      />
-      <div
-        className="resize-handle-modern pointer-events-auto top-1/2 -left-1.5 -translate-y-1/2 cursor-ew-resize"
-        onMouseDown={(e) => handleResizeMouseDown('w', e)}
-      />
-
-      {/* Rotation Control with stem line */}
-      <div className="absolute left-1/2 -top-7 -translate-x-1/2 flex flex-col items-center pointer-events-auto cursor-grab active:cursor-grabbing">
+      {/* Eight dots, emerald like the ring they belong to. */}
+      {handles.map((handle) => (
         <div
-          className="w-5 h-5 bg-white border border-indigo-600 rounded-full flex items-center justify-center hover:bg-indigo-600 shadow-md group transition-all active:scale-95"
+          key={handle.id}
+          data-handle={handle.id}
+          className="resize-handle-modern pointer-events-auto"
+          style={{ left: handle.left, top: handle.top, cursor: handle.cursor }}
+          onMouseDown={(e) => handleResizeMouseDown(handle.id, e)}
+        />
+      ))}
+
+      {/* Rotation: a stem so the dot reads as attached, and a readout that stays legible. */}
+      <div
+        className="absolute pointer-events-none flex flex-col items-center"
+        style={{ left: '50%', top: `-${px(CANVAS_CHROME.rotateStem + CANVAS_CHROME.rotateGap + CANVAS_CHROME.rotateDot / 2)}` }}
+      >
+        <div
+          className="pointer-events-auto flex items-center justify-center transition-colors"
+          style={{
+            width: px(CANVAS_CHROME.rotateDot),
+            height: px(CANVAS_CHROME.rotateDot),
+            borderRadius: '9999px',
+            background: '#ffffff',
+            border: `${px(CANVAS_CHROME.selectionRing)} solid ${SELECTION_RING}`,
+            boxShadow: '0 1px 3px rgba(28,44,58,0.2)',
+            cursor: 'grab',
+          }}
           onMouseDown={handleRotateMouseDown}
-          title="Drag to Rotate"
+          title="Drag to rotate"
         >
-          <RotateCw size={10} className="text-indigo-700 group-hover:text-white" />
+          <RotateCw style={{ width: px(10), height: px(10), color: SELECTION_RING }} />
         </div>
-        <div className="w-[1.5px] h-2 bg-indigo-600" />
+        <div
+          style={{
+            width: px(CANVAS_CHROME.selectionRing),
+            height: px(CANVAS_CHROME.rotateStem),
+            background: SELECTION_RING,
+          }}
+        />
       </div>
 
-      {/* Floating Dimension or Angle Tooltip */}
+      {/* Readouts are chrome too: at 40 % an 11 px label would be four pixels tall. */}
       {isRotating && (
-        <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur-md text-white text-[10px] font-mono font-medium px-2 py-0.5 rounded-full shadow-lg pointer-events-none">
+        <div
+          className="absolute backdrop-blur-md font-mono font-medium text-white pointer-events-none"
+          style={{
+            left: '50%',
+            top: `-${px(CANVAS_CHROME.rotateStem + CANVAS_CHROME.rotateGap + CANVAS_CHROME.rotateDot + 18)}`,
+            transform: 'translateX(-50%)',
+            background: 'rgba(15,23,42,0.92)',
+            fontSize: px(11),
+            lineHeight: 1.5,
+            padding: `${px(2)} ${px(8)}`,
+            borderRadius: px(999),
+          }}
+        >
           {rotationAngle}°
         </div>
       )}
@@ -340,12 +375,32 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
           return (
             <div
               onMouseDown={handleAdjustMouseDown}
-              style={{ left: handleLeft, top: handleTop }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 w-3 h-3 bg-yellow-400 border border-amber-700 rotate-45 cursor-ew-resize pointer-events-auto shadow-sm hover:scale-125 transition-transform z-50"
+              style={{
+                left: handleLeft,
+                top: handleTop,
+                width: chrome(CANVAS_CHROME.adjustDot, zoom),
+                height: chrome(CANVAS_CHROME.adjustDot, zoom),
+                transform: 'translate(-50%, -50%) rotate(45deg)',
+                background: '#facc15',
+                border: `${chrome(1, zoom)} solid #b45309`,
+                boxShadow: '0 1px 2px rgba(28,44,58,0.25)',
+              }}
+              className="absolute cursor-ew-resize pointer-events-auto transition-transform hover:scale-125 z-50"
               title="Drag yellow handle to morph shape geometry"
             >
               {isAdjusting && (
-                <div className="absolute -top-7 left-1/2 -translate-x-1/2 -rotate-45 bg-slate-900 text-white text-[9px] font-mono px-1.5 py-0.5 rounded shadow pointer-events-none">
+                <div
+                  className="absolute font-mono text-white shadow pointer-events-none"
+                  style={{
+                    top: `-${chrome(26, zoom)}`,
+                    left: '50%',
+                    transform: 'translateX(-50%) rotate(-45deg)',
+                    background: 'rgba(15,23,42,0.92)',
+                    fontSize: chrome(10, zoom),
+                    padding: `${chrome(1, zoom)} ${chrome(5, zoom)}`,
+                    borderRadius: chrome(4, zoom),
+                  }}
+                >
                   {Math.round(val * 100)}%
                 </div>
               )}

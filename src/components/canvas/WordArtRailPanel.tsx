@@ -9,11 +9,11 @@ import {
   Waves,
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { ColorInput } from '../common/ColorInput';
 import { WORD_ART_STYLES, resolveWordArtConfig, wordArtHasOverrides } from '../../utils/wordArt';
 import { wordArtFacePatch } from '../../constants/wordArtFonts';
-import { fitTextBoxToEffects } from '../../utils/textEffectsFit';
+import { wordArtConfigPatch } from '../../utils/wordArtConfigWrite';
 import type { TextElement, WordArtCustomConfig, WordArtCurveType } from '../../types/publisher';
+import type { WordArtColourKey } from '../../types/colourControl';
 
 const SECTION_LABEL =
   'text-[10.5px] font-bold uppercase tracking-[0.09em] text-[#6a7682]';
@@ -70,22 +70,37 @@ const SliderRow: React.FC<{
   </div>
 );
 
+/**
+ * A colour row is a *door*, not a picker.
+ *
+ * It used to open a popover with the smart palette folded into 200 px. Now it names the setting and the
+ * Smart Colour panel opens in the drawer with the whole palette in it — the same destination as the
+ * shape fill and the page, so "suggestions" means one thing everywhere.
+ */
 const ColorRow: React.FC<{
   label: string;
   value: string;
-  onChange: (hex: string) => void;
+  elementId: string;
+  colourKey: WordArtColourKey;
   hint?: string;
-}> = ({ label, value, onChange, hint }) => (
-  <div className={rowClass} title={hint}>
-    <span className="text-[11.5px] font-medium text-[#3f4a56]">{label}</span>
-    <ColorInput
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-7 h-7 rounded-[7px] border border-[#e5e9ee] flex-shrink-0 cursor-pointer"
-      title={label}
-    />
-  </div>
-);
+}> = ({ label, value, elementId, colourKey, hint }) => {
+  const { openColourControl, textControlSection } = usePublisher();
+  return (
+    <div className={rowClass} title={hint}>
+      <span className="text-[11.5px] font-medium text-[#3f4a56]">{label}</span>
+      <button
+        type="button"
+        onClick={() =>
+          openColourControl({ kind: 'wordart', elementId, key: colourKey, label }, textControlSection)
+        }
+        title={`${label} — smart colours`}
+        aria-label={`${label} colour`}
+        className="w-7 h-7 rounded-[7px] border border-[#e5e9ee] flex-shrink-0 cursor-pointer"
+        style={{ background: value }}
+      />
+    </div>
+  );
+};
 
 /**
  * The WordArt customisation panel — the destination of every nested button on the WordArt bar.
@@ -154,14 +169,12 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
    * clipped by its own box until the pointer was released. The arithmetic is the same function the
    * non-transient path uses, so the preview and the result agree.
    */
+  // One writer, shared with the Smart Colour panel (utils/wordArtConfigWrite.ts): merge the override,
+  // refit the box, one history step.
   const apply = (patch: WordArtCustomConfig, options?: { live?: boolean }) => {
-    const nextConfig: WordArtCustomConfig = { ...(selected.wordArtConfig ?? {}), ...patch };
-    const fit = fitTextBoxToEffects({ ...selected, wordArtConfig: nextConfig });
-    updateElement(
-      selected.id,
-      { wordArtConfig: nextConfig, ...(fit ?? {}) },
-      { transient: Boolean(options?.live) }
-    );
+    updateElement(selected.id, wordArtConfigPatch(selected, patch), {
+      transient: Boolean(options?.live),
+    });
   };
 
   const liveValue = (key: keyof WordArtCustomConfig) => (value: number) =>
@@ -281,14 +294,16 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
           <ColorRow
             label={config.fillMode === 'gradient' ? 'Color 1' : 'Face colour'}
             value={config.fillColor1}
-            onChange={(hex) => apply({ fillColor1: hex })}
+            elementId={selected.id}
+            colourKey="fillColor1"
           />
           {config.fillMode === 'gradient' && (
             <>
               <ColorRow
                 label="Color 2"
                 value={config.fillColor2}
-                onChange={(hex) => apply({ fillColor2: hex })}
+                elementId={selected.id}
+            colourKey="fillColor2"
               />
               <SliderRow
                 label="Angle"
@@ -307,7 +322,8 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
           <ColorRow
             label="Rim colour"
             value={config.strokeColor}
-            onChange={(hex) => apply({ strokeColor: hex })}
+            elementId={selected.id}
+            colourKey="strokeColor"
             hint="The border that sits on the letters"
           />
           <SliderRow
@@ -322,7 +338,8 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
           <ColorRow
             label="Outer rim colour"
             value={config.outerStrokeColor}
-            onChange={(hex) => apply({ outerStrokeColor: hex })}
+            elementId={selected.id}
+            colourKey="outerStrokeColor"
             hint="The keyline outside the rim — a sticker's dark edge"
           />
           <SliderRow
@@ -352,7 +369,8 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
           <ColorRow
             label="Block colour"
             value={config.extrusionColor}
-            onChange={(hex) => apply({ extrusionColor: hex })}
+            elementId={selected.id}
+            colourKey="extrusionColor"
             hint="The far end of the block; the near end is this colour in shadow"
           />
           <p className="text-[10.5px] leading-snug text-[#9aa4af]">
@@ -364,7 +382,8 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
           <ColorRow
             label="Shadow colour"
             value={config.shadowColor}
-            onChange={(hex) => apply({ shadowColor: hex })}
+            elementId={selected.id}
+            colourKey="shadowColor"
           />
           <SliderRow
             label="Blur"

@@ -202,21 +202,46 @@ html {
   padding-bottom: 0.75rem;
 }
 
-/* Modern circular resize handles */
+/* Selection dots. Measured in *screen* pixels through `--sp-chrome` (a scalar set on the paper by
+   PageCanvas: 1 / zoom), so a 9 px dot is 9 px at 40 % zoom and at 400 %. The dot is positioned by
+   its centre, so the component only has to say where the anchor is. */
 .resize-handle-modern {
-  width: 10px;
-  height: 10px;
+  width: calc(9px * var(--sp-chrome, 1));
+  height: calc(9px * var(--sp-chrome, 1));
   background: #ffffff;
-  border: 2px solid #6e56cf;
+  border: calc(2px * var(--sp-chrome, 1)) solid #059669;
   border-radius: 9999px;
   position: absolute;
   z-index: 50;
-  box-shadow: 0 1px 3px 0 rgba(28, 44, 58, 0.15);
-  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 3px 0 rgba(28, 44, 58, 0.18);
+  transition:
+    transform 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 0.15s;
 }
 .resize-handle-modern:hover {
-  background: #6e56cf;
-  transform: scale(1.3);
+  background: #059669;
+  transform: translate(-50%, -50%) scale(1.3);
+}
+
+/* What the pointer is over, before it is selected. Purple means "you can grab this"; emerald means
+   "you have". Drawn as a pseudo-element so hovering costs no React work at all. */
+[data-page-element]:hover:not([data-selected='true']):not([data-locked='true'])::after {
+  content: '';
+  position: absolute;
+  inset: calc(-2px * var(--sp-chrome, 1));
+  border: calc(1.5px * var(--sp-chrome, 1)) solid rgba(110, 86, 207, 0.55);
+  border-radius: calc(2px * var(--sp-chrome, 1));
+  background: rgba(110, 86, 207, 0.035);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* The grouped bounds box: one element is emerald, several also get their own frame. */
+[data-group-bounds='true'] {
+  border: calc(1px * var(--sp-chrome, 1)) solid rgba(110, 86, 207, 0.5);
+  border-radius: calc(3px * var(--sp-chrome, 1));
+  box-shadow: 0 0 0 calc(1px * var(--sp-chrome, 1)) rgba(255, 255, 255, 0.55);
 }
 
 /* WordArt styles — generated from src/utils/wordArt.ts by scripts/wordart-css.ts.
@@ -1897,19 +1922,17 @@ a[href] {
     font-size: 16px;
   }
 
-  /* Fingers need a bigger grip than a cursor: the dot stays small, the target does not. */
+  /* Fingers need a bigger grip than a cursor: the dot grows a little, the target a lot. */
   .resize-handle-modern {
-    width: 22px;
-    height: 22px;
-    border-width: 3px;
-    /* Keep the visible dot where it was, and grow only the part that catches the touch. */
-    margin: -6px;
+    width: calc(13px * var(--sp-chrome, 1));
+    height: calc(13px * var(--sp-chrome, 1));
+    border-width: calc(3px * var(--sp-chrome, 1));
   }
 
   .resize-handle-modern::after {
     content: '';
     position: absolute;
-    inset: -8px;
+    inset: calc(-8px * var(--sp-chrome, 1));
     border-radius: 9999px;
   }
 

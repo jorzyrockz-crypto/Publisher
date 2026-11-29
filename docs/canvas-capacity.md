@@ -66,6 +66,21 @@ looked at). If photo-heavy documents start to feel heavy, the lever already exis
 `ElementRenderer` accepts `assetVariant="thumb"` and `assetFor()` falls back to the original for
 anything without a thumb — non-active pages could paint the 400 px thumb instead.
 
+**The drag.** A drag is a transform preview: nothing is written to the document until the pointer is
+released, and the frame loop is throttled. Two costs sat on top of that, both fixed and both now held by
+`npm run check:drag-cost`:
+
+- the element row handed `ElementRenderer` three fresh arrows per render, which defeats `React.memo`
+  — so a drag re-rendered every element on the page, sixty times a second. Handlers are now cached per
+  element object ([`handlerCache.ts`](../src/utils/handlerCache.ts)).
+- a WordArt's paint is a chain of `drop-shadow` passes — up to eight for `synth-chrome` — and the layer
+  was only promoted on the first frame of movement, so that frame paid to rasterise the whole box. The
+  layer is now promoted on press, while nothing is moving.
+
+A decorated headline is 48 nodes at its worst and an ordinary text box is 8 — the DOM was never the
+problem; paint is. Each `drop-shadow` pass covers the element's whole box, so the ceiling on passes is a
+budget, not a detail.
+
 ## What has not been built
 
 **Viewport culling.** The pasteboard renders every paper. Past ~40 visible-at-once pages that is more

@@ -40,9 +40,9 @@ import {
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { PAGE_SIZES } from '../../constants/pageSizes';
-import { ColorInput } from '../common/ColorInput';
 import { resizeTextBox } from '../../utils/textResize';
 import type { PublisherElement, TextElement } from '../../types/publisher';
+import type { ShapeColourRole, TextColourRole } from '../../types/colourControl';
 
 const GROUP_LABEL = 'text-[10.5px] font-bold uppercase tracking-[0.09em] text-[#6a7682]';
 const CARD = 'space-y-2 p-2.5 rounded-[10px] border border-[#e5e9ee] bg-[#f8fafb]';
@@ -165,7 +165,7 @@ export const DesignerEditPanel: React.FC = () => {
     setPageSize,
     setPageOrientation,
     setPageMargins,
-    setPageBackgroundColor,
+    openColourControl,
     updateElement,
     updateElementsBatch,
     alignSelected,
@@ -277,10 +277,15 @@ export const DesignerEditPanel: React.FC = () => {
 
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-[#4a5661]">Page fill</span>
-            <ColorInput
-              value={activePage.backgroundColor || '#ffffff'}
-              onChange={(e) => setPageBackgroundColor(e.target.value)}
-              className="w-7 h-6 rounded border border-[#e5e9ee] cursor-pointer"
+            {/* A swatch that opens the Smart Colour panel: the same palette the rest of the app uses,
+                with room to see it. The colour still lands on the page in one tap. */}
+            <button
+              type="button"
+              onClick={() => openColourControl({ kind: 'page-fill', label: 'Page fill' })}
+              title="Page fill — smart colours"
+              aria-label="Page fill colour"
+              className="w-8 h-6 rounded-[6px] border border-[#e5e9ee] cursor-pointer"
+              style={{ backgroundColor: activePage.backgroundColor || '#ffffff' }}
             />
           </div>
         </div>
@@ -595,6 +600,51 @@ export const DesignerEditPanel: React.FC = () => {
           ))}
         </div>
       </Group>
+
+      {/* Colour for the thing in hand. Shapes used to mean opening the right-hand Inspector; this is
+          the same palette, in the drawer, one button per role the element actually has. */}
+      {(isText || primary?.type === 'shape') && (
+        <Group
+          title="Colour"
+          hint="Document-aware suggestions, recent colours and an eyedropper."
+        >
+          <div className="grid grid-cols-2 gap-1">
+            {[
+              { id: 'fill', label: isText ? 'Text' : 'Fill', swatch: (primary as unknown as Record<string, string>)?.[isText ? 'color' : 'fillColor'] },
+              {
+                id: isText ? 'highlight' : 'stroke',
+                label: isText ? 'Highlight' : 'Frame',
+                swatch: (primary as unknown as Record<string, string>)?.[isText ? 'backgroundColor' : 'strokeColor'],
+              },
+              ...(isText && !isWordArt
+                ? [{ id: 'stroke', label: 'Stroke', swatch: (primary as unknown as Record<string, string>)?.textStrokeColor }]
+                : []),
+            ].map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => {
+                  if (!primary) return;
+                  const label = `${option.label} colour`;
+                  openColourControl(
+                    isText
+                      ? { kind: 'text', elementId: primary.id, role: option.id as TextColourRole, label }
+                      : { kind: 'shape', elementId: primary.id, role: option.id as ShapeColourRole, label }
+                  );
+                }}
+                className={`${pill(false)} flex items-center justify-center gap-1.5`}
+                title={`${option.label} colour — smart colours`}
+              >
+                <span
+                  className="w-3 h-3 rounded-full border border-black/15 flex-shrink-0"
+                  style={{ backgroundColor: option.swatch || '#ffffff' }}
+                />
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </Group>
+      )}
 
       {(isText || isWordArt) && (
         <Group title={isWordArt ? 'WordArt' : 'Typography'}>

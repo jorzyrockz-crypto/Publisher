@@ -45,7 +45,6 @@ for (const [name, symbol] of [
   ['page size', 'setPageSize'],
   ['orientation', 'setPageOrientation'],
   ['margins', 'setPageMargins'],
-  ['page fill', 'setPageBackgroundColor'],
   ['view mode', 'setViewMode'],
   ['rulers', 'setRulerVisible'],
   ['grid', 'setGridVisible'],
@@ -54,6 +53,10 @@ for (const [name, symbol] of [
 ]) {
   check(`page mode keeps the ${name} control`, panel.includes(symbol));
 }
+check(
+  'the page fill is chosen in the Smart Colour panel, from here',
+  panel.includes("{ kind: 'page-fill', label: 'Page fill' }")
+);
 check('every page size in the catalogue is offered', panel.includes('PAGE_SIZES.map'));
 check(
   'margins are the four named presets',
