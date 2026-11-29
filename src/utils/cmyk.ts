@@ -25,8 +25,8 @@ export interface Cmyk {
 }
 
 /**
- * How many pixels one CMYK export may allocate. Four plates per pixel is twice the memory of an RGB canvas, and
- * this is a machine that also has the editor open in it.
+ * Maximum raster pixels in one CMYK export. The four 8-bit plates require a 4-byte-per-pixel output buffer,
+ * while the rendered canvas and temporary RGBA image data may also be resident during conversion.
  */
 export const CMYK_MAX_PIXELS = 16_000_000;
 
