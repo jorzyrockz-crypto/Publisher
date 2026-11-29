@@ -42,6 +42,10 @@ globalThis.Path2D = napi.Path2D;
 globalThis.DOMMatrix = napi.DOMMatrix;
 globalThis.ImageData = napi.ImageData;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+if (typeof win.requestAnimationFrame !== 'function') {
+  win.requestAnimationFrame = (cb) => win.setTimeout(() => cb(Date.now()), 0);
+  win.cancelAnimationFrame = (id) => win.clearTimeout(id);
+}
 globalThis.Image = napi.Image;
 globalThis.HTMLCanvasElement = win.HTMLCanvasElement;
 
@@ -159,7 +163,11 @@ globalThis.__ctx = {
   project,
   activePage: page,
   setActivePageIndex: record('setActivePageIndex'),
-  selectedElementIds: selection,
+  // A getter, not a value: the stub below reassigns `selection`, and a plain property would keep pointing at
+  // the long-gone empty array — which silently made every "is it selected" check false.
+  get selectedElementIds() {
+    return selection;
+  },
   isEditingMaster: false,
   setIsEditingMaster: record('setIsEditingMaster'),
   masterPages: [],
@@ -213,12 +221,16 @@ await settle(200);
 
 const menu = () => host.querySelector('[data-context-menu="true"]');
 const menuItems = () => [...(menu()?.querySelectorAll('[role="menuitem"]') ?? [])].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
+const rerender = () => act(async () => { root.render(React.createElement(PageCanvas, { page, pageIndex: 0 })); });
 const openOn = async (selector) => {
   const target = host.querySelector(selector);
   if (!target) return false;
   await act(async () => {
     target.dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 120, clientY: 120 }));
   });
+  // The stub's selectElement only records; the real context re-renders. Re-render so the selection chrome
+  // exists for the checks below.
+  await rerender();
   await settle(120);
   return true;
 };
@@ -402,6 +414,129 @@ check(
   'a menu near the right edge flips to the left of the element',
   parseFloat(flipped.style.left) < 1180,
   `left=${flipped.style.left}`
+);
+
+/* ── the selection chrome is not a dead zone ─────────────────────────────────────── */
+//
+// A selected box is drawn over by edge bands, eight dots and a rotation stem, all `pointer-events-auto` and all
+// above the element. Those covers used to eat the right-click: their mousedown called preventDefault, and a
+// default-prevented press is one of the cases where no `contextmenu` follows. Measured on a 300×100 box, the
+// four bands alone cover about a fifth of it — so "right-click on a text box" failed frequently, and always
+// when the pointer was on a handle.
+
+// The chrome only exists when the element is *selected*, so select it first — right-clicking opens the menu
+// and selects, but the chrome is rendered from `selectedElementIds`, which the stub keeps.
+await openOn('#element-text-1');
+await settle(150);
+const chrome = host.querySelector('[data-selection-box="true"]');
+check('a selected element draws its selection chrome', Boolean(chrome));
+
+const rightClick = async (node, label, expectId = 'text-1') => {
+  if (!node) {
+    check(`${label}: found`, false, 'nothing to right-click');
+    return;
+  }
+  // The browser's order, and the browser's rule: a right mousedown, then a contextmenu — but only if the
+  // mousedown did not prevent its default. That rule is what made the handles a dead zone, so the harness has
+  // to model it or it will happily test a menu the browser would never have asked for.
+  const press = new win.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2, clientX: 160, clientY: 160 });
+  await act(async () => { node.dispatchEvent(press); });
+  await settle(60);
+  if (press.defaultPrevented) {
+    check(`${label} opens the element's menu`, false, 'the mousedown prevented default, so the browser fires no contextmenu');
+    return;
+  }
+  await act(async () => {
+    node.dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: 160, clientY: 160 }));
+  });
+  await settle(120);
+  check(
+    `${label} opens the element's menu`,
+    menu()?.getAttribute('data-menu-for') === expectId,
+    menu()?.getAttribute('data-menu-for') ?? 'no menu'
+  );
+};
+
+await rightClick(chrome?.querySelector('[data-handle]'), 'a right-click on a resize handle');
+await rightClick(chrome?.querySelector('[title="Drag to rotate"]'), 'a right-click on the rotate handle');
+await rightClick(chrome?.querySelector('.cursor-move'), 'a right-click on an edge band');
+await rightClick(chrome, 'a right-click on the selection ring');
+
+// Every type draws the same chrome, and every type was dead under it — a picture's corner, a table's rim.
+for (const id of ['image-1', 'shape-1', 'table-1', 'qr-1', 'accent-1', 'line-1']) {
+  await openOn(`#element-${id}`);
+  await settle(90);
+  const box = host.querySelector('[data-selection-box="true"]');
+  await rightClick(
+    box?.querySelector('[data-handle]'),
+    `a right-click on ${id}'s selection chrome`,
+    id
+  );
+}
+
+/* a right-press must not arm a drag. A drag announces itself with a `beginInteraction`, which the stub records. */
+await openOn('#element-text-1');
+await settle(120);
+const interactions = () => calls.filter((c) => c[0] === 'beginInteraction').length;
+const interactionsBefore = interactions();
+await act(async () => {
+  host.querySelector('#element-text-1').dispatchEvent(
+    new win.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 2, clientX: 300, clientY: 300 })
+  );
+});
+await act(async () => {
+  win.dispatchEvent(new win.MouseEvent('mousemove', { bubbles: true, clientX: 420, clientY: 390 }));
+});
+await act(async () => { win.dispatchEvent(new win.MouseEvent('mouseup', { bubbles: true })); });
+await settle(150);
+check(
+  'a right-press does not start a move gesture',
+  interactions() === interactionsBefore,
+  `beginInteraction fired ${interactions() - interactionsBefore} time(s) on a right-press`
+);
+check(
+  'a right-press does not open the element for typing',
+  !host.querySelector('[data-page-element="true"] [contenteditable="true"]')
+);
+const writesAfterRightDrag = calls.filter((c) => c[0] === 'updateElementsBatch').length;
+check('a right-drag writes no position', writesAfterRightDrag === 0, `${writesAfterRightDrag} write(s)`);
+
+/* a left-press still moves things, so the guard did not disable dragging. A selected text box defers its drag
+   to `dragOrClick` (press-and-travel), so the direct-drag case is a picture. */
+const interactionsBeforeLeft = interactions();
+await act(async () => {
+  host.querySelector('#element-image-1').dispatchEvent(
+    new win.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: 300, clientY: 300 })
+  );
+});
+await settle(60);
+check('a left-press on a picture still starts a move gesture', interactions() > interactionsBeforeLeft, 'no beginInteraction');
+await act(async () => { win.dispatchEvent(new win.MouseEvent('mouseup', { bubbles: true })); });
+await settle(80);
+
+/* ── the box you are actually typing in ─────────────────────────────────────────── */
+//
+// The reported bug, in its own words: right-clicking a text box opened nothing. While a box is open for
+// typing the pointer is on the editable div, so that is the surface that has to answer.
+
+await openOn('#element-text-1');
+await settle(120);
+// A press that does not travel opens a selected text box for typing (the canvas decides on mouseup).
+await act(async () => {
+  host.querySelector('#element-text-1').dispatchEvent(
+    new win.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: 160, clientY: 160 })
+  );
+});
+await settle(60);
+await act(async () => { win.dispatchEvent(new win.MouseEvent('mouseup', { bubbles: true, clientX: 160, clientY: 160 })); });
+await settle(200);
+const editable = host.querySelector('[data-page-element="true"] [contenteditable="true"]');
+check('clicking a selected text box opens it for typing', Boolean(editable));
+await rightClick(editable, 'a right-click inside the box you are typing in');
+check(
+  'the typing box still offers "Edit text"',
+  menuItems().some((t) => t.startsWith('Edit text')),
+  menuItems().join(' | ')
 );
 
 /* ── submenus open instead of acting ─────────────────────────────────────────────── */

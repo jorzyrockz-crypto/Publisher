@@ -26,6 +26,13 @@ interface SelectionBoxProps {
   ) => void;
   onRotate: (newRotation: number) => void;
   onMoveMouseDown?: (e: React.MouseEvent) => void;
+  /**
+   * Right-click anywhere on the chrome. Without this, every handle and every edge band was a dead zone: the
+   * resize and rotate handles call `preventDefault` on mousedown, and a default-prevented press is one of the
+   * cases where the browser does not follow up with a `contextmenu` event. So a right-click on the corner of a
+   * selected text box opened nothing at all — and the bands cover a fifth of the box.
+   */
+  onContextMenu?: (e: React.MouseEvent) => void;
   onAdjustShape?: (adjustValue: number) => void;
   onInteractionStart?: () => void;
   onInteractionEnd?: () => void;
@@ -37,6 +44,7 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
   onResize,
   onRotate,
   onMoveMouseDown,
+  onContextMenu,
   onAdjustShape,
   onInteractionStart,
   onInteractionEnd,
@@ -50,6 +58,9 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
   }, [element.rotation]);
 
   const handleResizeMouseDown = (handle: string, e: React.MouseEvent) => {
+    // A right-press is the menu's, not a gesture's. Swallowing it here cost you the context menu entirely,
+    // because a preventDefault on mousedown suppresses the contextmenu that would have followed.
+    if (e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
     onInteractionStart?.();
@@ -125,6 +136,7 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
   };
 
   const handleRotateMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
     onInteractionStart?.();
@@ -203,6 +215,14 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
     <div
       data-selection-box="true"
       className="absolute pointer-events-none"
+      onContextMenu={
+        onContextMenu &&
+        ((event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onContextMenu(event);
+        })
+      }
       style={{
         left: 0,
         top: 0,
@@ -347,6 +367,7 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
           }
 
           const handleAdjustMouseDown = (e: React.MouseEvent) => {
+            if (e.button !== 0) return;
             e.stopPropagation();
             e.preventDefault();
             setIsAdjusting(true);
