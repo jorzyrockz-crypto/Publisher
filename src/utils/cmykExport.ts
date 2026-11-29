@@ -15,16 +15,25 @@ import type { DocumentProject } from '../types/publisher';
  * discovers — stays importable by a test with no canvas, no DOM and no renderer behind it.
  */
 
-/** Flate (zlib) compression, using the platform stream when available. */
-async function deflate(bytes: Uint8Array): Promise<Uint8Array | null> {
+/** Flate (zlib) compression. Refuse an uncompressed fallback: multi-page CMYK data can be enormous. */
+async function deflate(bytes: Uint8Array): Promise<Uint8Array> {
   const Stream = (globalThis as { CompressionStream?: typeof CompressionStream }).CompressionStream;
-  if (!Stream) return null;
-  const stream = new Stream('deflate');
-  const writer = stream.writable.getWriter();
-  const done = new Response(stream.readable).arrayBuffer();
-  await writer.write(bytes as unknown as BufferSource);
-  await writer.close();
-  return new Uint8Array(await done);
+  if (!Stream) {
+    throw new Error(
+      'CMYK PDF export requires browser compression support. Update your browser to a current version and try again.'
+    );
+  }
+
+  try {
+    const stream = new Stream('deflate');
+    const writer = stream.writable.getWriter();
+    const done = new Response(stream.readable).arrayBuffer();
+    await writer.write(bytes as unknown as BufferSource);
+    await writer.close();
+    return new Uint8Array(await done);
+  } catch {
+    throw new Error('The browser could not compress the CMYK artwork. Try exporting fewer pages at a time.');
+  }
 }
 
 /** Crop-mark segments around the trim box, in points. */
@@ -106,8 +115,8 @@ export async function exportToCmykPdf(
       drawY: box.trimYPt - box.bleedPt,
       drawWidth: box.trimWidthPt + box.bleedPt * 2,
       drawHeight: box.trimHeightPt + box.bleedPt * 2,
-      data: compressed ?? data,
-      deflated: Boolean(compressed),
+      data: compressed,
+      deflated: true,
       marks: options.cropMarks
         ? cropMarkSegments(box.trimXPt, box.trimYPt, box.trimWidthPt, box.trimHeightPt)
         : undefined,
