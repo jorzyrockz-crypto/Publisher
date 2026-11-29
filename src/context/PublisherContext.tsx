@@ -21,6 +21,15 @@ import { fillScaleFor, fitScaleFor, measureUsableViewport, FIT_CAP, FIT_PAD } fr
 import { liveUiScale } from '../utils/uiScale';
 import { pageBudget } from '../utils/documentBudget';
 import { projectTextGeometry } from '../utils/textBoxGrowth';
+import { FONT_SCHEMES, CUSTOM_FONT_SCHEME_ID } from '../constants/fontSchemes';
+import { loadGoogleFontStylesheet } from '../constants/fonts';
+import {
+  applyFontSchemeToProject,
+  applyTextStyleUniversally,
+  schemeFamilies,
+  type FontSchemeOptions,
+  type TextStyleOptions,
+} from '../utils/fontCustomization';
 import {
   DocumentProject,
   Page,
@@ -44,6 +53,7 @@ import {
   AppView,
   HomeSection,
   ElementGroupDef,
+  FontScheme,
 } from '../types/publisher';
 import type { TextControlSection } from '../constants/textControls';
 import { buildCollageElements } from '../utils/collageBuild';
@@ -297,6 +307,13 @@ interface PublisherContextType {
     backgroundPattern?: PageBackgroundPattern;
   }) => void;
   setColorScheme: (schemeId: string) => void;
+  /**
+   * Swap the whole document's type for a scheme — four families at once, fixed headers untouched unless
+   * `includeFixed`. One commit, so one Undo step, exactly like `setColorScheme`.
+   */
+  setFontScheme: (schemeOrId: FontScheme | string, options?: FontSchemeOptions) => void;
+  /** "Make every box doing this job look like this one" — role-matched, refitted, one commit. */
+  applyTypographyUniversally: (elementId: string, options: TextStyleOptions) => void;
   loadTemplate: (templateId: string) => void;
 
   // Guides
@@ -1713,6 +1730,43 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         pages: updatedPages,
         masterPage: updatedMaster,
       });
+    },
+    [project, commitProject]
+  );
+
+  /**
+   * A whole typographic voice, in one commit.
+   *
+   * Accepts an id from `FONT_SCHEMES` or a `FontScheme` object (the custom editor builds one). Every face is
+   * fetched before the project is replaced, so the next paint is the real thing rather than four fallbacks
+   * that re-flow a moment later. Fixed headers survive unless the caller opts in; see `fontCustomization`.
+   */
+  const setFontScheme = useCallback(
+    (schemeOrId: FontScheme | string, options?: FontSchemeOptions) => {
+      const scheme =
+        typeof schemeOrId === 'string'
+          ? FONT_SCHEMES.find((s) => s.id === schemeOrId) ??
+            (schemeOrId === CUSTOM_FONT_SCHEME_ID ? project.customFontScheme : undefined)
+          : schemeOrId;
+      if (!scheme) return;
+      for (const family of schemeFamilies(scheme)) void loadGoogleFontStylesheet(family);
+      commitProject(applyFontSchemeToProject(project, scheme, options));
+    },
+    [project, commitProject]
+  );
+
+  /** Restyle every box doing the same job as this one — font only, or the whole face. */
+  const applyTypographyUniversally = useCallback(
+    (elementId: string, options: TextStyleOptions) => {
+      const pool = [
+        ...project.pages.flatMap((pg) => pg.elements),
+        ...(project.masterPage?.elements ?? []),
+        ...(project.masterPages?.flatMap((master) => master.elements) ?? []),
+      ];
+      const source = pool.find((el) => el.id === elementId);
+      if (!source || source.type !== 'text') return;
+      void loadGoogleFontStylesheet(source.fontFamily);
+      commitProject(applyTextStyleUniversally(project, source, options));
     },
     [project, commitProject]
   );
@@ -3486,6 +3540,8 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setPageBackgroundPattern,
         applyPageBackdrop,
         setColorScheme,
+        setFontScheme,
+        applyTypographyUniversally,
         loadTemplate,
 
         addGuide,

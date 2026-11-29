@@ -5,8 +5,10 @@ import { extractBrandColorsFromImage } from '../../utils/brandRebrand';
 import { ColorInput } from '../common/ColorInput';
 import { FontSelector } from '../common/FontSelector';
 import { COLOR_SCHEMES } from '../../constants/colorSchemes';
+import { FONT_SCHEMES, CUSTOM_FONT_SCHEME_ID } from '../../constants/fontSchemes';
 import { PAGE_SIZES } from '../../constants/pageSizes';
 import { CompositionStyle } from '../../utils/designBlueprints';
+import type { FontScheme } from '../../types/publisher';
 import {
   Plus,
   Upload,
@@ -30,6 +32,7 @@ export const DesignerBrandPanel: React.FC = () => {
     activePage,
     project,
     setColorScheme,
+    setFontScheme,
     generateBrandBoardSizes,
     setViewMode,
     setZoom,
@@ -41,6 +44,20 @@ export const DesignerBrandPanel: React.FC = () => {
   const [editingKitId, setEditingKitId] = useState<string | null>(null);
   const [draft, setDraft] = useState<BrandKit>(activeBrandKit);
   const logoInputRef = useRef<HTMLInputElement>(null);
+
+  // The custom voice: four families, one scope, one optional checkbox. Starts on the DepEd pairing so the
+  // first click is never a no-op, and seeds itself from the document once a custom scheme exists.
+  const [customFonts, setCustomFonts] = useState<Omit<FontScheme, 'id' | 'name'>>(() => {
+    const existing = project.customFontScheme;
+    return {
+      display: existing?.display ?? 'Playfair Display',
+      script: existing?.script ?? 'Kaushan Script',
+      body: existing?.body ?? 'Plus Jakarta Sans',
+      meta: existing?.meta ?? 'Plus Jakarta Sans',
+    };
+  });
+  const [fontScope, setFontScope] = useState<'page' | 'all'>('all');
+  const [includeFixedFonts, setIncludeFixedFonts] = useState(false);
 
   const [layoutStyle, setLayoutStyle] = useState<CompositionStyle>('auto');
   const [selectedSizes, setSelectedSizes] = useState<string[]>([
@@ -535,29 +552,151 @@ export const DesignerBrandPanel: React.FC = () => {
         )}
 
         {subTab === 'schemes' && (
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-semibold text-[#4a5661]">Tap a Scheme to Apply</span>
-            {COLOR_SCHEMES.map((scheme) => (
-              <button
-                key={scheme.id}
-                type="button"
-                onClick={() => setColorScheme(scheme.id)}
-                className="w-full flex items-center justify-between px-2.5 py-2 rounded-[10px] border border-[#e5e9ee] bg-white hover:border-[#6e56cf] hover:bg-[#f4f2ff] transition cursor-pointer"
-              >
-                <span className="text-[11px] font-medium text-[#161a22] truncate">
-                  {scheme.name}
-                </span>
-                <div className="flex items-center gap-1">
-                  {[scheme.primary, scheme.secondary, scheme.accent].map((c, idx) => (
-                    <span
-                      key={idx}
-                      className="w-3.5 h-3.5 rounded-full border border-black/10"
-                      style={{ backgroundColor: c }}
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <span className="text-[11px] font-semibold text-[#4a5661]">Tap a Scheme to Apply</span>
+              {COLOR_SCHEMES.map((scheme) => (
+                <button
+                  key={scheme.id}
+                  type="button"
+                  onClick={() => setColorScheme(scheme.id)}
+                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-[10px] border border-[#e5e9ee] bg-white hover:border-[#6e56cf] hover:bg-[#f4f2ff] transition cursor-pointer"
+                >
+                  <span className="text-[11px] font-medium text-[#161a22] truncate">
+                    {scheme.name}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {[scheme.primary, scheme.secondary, scheme.accent].map((c, idx) => (
+                      <span
+                        key={idx}
+                        className="w-3.5 h-3.5 rounded-full border border-black/10"
+                        style={{ backgroundColor: c }}
+                      />
+                    ))}
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            {/* ── Font Styles ──────────────────────────────────────────────────────────────── */}
+            <div className="space-y-1.5 pt-2.5 border-t border-[#eef1f5]">
+              <div className="flex items-baseline justify-between">
+                <span className="text-[11px] font-semibold text-[#4a5661]">Font Styles</span>
+                <span className="text-[10px] text-[#8a95a1]">Titles · Names · Body · Meta</span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {FONT_SCHEMES.map((scheme) => {
+                  const active = project.fontScheme === scheme.id;
+                  return (
+                    <button
+                      key={scheme.id}
+                      type="button"
+                      onClick={() => setFontScheme(scheme.id)}
+                      aria-pressed={active}
+                      title={`${scheme.display} · ${scheme.script} · ${scheme.body} · ${scheme.meta}`}
+                      data-font-scheme={scheme.id}
+                      className={`px-2 py-1.5 rounded-[9px] border text-left transition cursor-pointer ${
+                        active
+                          ? 'border-[#6e56cf] bg-[#f4f2ff] ring-1 ring-[#d3c9f9]'
+                          : 'border-[#e5e9ee] bg-white hover:border-[#6e56cf] hover:bg-[#f8f7ff]'
+                      }`}
+                    >
+                      <span
+                        className="block text-[19px] leading-none text-[#161a22] truncate"
+                        style={{ fontFamily: `'${scheme.display}', sans-serif` }}
+                      >
+                        Aa
+                      </span>
+                      <span className="mt-1 block text-[10px] font-semibold text-[#4a5661] truncate">
+                        {scheme.name}
+                      </span>
+                      <span
+                        className="block text-[9px] text-[#8a95a1] truncate"
+                        style={{ fontFamily: `'${scheme.body}', sans-serif` }}
+                      >
+                        {scheme.body}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ── Custom Universal Fonts ───────────────────────────────────────────────────── */}
+            <div className="space-y-1.5 pt-2.5 border-t border-[#eef1f5]">
+              <span className="text-[11px] font-semibold text-[#4a5661]">Custom Universal Fonts</span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(
+                  [
+                    ['display', 'Display'],
+                    ['script', 'Script / Names'],
+                    ['body', 'Body'],
+                    ['meta', 'Meta'],
+                  ] as const
+                ).map(([role, label]) => (
+                  <div key={role}>
+                    <label className="block text-[10px] font-medium text-[#8a95a1] mb-0.5">{label}</label>
+                    <FontSelector
+                      value={customFonts[role]}
+                      onChange={(family) =>
+                        setCustomFonts((prev) => ({ ...prev, [role]: family }))
+                      }
+                      className="w-full rounded-[8px] px-1.5 py-1"
                     />
-                  ))}
-                </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1 p-0.5 rounded-[8px] bg-[#f4f6f8] border border-[#e5e9ee]">
+                {(
+                  [
+                    ['page', 'This Page'],
+                    ['all', 'All Pages'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setFontScope(value)}
+                    aria-pressed={fontScope === value}
+                    className={`flex-1 py-1 rounded-[6px] text-[10px] font-semibold transition cursor-pointer ${
+                      fontScope === value
+                        ? 'bg-white text-[#5c4bb8] shadow-sm'
+                        : 'text-[#8a95a1] hover:text-[#4a5661]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <label className="flex items-start gap-1.5 px-0.5 cursor-pointer group">
+                <input
+                  type="checkbox"
+                  checked={includeFixedFonts}
+                  onChange={(e) => setIncludeFixedFonts(e.target.checked)}
+                  data-font-include-fixed
+                  className="mt-0.5 w-3 h-3 accent-[#6e56cf] cursor-pointer"
+                />
+                <span className="text-[10px] leading-snug text-[#8a95a1] group-hover:text-[#4a5661]">
+                  Include DepEd / Fixed Headers
+                </span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setFontScheme(
+                    { id: CUSTOM_FONT_SCHEME_ID, name: 'Custom', ...customFonts },
+                    { scope: fontScope === 'all' ? 'all' : 'active', includeFixed: includeFixedFonts }
+                  )
+                }
+                className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-[9px] bg-[#6e56cf] hover:bg-[#5c4bb8] text-white text-[11px] font-semibold transition cursor-pointer"
+              >
+                <Wand2 size={12} />
+                <span>Apply Custom Fonts</span>
               </button>
-            ))}
+            </div>
           </div>
         )}
       </div>

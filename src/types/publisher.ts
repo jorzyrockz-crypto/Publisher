@@ -205,6 +205,12 @@ export interface TextElement extends BaseElement {
   textGradientAngle?: number;
   /** Quick style tag, used by "restyle all with this style". */
   textStyleId?: string;
+  /**
+   * What job this text does in the document, so a font scheme can restyle it by role instead of by
+   * guesswork. Unset means "infer it" — `inferFontRole` reads the style tag, the size and the font.
+   * See `docs/font-schemes-plan.md`.
+   */
+  fontRole?: FontRole;
   /** Canva-style text effect (shadow, lift, hollow, neon, fire, glitch...). */
   textEffect?: 'none' | 'shadow' | 'lift' | 'outline' | 'hollow' | 'echo' | 'splice' | 'neon' | 'fire' | 'glitch';
   textEffectColor?: string;
@@ -496,6 +502,9 @@ export interface DocumentProject {
   activePageIndex: number;
   pageSizeName: string;
   colorScheme: string;
+  /** The font scheme last applied, and the custom one if `fontScheme === 'custom'`. */
+  fontScheme?: string;
+  customFontScheme?: FontScheme;
   activeBrandKitId?: string;
   masterPage?: {
     elements: PublisherElement[];
@@ -505,6 +514,24 @@ export interface DocumentProject {
   activeMasterId?: string;
   /** Named, coloured folders — one per `PublisherElement.groupId` that has been given one. */
   elementGroups?: ElementGroupDef[];
+}
+
+/**
+ * The five jobs type does in a document.
+ *
+ * `fixed` is the one that means "leave this alone": Old English DepEd headers, anything locked. A scheme
+ * never touches it unless the person asks for it by name.
+ */
+export type FontRole = 'display' | 'script' | 'body' | 'meta' | 'fixed';
+
+/** A whole typographic voice: one family per job. */
+export interface FontScheme {
+  id: string;
+  name: string;
+  display: string;
+  script: string;
+  body: string;
+  meta: string;
 }
 
 export interface ColorScheme {

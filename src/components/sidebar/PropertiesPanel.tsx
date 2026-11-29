@@ -32,6 +32,7 @@ import {
   buildShapePatternDataUri,
 } from '../../utils/patternGenerator';
 import { COLOR_SCHEMES } from '../../constants/colorSchemes';
+import { inferFontRole, ROLE_HINT, ROLE_LABEL } from '../../utils/fontCustomization';
 import { GRADIENT_SWATCHES, buildLinearGradientCss } from '../../constants/gradientSwatches';
 import {
   CROP_RATIO_PRESETS,
@@ -217,9 +218,12 @@ export const PropertiesPanel: React.FC = () => {
     activeBrandKit,
     applyBrandKit,
     detachImageFromPlaceholder,
+    applyTypographyUniversally,
   } = usePublisher();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const typeScopeBtnRef = useRef<HTMLButtonElement>(null);
+  const [isTypeScopeOpen, setIsTypeScopeOpen] = useState(false);
   const [bgMode, setBgMode] = useState<'flood' | 'color-key'>('flood');
   const [bgTarget, setBgTarget] = useState<'auto' | 'white' | 'black'>('auto');
   const [bgTolerance, setBgTolerance] = useState<number>(28);
@@ -1463,6 +1467,91 @@ export const PropertiesPanel: React.FC = () => {
                       className="w-full rounded-xl px-2.5 py-1.5"
                     />
                   </div>
+
+                  {/* Universal type — "make every box doing this job look like this one" */}
+                  {(() => {
+                    const role = inferFontRole(textEl);
+                    const roleWord = ROLE_LABEL[role].toLowerCase();
+                    const canSpread = role !== 'fixed' && !textEl.locked;
+                    return (
+                      <div className="relative">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-slate-500">
+                            Universal
+                          </span>
+                          <span
+                            className="text-[10px] font-medium text-slate-400"
+                            title={ROLE_HINT[role]}
+                            data-font-role={role}
+                          >
+                            Role: {ROLE_LABEL[role]}
+                          </span>
+                        </div>
+                        <button
+                          ref={typeScopeBtnRef}
+                          type="button"
+                          disabled={!canSpread}
+                          aria-expanded={isTypeScopeOpen}
+                          onClick={() => setIsTypeScopeOpen((open) => !open)}
+                          className="mt-1 w-full flex items-center justify-between bg-slate-50 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:bg-white focus:ring-2 focus:ring-[#6e56cf]/20 focus:border-[#b3a4f2] font-medium transition cursor-pointer"
+                        >
+                          <span>Apply to All…</span>
+                          <ChevronDown size={12} className="text-slate-400" />
+                        </button>
+                        <FloatingDropdown
+                          isOpen={isTypeScopeOpen && canSpread}
+                          onClose={() => setIsTypeScopeOpen(false)}
+                          anchorRef={typeScopeBtnRef}
+                          className="p-1.5 w-64"
+                        >
+                          {[
+                            {
+                              key: 'font-all',
+                              label: `Use this font for all ${roleWord} text`,
+                              hint: 'Keeps each box\u2019s weight, colour and spacing',
+                              mode: 'font-only' as const,
+                              scope: 'all' as const,
+                            },
+                            {
+                              key: 'font-page',
+                              label: `Use this font for ${roleWord} text on this page`,
+                              hint: 'This page only — other pages stay as they are',
+                              mode: 'font-only' as const,
+                              scope: 'active' as const,
+                            },
+                            {
+                              key: 'full-all',
+                              label: `Copy this full style to all ${roleWord} text`,
+                              hint: 'Font, weight, colour and spacing',
+                              mode: 'full-style' as const,
+                              scope: 'all' as const,
+                            },
+                          ].map((action) => (
+                            <button
+                              key={action.key}
+                              type="button"
+                              data-font-action={action.key}
+                              onClick={() => {
+                                applyTypographyUniversally(textEl.id, {
+                                  mode: action.mode,
+                                  scope: action.scope,
+                                });
+                                setIsTypeScopeOpen(false);
+                              }}
+                              className="w-full text-left px-2 py-1.5 rounded-[8px] hover:bg-[#f4f2ff] transition cursor-pointer"
+                            >
+                              <span className="block text-[11px] font-medium text-[#161a22]">
+                                {action.label}
+                              </span>
+                              <span className="block text-[10px] text-slate-400">
+                                {action.hint}
+                              </span>
+                            </button>
+                          ))}
+                        </FloatingDropdown>
+                      </div>
+                    );
+                  })()}
 
                   {/* Font Weight & Size */}
                   <div className="grid grid-cols-5 gap-2">
