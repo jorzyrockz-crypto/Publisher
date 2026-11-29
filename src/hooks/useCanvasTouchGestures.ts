@@ -198,38 +198,55 @@ export function useCanvasTouchGestures({
     [containerRef, endMouse]
   );
 
+  /**
+   * The pinch, driven by a native listener so it can cancel the browser.
+   *
+   * React 19 attaches `touchmove` passively, which makes `preventDefault()` a no-op there — so a pinch
+   * inside the canvas scaled the artwork *and* let the browser page-zoom the whole shell, chrome and all.
+   * Cancelling the event is the whole point; the maths is the same either way.
+   */
+  const pinchMove = useCallback(
+    (e: TouchEvent | React.TouchEvent<HTMLDivElement>) => {
+      const container = containerRef.current;
+      if (!container) return false;
+      const pinch = pinchRef.current;
+      if (modeRef.current !== 'pinch' || !pinch || e.touches.length < 2) return false;
+
+      // Ours, not the browser's page zoom.
+      if ('cancelable' in e && e.cancelable) e.preventDefault();
+      const distance = spread(e.touches);
+      if (!pinch.moved && distance === 0) return true;
+
+      // Ignore the first pixels of either kind of movement, then accept both: a pinch that
+      // also travels is still a pinch, and a pinch that does not travel is still a pinch.
+      const centre = midpoint(e.touches);
+      const centreMoved = Math.hypot(centre.x - pinch.origin.x, centre.y - pinch.origin.y);
+      const spreadChanged = Math.abs(distance - pinch.spreadAtStart);
+      if (!pinch.moved && centreMoved < TWO_FINGER_SLOP_PX && spreadChanged < 4) return true;
+      pinch.moved = true;
+
+      // Scale is the ratio of finger spread to the spread when the pinch began.
+      const next = Math.min(3, Math.max(0.2, (pinch.startZoom * distance) / pinch.spreadAtStart));
+      // Live while the fingers are down: the sheet scales on the compositor, React stays idle.
+      if (liveZoomRef.current) liveZoomRef.current(next);
+      else setZoomRef.current(Number(next.toFixed(2)));
+
+      // Keep the pasteboard point that was under the fingers under the fingers: this is what
+      // makes a pinch feel anchored rather than like the sheet sliding away.
+      const rect = container.getBoundingClientRect();
+      container.scrollLeft = pinch.anchor.x * next - (centre.x - rect.left);
+      container.scrollTop = pinch.anchor.y * next - (centre.y - rect.top);
+      return true;
+    },
+    [containerRef]
+  );
+
   const handleTouchMove = useCallback(
     (e: React.TouchEvent<HTMLDivElement>) => {
       const container = containerRef.current;
       if (!container) return;
 
-      if (modeRef.current === 'pinch') {
-        const pinch = pinchRef.current;
-        if (!pinch || e.touches.length < 2) return;
-        const distance = spread(e.touches);
-        if (!pinch.moved && distance === 0) return;
-
-        // Ignore the first pixels of either kind of movement, then accept both: a pinch that
-        // also travels is still a pinch, and a pinch that does not travel is still a pinch.
-        const centre = midpoint(e.touches);
-        const centreMoved = Math.hypot(centre.x - pinch.origin.x, centre.y - pinch.origin.y);
-        const spreadChanged = Math.abs(distance - pinch.spreadAtStart);
-        if (!pinch.moved && centreMoved < TWO_FINGER_SLOP_PX && spreadChanged < 4) return;
-        pinch.moved = true;
-
-        // Scale is the ratio of finger spread to the spread when the pinch began.
-        const next = Math.min(3, Math.max(0.2, (pinch.startZoom * distance) / pinch.spreadAtStart));
-        // Live while the fingers are down: the sheet scales on the compositor, React stays idle.
-        if (liveZoomRef.current) liveZoomRef.current(next);
-        else setZoomRef.current(Number(next.toFixed(2)));
-
-        // Keep the pasteboard point that was under the fingers under the fingers: this is what
-        // makes a pinch feel anchored rather than like the sheet sliding away.
-        const rect = container.getBoundingClientRect();
-        container.scrollLeft = pinch.anchor.x * next - (centre.x - rect.left);
-        container.scrollTop = pinch.anchor.y * next - (centre.y - rect.top);
-        return;
-      }
+      if (pinchMove(e)) return;
 
       if (modeRef.current !== 'mouse') return;
       const touch = e.touches[0];
@@ -276,6 +293,11 @@ export function useCanvasTouchGestures({
     onTouchMove: handleTouchMove,
     onTouchEnd: handleTouchEnd,
     onTouchCancel: handleTouchCancel,
+    /**
+     * The same pinch, runnable from a native non-passive listener. Not a React prop — the caller binds
+     * it with `useNonPassiveTouch` rather than spreading it onto an element.
+     */
+    pinchMove,
   };
 }
 
