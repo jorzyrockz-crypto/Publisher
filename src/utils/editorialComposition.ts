@@ -419,6 +419,29 @@ function fitHeadline(
   return { size, lines, fits: lines <= maxLines, measure };
 }
 
+/**
+ * Fits short supporting labels on one line. They are allowed to become smaller, but never
+ * to wrap into a box whose height was designed for a single line.
+ */
+function fitAuxiliaryText(
+  text: string,
+  width: number,
+  startSize: number,
+  minSize = 8,
+) {
+  const advance = [...text].reduce((sum, character) => {
+    if (/\\s/.test(character)) return sum + 0.3;
+    if (/[ilI1|.,'!:;]/.test(character)) return sum + 0.32;
+    if (/[mwMW@%&]/.test(character)) return sum + 0.9;
+    if (/[A-Z0-9]/.test(character)) return sum + 0.72;
+    return sum + 0.56;
+  }, 0);
+  const fitsAt = (size: number) => advance * size * 1.08 <= width;
+  let size = startSize;
+  while (size > minSize && !fitsAt(size)) size -= 1;
+  return { size, fits: fitsAt(size) };
+}
+
 /** Blocks must not touch: a composition that overlaps is worse than the layout it replaced. */
 function hasBlockCollision(elements: PublisherElement[]): boolean {
   const blocks = elements.filter(
@@ -605,6 +628,16 @@ export function composeEditorial(
     Math.round(short * (isStationery ? 0.024 : 0.0215)),
   );
   const footerSize = Math.max(9, Math.round(short * 0.016));
+  const fittedEyebrow = copy.eyebrow
+    ? fitAuxiliaryText(copy.eyebrow.toUpperCase(), textW, eyebrowSize)
+    : { size: eyebrowSize, fits: true };
+  const fittedFooter = copy.footer
+    ? fitAuxiliaryText(copy.footer, textW, footerSize)
+    : { size: footerSize, fits: true };
+
+  // Labels and contact lines have deliberately shallow boxes. If either cannot
+  // remain on one readable line, retain the original template rather than clip it.
+  if (!fittedEyebrow.fits || !fittedFooter.fits) return null;
 
   const gap = Math.round(short * (isStationery ? 0.03 : 0.022));
   const ruleH = Math.max(3, Math.round(short * 0.0075));
@@ -617,7 +650,7 @@ export function composeEditorial(
       ? Math.max(1, Math.ceil(copy.body.length / bodyPerLine))
       : 0;
     const bodyH = Math.round(bodyLines * bodySize * 1.55);
-    const eyebrowH = copy.eyebrow ? Math.round(eyebrowSize * 1.8) : 0;
+    const actualEyebrowSize = fittedEyebrow.size;\n    const actualFooterSize = fittedFooter.size;\n    const eyebrowH = copy.eyebrow ? Math.round(actualEyebrowSize * 1.8) : 0;
     const contentH =
       (copy.eyebrow ? eyebrowH + gap : 0) +
       titleH +
@@ -630,7 +663,7 @@ export function composeEditorial(
     const panelTop = typeRect.y;
     const panelH = typeRect.height;
     const footerZone = copy.footer
-      ? margin + Math.round(footerSize * 2.4)
+      ? margin + Math.round(actualFooterSize * 2.4)
       : margin;
     const available = panelH - footerZone - margin;
     // Slack is shared out rather than left in one heap: a little above the block, and a little
@@ -657,12 +690,12 @@ export function composeEditorial(
           { x: textX, y, width: textW, height: eyebrowH },
           copy.eyebrow,
           {
-            fontSize: eyebrowSize,
+            fontSize: actualEyebrowSize,
             fontWeight: 700,
             color: inkMuted,
             fontFamily: copy.eyebrowSource?.fontFamily || titleFamily,
             align,
-            letterSpacing: Math.max(1, Math.round(eyebrowSize * 0.18)),
+            letterSpacing: Math.max(1, Math.round(actualEyebrowSize * 0.18)),
             uppercase: true,
             zIndex: 6,
           },
@@ -711,7 +744,7 @@ export function composeEditorial(
     // The footer is pinned to the bottom of the panel, so its position is known before the body
     // is placed. Body copy that would crowd it comes down a point at a time until it fits: the
     // last line of a paragraph must never sit on the rule above the footer.
-    const footerY = panelTop + panelH - margin - Math.round(footerSize * 1.7);
+    const footerY = panelTop + panelH - margin - Math.round(actualFooterSize * 1.7);
     const hairY = footerY - Math.max(gap, Math.round(short * 0.024));
     const bodyLimit = copy.footer ? hairY - Math.round(gap * 0.8) : typeRect.y + typeRect.height - margin;
 
@@ -767,16 +800,16 @@ export function composeEditorial(
             x: textX,
             y: footerY,
             width: textW,
-            height: Math.round(footerSize * 1.9),
+            height: Math.round(actualFooterSize * 1.9),
           },
           copy.footer,
           {
-            fontSize: footerSize,
+            fontSize: actualFooterSize,
             fontWeight: 600,
             color: inkMuted,
             fontFamily: "Inter",
             align,
-            letterSpacing: Math.round(footerSize * 0.06),
+            letterSpacing: Math.round(actualFooterSize * 0.06),
             zIndex: 6,
           },
         ),
