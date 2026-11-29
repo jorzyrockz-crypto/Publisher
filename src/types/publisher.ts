@@ -552,6 +552,21 @@ export interface ElementGroupDef {
 
 export type DocumentColorMode = 'rgb' | 'cmyk' | 'grayscale';
 
+export interface IccProfileAssignment {
+  id: string;
+  fileName: string;
+  description: string;
+  colorSpace: 'RGB' | 'CMYK' | 'GRAY' | 'LAB' | 'XYZ' | 'OTHER';
+  profileClass: string;
+  connectionSpace: string;
+  version: string;
+  manufacturer: string;
+  model: string;
+  byteLength: number;
+  /** Base64 source bytes retained in the project for future profile transforms and portable project files. */
+  dataBase64: string;
+}
+
 export interface DocumentProject {
   id: string;
   name: string;
@@ -563,6 +578,8 @@ export interface DocumentProject {
   colorMode?: DocumentColorMode;
   /** Original editable colour values keyed by object path, retained while a non-RGB mode is active. */
   colorModeOriginals?: Record<string, string>;
+  /** Imported ICC profile assignment. Stored for portability; not yet applied as a colour transform. */
+  iccProfile?: IccProfileAssignment;
   /** The font scheme last applied, and the custom one if `fontScheme === 'custom'`. */
   fontScheme?: string;
   customFontScheme?: FontScheme;
