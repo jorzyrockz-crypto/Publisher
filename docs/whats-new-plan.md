@@ -1,7 +1,7 @@
 # Telling you what changed
 
-**Status:** built, revision 4 — the flat list is sliced per group and paginated (chevron next/back, an image
-only where one is applicable), and the notes now load on first open instead of with the app.
+**Status:** built, revision 5 — the flat list is sliced per group and paginated with chevron next/back, every
+group carries a clay banner, and the notes load on first open instead of with the app.
 
 ## The ask
 
@@ -28,12 +28,11 @@ export const CURRENT_RELEASE = {
     {
       id: 'features',
       title: 'New features',
-      image: '/home/mini-poster.webp',   // optional — omit it and the slide still works
-      imageAlt: 'A poster laid out in StudioPress, the layers panel beside it',
-      imageFit: 'contain',
+      image: '/whats-new/features-clay.webp',   // ~2.4:1; omit it and the slide still works
+      imageAlt: 'A clay easel holding a rainbow poster beside a stack of layered clay panels',
       items: [{ title: 'Layers is a panel, not a drawer', detail: 'Pin it open and work in it…' }, …],
     },
-    { id: 'improvements', title: 'Improvements', items: […] },   // no image: none was applicable
+    { id: 'improvements', title: 'Improvements', image: '/whats-new/improvements-clay.webp', items: […] },
     …
   ],
   // groups.flatMap(g => g.items) — kept so checks and simple consumers need no group logic
@@ -74,7 +73,7 @@ was a wall of text, so the card is a **carousel of groups**:
 ┌─────────────────────────────────┐
 │ WHAT'S NEW       November 2026 1/4
 │ ┌─────────────────────────────┐ │
-│ │ ‹      [ image, 128 px ]   › │ │   ← the image is optional; the chevrons are not
+│ │ ‹     [ clay banner, 108 px ]  › │ │   ← the image is optional; the chevrons are not
 │ └─────────────────────────────┘ │
 │ New features            4 things│
 │ ✷ Layers is a panel, not a drawer
@@ -91,16 +90,23 @@ was a wall of text, so the card is a **carousel of groups**:
   feel*, and *Print & export* when a release has printing work worth its own page. Titles and details are the
   authored ones, unchanged — slicing is grouping, not rewriting.
 * **Chevron next/back.** The chevrons sit on the image when the group has one (white discs, legible over any
-  artwork) and in the group's heading row when it does not, so the control is always in the same place on the
-  card. Either way they wrap: the last group's next is the first. `ArrowLeft` / `ArrowRight` do the same, and
+  artwork — clay banners are pale, which is exactly why they are white with a shadow) and in the group's
+  heading row when it does not, so the control is always in the same place on the card. Either way they wrap: the last group's next is the first. `ArrowLeft` / `ArrowRight` do the same, and
   a horizontal swipe moves the slide on touch screens.
 * **A dot per group** under the slide doubles as the position and a jump target, and `1 / 4` in the header says
   where you are in words. The footer is unchanged: `Got it`, with the release id in the corner.
-* **The image is a judgement, not a quota.** New features gets a poster; Print & export gets the tarpapel it
-  is about; Look & feel gets the hummingbird mark (`contain`, on the indigo ground so the transparent PNG has a
-  home); Improvements has none, because no shipped picture explains "the view fits your screen" better than
-  the sentence does. The check requires every *declared* image to exist in `public/` and to have alt text, and
-  requires at least one group to have one — it does not require all of them to.
+* **Every group carries a banner, in the app's own clay language.** The first pass hung product screenshots on
+  the slides; they read as documentation, not as a release. The banners are now claymation renders, the same
+  material as the tool art on Home: an easel and a stack of layered panels for New features, a tarpapel printer
+  for Print & export, a monitor and magnifier for Improvements, and the hummingbird with its six palette dots
+  for Look & feel. `public/whats-new/*.webp`, 760×317, ~8–12 kB each, `object-cover` at 108 px.
+* **Recycled where one already fit.** Print & export uses the tarpapel clay render that already shipped for the
+  Home tool, cropped to the banner's frame — the check caught that the original 320×320 square would have been
+  upscaled and cropped to mush, so the crop happens at build time and ships as `print-clay.webp` instead.
+* **A judgement, still.** The image stays optional in the type: a release whose improvements are all invisible
+  (faster, steadier) should not be given a picture of a magnifying glass just to fill a frame. The check holds
+  every *declared* image to existence, alt text, a ≥640 px width and a banner-shaped aspect; it does not
+  require a release to have four.
 * **Opening lands on the first group**, always: the panel is a carousel, not a scroll position to resume, and
   the first slide is the one that answers "what's new".
 * Images are `loading="lazy"` and the slide is capped at 216 px of scrolling text, so a long group scrolls
@@ -175,6 +181,7 @@ the document. The 3.6 kB panel chunk is deferred; the app opens lighter than mas
 | W4 | `spWhatsNewIn` (260 ms rise), `spWhatsNewDot` (one 1.3 s ring pulse), `spWhatsNewPanel` (140 ms), `spWhatsNewSlide` (160 ms, one per group change), all removed under `prefers-reduced-motion`; `npm run check:whatsnew` (28 checks, 9 of them on the slices); affordance row; README | `src/index.css`, `scripts/check-whats-new.mjs` |
 | W5 | Revision 3: the release is sliced into `groups` with an optional image, the panel paginates with chevrons / arrows / swipe / dots, and `CURRENT_RELEASE.items` is derived from the slices so there is one list, not two | `src/constants/whatsNew.ts`, `src/components/statusbar/WhatsNewChip.tsx` |
 | W6 | Revision 4, after merging master: the panel moved to its own lazy chunk and the copy moved with it, so the chip no longer drags four groups of paragraphs, eight icons and `lucide`'s chevrons into the entry bundle. `check:perf` was corrected to measure what `index.html` actually preloads | `WhatsNewPanel.tsx`, `whatsNewRelease.ts`, `currentRelease.ts`, `scripts/check-performance.mjs` |
+| W7 | Revision 5: clay banners for all four groups (three new, one recycled from the tarpapel tool art), banner height 128 → 108 px, and `check:whatsnew` grew to 35 with aspect/width checks that read the WebP header rather than trusting the filename | `public/whats-new/`, `scripts/check-whats-new.mjs` |
 
 **Three things the build settled.**
 
@@ -192,10 +199,11 @@ the document. The 3.6 kB panel chunk is deferred; the app opens lighter than mas
    one that shipped. `items` is now derived with `groups.flatMap`, so the flat list can never disagree with
    the slides, and the check proves it ("the slices hold every item, once", "the flat list is the slices, in
    order").
-5. **The image had to earn its place.** The temptation was a banner on every slide; a card with four banners
-   is a brochure. Instead: a poster for features, the tarpapel for printing, the brand mark for the look, and
-   nothing for improvements — the chevrons move to the heading row there, which is the same gesture in the
-   same corner of the card.
+5. **The image had to earn its place — and then it had to look like the app.** Revision 3 gave three groups a
+   screenshot and left Improvements bare, which read as inconsistent rather than considered. Revision 5 gives
+   all four a clay render in the app's own material, and keeps the *option* to leave one out for a release
+   where no picture is honest. The chevrons still move to the heading row on any slide without an image, so
+   the gesture never depends on the artwork.
 
 **Not verified here.** The feel of 260 ms, the ring pulse and the 160 ms slide — there is no browser in this
 sandbox. The durations are in one CSS block, so tuning them is a one-line change; the images were checked for

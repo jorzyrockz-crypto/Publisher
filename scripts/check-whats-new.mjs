@@ -91,6 +91,29 @@ check(
   'the flat list is the slices, in order',
   groups.flatMap((group) => group.items).every((item, i) => item === CURRENT_RELEASE.items[i])
 );
+// Every group can carry a picture now, and the picture is a judgement: it must exist, say what it is, sit in
+// the panel's 320 px card without being upscaled past its bones, and actually fit the 16:9-shaped frame.
+const imageSize = (file) => {
+  // WebP/PNG headers only — enough for width and height, and no new dependency for the check.
+  const buffer = readFileSync(join(PUBLIC_DIR, file.replace(/^\//, '')));
+  if (buffer.slice(0, 4).toString('ascii') === 'RIFF' && buffer.slice(8, 12).toString('ascii') === 'WEBP') {
+    const kind = buffer.slice(12, 16).toString('ascii');
+    if (kind === 'VP8 ') {
+      return { width: buffer.readUInt16LE(26) & 0x3fff, height: buffer.readUInt16LE(28) & 0x3fff };
+    }
+    if (kind === 'VP8L') {
+      const bits = buffer.readUInt32LE(21);
+      return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+    }
+    if (kind === 'VP8X') {
+      const width = 1 + buffer.readUIntLE(24, 3);
+      const height = 1 + buffer.readUIntLE(27, 3);
+      return { width, height };
+    }
+  }
+  return { width: 0, height: 0 };
+};
+
 // The image is optional — but a declared one must exist, or the slide renders an empty banner.
 const imaged = groups.filter((group) => group.image);
 check(
@@ -107,6 +130,26 @@ check(
   'an image is a choice, not a quota',
   imaged.length >= 1 && imaged.length <= groups.length,
   `${imaged.length} of ${groups.length} groups have one`
+);
+// 320 px card, 16 px padding, ~128 px banner: ~2.4:1. Anything wider is cropped by `cover`; anything much
+// narrower is cropped hard, so the picture has to survive that framing.
+const BANNER_ASPECT = 2.4;
+check(
+  'a banner is wide enough for the frame it sits in',
+  imaged.every((group) => {
+    const { width, height } = imageSize(group.image);
+    return Math.abs(width / height - BANNER_ASPECT) <= 1;
+  }),
+  imaged
+    .map((group) => ({ group, size: imageSize(group.image) }))
+    .filter(({ size }) => !size.width || Math.abs(size.width / size.height - BANNER_ASPECT) > 1)
+    .map(({ group, size }) => `${group.id} ${size.width}x${size.height}`)
+    .join(', ')
+);
+check(
+  'a banner is big enough to not look like a thumbnail',
+  imaged.every((group) => imageSize(group.image).width >= 640),
+  imaged.filter((group) => imageSize(group.image).width < 640).map((g) => `${g.id} ${imageSize(g.image).width}px`).join(', ')
 );
 
 /* ── the history ────────────────────────────────────────────────────────────────────────── */

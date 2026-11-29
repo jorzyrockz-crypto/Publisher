@@ -221,6 +221,9 @@ export const DesignerToolRail: React.FC = () => {
     { id: 'pages', label: 'Pages', icon: <Files size={18} /> },
   ];
 
+  // The rail's width, in one place: the re-open handle is anchored to it.
+  const RAIL_WIDTH = 70;
+
   // A nested panel is a touch surface: 40px swatches and 48px rows need the extra width, and
   // the drawer sits beside the bar, so it can afford it without crowding the canvas.
   const drawerWidthClass = sidePanel
@@ -511,27 +514,46 @@ export const DesignerToolRail: React.FC = () => {
             </div>
           )}
 
-          {/* Collapse Handle Tab (<) on Drawer Edge — touch-friendly */}
+          {/*
+           * The one handle, always on the drawer's right edge (`right-0` + `translate-x-1/2` puts half inside
+           * the drawer, half over the canvas — the drawer's own width never has to be known, which matters
+           * because `PageThumbnails` brings its own).
+           *
+           * It is not gated separately: it lives inside the `drawerVisible` block, so it exists exactly when
+           * the drawer does. And it closes the whole stack — folding with a colour panel open used to leave
+           * the panel holding the drawer up, with the re-open tab drawn beside its own collapse tab. One
+           * press now means "put the drawer away".
+           */}
           <button
             type="button"
-            onClick={() => setDrawerOpen(false)}
-            className="absolute -right-6 top-1/2 -translate-y-1/2 w-6 h-14 bg-white border border-l-0 border-[#e5e9ee] rounded-r-[10px] shadow-sm flex items-center justify-center text-[#6a7682] hover:text-[#5c4bb8] cursor-pointer z-40 touch-manipulation active:scale-95"
-            title="Collapse Drawer"
-            aria-label="Collapse Drawer"
+            onClick={() => {
+              closeTextControl();
+              closeCollageControl();
+              closeColourControl();
+              setDrawerOpen(false);
+            }}
+            className="absolute right-0 top-1/2 z-40 flex h-14 w-6 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-[#e5e9ee] bg-white text-[#6a7682] shadow-sm transition hover:border-[#d9d0f7] hover:text-[#5c4bb8] cursor-pointer touch-manipulation active:scale-95"
+            title="Collapse drawer"
+            aria-label="Collapse drawer"
           >
             <ChevronLeft size={15} />
           </button>
         </div>
       )}
 
-      {/* Re-open Handle Tab (>) when Drawer is Collapsed */}
-      {!drawerOpen && (
+      {/*
+       * Re-open tab, when nothing is open at all. Not `!drawerOpen`: a nested panel (the colour panel, the
+       * font list, a collage layout) keeps `drawerVisible` true while `drawerOpen` is false, and testing the
+       * wrong flag put this tab *and* the collapse tab on screen at once, six pixels apart.
+       */}
+      {!drawerVisible && (
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="absolute left-[70px] top-1/2 -translate-y-1/2 w-6 h-14 bg-white border border-l-0 border-[#e5e9ee] rounded-r-[10px] shadow-sm flex items-center justify-center text-[#6a7682] hover:text-[#5c4bb8] cursor-pointer z-40 touch-manipulation active:scale-95"
-          title="Expand Drawer"
-          aria-label="Expand Drawer"
+          style={{ left: RAIL_WIDTH }}
+          className="absolute top-1/2 z-40 flex h-14 w-6 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-[#e5e9ee] bg-white text-[#6a7682] shadow-sm transition hover:border-[#d9d0f7] hover:text-[#5c4bb8] cursor-pointer touch-manipulation active:scale-95"
+          title="Open the studio drawer"
+          aria-label="Open the studio drawer"
         >
           <ChevronRight size={15} />
         </button>

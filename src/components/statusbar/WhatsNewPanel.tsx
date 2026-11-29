@@ -147,14 +147,12 @@ export const WhatsNewPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =>
       <div key={current.id} className="sp-whatsnew-slide flex min-h-0 flex-col" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {current.image && (
           <div
-            className={`relative overflow-hidden rounded-[8px] ${
-              current.imageFit === 'contain' ? 'bg-[#180C80]' : 'bg-[#efeafd]'
-            }`}
+            className="relative overflow-hidden rounded-[8px] bg-[#f4f2ff]"
           >
             <img
               src={current.image}
               alt={current.imageAlt ?? current.title}
-              className={`h-[128px] w-full ${current.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`}
+              className="h-[108px] w-full object-cover"
               loading="lazy"
             />
             <Chevrons over="image" show={hasMultiple} onPrev={goPrev} onNext={goNext} />

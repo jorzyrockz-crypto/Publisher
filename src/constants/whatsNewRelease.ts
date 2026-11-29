@@ -26,10 +26,10 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
   {
     id: 'features',
     title: 'New features',
-    // The poster is what a first page of StudioPress looks like now: the layers panel open beside the page.
-    image: '/home/mini-poster.webp',
-    imageAlt: 'A poster laid out in StudioPress, the layers panel beside it',
-    imageFit: 'contain',
+    // Clay banners, in the same language as the tool art on Home: an easel and a stack of panels says
+    // "layers, WordArt, type" faster than any screenshot of a toolbar would.
+    image: '/whats-new/features-clay.webp',
+    imageAlt: 'A clay easel holding a rainbow poster beside a stack of layered clay panels',
     items: [
       {
         icon: 'layers',
@@ -54,9 +54,10 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
   {
     id: 'print',
     title: 'Print & export',
-    // A tarpapel is the thing this group is about, so the picture earns its place.
-    image: '/home/mini-tarpapel.webp',
-    imageAlt: 'A tarpapel — a poster printed in tiled sheets and taped up',
+    // Recycled: the tarpapel clay render already shipped for the tool on Home, cut to the banner's frame so
+    // it fills the slide without an upscale. Same art, no second render.
+    image: '/whats-new/print-clay.webp',
+    imageAlt: 'A clay printer laying down a tiled tarpapel beside a stack of paper',
     items: [
       {
         icon: 'print',
@@ -69,7 +70,8 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
   {
     id: 'improvements',
     title: 'Improvements',
-    // No image: nothing shipped that explains "the view fits your screen" better than the sentence does.
+    image: '/whats-new/improvements-clay.webp',
+    imageAlt: 'A clay monitor, ruler and magnifying glass, with arrows growing the view to fit',
     items: [
       {
         icon: 'zoom',
@@ -88,9 +90,8 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
   {
     id: 'look-and-feel',
     title: 'Look & feel',
-    image: '/brand/studiopress-icon-512.png',
-    imageAlt: 'The StudioPress hummingbird mark',
-    imageFit: 'contain',
+    image: '/whats-new/look-clay.webp',
+    imageAlt: 'The StudioPress hummingbird in clay, beside its six palette colours',
     items: [
       {
         icon: 'brand',

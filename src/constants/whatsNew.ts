@@ -28,13 +28,12 @@ export interface WhatsNewGroup {
   /** Shown as the slide heading, e.g. "New features". */
   title: string;
   /**
-   * Optional banner shown above the group's items. Omit it when no image is applicable —
-   * the panel renders the chevrons and dots either way. Paths are under `public/`.
+   * Banner shown above the group's items — roughly 2.4:1, so a 760×317 clay render fills it without a crop.
+   * Omit it when no picture is applicable; the panel renders the chevrons and dots either way. Paths are
+   * under `public/`, and `check:whatsnew` holds them to existence, alt text, aspect and width.
    */
   image?: string;
   imageAlt?: string;
-  /** Defaults to `cover` (photos fill the banner); `contain` keeps the whole mark visible (the app icon). */
-  imageFit?: 'cover' | 'contain';
   items: WhatsNewItem[];
 }
 
