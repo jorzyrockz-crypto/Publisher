@@ -77,6 +77,7 @@ for (const [name, limit] of [
 ]) {
   let worst = 0;
   let worstHex = '';
+  let worstByteTotal = 0;
   for (let r = 0; r <= 255; r += 15) {
     for (let g = 0; g <= 255; g += 15) {
       for (let b = 0; b <= 255; b += 15) {
@@ -86,10 +87,17 @@ for (const [name, limit] of [
           worst = sum;
           worstHex = `rgb(${r},${g},${b})`;
         }
+        const plateBytes = cmykBytes(value, limit);
+        worstByteTotal = Math.max(worstByteTotal, plateBytes.reduce((total, plate) => total + plate, 0));
       }
     }
   }
   check(`${name}: no colour exceeds ${Math.round(limit * 100)} % ink`, worst <= limit + 1e-6, `${worstHex} at ${(worst * 100).toFixed(1)} %`);
+  check(
+    `${name}: quantized PDF plates stay within the ${Math.round(limit * 100)} % ceiling`,
+    worstByteTotal <= Math.floor(limit * 255 + 1e-9),
+    `maximum stored plate sum: ${worstByteTotal}`
+  );
 }
 
 check('every plate is inside 0–1', (() => {
