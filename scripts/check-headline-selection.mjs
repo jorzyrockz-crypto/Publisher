@@ -156,6 +156,34 @@ try {
   }, 'Flyer', 'community reading');
   check('editorial composition declines when body copy cannot fit above its footer', crampedCopy === null);
 
+  const longEyebrow = composeEditorial({
+    id: 'long-eyebrow-page',
+    name: 'Long Eyebrow Flyer',
+    width: 320,
+    height: 480,
+    backgroundColor: '#ffffff',
+    elements: [
+      makeText('flyer-title', 'READING DAY', 24, { y: 100 }),
+      makeText('eyebrow-label', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ABCDEFGHIJKLMNOPQRSTUVWXYZ', 12, { y: 30 }),
+      makeText('flyer-description', 'Join us for a day of stories and reading activities.', 12, { y: 180 }),
+    ],
+  }, 'Flyer', 'reading day');
+  check('editorial composition declines an eyebrow that cannot fit on one readable line', longEyebrow === null);
+
+  const longFooter = composeEditorial({
+    id: 'long-footer-page',
+    name: 'Long Footer Flyer',
+    width: 320,
+    height: 480,
+    backgroundColor: '#ffffff',
+    elements: [
+      makeText('flyer-title', 'READING DAY', 24, { y: 100 }),
+      makeText('flyer-description', 'Join us for a day of stories and reading activities.', 12, { y: 180 }),
+      makeText('event-contact', 'Contact: verylongcontactaddress@example.com or visit www.communityreading.example', 10, { y: 420 }),
+    ],
+  }, 'Flyer', 'reading day');
+  check('editorial composition declines a footer that cannot fit on one readable line', longFooter === null);
+
   const formalPage = {
     id: 'formal-artwork-page',
     name: 'Formal page',
