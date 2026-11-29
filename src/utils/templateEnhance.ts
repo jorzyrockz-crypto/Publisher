@@ -345,37 +345,32 @@ const PLAYFUL_CATEGORIES = new Set<TemplateCategory>([
 
 const MIN_CONTRAST = 0.4;
 
+/** Categories where automatic display effects are an intentional part of the voice. */
+const AUTO_WORDART_CATEGORIES = PLAYFUL_CATEGORIES;
+
 function wordArtChoice(el: TextElement, category: TemplateCategory, page: Page): TextElement['wordArtStyle'] {
   const bgLum = hexLuminance(effectiveBackground(el, page));
   const dark = bgLum < 0.42;
   const palette = dark ? DARK_PAGE_STYLES : LIGHT_PAGE_STYLES[category] ?? ['gradient-blue', 'retro'];
   const playfulAllowed = PLAYFUL_CATEGORIES.has(category);
-  const sober = (ids: WordArtStyle[]) =>
-    playfulAllowed ? ids : ids.filter((id) => !PLAYFUL_STYLES.has(id));
+  const allowed = (id: WordArtStyle) => playfulAllowed || !PLAYFUL_STYLES.has(id);
 
-  const readable = palette.filter((id) => contrastScore(id, bgLum) >= MIN_CONTRAST);
-  // Design preference first, legibility second — then spread the choice across
-  // the first few that read, so a catalogue of 72 pages doesn't keep landing on
-  // the same style. Deterministic, so enhancing twice changes nothing.
-  const shortlist = (sober(readable).length ? sober(readable) : readable).slice(0, 3);
+  const readable = palette.filter((id) => contrastScore(id, bgLum) >= MIN_CONTRAST && allowed(id));
+  // Never reintroduce a disallowed style as a fallback. If no restrained option
+  // clears contrast, plain typography is safer than a noisy effect.
+  const shortlist = readable.slice(0, 3);
   if (shortlist.length) {
     const seed = stableHash(`${page.id}:${el.id}:${el.text ?? ''}`);
     return shortlist[seed % shortlist.length];
   }
 
-  // Nothing in the category palette reads here (gold on cream, sunset on
-  // orange). Fall back to whatever paints clearest — but on a sober category
-  // that must not be a comic pop-up, however well it scores.
-  const scored = [...WORD_ART_STYLES]
+  const fallback = [...WORD_ART_STYLES]
+    .filter(allowed)
     .map((option) => ({ id: option.id, score: contrastScore(option.id, bgLum) }))
+    .filter((option) => option.score >= MIN_CONTRAST)
     .sort((a, b) => b.score - a.score);
-  const pool = scored.filter(
-    (option) => option.score >= MIN_CONTRAST && (playfulAllowed || !PLAYFUL_STYLES.has(option.id))
-  );
 
-  return (pool[0] ?? scored[0]) && (pool[0] ?? scored[0]).score >= MIN_CONTRAST
-    ? (pool[0] ?? scored[0]).id
-    : undefined;
+  return fallback[0]?.id;
 }
 
 const BULLET = /^[\u2022\u00b7\u25aa\u25e6]\s+/;
@@ -439,7 +434,12 @@ function enhanceText(el: TextElement, page: Page, category: TemplateCategory, ta
   // adding a second style would just fight it.
   const pageHasWordArt = page.elements.some((e) => isText(e) && e.isWordArt);
 
-  if (!pageHasWordArt && isHeadline && appliesWordArt(el, category, page)) {
+  if (
+    AUTO_WORDART_CATEGORIES.has(category) &&
+    !pageHasWordArt &&
+    isHeadline &&
+    appliesWordArt(el, category, page)
+  ) {
     const style = wordArtChoice(el, category, page);
     if (style && style !== 'none') {
       el.isWordArt = true;
