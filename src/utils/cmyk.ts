@@ -223,8 +223,9 @@ export function cmykBytes(ink: Cmyk, tacLimit = PAPER_TAC): [number, number, num
  * worth of ink; paper can.
  */
 export function tacLimitFor(page: { pxPerInch?: number }): number {
-  const perIn = page.pxPerInch ?? 96;
-  return perIn < 96 ? BANNER_TAC : PAPER_TAC;
+  const perIn = page.pxPerInch;
+  const isValid = perIn !== undefined && Number.isFinite(perIn) && perIn > 0;
+  return isValid && perIn < 96 ? BANNER_TAC : PAPER_TAC;
 }
 
 /** A rough RGB preview of a CMYK build — for showing a swatch, not for proofing colour. */
