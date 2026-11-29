@@ -4,7 +4,7 @@ import { SmartColourPanel } from '../common/SmartColourPanel';
 import { resolveWordArtConfig } from '../../utils/wordArt';
 import { wordArtConfigPatch } from '../../utils/wordArtConfigWrite';
 import { wordArtColourPatch } from '../../types/colourControl';
-import { QR_COLOUR_ROLES, TABLE_COLOUR_ROLES } from '../../types/colourControl';
+import { IMAGE_COLOUR_ROLES, QR_COLOUR_ROLES, TABLE_COLOUR_ROLES } from '../../types/colourControl';
 import type { ColorTarget } from '../../utils/documentPalette';
 import type { ShapeColourRole } from '../../types/colourControl';
 import type {
@@ -144,6 +144,28 @@ export const ColourControlPanel: React.FC = () => {
           })
         }
         onPick={(hex) => updateElement(qr.id, { [request.role]: hex } as Partial<QRElement>)}
+      />
+    );
+  }
+
+  if (request.kind === 'image') {
+    const image = element as ImageElement;
+    const field = request.role === 'accent' ? 'borderArtColor2' : 'borderArtColor';
+    return (
+      <SmartColourPanel
+        value={String((image[field] as string | undefined) || (request.role === 'accent' ? '#4f46e5' : '#ffffff'))}
+        // A frame sits around a picture, so it is judged against paper, not against ink.
+        target="background"
+        roles={IMAGE_COLOUR_ROLES}
+        role={request.role}
+        onRole={(role) =>
+          openColourControl({
+            ...request,
+            role: role as typeof request.role,
+            label: `${IMAGE_COLOUR_ROLES.find((r) => r.id === role)?.label ?? role} colour`,
+          })
+        }
+        onPick={(hex) => updateElement(image.id, { [field]: hex } as Partial<ImageElement>)}
       />
     );
   }

@@ -33,6 +33,9 @@ const COLOUR_PANEL = readFileSync(new URL('../src/components/workspace/ColourCon
 const COLOUR_TYPES = readFileSync(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
 const TYPO_PANEL = readFileSync(new URL('../src/components/workspace/TypographyPanel.tsx', import.meta.url), 'utf8');
 const SHAPE_PANEL = readFileSync(new URL('../src/components/workspace/ShapePanel.tsx', import.meta.url), 'utf8');
+const BATCH_PICTURE = readFileSync(new URL('../src/components/workspace/BatchPicturePanel.tsx', import.meta.url), 'utf8');
+const BATCH_ARRANGE = readFileSync(new URL('../src/components/workspace/BatchArrangePanel.tsx', import.meta.url), 'utf8');
+const APP = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const TEXT_PANE = readFileSync(new URL('../src/components/canvas/TextControlsPanel.tsx', import.meta.url), 'utf8');
 const PANEL_LINES = PANEL.split('\n');
 const DRAWER = readFileSync(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
@@ -267,8 +270,9 @@ const CASES = [
     element: 'Any selection',
     range: [4880, 5106],
     probe: 'Blend Mode',
-    owns: ['Clip to shape', 'Blend mode'],
-    moved: ['Opacity slider', 'Rotation & flip', 'Lock'],
+    // Step 5: opacity and layer order are here now; blend mode and rotation stay.
+    owns: ['Blend mode'],
+    moved: ['Opacity slider', 'Rotation & flip', 'Lock', 'Clip to shape', 'Layer order'],
   },
 ];
 
@@ -336,13 +340,16 @@ for (const entry of CASES.filter((c) => !c.retired)) {
 // Two rows may legitimately share a control: Clip to shape and Blend mode appear under "several selected" and
 // under "any selection" because they apply in both. Anything else listing the same control twice is a map bug.
 const SHARED_ALLOWED = new Set(['clip to shape', 'blend mode']);
+// "Clip to shape" is now on both sides: the Inspector's card is still there for a single element, and the
+// arrange panel offers it for a whole selection. It is one operation either way, so it is shared, not moved.
+const MOVED_EXCEPTIONS = new Set(['clip to shape']);
 const allOwned = CASES.flatMap((entry) => entry.owns.map((item) => item.toLowerCase()));
 const duplicates = [...new Set(allOwned.filter((item, i) => allOwned.indexOf(item) !== i))].filter(
   (item) => !SHARED_ALLOWED.has(item)
 );
 check('no capability is listed twice', duplicates.length === 0, duplicates.join(', '));
 const allMoved = CASES.flatMap((entry) => entry.moved.map((item) => item.toLowerCase()));
-const overlap = allOwned.filter((item) => allMoved.includes(item));
+const overlap = allOwned.filter((item) => allMoved.includes(item) && !MOVED_EXCEPTIONS.has(item));
 check('nothing is both moved and still owned', overlap.length === 0, overlap.join(', '));
 
 /* ── the drawer really does cover what we say it does ─────────────────────────────────── */
@@ -477,6 +484,80 @@ check(
   'those are on TextActionBar, which is on screen at the same time'
 );
 
+/* ── step 5: several at once ────────────────────────────────────────────────────────── */
+
+for (const [label, pattern] of [
+  ['crop the batch to a ratio', /CROP_RATIO_PRESETS\.map/],
+  ['one filter for the batch', /FILTER_EFFECT_PRESETS\.map/],
+  ['one BorderArt for the batch', /BORDER_ART_OPTIONS\.map/],
+  ['export the batch as one PNG', /exportSelectionToPng\(/],
+  ['match the batch to one size', /Same size/],
+]) {
+  check(`the batch picture panel can ${label}`, pattern.test(BATCH_PICTURE), label);
+}
+// "Apply to all" has to mean one undo step: one map, one batch write, never a loop of single writes.
+check(
+  'every batch picture write is one batch, not a loop of single writes',
+  !/updateElement\(/.test(BATCH_PICTURE) &&
+    (BATCH_PICTURE.match(/updateElementsBatch\(/g) || []).length >= 3 &&
+    /const applyAll = \(updates: Partial<ImageElement>\) => \{[\s\S]{0,200}updateElementsBatch\(map\)/.test(BATCH_PICTURE),
+  'a batch that takes N undos to reverse is not a batch'
+);
+check(
+  'the batch picture panel never opens a colour popover',
+  !/<ColorInput[\s/>]/.test(BATCH_PICTURE),
+  'drawer colours are the Smart Colour panel'
+);
+check(
+  'frame colours are honest about editing one picture',
+  /opens the Smart Colour panel on the first picture/i.test(BATCH_PICTURE) || /first picture/i.test(BATCH_PICTURE),
+  'the panel writes borderArtColor on one element; saying so beats a silent partial batch'
+);
+
+for (const [label, pattern] of [
+  ['opacity for the whole selection', /Group opacity/],
+  ['layer order', /bringToFront/],
+  ['clip to a shape', /clipToShape/],
+]) {
+  check(`the arrange panel offers ${label}`, pattern.test(BATCH_ARRANGE), label);
+}
+check(
+  'group opacity is one batch write too',
+  /for \(const element of selection\) map\[element\.id\]/.test(BATCH_ARRANGE),
+  ''
+);
+check(
+  'per-kind colour is not faked with one swatch',
+  !/openColourControl/.test(BATCH_ARRANGE),
+  'a shape, a text box and a picture do not share a colour model'
+);
+check(
+  'the Edit drawer mounts both batch panels in arrange mode',
+  /mode === 'arrange' && batchImages && <BatchPicturePanel/.test(EDIT_PANEL) &&
+    /mode === 'arrange' && <BatchArrangePanel/.test(EDIT_PANEL),
+  ''
+);
+check(
+  'the batch picture tools only appear for two or more pictures',
+  /selected\.length >= 2 && selected\.every\(\(el\) => el\.type === 'image'\)/.test(EDIT_PANEL),
+  ''
+);
+
+/* ── the Inspector is on demand ─────────────────────────────────────────────────────── */
+
+// The panel starts collapsed (it returns null when closed), so its 5.1k lines were downloaded to show a
+// canvas nobody had asked for the Inspector on. Lazy is the whole point of the migration paying off.
+check(
+  'the Inspector is loaded when it opens, not before',
+  /const PropertiesPanel = React\.lazy\(/.test(APP) && /<Suspense[\s\S]{0,200}<PropertiesPanel \/>/.test(APP),
+  'a lazy component without a Suspense boundary is a crash, not an optimisation'
+);
+check(
+  '…and it is not also imported eagerly',
+  !/^import \{ PropertiesPanel \}/m.test(APP),
+  ''
+);
+
 /* ── step 4: shapes ─────────────────────────────────────────────────────────────────── */
 
 const SHAPE_COVERAGE = [
@@ -595,7 +676,7 @@ const render = () => {
     ['Table', 'yes', 'nothing — the Inspector card is retired'],
     ['QR', 'yes', 'nothing — the Inspector card is retired, size and position are the drawer’s too'],
     ['Sticker', 'colour only', 'contour border, finish, tilt, recolour, background removal'],
-    ['Several', 'arrange only', 'batch crop, batch BorderArt, batch filters, layer list, blend'],
+    ['Several', 'arrange, batch crop / filter / frame, opacity, layer order', 'blend, batch tone sliders, diagram connect'],
   ];
   for (const [element, alone, why] of verdict) lines.push(row(element, alone, why));
   lines.push('');
@@ -620,8 +701,17 @@ const render = () => {
   lines.push('   the wavy edge and the centre label. Paint, frame, pattern ink, both grounds and the label open the');
   lines.push('   Smart Colour panel on roles of their own — the first version pointed “pattern ink” at `fill`, which');
   lines.push('   writes `fillColor` and would have looked live while changing nothing visible.');
-  lines.push('5. **Multi-selection** — batch crop/BorderArt/filters, which only make sense with two or more');
-  lines.push('   selected and are the clearest argument for a drawer that knows about more than one object.');
+  lines.push('5. ~~**Multi-selection**~~ — **done** (`BatchPicturePanel.tsx`, `BatchArrangePanel.tsx`): crop the');
+  lines.push('   batch to one ratio, one filter, one BorderArt, export as a single PNG, match every picture to one');
+  lines.push('   size; and for any selection at all, group opacity, layer order and clip-to-shape. Colour stays');
+  lines.push('   per-kind — a shape, a text box and a picture do not share a colour model, and one swatch that');
+  lines.push('   silently wrote only the shapes would be worse than no button. Every press is one `updateElementsBatch`');
+  lines.push('   map, so a batch is one undo step.');
+  lines.push('');
+  lines.push('   The migration then paid its own bill: moving these in pushed the entry chunk past its 170 kB');
+  lines.push('   budget, so `PropertiesPanel` — 5.1k lines that render nothing while the panel is closed — is now');
+  lines.push('   lazy, along with the seven kind panels. The entry is 505 kB raw / 135 kB gzipped, down from 690 /');
+  lines.push('   174 at the start of this step, and the Inspector arrives only when it is opened.');
   lines.push('');
 
   lines.push('## Deliberately not moving');

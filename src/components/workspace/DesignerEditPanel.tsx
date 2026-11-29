@@ -61,6 +61,12 @@ const TypographyPanel = React.lazy(() =>
 const TablePanel = React.lazy(() => import('./TablePanel').then((m) => ({ default: m.TablePanel })));
 const QrPanel = React.lazy(() => import('./QrPanel').then((m) => ({ default: m.QrPanel })));
 const ShapePanel = React.lazy(() => import('./ShapePanel').then((m) => ({ default: m.ShapePanel })));
+const BatchPicturePanel = React.lazy(() =>
+  import('./BatchPicturePanel').then((m) => ({ default: m.BatchPicturePanel }))
+);
+const BatchArrangePanel = React.lazy(() =>
+  import('./BatchArrangePanel').then((m) => ({ default: m.BatchArrangePanel }))
+);
 import type { ShapeColourRole, TextColourRole } from '../../types/colourControl';
 
 /**
@@ -765,6 +771,14 @@ export const DesignerEditPanel: React.FC = () => {
 
   /* ── Several ──────────────────────────────────────────────────────────────────────────── */
   const allShapes = selected.length >= 2 && selected.every((el) => el.type === 'shape');
+  /**
+   * Two or more pictures, and only pictures, get the batch picture tools: crop-to-ratio applies to a crop, and
+   * a text box has none. One picture is not a batch and keeps the single-picture panel.
+   */
+  const batchImages =
+    selected.length >= 2 && selected.every((el) => el.type === 'image')
+      ? (selected as ImageElement[])
+      : null;
   const hasGroup = selected.some((el) => Boolean(el.groupId));
 
   const arrangeSection = (
@@ -928,6 +942,10 @@ export const DesignerEditPanel: React.FC = () => {
         {mode === 'selection' && shape && <ShapePanel shape={shape} />}
       </React.Suspense>
       {mode === 'arrange' && arrangeSection}
+      <React.Suspense fallback={null}>
+        {mode === 'arrange' && batchImages && <BatchPicturePanel images={batchImages} />}
+        {mode === 'arrange' && <BatchArrangePanel selection={selected} />}
+      </React.Suspense>
 
       {/*
         The two surfaces this panel is not: the Inspector for the long tail, and Design Ideas for a

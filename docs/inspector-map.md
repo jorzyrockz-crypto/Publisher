@@ -31,7 +31,7 @@ colour. The page and plain objects are covered by the left drawer already.
 | **Picture**<br>`PropertiesPanel.tsx:4163–4944` | · Print resolution at the placed size<br>· Replace / detach / clear a placeholder<br>· Smart recolour (follows the brand and the surface)<br>· Outline (0 px = none)<br>· BorderArt frames<br>· Frame fit, zoom & pan | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Lock / hide<br>· Aspect-ratio crop<br>· Crop to shape (mask)<br>· Rotate inside the frame<br>· Background removal<br>· Filter & effect presets<br>· Colour & tone adjustments<br>· Image drop shadow |
 | **Table**<br>`card retired` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Table themes<br>· Header row & banded rows<br>· Add / remove rows<br>· Add / remove columns<br>· Header, alt-row and border colours<br>· Border width |
 | **QR code**<br>`card retired` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Format presets (URL · Wi-Fi · email · phone)<br>· Content<br>· Ink and paper colour |
-| **Any selection**<br>`PropertiesPanel.tsx:4880–5106` | · Clip to shape<br>· Blend mode | · Opacity slider<br>· Rotation & flip<br>· Lock |
+| **Any selection**<br>`PropertiesPanel.tsx:4880–5106` | · Blend mode | · Opacity slider<br>· Rotation & flip<br>· Lock<br>· Clip to shape<br>· Layer order |
 
 ## The reach matrix
 
@@ -44,7 +44,7 @@ colour. The page and plain objects are covered by the left drawer already.
 | Table | yes | nothing — the Inspector card is retired |
 | QR | yes | nothing — the Inspector card is retired, size and position are the drawer’s too |
 | Sticker | colour only | contour border, finish, tilt, recolour, background removal |
-| Several | arrange only | batch crop, batch BorderArt, batch filters, layer list, blend |
+| Several | arrange, batch crop / filter / frame, opacity, layer order | blend, batch tone sliders, diagram connect |
 
 ## A move order that does not leave holes
 
@@ -66,8 +66,17 @@ colour. The page and plain objects are covered by the left drawer already.
    the wavy edge and the centre label. Paint, frame, pattern ink, both grounds and the label open the
    Smart Colour panel on roles of their own — the first version pointed “pattern ink” at `fill`, which
    writes `fillColor` and would have looked live while changing nothing visible.
-5. **Multi-selection** — batch crop/BorderArt/filters, which only make sense with two or more
-   selected and are the clearest argument for a drawer that knows about more than one object.
+5. ~~**Multi-selection**~~ — **done** (`BatchPicturePanel.tsx`, `BatchArrangePanel.tsx`): crop the
+   batch to one ratio, one filter, one BorderArt, export as a single PNG, match every picture to one
+   size; and for any selection at all, group opacity, layer order and clip-to-shape. Colour stays
+   per-kind — a shape, a text box and a picture do not share a colour model, and one swatch that
+   silently wrote only the shapes would be worse than no button. Every press is one `updateElementsBatch`
+   map, so a batch is one undo step.
+
+   The migration then paid its own bill: moving these in pushed the entry chunk past its 170 kB
+   budget, so `PropertiesPanel` — 5.1k lines that render nothing while the panel is closed — is now
+   lazy, along with the seven kind panels. The entry is 505 kB raw / 135 kB gzipped, down from 690 /
+   174 at the start of this step, and the Inspector arrives only when it is opened.
 
 ## Deliberately not moving
 

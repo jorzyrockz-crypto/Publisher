@@ -6,7 +6,12 @@ import { TopBar } from './components/workspace/TopBar';
 import { DesignerToolRail } from './components/workspace/DesignerToolRail';
 import { DocumentTabsBar } from './components/workspace/DocumentTabsBar';
 import { CanvasArea } from './components/canvas/CanvasArea';
-import { PropertiesPanel } from './components/sidebar/PropertiesPanel';
+// The Inspector is the long tail of the editor: everything a beginner needs now lives in the left drawer,
+// and the panel opens collapsed. It is 5.1k lines and the largest single module left in the entry chunk, so
+// it loads when it is first shown rather than on the first paint.
+const PropertiesPanel = React.lazy(() =>
+  import('./components/sidebar/PropertiesPanel').then((m) => ({ default: m.PropertiesPanel }))
+);
 import { StatusBar } from './components/statusbar/StatusBar';
 import { CinematicSplashScreen } from './components/common/CinematicSplashScreen';
 import { HomeScreen } from './components/home/HomeScreen';
@@ -160,7 +165,9 @@ export const AppContent: React.FC = () => {
                 aria-hidden="true"
               />
             )}
-            <PropertiesPanel />
+            <Suspense fallback={null}>
+              <PropertiesPanel />
+            </Suspense>
           </div>
 
           {/* 3. Excel-Style Bottom Sheet Tabs & Status Bar */}

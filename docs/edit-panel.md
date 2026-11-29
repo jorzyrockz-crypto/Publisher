@@ -85,7 +85,13 @@ Inspector once its replacement is in and used:
    cover every control those cards had, and two live copies of "Banded Rows" was the exact problem the
    migration exists to fix. `check:inspector-map` now asserts the headings are *gone* rather than merely
    present in a range, so a copy left behind fails the build. That is 270 lines off the Inspector.
-   **Next:** multi-selection — batch colour and size first, filters second, BorderArt last.
+8. **Done:** multi-selection — two panels. `BatchPicturePanel` (two or more pictures): crop to one ratio, one
+   filter, one BorderArt, export as a single PNG, match them to one size. `BatchArrangePanel` (any selection):
+   group opacity, layer order, clip to a shape. Every press is one `updateElementsBatch` map, so a batch is one
+   undo step. Per-kind colour stays per-kind. **And the migration paid its own bill:** moving these in pushed
+   the entry chunk past its budget, so `PropertiesPanel` is now lazy — 5.1k lines that render nothing while the
+   panel is closed. Entry went from 690 kB raw / 174 gzipped to 505 / 135, and the Inspector arrives when it is
+   opened.
 5. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 `docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`

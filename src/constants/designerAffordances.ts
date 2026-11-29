@@ -408,6 +408,22 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'Step 4 of docs/inspector-map.md. The eighteen glyphs fit in one grid instead of a floating dropdown, so swapping a shape is one press. Paint, frame, pattern ink, both grounds and the centre label each open the Smart Colour panel on a role of their own — pointing them all at `fill` would have written fillColor and changed nothing visible. Shadow and glow stay in the Inspector: they are recipes, not arranging.',
   },
   {
+    id: 'batch-pictures',
+    label: 'Several pictures: one ratio, one filter, one frame, one export',
+    surface: 'Edit drawer (two or more pictures selected)',
+    designer: { file: 'src/components/workspace/BatchPicturePanel.tsx', symbol: 'BatchPicturePanel' },
+    origin: 'Inspector · Case 1 (multi-picture tools)',
+    note: 'Step 5 of docs/inspector-map.md. "Make these twelve photos match" was behind a collapsed panel. Each press is one updateElementsBatch map, so a batch is one undo step; frame colours open the Smart Colour panel on the first picture, and the card says so rather than pretending it reached all of them.',
+  },
+  {
+    id: 'batch-arrange',
+    label: 'Any selection: group opacity, layer order, clip to a shape',
+    surface: 'Edit drawer (two or more selected)',
+    designer: { file: 'src/components/workspace/BatchArrangePanel.tsx', symbol: 'BatchArrangePanel' },
+    origin: 'Inspector · Case 1 (several selected)',
+    note: 'Per-kind colour is deliberately absent: a shape, a text box and a picture do not share a colour model, and one swatch that silently wrote only the shapes would be worse than no button.',
+  },
+  {
     id: 'margins',
     label: 'Page margins (normal / narrow / wide / none)',
     surface: 'Edit drawer (nothing selected)',

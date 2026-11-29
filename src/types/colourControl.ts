@@ -28,6 +28,18 @@ export type TextColourRole = 'fill' | 'highlight' | 'stroke';
  */
 export type ShapeColourRole = 'fill' | 'stroke' | 'patternInk' | 'patternGround' | 'patternGround2' | 'label';
 
+/**
+ * A picture has two colours, both of them its BorderArt frame: the frame itself and the accent a two-tone
+ * frame draws with. They are separate roles because they are separate fields, and because framing a batch is
+ * usually "same accent, different frames".
+ */
+export type ImageColourRole = 'frame' | 'accent';
+
+export const IMAGE_COLOUR_ROLES: { id: ImageColourRole; label: string; glyph: string }[] = [
+  { id: 'frame', label: 'Frame', glyph: '▢' },
+  { id: 'accent', label: 'Accent', glyph: '◈' },
+];
+
 /** A table names its own colours; a QR code has an ink and a paper. */
 export type TableColourRole = 'headerBg' | 'altRowBg' | 'borderColor';
 export type QrColourRole = 'fgColor' | 'bgColor';
@@ -43,7 +55,10 @@ export const QR_COLOUR_ROLES: { id: QrColourRole; label: string; glyph: string }
   { id: 'bgColor', label: 'Paper', glyph: '▢' },
 ];
 
-export const ROLE_LABELS: Record<TextColourRole | ShapeColourRole | TableColourRole | QrColourRole, string> = {
+export const ROLE_LABELS: Record<
+  TextColourRole | ShapeColourRole | TableColourRole | QrColourRole | ImageColourRole,
+  string
+> = {
   fill: 'Fill',
   highlight: 'Highlight',
   stroke: 'Stroke',
@@ -56,6 +71,8 @@ export const ROLE_LABELS: Record<TextColourRole | ShapeColourRole | TableColourR
   borderColor: 'Border',
   fgColor: 'Ink',
   bgColor: 'Paper',
+  frame: 'Frame',
+  accent: 'Accent',
 };
 
 /**
@@ -75,7 +92,8 @@ export type ColourControlRequest =
   | { kind: 'text'; label: string; elementId: string; role: TextColourRole }
   | { kind: 'wordart'; label: string; elementId: string; key: WordArtColourKey }
   | { kind: 'table'; label: string; elementId: string; role: TableColourRole }
-  | { kind: 'qr'; label: string; elementId: string; role: QrColourRole };
+  | { kind: 'qr'; label: string; elementId: string; role: QrColourRole }
+  | { kind: 'image'; label: string; elementId: string; role: ImageColourRole };
 
 export const wordArtColourPatch = (key: WordArtColourKey, hex: string): WordArtCustomConfig =>
   ({ [key]: hex }) as WordArtCustomConfig;
