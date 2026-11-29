@@ -35,12 +35,10 @@ async function deflateCanvasToCmyk(
 
   const rowsPerChunk = 128;
   let maxInk = 0;
-  let writer: WritableStreamDefaultWriter<Uint8Array> | null = null;
-  let done: Promise<ArrayBuffer> | null = null;
+  const stream = new Stream('deflate');
+  const writer = stream.writable.getWriter();
+  const done = new Response(stream.readable).arrayBuffer();
   try {
-    const stream = new Stream('deflate');
-    writer = stream.writable.getWriter();
-    done = new Response(stream.readable).arrayBuffer();
     for (let y = 0; y < height; y += rowsPerChunk) {
       const rows = Math.min(rowsPerChunk, height - y);
       const image = context.getImageData(0, y, width, rows);
@@ -51,14 +49,12 @@ async function deflateCanvasToCmyk(
     await writer.close();
     return { data: new Uint8Array(await done), maxInk };
   } catch {
-    if (writer) {
-      try {
-        await writer.abort();
-      } catch {
-        // The stream may already have failed or closed.
-      }
+    try {
+      await writer.abort();
+    } catch {
+      // The stream may already have failed or closed.
     }
-    if (done) await done.catch(() => new ArrayBuffer(0));
+    await done.catch(() => new ArrayBuffer(0));
     throw new Error('The browser could not convert or compress the CMYK artwork. Try exporting fewer pages at a time.');
   }
 }
