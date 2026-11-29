@@ -4,7 +4,7 @@ import { projectBaseName } from './projectFile';
 import { expandCanvasWithBleed } from './imageExport';
 import { pdfPageBox, pxPerInchFor } from './printSize';
 import { canvasToCmyk, tacLimitFor } from './cmyk';
-import { buildCmykPdf, cmykRenderScale } from './pdfCmyk';
+import { buildCmykPdfParts, cmykRenderScale } from './pdfCmyk';
 import type { CmykPdfPage } from './pdfCmyk';
 import type { DocumentProject } from '../types/publisher';
 
@@ -105,6 +105,9 @@ export async function exportToCmykPdf(
     const { data, maxInk: pageInk } = canvasToCmyk(image, tacLimitFor(page));
     maxInk = Math.max(maxInk, pageInk);
 
+    // Release the large browser-side RGBA backing store before compression and the next page.
+    canvas.width = 0;
+    canvas.height = 0;
     const compressed = await deflate(data);
     sheets.push({
       widthPt: box.mediaWidthPt,
@@ -124,11 +127,13 @@ export async function exportToCmykPdf(
     options.onProgress?.(index + 1, project.pages.length);
   }
 
-  const bytes = buildCmykPdf(sheets, {
+  // Keep the PDF as chunks: flattening all compressed pages into one Uint8Array would duplicate
+  // the entire document immediately before Blob creation, raising peak memory on large projects.
+  const parts = buildCmykPdfParts(sheets, {
     title: projectBaseName(project.name || 'studiopress'),
     creator: 'StudioPress (CMYK)',
   });
-  const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/pdf' });
+  const blob = new Blob(parts as unknown as BlobPart[], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
