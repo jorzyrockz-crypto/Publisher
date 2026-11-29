@@ -77,7 +77,7 @@ export async function exportToCmykPdf(
   for (let index = 0; index < project.pages.length; index += 1) {
     const page = project.pages[index];
     const masters = resolveMasterElementsForPdf(project, page);
-    const scale = cmykRenderScale(page);
+    const scale = cmykRenderScale(page, options.bleedIn ?? 0);
     dpi.push(Math.round(pxPerInchFor(page) * scale));
 
     let canvas = await renderPageModelToCanvas(page, scale, false, masters);
