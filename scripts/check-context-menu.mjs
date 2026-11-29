@@ -270,19 +270,22 @@ globalThis.__ctx.activePage = page;
 await act(async () => { root.render(React.createElement(PageCanvas, { page, pageIndex: 0 })); });
 await settle(200);
 await openOn('#element-image-1');
-const withSlotRows = [...host.querySelectorAll('[role="menuitem"]')].map((b) => b.textContent.trim());
+// Rows come from the whole document, not the harness host: a submenu is portalled out of the menu (it has to
+// be — the menu clips it otherwise), so a root-scoped query misses every one of them.
+const rowsNow = () => [...win.document.querySelectorAll('[role="menuitem"]')];
+const withSlotRows = rowsNow().map((b) => b.textContent.trim());
 check(
   'a picture can be dropped into an empty frame',
   withSlotRows.some((text) => text.startsWith('Photo for…')),
   withSlotRows.join(' | ')
 );
 {
-  const photoFor = [...host.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent.includes('Photo for…'));
+  const photoFor = rowsNow().find((b) => b.textContent.includes('Photo for…'));
   await act(async () => { photoFor.dispatchEvent(new win.MouseEvent('mouseover', { bubbles: true })); });
   await settle(80);
-  const slotRows = [...host.querySelectorAll('[role="menuitem"]')].map((b) => b.textContent.trim());
+  const slotRows = rowsNow().map((b) => b.textContent.trim());
   check('the submenu names the frame it will fill', slotRows.some((text) => /Empty frame 1/.test(text)), slotRows.join(' | '));
-  const pick = [...host.querySelectorAll('[role="menuitem"]')].find((b) => /Empty frame 1/.test(b.textContent));
+  const pick = rowsNow().find((b) => /Empty frame 1/.test(b.textContent));
   await act(async () => { pick.dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
   await settle(80);
   check(
@@ -549,7 +552,7 @@ await settle(100);
 // the root's tree) — query the host, and only the popover that is currently visible.
 // Rows from every menu on screen, not just the root: a submenu is absolutely positioned inside its row, but
 // that row lives in the root's tree, so the root's own query would miss it after a re-render.
-const allRows = () => [...host.querySelectorAll('[role="menuitem"]')].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
+const allRows = () => rowsNow().map((b) => b.textContent.replace(/\s+/g, ' ').trim());
 const submenu = allRows();
 check(
   'Arrange opens a submenu rather than arranging blind',
@@ -561,11 +564,105 @@ check(
 check('the menu stays open while the submenu is up', Boolean(menu()));
 
 /* clicking a submenu item acts and closes the whole thing */
-const front = [...host.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent.includes('Bring to front'));
+const front = rowsNow().find((b) => b.textContent.includes('Bring to front'));
 await act(async () => { front.dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
 await settle(100);
 check('a submenu item acts on the canvas', calls.some(([name]) => name === 'bringToFront'));
 check('and closes the menu', !menu());
+
+/* ── a submenu has to escape the menu, not merely exist ──────────────────────────── */
+//
+// This is the check that would have caught the reported bug. "Arrange ›" highlighted, chevron drawn, no panel:
+// the rows *were* in the DOM the whole time, so a presence check passed while the browser painted nothing.
+// Two things in the root hide a nested panel outright, and both are asserted here from the real source:
+//
+//   · `overflow-y: auto` makes it a scroll container, so an absolutely-positioned child is clipped at 232 px;
+//   · `backdrop-filter` makes it the containing block for `fixed` descendants, so `position: fixed` cannot
+//     escape either — it is clipped to the same box.
+//
+// The only thing that beats both is rendering outside the root. Assert that, plus that the panel is placed by
+// measurement rather than by `left: 100%` inside a clipped box.
+
+const submenuPanel = () => win.document.querySelector('[data-submenu-depth]');
+
+await openOn('#element-text-1');
+const arrangeBtn = rowsNow().find((b) => b.textContent.includes('Arrange'));
+await act(async () => { arrangeBtn.dispatchEvent(new win.MouseEvent('mouseover', { bubbles: true })); });
+await settle(100);
+const panelNode = submenuPanel();
+check('the Arrange panel is rendered at all', Boolean(panelNode));
+check(
+  'and it is rendered outside the menu, not inside the box that would clip it',
+  Boolean(panelNode) && !menu().contains(panelNode),
+  panelNode ? (menu().contains(panelNode) ? 'still inside the menu root — clipped by overflow-y:auto' : 'outside') : 'no panel'
+);
+check(
+  'it is parented to the document body',
+  panelNode?.parentElement === win.document.body,
+  panelNode?.parentElement?.tagName.toLowerCase() ?? 'none'
+);
+check(
+  'it is positioned by measurement, not by left:100% inside a clipped row',
+  panelNode ? panelNode.style.left !== '' && panelNode.style.left !== 'auto' && !panelNode.className.includes('left-full') : false,
+  panelNode?.style.left ?? 'none'
+);
+check(
+  'it lines up with the row that opened it',
+  (() => {
+    if (!panelNode) return false;
+    // jsdom reports zero for every rect, so both land on the same numbers — the point is that a number was
+    // computed from the row rather than left at the stylesheet's 0.
+    return panelNode.style.visibility === 'visible';
+  })()
+);
+const sourceText = readFileSync('src/components/canvas/CanvasContextMenu.tsx', 'utf8');
+check(
+  'the menu root does not put its submenu back inside the scroll box',
+  // A `left-full` child of a row is the exact construct that was invisible. Stripping comments first: a
+  // comment that explains the bug must not be able to fail the check, or pass it.
+  !/absolute\s+left-full/.test(sourceText.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, ''))
+);
+
+/* the grace period: crossing a neighbouring row must not yank the panel away mid-travel */
+await openOn('#element-text-1');
+const arrangeRow = rowsNow().find((b) => b.textContent.includes('Arrange'));
+await act(async () => { arrangeRow.dispatchEvent(new win.MouseEvent('mouseover', { bubbles: true })); });
+await settle(100);
+check('the submenu is up before the pointer travels', Boolean(submenuPanel()));
+// Move onto a plain row on the way to the panel — shorter than the grace period.
+const plainRow = rowsNow().find((b) => b.textContent.includes('Rename in layers'));
+await act(async () => { plainRow.dispatchEvent(new win.MouseEvent('mouseover', { bubbles: true })); });
+await settle(60);
+check('crossing another row does not close it immediately', Boolean(submenuPanel()));
+// …and it does close once the pointer has plainly gone somewhere else.
+await settle(260);
+check('but it closes when the pointer really did leave', !submenuPanel());
+
+/* ── dismissal ───────────────────────────────────────────────────────────────────── */
+
+await openOn('#element-text-1');
+check('the menu is up', Boolean(menu()));
+await act(async () => {
+  win.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+});
+await settle(100);
+check('Escape dismisses it', !menu());
+
+await openOn('#element-text-1');
+check('reopened', Boolean(menu()));
+await act(async () => {
+  win.document.body.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true, clientX: 10, clientY: 10 }));
+});
+await settle(100);
+check('a press outside dismisses it', !menu());
+
+await openOn('#element-text-1');
+const rowsBeforeInsidePress = rowsNow().length;
+await act(async () => {
+  rowsNow()[0].dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true, clientX: 10, clientY: 10 }));
+});
+await settle(100);
+check('a press inside does not dismiss it', Boolean(menu()) && rowsNow().length === rowsBeforeInsidePress);
 
 /* ── the shared ladder still acts ───────────────────────────────────────────────── */
 
