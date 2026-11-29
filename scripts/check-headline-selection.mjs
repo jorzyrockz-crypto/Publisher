@@ -74,6 +74,30 @@ try {
   check('concise display text wins over a large paragraph', inferredById.get('short-display')?.isWordArt === true);
   check('small meta label is not styled as the headline', inferredById.get('small-label')?.isWordArt !== true);
 
+  const formal = enhanceProject(makeProject([
+    makeText('report-title', 'SCHOOL ACCOMPLISHMENT REPORT', 44, { y: 60 }),
+    makeText('report-subtitle', 'School Year 2026–2027', 18, { y: 150 }),
+  ]), 'Narrative Report').project.pages[0].elements;
+  const formalById = new Map(formal.map((el) => [el.id, el]));
+  check('formal report titles keep clean typography by default', formalById.get('report-title')?.isWordArt !== true);
+
+  const certificate = enhanceProject(makeProject([
+    makeText('certificate-title', 'CERTIFICATE OF RECOGNITION', 48, { y: 60 }),
+    makeText('certificate-name', 'Alexandra Mae Santos', 52, { y: 180 }),
+  ]), 'Certificate').project.pages[0].elements;
+  const certificateById = new Map(certificate.map((el) => [el.id, el]));
+  check('certificate titles do not receive automatic WordArt', certificateById.get('certificate-title')?.isWordArt !== true);
+  check('certificate recipient names do not receive automatic WordArt', certificateById.get('certificate-name')?.isWordArt !== true);
+
+  const authored = enhanceProject(makeProject([
+    makeText('authored-title', 'SCHOOL READING FESTIVAL', 42, {
+      y: 60,
+      isWordArt: true,
+      wordArtStyle: 'trophy-gold',
+    }),
+  ]), 'Narrative Report').project.pages[0].elements;
+  check('authored WordArt is preserved in formal categories', authored[0]?.isWordArt === true && authored[0]?.wordArtStyle === 'trophy-gold');
+
   const failures = checks.filter((item) => !item.condition);
   for (const item of checks) {
     console.log(`${item.condition ? 'PASS' : 'FAIL'} ${item.name}${item.detail ? ` — ${item.detail}` : ''}`);
