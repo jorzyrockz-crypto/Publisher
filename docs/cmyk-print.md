@@ -45,7 +45,7 @@ guarantee a particular printed appearance. The receiving RIP, press, ink set, su
 determine the result. Ask the shop how it handles untagged DeviceCMYK and request a proof or test print.
 
 The export is also flattened — text becomes pixels, at the page's print target (capped by a 16 M-pixel canvas
-budget). Alpha is composited onto white, so transparent artwork is not preserved. `cmykExportDpi(page)` reports the
+budget). Alpha is composited onto white, so transparent artwork is not preserved. `cmykExportDpi(page, bleedIn)` reports the
 figure, and the card shows it before the click. The resolution estimate includes the selected bleed amount.
 
 ## The file
