@@ -30,9 +30,9 @@ export interface Cmyk {
  */
 export const CMYK_MAX_PIXELS = 16_000_000;
 
-/** Total area coverage a coated sheet tolerates. */
+/** Default numeric TAC ceiling for paper exports; confirm the receiving shop's specification. */
 export const PAPER_TAC = 3.0;
-/** What frontlit PVC on eco-solvent reliably holds without pooling or drying badly. */
+/** Default numeric TAC ceiling for banner exports; not a validated limit for every PVC, ink, or printer. */
 export const BANNER_TAC = 2.8;
 
 /**
