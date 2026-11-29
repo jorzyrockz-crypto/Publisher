@@ -430,7 +430,7 @@ function fitAuxiliaryText(
   minSize = 8,
 ) {
   const advance = [...text].reduce((sum, character) => {
-    if (/\\s/.test(character)) return sum + 0.3;
+    if (/\s/.test(character)) return sum + 0.3;
     if (/[ilI1|.,'!:;]/.test(character)) return sum + 0.32;
     if (/[mwMW@%&]/.test(character)) return sum + 0.9;
     if (/[A-Z0-9]/.test(character)) return sum + 0.72;
