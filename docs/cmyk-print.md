@@ -79,6 +79,7 @@ xref … trailer … startxref … %%EOF
 | White is no ink, black is the black plate alone | `white is no ink`, `black is the black plate alone` |
 | Greys never become four-plate builds | `mid grey builds on K only`, `a dark neutral is still K only` |
 | No colour anywhere exceeds the configured 280 % / 300 % software ceilings | `banner: no colour exceeds 280 % ink`, `paper: …` (a 5 832-colour cube sweep) |
+| Invalid page resolution falls back to paper TAC | `invalid page resolution uses the paper TAC default` |
 | Clamping keeps the hue it can keep | `clamping keeps the hue it can keep` |
 | The same input always converts the same way | `the same input always gives the same ink` |
 | Plates quantise correctly, labels read like a ticket | `plates quantise to bytes`, `labels read like a print ticket` |
