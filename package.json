@@ -12,6 +12,7 @@
     "check:identity": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-identity.mjs",
     "lint": "oxlint",
     "check:tarpapel": "node --experimental-strip-types --no-warnings scripts/check-tarpapel.mjs",
+    "check:pdf": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-pdf-units.mjs",
     "check:home": "node scripts/check-home.mjs",
     "check:certs": "node scripts/check-certificates.mjs",
     "check:clipart": "node scripts/check-clipart.mjs",
@@ -41,7 +42,7 @@
     "pack:eco": "node scripts/build-asset-pack.mjs eco-fiesta-v1",
     "pack:all": "node scripts/build-asset-pack.mjs",
     "check:perf": "node scripts/check-performance.mjs",
-    "check": "npm run check:home && npm run check:certs && npm run check:clipart && npm run check:cache && npm run check:affordances && npm run check:artboard && npm run check:fit && npm run check:scale && npm run check:fonts && npm run check:zoom-crisp && npm run check:tarpaulin && npm run check:cmyk && npm run check:identity && npm run check:whatsnew && npm run check:wordart-config && npm run check:edit-panel && npm run check:floor && npm run check:perf"
+    "check": "npm run check:home && npm run check:certs && npm run check:clipart && npm run check:cache && npm run check:affordances && npm run check:artboard && npm run check:fit && npm run check:scale && npm run check:fonts && npm run check:zoom-crisp && npm run check:tarpaulin && npm run check:pdf && npm run check:cmyk && npm run check:identity && npm run check:whatsnew && npm run check:wordart-config && npm run check:edit-panel && npm run check:floor && npm run check:perf"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
