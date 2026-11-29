@@ -1,31 +1,31 @@
 # CMYK for print
 
-**Status:** shipped · rev 1 · 2026-11-26
+**Status:** implementation in progress · feature branch only · rev 2 · 2026-11-29
 **Code:** `src/utils/cmyk.ts` (conversion + ink limiting), `src/utils/pdfCmyk.ts` (PDF writer), `src/utils/cmykExport.ts` (render → convert → download), `Backstage ▸ Export ▸ Commercial PDF ▸ Colour`
-**Gate:** `npm run check:cmyk` (43 checks)
+**Gate:** `npm run check:cmyk` (65 checks)
 
 ---
 
 ## Why this exists
 
 A tarp shop receives an sRGB file whose colour intent is "whatever the design app put in it" — which, from a
-canvas, is nothing. Its RIP then converts to CMYK with whatever profile is loaded, on the assumption that the file
-is sRGB. That is where "my vibrant colour came out dull" comes from: a *second* conversion, run blind, on top of
-the gamut loss that was already unavoidable.
+canvas, is usually untagged browser RGB. Its RIP normally converts that input using the shop's selected profile.
 
-Send CMYK and there is nothing left to convert. The numbers are printed as written. That is exactly what Canva's
-**PDF Print → CMYK** does, and it is worth having here for the same reason.
+This export instead writes DeviceCMYK plate values directly. That avoids asking the RIP to perform an RGB-to-CMYK
+conversion, but DeviceCMYK is device-dependent: without an embedded output intent or ICCBased colour space, the
+same numbers can print differently on different RIPs, inks, and materials. Confirm the receiving shop accepts
+untagged DeviceCMYK before using it for a production run.
 
 ## What the conversion does
 
 `rgbToCmyk(r, g, b, tacLimit)` — black generation with a total-ink ceiling:
 
-1. **Greys go to the black plate alone.** A neutral (max − min ≤ 0.06) is built from K only. Four-plate greys
+1. **Greys go to the black plate alone.** A neutral (max − min ≤ 1/255) is built from K only. Four-plate greys
    fringe on small type and drink ink for no gain — the classic first CMYK mistake.
 2. **Colours keep their own plates**, with black coming in only in the last third of the density range
    (`BLACK_START = 0.3`), so mid-tones stay chromatic instead of turning into flat shadows.
-3. **Total ink is clamped** to the material: **280 %** on banner PVC on eco-solvent, **300 %** on paper. Black
-   survives the clamp, because black is what carries the depth; the chromatic plates give way.
+3. **Total ink is clamped** to configurable software defaults: **280 %** for banner exports and **300 %** for paper exports. These numeric ceilings are not validated press or material specifications. Black survives the clamp where possible; chromatic plates give way.
+4. **The stored 8-bit plates are checked again after rounding**, so independent byte quantization cannot push the PDF samples above the configured TAC ceiling.
 
 Worked examples (banner limit):
 
@@ -40,19 +40,21 @@ Worked examples (banner limit):
 ## What it is not
 
 **Not an ICC transform.** There is no CMYK profile in a browser to transform into, so no honest ΔE can be quoted
-and none is. What is guaranteed is what a print shop checks first: the file's numbers *are* CMYK, and its total
-ink is inside the material's ceiling. A shop that wants profile-exact colour still needs its own RIP pass; a shop
-that just hits Print gets predictable colour instead of a guess.
+and none is. The file contains CMYK plate values and applies a software total-ink ceiling, but those facts do not
+guarantee a particular printed appearance. The receiving RIP, press, ink set, substrate, and shop settings still
+determine the result. Ask the shop how it handles untagged DeviceCMYK and request a proof or test print.
 
 The export is also flattened — text becomes pixels, at the page's print target (capped by a 16 M-pixel canvas
-budget, because four plates per pixel is twice the memory of an RGB canvas). `cmykExportDpi(page)` reports the
-figure, and the card shows it before the click.
+budget). Alpha is composited onto white, so transparent artwork is not preserved. `cmykExportDpi(page, bleedIn)` reports the
+figure, and the card shows it before the click. The resolution estimate includes the selected bleed amount.
 
 ## The file
 
 jsPDF cannot emit a DeviceCMYK image, so the PDF is written by hand in `pdfCmyk.ts` — a catalogue, a page tree,
 and per sheet: a page object, a content stream, and an image XObject with `/ColorSpace /DeviceCMYK`,
-`/BitsPerComponent 8`, Flate-compressed via `CompressionStream` (with an uncompressed fallback). Crop marks are
+`/BitsPerComponent 8`, Flate-compressed via the browser's `CompressionStream`. Export stops with a clear error if that API is
+unavailable or compression fails; it does not silently fall back to a potentially huge uncompressed PDF. Pixels are
+converted and compressed in 128-row batches to avoid a second full-page uncompressed CMYK buffer. Crop marks are
 vector segments in the black plate, not pixels in the artwork.
 
 Structure is deliberately small, and every byte offset is computed rather than assumed, because the failure mode
@@ -70,36 +72,40 @@ xref … trailer … startxref … %%EOF
 
 ## Verification
 
-`npm run check:cmyk` — 43 checks, and the last group parses the produced file back:
+`npm run check:cmyk` — 65 checks, and the last group parses the produced file back:
 
 | Claim | Check |
 | --- | --- |
 | White is no ink, black is the black plate alone | `white is no ink`, `black is the black plate alone` |
 | Greys never become four-plate builds | `mid grey builds on K only`, `a dark neutral is still K only` |
-| No colour anywhere exceeds 280 % / 300 % | `banner: no colour exceeds 280 % ink`, `paper: …` (a 4 096-colour cube sweep) |
+| No colour anywhere exceeds the configured 280 % / 300 % software ceilings | `banner: no colour exceeds 280 % ink`, `paper: …` (a 5 832-colour cube sweep) |
+| Invalid page resolution falls back to paper TAC | `invalid page resolution uses the paper TAC default` |
 | Clamping keeps the hue it can keep | `clamping keeps the hue it can keep` |
 | The same input always converts the same way | `the same input always gives the same ink` |
 | Plates quantise correctly, labels read like a ticket | `plates quantise to bytes`, `labels read like a print ticket` |
-| Pixels become four plates in order; transparency is paper | `a pixel becomes four plates in order`, `a transparent pixel is paper, not black` |
+| Pixels become four plates in order; alpha composites onto paper | `a pixel becomes four plates in order`, `a transparent pixel is paper, not black`, `partial alpha is composited onto white before CMYK conversion` |
 | The PDF is a PDF: catalogue, DeviceCMYK, 8 bpc, one page | `it is a PDF`, `it declares a DeviceCMYK image`, `it has one page` |
-| **The xref points at its objects** | `every xref entry lands on its object` |
+| **The xref points at its objects** | `every xref entry lands on its object`, `every two-page xref entry lands on its object` |
+| Malformed PDF dimensions and crop marks are rejected | `PDF writer rejects invalid page geometry`, `PDF writer rejects crop marks outside the media box` |
 | Stream lengths match the bytes; filters only claimed when used | `the image stream length matches its bytes`, `no compression is claimed when there is none` |
+| FlateDecode preserves the original plate bytes | `FlateDecode image stream inflates to the original CMYK plate bytes` |
 | The page box is the physical sheet | `the page is the physical sheet`, `and that sheet is A4 to within a rounding`, `the banner sheet is 48 × 96 in` |
 | Crop marks are vector in the black plate | `crop marks are vector, in the black plate` |
-| Resolution and canvas budget | `paper is over-sampled toward 300 dpi`, `no CMYK export allocates more than the budget` |
+| Resolution and canvas budget | `paper is over-sampled toward 300 dpi`, `rounded CMYK canvas dimensions stay within the exact pixel budget` |
 
-**Not proven here:** how a specific RIP treats an untagged DeviceCMYK image. Most printers assume their house
-profile for exactly this case, which is the point — but the only proof is the shop's own output.
+**Not proven here:** how a specific RIP treats an untagged DeviceCMYK image. A RIP may apply its configured DeviceCMYK handling or house settings; behaviour is vendor- and configuration-dependent. The only reliable proof is the receiving shop's own preflight and output test.
 
 ## Using it
 
 **Backstage ▸ Export ▸ Commercial PDF ▸ Colour: CMYK** turns the button into *Create CMYK PDF*, respects the
-bleed and crop-mark settings, and states the ink ceiling and the resolution it will produce. The default stays
-sRGB, because a shop that *does* want to run its own conversion should keep the chance to.
+bleed and crop-mark settings, and states the ink ceiling and the resolution it will produce. During export the card
+shows page progress; after completion it reports page count, maximum stored ink and the DPI range across pages.
+Failures appear in a dismissible in-app message. The default stays sRGB, because a shop that *does* want to run its
+own conversion should keep the chance to.
 
 ## Not done, on purpose
 
-- **ICC profiles and output intents.** Real colour management needs a CMYK profile (megabytes, and per-shop).
+- **ICC profiles and output intents.** The PDF has no `/OutputIntents` or ICCBased colour space. Real colour management needs an agreed CMYK profile (often shop- and material-specific).
   That is a desktop RIP's job, and pretending otherwise would be the dishonest version of this feature.
 - **Vector text in the CMYK PDF.** The renderer is a canvas; there is no vector path to CMYK operators. Flattened
   colour, like Canva's own CMYK print export.

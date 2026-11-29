@@ -74,13 +74,16 @@ export const BackstageModal: React.FC = () => {
   const [activeSheetIdx, setActiveSheetIdx] = useState<number>(0);
   const [showAllPrintSheets, setShowAllPrintSheets] = useState<boolean>(false);
   const [isPreparingPrint, setIsPreparingPrint] = useState<boolean>(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [transparentPng, setTransparentPng] = useState<boolean>(false);
   const [pdfBleedIn, setPdfBleedIn] = useState<number>(0);
   const [pdfCropMarks, setPdfCropMarks] = useState<boolean>(false);
-  // sRGB hands the conversion to the RIP (its profile, its guess). CMYK does it here, in the open, with the
-  // material's ink limit — the "PDF Print · CMYK" that Canva offers, and what a tarp shop wants to receive.
+  // sRGB leaves RGB-to-CMYK conversion to the receiving RIP. This option writes untagged DeviceCMYK values;
+  // the shop must confirm its RIP's handling and material settings.
   const [pdfColour, setPdfColour] = useState<'srgb' | 'cmyk'>('srgb');
   const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
+  const [cmykProgress, setCmykProgress] = useState<{ done: number; total: number } | null>(null);
+  const [cmykResult, setCmykResult] = useState<{ pages: number; maxInk: number; dpi: number[] } | null>(null);
   const [tarpapelPreviewMode, setTarpapelPreviewMode] = useState<'map' | 'tile'>('map');
   const [tarpapelInspectTileIdx, setTarpapelInspectTileIdx] = useState<number>(0);
   const [tarpapelInfoOpen, setTarpapelInfoOpen] = useState<'overlap' | 'guides' | null>(null);
@@ -106,8 +109,11 @@ export const BackstageModal: React.FC = () => {
 
   const runExportOrPrintTask = async (action: () => Promise<void>) => {
     setIsPreparingPrint(true);
+    setExportError(null);
     try {
       await action();
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'The export or print job could not be completed.');
     } finally {
       setIsPreparingPrint(false);
     }
@@ -224,6 +230,22 @@ export const BackstageModal: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 overflow-y-auto p-12 bg-slate-50">
+        {exportError && (
+          <div
+            className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800"
+            role="alert"
+          >
+            <span>{exportError}</span>
+            <button
+              type="button"
+              onClick={() => setExportError(null)}
+              aria-label="Dismiss export error"
+              className="shrink-0 rounded-md p-0.5 hover:bg-red-100"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
         {/* SECTION: OPEN */}
         {activeSection === 'open' && (
           <div className="max-w-3xl mx-auto space-y-6">
@@ -1619,6 +1641,7 @@ export const BackstageModal: React.FC = () => {
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold text-slate-700">Bleed</span>
                       <select
+                        disabled={isPreparingPrint}
                         value={pdfBleedIn}
                         onChange={(e) => setPdfBleedIn(Number(e.target.value))}
                         className="bg-white border border-[#e5e9ee] rounded-lg px-2 py-1 text-[11px] font-medium text-slate-700 outline-none focus:border-[#b3a4f2] cursor-pointer"
@@ -1631,6 +1654,7 @@ export const BackstageModal: React.FC = () => {
                     <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
                       <input
                         type="checkbox"
+                        disabled={isPreparingPrint}
                         checked={pdfCropMarks}
                         onChange={(e) => setPdfCropMarks(e.target.checked)}
                         className="accent-[#6e56cf] rounded"
@@ -1650,7 +1674,11 @@ export const BackstageModal: React.FC = () => {
                           <button
                             key={value}
                             type="button"
-                            onClick={() => setPdfColour(value)}
+                            disabled={isPreparingPrint}
+                            onClick={() => {
+                              setPdfColour(value);
+                              setCmykResult(null);
+                            }}
                             aria-pressed={pdfColour === value}
                             className={`py-1 rounded-[6px] text-[11px] font-semibold transition cursor-pointer ${
                               pdfColour === value
@@ -1668,9 +1696,9 @@ export const BackstageModal: React.FC = () => {
                       {pdfColour === 'cmyk' ? (
                         <>
                           Converted here — black generation, greys on the black plate alone, total ink held to{' '}
-                          {Math.round(tacLimitFor(activePage) * 100)} %. {cmykExportDpi(activePage)} dpi at this
-                          size. A tarp shop prints the numbers as written instead of converting again. This is
-                          not an ICC profile transform.
+                          {Math.round(tacLimitFor(activePage) * 100)} %. {cmykExportDpi(activePage, pdfBleedIn)} dpi at this
+                          size. Flattened raster artwork; transparency is composited onto white. Untagged DeviceCMYK,
+                          not an ICC-managed proof — confirm your print shop accepts it and test output.
                         </>
                       ) : (
                         <>
@@ -1681,24 +1709,61 @@ export const BackstageModal: React.FC = () => {
                     </p>
                   </div>
                 </div>
+                {cmykProgress && (
+                  <div className="mt-4 space-y-1.5" aria-live="polite">
+                    <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500">
+                      <span>Converting pages</span>
+                      <span>{cmykProgress.done} / {cmykProgress.total}</span>
+                    </div>
+                    <div
+                      className="h-1.5 overflow-hidden rounded-full bg-slate-200"
+                      role="progressbar"
+                      aria-label="CMYK PDF export progress"
+                      aria-valuemin={0}
+                      aria-valuemax={cmykProgress.total}
+                      aria-valuenow={cmykProgress.done}
+                    >
+                      <div
+                        className="h-full rounded-full bg-red-500 transition-[width]"
+                        style={{ width: `${(cmykProgress.done / Math.max(1, cmykProgress.total)) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+                {cmykResult && pdfColour === 'cmyk' && (
+                  <p className="mt-3 text-[10px] leading-snug text-emerald-700" role="status">
+                    Created {cmykResult.pages} page(s) · maximum stored ink {(cmykResult.maxInk * 100).toFixed(1)} % ·{' '}
+                    {Math.min(...cmykResult.dpi) === Math.max(...cmykResult.dpi)
+                      ? `${cmykResult.dpi[0]} dpi`
+                      : `${Math.min(...cmykResult.dpi)}–${Math.max(...cmykResult.dpi)} dpi across pages`}
+                  </p>
+                )}
                 <button
                   disabled={isPreparingPrint}
-                  onClick={() =>
-                    runExportOrPrintTask(async () => {
-                      if (pdfColour === 'cmyk') {
-                        await exportToCmykPdf(project, {
-                          bleedIn: pdfBleedIn,
-                          cropMarks: pdfCropMarks,
-                        });
-                      } else {
-                        await exportToPdf(project, {
-                          bleedIn: pdfBleedIn,
-                          cropMarks: pdfCropMarks,
-                        });
-                      }
-                      confetti({ particleCount: 35 });
-                    })
-                  }
+                  onClick={async () => {
+                    setCmykResult(null);
+                    if (pdfColour === 'cmyk') setCmykProgress({ done: 0, total: project.pages.length });
+                    try {
+                      await runExportOrPrintTask(async () => {
+                        if (pdfColour === 'cmyk') {
+                          const result = await exportToCmykPdf(project, {
+                            bleedIn: pdfBleedIn,
+                            cropMarks: pdfCropMarks,
+                            onProgress: (done, total) => setCmykProgress({ done, total }),
+                          });
+                          setCmykResult(result);
+                        } else {
+                          await exportToPdf(project, {
+                            bleedIn: pdfBleedIn,
+                            cropMarks: pdfCropMarks,
+                          });
+                        }
+                        confetti({ particleCount: 35 });
+                      });
+                    } finally {
+                      setCmykProgress(null);
+                    }
+                  }}
                   className="mt-6 w-full py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 active:scale-95 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
                 >
                   {isPreparingPrint ? 'Exporting...' : pdfColour === 'cmyk' ? 'Create CMYK PDF' : 'Create PDF'}

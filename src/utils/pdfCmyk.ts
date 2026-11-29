@@ -1,4 +1,4 @@
-import { pxPerInchFor } from './printSize';
+import { printTargetDpi, pxPerInchFor } from './printSize';
 import { CMYK_MAX_PIXELS, tacLimitFor } from './cmyk';
 import type { Page } from '../types/publisher';
 
@@ -8,8 +8,8 @@ import type { Page } from '../types/publisher';
  * jsPDF composes PDFs out of RGB images and RGB operators, and "convert to CMYK" is not one of its options. But
  * PDF itself has carried CMYK since 1.0 — an image XObject with `/ColorSpace /DeviceCMYK` is four 8-bit plates
  * per pixel — so the honest way to produce one is to convert the pixels and write the file, which is what this
- * module does. The result is a flattened, ink-limited CMYK PDF: exactly the semantics of Canva's "PDF Print"
- * with the CMYK box ticked, and exactly what the shop's RIP should never have to guess about.
+ * module does. The result is a flattened PDF containing untagged DeviceCMYK image data. It is not ICC-managed, does not carry
+ * an output intent, and requires the receiving shop to confirm its RIP's DeviceCMYK interpretation.
  *
  * The file is deliberately small in structure (catalogue, pages, one image per page, one content stream) and
  * every byte offset is computed, never guessed — `npm run check:cmyk` re-parses the xref and fails if an offset
@@ -27,9 +27,9 @@ export interface CmykPdfPage {
   drawY: number;
   drawWidth: number;
   drawHeight: number;
-  /** CMYK plates, 4 bytes per pixel, row-major. */
+  /** Row-major CMYK plate bytes; raw only when `deflated` is false, otherwise zlib-compressed. */
   data: Uint8Array;
-  /** True when `data` is already zlib-compressed (PDF FlateDecode). */
+  /** False for raw plate bytes; true or omitted for zlib-compressed data (PDF FlateDecode). */
   deflated?: boolean;
   /** Vector crop marks, in points: `[x1, y1, x2, y2]` pairs. */
   marks?: number[][];
@@ -37,12 +37,70 @@ export interface CmykPdfPage {
 
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 
-/** Assemble the PDF. Pure: same input, same bytes, no browser APIs. */
-export function buildCmykPdf(
+/** PDF Info strings use UTF-16BE hex form so user titles remain valid with Unicode and control characters. */
+function pdfInfoString(value: string): string {
+  const normalized = value.normalize('NFC');
+  const bytes = new Uint8Array(2 + normalized.length * 2);
+  bytes[0] = 0xfe;
+  bytes[1] = 0xff;
+  for (let index = 0; index < normalized.length; index += 1) {
+    const code = normalized.charCodeAt(index);
+    bytes[2 + index * 2] = code >> 8;
+    bytes[3 + index * 2] = code & 0xff;
+  }
+  return `<${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}>`;
+}
+
+/** Assemble the PDF as reusable byte chunks. Pure: same input, same bytes, no browser APIs. */
+export function buildCmykPdfParts(
   pages: CmykPdfPage[],
   meta: { title?: string; creator?: string } = {}
-): Uint8Array {
+): Uint8Array[] {
   if (pages.length === 0) throw new Error('A PDF needs at least one page');
+
+  pages.forEach((page, index) => {
+    const dimensionsAreValid =
+      Number.isInteger(page.width) &&
+      page.width > 0 &&
+      Number.isInteger(page.height) &&
+      page.height > 0 &&
+      Number.isFinite(page.widthPt) &&
+      page.widthPt > 0 &&
+      Number.isFinite(page.heightPt) &&
+      page.heightPt > 0 &&
+      Number.isFinite(page.drawX) &&
+      Number.isFinite(page.drawY) &&
+      Number.isFinite(page.drawWidth) &&
+      page.drawWidth > 0 &&
+      Number.isFinite(page.drawHeight) &&
+      page.drawHeight > 0;
+    if (!dimensionsAreValid) {
+      throw new Error(`CMYK PDF page ${index + 1} has invalid dimensions`);
+    }
+    if (!(page.data instanceof Uint8Array) || page.data.length === 0) {
+      throw new Error(`CMYK PDF page ${index + 1} has no image data`);
+    }
+    if (
+      page.marks &&
+      (!Array.isArray(page.marks) ||
+        page.marks.some(
+          (mark) =>
+            !Array.isArray(mark) ||
+            mark.length !== 4 ||
+            mark.some(
+              (coordinate, coordinateIndex) =>
+                !Number.isFinite(coordinate) ||
+                coordinate < 0 ||
+                coordinate > (coordinateIndex % 2 === 0 ? page.widthPt : page.heightPt)
+            )
+        ))
+    ) {
+      throw new Error(`CMYK PDF page ${index + 1} has invalid crop-mark coordinates`);
+    }
+    if (page.deflated === false && page.data.length !== page.width * page.height * 4) {
+      throw new Error(`CMYK PDF page ${index + 1} image data does not match its dimensions`);
+    }
+  });
 
   const chunks: Uint8Array[] = [];
   let length = 0;
@@ -73,14 +131,15 @@ export function buildCmykPdf(
     const contentNum = pageNum + 1;
     const imageNum = pageNum + 2;
 
-    // Crop marks first (vector, in the black plate), then the image on top of the trim area.
+    // Artwork first, then crop marks: the image may include bleed beyond trim, so marks must sit on top.
     const markOps =
       page.marks && page.marks.length > 0
         ? `q 0 0 0 1 K 0.5 w ${page.marks
             .map(([x1, y1, x2, y2]) => `${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`)
             .join(' ')} Q\n`
         : '';
-    const content = `${markOps}q ${page.drawWidth.toFixed(3)} 0 0 ${page.drawHeight.toFixed(3)} ${page.drawX.toFixed(3)} ${page.drawY.toFixed(3)} cm /Im0 Do Q\n`;
+    const imageOps = `q ${page.drawWidth.toFixed(3)} 0 0 ${page.drawHeight.toFixed(3)} ${page.drawX.toFixed(3)} ${page.drawY.toFixed(3)} cm /Im0 Do Q\n`;
+    const content = `${imageOps}${markOps}`;
     const contentBytes = encode(content);
 
     object(
@@ -104,9 +163,9 @@ export function buildCmykPdf(
 
   object(
     infoNum,
-    `<< /Title (${(meta.title ?? 'StudioPress document').replace(/[()\\]/g, ' ')}) /Producer (${(
+    `<< /Title ${pdfInfoString(meta.title ?? 'StudioPress document')} /Producer ${pdfInfoString(
       meta.creator ?? 'StudioPress'
-    ).replace(/[()\\]/g, ' ')}) >>`
+    )} >>`
   );
 
   const size = infoNum + 1;
@@ -119,6 +178,16 @@ export function buildCmykPdf(
   push(xref);
   push(`trailer\n<< /Size ${size} /Root 1 0 R /Info ${infoNum} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
 
+  return chunks;
+}
+
+/** Assemble a contiguous byte array for tests and callers that explicitly need one. */
+export function buildCmykPdf(
+  pages: CmykPdfPage[],
+  meta: { title?: string; creator?: string } = {}
+): Uint8Array {
+  const chunks = buildCmykPdfParts(pages, meta);
+  const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
   const out = new Uint8Array(length);
   let cursor = 0;
   for (const chunk of chunks) {
@@ -129,19 +198,41 @@ export function buildCmykPdf(
 }
 
 /** How much the exporter may over-sample: the print target, inside a canvas budget. */
-export function cmykRenderScale(page: Page): number {
-  const area = Math.max(1, page.width * page.height);
-  const target = (page.pxPerInch && page.pxPerInch < 96 ? 100 : 300) / pxPerInchFor(page);
-  return Math.max(0.5, Math.min(target, Math.sqrt(CMYK_MAX_PIXELS / area)));
+export function cmykRenderScale(page: Page, bleedIn = 0): number {
+  const ppi = pxPerInchFor(page);
+  const safeBleedIn = Number.isFinite(bleedIn) ? Math.max(0, bleedIn) : 0;
+  const bleedDesignPx = safeBleedIn * ppi;
+  // CMYK export targets 300 dpi on paper; banners use the size-based 150/100 dpi print target.
+  const targetDpi = ppi < 96 ? printTargetDpi(page) : 300;
+  const target = targetDpi / ppi;
+
+  // The renderer rounds the page dimensions, then bleed adds separately rounded pixels on each edge.
+  // Fit against those exact integer dimensions; a continuous-area estimate can exceed the cap by
+  // a few pixels after rounding, especially on wide-format pages.
+  const fits = (scale: number): boolean => {
+    const width = Math.round(page.width * scale) + Math.round(bleedDesignPx * scale) * 2;
+    const height = Math.round(page.height * scale) + Math.round(bleedDesignPx * scale) * 2;
+    return Number.isFinite(width * height) && width * height <= CMYK_MAX_PIXELS;
+  };
+
+  if (fits(target)) return target;
+  let low = 0;
+  let high = target;
+  for (let iteration = 0; iteration < 52; iteration += 1) {
+    const mid = (low + high) / 2;
+    if (fits(mid)) low = mid;
+    else high = mid;
+  }
+  return Math.max(Number.EPSILON, low);
 }
 
 /** The DPI a CMYK export will actually land at, for the card to quote before the click. */
-export function cmykExportDpi(page: Page): number {
-  return Math.round(pxPerInchFor(page) * cmykRenderScale(page));
+export function cmykExportDpi(page: Page, bleedIn = 0): number {
+  return Math.round(pxPerInchFor(page) * cmykRenderScale(page, bleedIn));
 }
 
 /** What the export card promises, per page: the resolution and the ink ceiling. */
-export function cmykSummary(page: Page): string {
+export function cmykSummary(page: Page, bleedIn = 0): string {
   const limit = Math.round(tacLimitFor(page) * 100);
-  return `${cmykExportDpi(page)} dpi · ink ≤ ${limit} %`;
+  return `${cmykExportDpi(page, bleedIn)} dpi · ink ≤ ${limit} %`;
 }

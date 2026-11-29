@@ -22,6 +22,8 @@ export const BANNER_PX_PER_INCH = 48;
 
 /** Points per inch. Unchanged by `pxPerInch` — an inch is an inch. */
 export const PT_PER_IN = 72;
+/** Crop marks extend 16 pt beyond the trim edge (4 pt gap + 12 pt mark). */
+export const MIN_CROP_MARK_MARGIN_IN = 0.25;
 
 /** Design pixels per printed inch for a page (or a preset). Absent or nonsense means paper. */
 export function pxPerInchFor(page: { pxPerInch?: number }): number {
@@ -205,7 +207,7 @@ export function pdfPageBox(
   options: PdfBoxOptions = {}
 ): PdfPageBox {
   const bleedIn = Math.max(0, options.bleedIn ?? 0);
-  const markMarginIn = options.cropMarks ? Math.max(0.15, options.cropMarkMarginIn ?? 0.25) : 0;
+  const markMarginIn = options.cropMarks ? Math.max(MIN_CROP_MARK_MARGIN_IN, options.cropMarkMarginIn ?? MIN_CROP_MARK_MARGIN_IN) : 0;
   const trimWidthPt = (page.width / pxPerInchFor(page)) * PT_PER_IN;
   const trimHeightPt = (page.height / pxPerInchFor(page)) * PT_PER_IN;
   const marginPt = (markMarginIn + bleedIn) * PT_PER_IN;

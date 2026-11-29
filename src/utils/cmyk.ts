@@ -1,22 +1,19 @@
 /**
- * sRGB → CMYK, with ink limiting.
+ * Heuristic sRGB → CMYK conversion with a software total-area-coverage (TAC) ceiling.
  *
- * A tarp shop's RIP converts whatever RGB it is given, using whatever profile it happens to have loaded, on the
- * assumption that the file is sRGB. Send it CMYK and the conversion has already happened, in the open, with a
- * known ink model and a known total-ink ceiling — which is the entire reason Canva offers "PDF Print · CMYK"
- * and why it is worth having here.
+ * This creates untagged DeviceCMYK values using a simple black-generation curve. It does not use a printer
+ * profile, embed an ICCBased colour space or OutputIntent, or predict how a particular RIP, ink set, press,
+ * or substrate will reproduce the design. A numeric TAC ceiling is a software limit, not a validated press
+ * or material specification.
  *
- * **What this is:** a black-generation conversion (GCR) with a total-area-coverage limit. Neutrals become
- * black-only, so small type and thin rules sit on one plate and cannot fringe; saturated colours keep their
- * own plates; anything over the ink limit is pulled back toward the paper, where a banner can actually hold it.
+ * Neutral colours are built on the K plate alone to reduce four-plate registration fringes. Chromatic colours
+ * use a simple black-generation curve, and their chromatic plates are reduced when the configured TAC ceiling
+ * is exceeded. These choices do not guarantee colour fidelity or safe production settings for every print shop.
  *
- * **What this is not:** an ICC colour transform. There is no CMYK profile in a browser to transform *into*, so
- * no honest ΔE can be quoted and none is. What the conversion guarantees is the two things a print shop cares
- * about most: the numbers are already CMYK, and the total ink is inside the material's limit. A shop that wants
- * profile-exact colour still needs its own RIP pass; a shop that just hits Print gets predictable colour
- * instead of a guess.
+ * Treat the RGB swatch as an approximation, not a soft proof. Confirm DeviceCMYK handling and TAC requirements
+ * with the receiving print shop, and request a proof or test print when colour matters.
  *
- * `docs/cmyk-print.md`.
+ * See `docs/cmyk-print.md`.
  */
 
 export interface Cmyk {
@@ -28,14 +25,14 @@ export interface Cmyk {
 }
 
 /**
- * How many pixels one CMYK export may allocate. Four plates per pixel is twice the memory of an RGB canvas, and
- * this is a machine that also has the editor open in it.
+ * Maximum raster pixels in one CMYK export page. Four 8-bit plates are emitted in 128-row batches;
+ * the rendered canvas and accumulated compressed page data still occupy memory during export.
  */
 export const CMYK_MAX_PIXELS = 16_000_000;
 
-/** Total area coverage a coated sheet tolerates. */
+/** Default numeric TAC ceiling for paper exports; confirm the receiving shop's specification. */
 export const PAPER_TAC = 3.0;
-/** What frontlit PVC on eco-solvent reliably holds without pooling or drying badly. */
+/** Default numeric TAC ceiling for banner exports; not a validated limit for every PVC, ink, or printer. */
 export const BANNER_TAC = 2.8;
 
 /**
@@ -70,13 +67,28 @@ export function totalInk(ink: Cmyk): number {
  * The clamp scales the chromatic plates only. Black is what gives the colour its depth and what text needs to
  * stay sharp, so it survives; what gives way is the colour that was sitting on top of it.
  */
-export function rgbToCmyk(r: number, g: number, b: number, tacLimit = PAPER_TAC): Cmyk {
+type CmykTuple = [number, number, number, number];
+
+function rgbToCmykInto(
+  r: number,
+  g: number,
+  b: number,
+  tacLimit: number,
+  out: CmykTuple
+): void {
+  if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) {
+    out[0] = 0;
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 0;
+    return;
+  }
   const c0 = 1 - clamp01(r);
   const m0 = 1 - clamp01(g);
   const y0 = 1 - clamp01(b);
   // A neutral is built from the black plate and nothing else: four-plate greys fringe on small type and drink
   // ink for no gain, which is the one CMYK mistake every designer makes once.
-  const isNeutral = Math.max(c0, m0, y0) - Math.min(c0, m0, y0) <= 0.06;
+  const isNeutral = Math.max(c0, m0, y0) - Math.min(c0, m0, y0) <= 1 / 255;
   const k = isNeutral ? Math.min(c0, m0, y0) : blackComponent(c0, m0, y0);
   let c = Math.max(0, c0 - k);
   let m = Math.max(0, m0 - k);
@@ -88,8 +100,11 @@ export function rgbToCmyk(r: number, g: number, b: number, tacLimit = PAPER_TAC)
     const room = limit - k;
     if (room <= 0) {
       // Black alone already fills the budget — the colour has to lose its black to keep any hue at all.
-      const blackOnly = Math.min(k, limit);
-      return { c: 0, m: 0, y: 0, k: blackOnly };
+      out[0] = 0;
+      out[1] = 0;
+      out[2] = 0;
+      out[3] = Math.min(k, limit);
+      return;
     }
     const scale = room / (c + m + y);
     c *= scale;
@@ -105,7 +120,22 @@ export function rgbToCmyk(r: number, g: number, b: number, tacLimit = PAPER_TAC)
       y = Math.max(0, y - (extra * y) / t);
     }
   }
-  return { c, m, y, k };
+  out[0] = c;
+  out[1] = m;
+  out[2] = y;
+  out[3] = k;
+}
+
+/**
+ * Convert one sRGB colour to CMYK, honouring a total-ink ceiling.
+ *
+ * The clamp scales the chromatic plates only. Black is what gives the colour its depth and what text needs to
+ * stay sharp, so it survives; what gives way is the colour that was sitting on top of it.
+ */
+export function rgbToCmyk(r: number, g: number, b: number, tacLimit = PAPER_TAC): Cmyk {
+  const values: CmykTuple = [0, 0, 0, 0];
+  rgbToCmykInto(r, g, b, tacLimit, values);
+  return { c: values[0], m: values[1], y: values[2], k: values[3] };
 }
 
 /** sRGB hex (`#rrggbb`) → CMYK. */
@@ -140,14 +170,52 @@ export function tacLabel(ink: Cmyk): string {
   return `${Math.round(totalInk(ink) * 100)} %`;
 }
 
+/** Write one CMYK sample into an existing output buffer without allocating a tuple per pixel. */
+function writeCmykBytes(
+  cValue: number,
+  mValue: number,
+  yValue: number,
+  kValue: number,
+  tacLimit: number,
+  out: Uint8Array,
+  offset: number
+): number {
+  let c = Math.round(clamp01(cValue) * 255);
+  let m = Math.round(clamp01(mValue) * 255);
+  let y = Math.round(clamp01(yValue) * 255);
+  let k = Math.round(clamp01(kValue) * 255);
+
+  // Enforce TAC after 8-bit rounding too: independently rounding four plates can otherwise
+  // push the stored PDF samples a little above the floating-point conversion ceiling.
+  const safeLimit = Number.isFinite(tacLimit) ? Math.max(0, tacLimit) : PAPER_TAC;
+  const maxTotal = Math.floor(safeLimit * 255 + 1e-9);
+  const chromaticTotal = c + m + y;
+  const chromaticRoom = Math.max(0, maxTotal - k);
+  if (chromaticTotal + k > maxTotal) {
+    if (k > maxTotal) {
+      c = 0;
+      m = 0;
+      y = 0;
+      k = maxTotal;
+    } else if (chromaticTotal > 0) {
+      const scale = chromaticRoom / chromaticTotal;
+      c = Math.floor(c * scale);
+      m = Math.floor(m * scale);
+      y = Math.floor(y * scale);
+    }
+  }
+  out[offset] = c;
+  out[offset + 1] = m;
+  out[offset + 2] = y;
+  out[offset + 3] = k;
+  return (c + m + y + k) / 255;
+}
+
 /** The ink as 8-bit plates, which is what a DeviceCMYK image stream carries. */
-export function cmykBytes(ink: Cmyk): [number, number, number, number] {
-  return [
-    Math.round(clamp01(ink.c) * 255),
-    Math.round(clamp01(ink.m) * 255),
-    Math.round(clamp01(ink.y) * 255),
-    Math.round(clamp01(ink.k) * 255),
-  ];
+export function cmykBytes(ink: Cmyk, tacLimit = PAPER_TAC): [number, number, number, number] {
+  const out = new Uint8Array(4);
+  writeCmykBytes(ink.c, ink.m, ink.y, ink.k, tacLimit, out, 0);
+  return [out[0], out[1], out[2], out[3]];
 }
 
 /**
@@ -155,8 +223,9 @@ export function cmykBytes(ink: Cmyk): [number, number, number, number] {
  * worth of ink; paper can.
  */
 export function tacLimitFor(page: { pxPerInch?: number }): number {
-  const perIn = page.pxPerInch ?? 96;
-  return perIn < 96 ? BANNER_TAC : PAPER_TAC;
+  const perIn = page.pxPerInch;
+  const isValid = perIn !== undefined && Number.isFinite(perIn) && perIn > 0;
+  return isValid && perIn < 96 ? BANNER_TAC : PAPER_TAC;
 }
 
 /** A rough RGB preview of a CMYK build — for showing a swatch, not for proofing colour. */
@@ -175,19 +244,29 @@ export function canvasToCmyk(
   const { width, height, data: rgba } = image;
   const out = new Uint8Array(width * height * 4);
   let maxInk = 0;
+  const ink: CmykTuple = [0, 0, 0, 0];
   for (let i = 0, o = 0; i < rgba.length; i += 4, o += 4) {
-    const alpha = rgba[i + 3] / 255;
-    // Composite on white: a PDF image has no alpha, and paper is what shows through.
-    const r = (rgba[i] * alpha + 255 * (1 - alpha)) / 255;
-    const g = (rgba[i + 1] * alpha + 255 * (1 - alpha)) / 255;
-    const b = (rgba[i + 2] * alpha + 255 * (1 - alpha)) / 255;
-    const ink = rgbToCmyk(r, g, b, tacLimit);
-    const [c, m, y, k] = cmykBytes(ink);
-    out[o] = c;
-    out[o + 1] = m;
-    out[o + 2] = y;
-    out[o + 3] = k;
-    const total = totalInk(ink);
+    const alphaByte = rgba[i + 3];
+    let r: number;
+    let g: number;
+    let b: number;
+    // Fast paths for the common opaque and fully transparent pixels; partial alpha is composited on paper.
+    if (alphaByte === 255) {
+      r = rgba[i] / 255;
+      g = rgba[i + 1] / 255;
+      b = rgba[i + 2] / 255;
+    } else if (alphaByte === 0) {
+      r = 1;
+      g = 1;
+      b = 1;
+    } else {
+      const alpha = alphaByte / 255;
+      r = (rgba[i] * alpha + 255 * (1 - alpha)) / 255;
+      g = (rgba[i + 1] * alpha + 255 * (1 - alpha)) / 255;
+      b = (rgba[i + 2] * alpha + 255 * (1 - alpha)) / 255;
+    }
+    rgbToCmykInto(r, g, b, tacLimit, ink);
+    const total = writeCmykBytes(ink[0], ink[1], ink[2], ink[3], tacLimit, out, o);
     if (total > maxInk) maxInk = total;
   }
   return { data: out, maxInk };
