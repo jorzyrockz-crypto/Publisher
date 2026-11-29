@@ -109,7 +109,7 @@ function readCopy(page: Page): TypeCopy | null {
   // Match the headline logic used by the enhancement pass: the largest text block
   // is not necessarily the title. Recipient names, quotations, captions, and body copy
   // can be larger in deliberately asymmetric layouts.
-  const titleHint = /(?:^|[-_\\s])(title|headline|heading|hero|banner|masthead|display)(?:$|[-_\\s])/i;
+  const titleHint = /(?:^|[-_\s])(title|headline|heading|hero|banner|masthead|display)(?:$|[-_\s])/i;
   const excludedHint = /(?:recipient|awardee|student|learner|honoree|signature|caption|footer|date|address|phone|email|school-year|subtitle|description|body|paragraph|quote|label|tagline)/i;
   const cleanTitle = (el: TextElement) =>
     (el.text || "").replace(/\{\{[^}]+\}\}/g, "").replace(/\s+/g, " ").trim();
