@@ -15,7 +15,6 @@ const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, c => c.toUpper
 export const BulkCertificateModal: React.FC = () => {
   const { project, activePage, setProject } = usePublisher();
   const [open, setOpen] = useState(false);
-  useEffect(() => { const show = () => { setOpen(true); setStep(0); }; window.addEventListener('publisher:open-bulk-certificates', show); return () => window.removeEventListener('publisher:open-bulk-certificates', show); }, []);
   const [step, setStep] = useState(0);
   const [raw, setRaw] = useState('Juan Dela Cruz\nMaria Santos\nPedro Reyes');
   const [rows, setRows] = useState<Row[]>([{id:'0',values:['Juan Dela Cruz'],selected:true},{id:'1',values:['Maria Santos'],selected:true},{id:'2',values:['Pedro Reyes'],selected:true}]);\n  const cancelRef = useRef(false);
@@ -30,6 +29,7 @@ export const BulkCertificateModal: React.FC = () => {
   const [progress, setProgress] = useState(0);
   const [mapping, setMapping] = useState<Record<string,string>>({});
   const fileRef = useRef<HTMLInputElement>(null);
+  useEffect(() => { const show = () => { setOpen(true); setStep(0); }; window.addEventListener('publisher:open-bulk-certificates', show); return () => window.removeEventListener('publisher:open-bulk-certificates', show); }, []);
   const fields = useMemo(() => {
     const text = activePage.elements.filter((e): e is TextElement => e.type === 'text' && !e.locked);
     const tags = Array.from(new Set(text.flatMap(e => Array.from(e.text.matchAll(/{{\s*([^}]+)\s*}}/g)).map(m => m[1]))));
@@ -52,7 +52,7 @@ export const BulkCertificateModal: React.FC = () => {
   const isPortrait = orientation === 'auto' ? preset !== 4 : orientation === 'portrait';
   const count = Math.max(1,Math.ceil(active.length / slots));
   const updateRow = (id:string, col:number, value:string) => setRows(old=>old.map(r=>r.id===id?{...r,values:r.values.map((v,i)=>i===col?value:v)}:r));
-  const header = (i:number) => rows[0]?.values[i] || `Column ${i+1}`;
+  const header = (i:number) => `Column ${i+1}`;
   const makePage = (row:Row, idx:number):Page => {
     const values = Object.fromEntries(row.values.map((v,i)=>[header(i),v]));
     const resolve = (value:string) => value.replace(/{{\s*([^}]+)\s*}}/g,(_m,key)=>values[key] ?? values[key.toLowerCase()] ?? '');
