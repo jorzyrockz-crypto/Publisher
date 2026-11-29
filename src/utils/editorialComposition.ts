@@ -106,9 +106,43 @@ function readCopy(page: Page): TypeCopy | null {
   );
   if (texts.length < 2) return null;
 
-  const bySize = [...texts].sort((a, b) => b.fontSize - a.fontSize);
-  const titleSource = bySize[0];
-  const title = (titleSource.text || "").trim().replace(/\s+/g, " ");
+  // Match the headline logic used by the enhancement pass: the largest text block
+  // is not necessarily the title. Recipient names, quotations, captions, and body copy
+  // can be larger in deliberately asymmetric layouts.
+  const titleHint = /(?:^|[-_\\s])(title|headline|heading|hero|banner|masthead|display)(?:$|[-_\\s])/i;
+  const excludedHint = /(?:recipient|awardee|student|learner|honoree|signature|caption|footer|date|address|phone|email|school-year|subtitle|description|body|paragraph|quote|label|tagline)/i;
+  const cleanTitle = (el: TextElement) =>
+    (el.text || "").replace(/\{\{[^}]+\}\}/g, "").replace(/\s+/g, " ").trim();
+  const titleScore = (el: TextElement) => {
+    const copy = cleanTitle(el);
+    const identity = `${el.id} ${el.name ?? ""}`;
+    const words = copy.split(/\s+/).filter(Boolean).length;
+    const concise = copy.length >= 3 && copy.length <= 64 && words <= 10;
+    const hinted = titleHint.test(identity);
+    const excluded = excludedHint.test(identity);
+    const sentence = /[.!?]$/.test(copy) && copy.length > 24;
+    return Math.min(el.fontSize, 72) * 1.35 +
+      (el.fontWeight === "bold" || Number(el.fontWeight) >= 700 ? 5 : 0) +
+      (el.fontRole === "display" || el.fontRole === "script" ? 9 : 0) +
+      Math.max(0, 1 - el.y / Math.max(1, ...page.elements.map((item) => item.y + item.height))) * 5 +
+      (hinted ? 100 : 0) - (excluded ? 45 : 0) - (!concise ? 35 : 0) - (sentence ? 18 : 0);
+  };
+  const explicitlyNamed = texts
+    .filter((el) => titleHint.test(`${el.id} ${el.name ?? ""}`) &&
+      !excludedHint.test(`${el.id} ${el.name ?? ""}`))
+    .sort((a, b) => titleScore(b) - titleScore(a));
+  const candidates = texts.filter((el) => {
+    const identity = `${el.id} ${el.name ?? ""}`;
+    const copy = cleanTitle(el);
+    return !excludedHint.test(identity) && copy.length >= 3 && copy.length <= 64 &&
+      copy.split(/\s+/).filter(Boolean).length <= 10 &&
+      !(/[.!?]$/.test(copy) && copy.length > 24);
+  });
+  const titleSource = explicitlyNamed[0] ??
+    [...(candidates.length ? candidates : texts)].sort(
+      (a, b) => titleScore(b) - titleScore(a) || a.y - b.y,
+    )[0];
+  const title = cleanTitle(titleSource);
   if (!title) return null;
 
   const contactPattern =
