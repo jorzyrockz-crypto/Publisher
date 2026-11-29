@@ -8,7 +8,7 @@ import { resolveMasterElementsForPdf } from '../../utils/pdfExport';
 type Row = { id: string; values: string[]; selected: boolean };
 type Preset = 1 | 2 | 4 | 8;
 const splitData = (raw: string): string[][] => {
-  const lines = raw.trim().split(/\r?
+  const lines = raw.trim().split(/\r?\n/).filter(Boolean);
 /).filter(Boolean);
   return lines.map(line => line.includes('\t') ? line.split('\t') : line.includes(',') ? line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(v => v.replace(/^"|"$/g,'')) : [line]);
 };
@@ -57,15 +57,18 @@ export const BulkCertificateModal: React.FC = () => {
   const updateRow = (id:string, col:number, value:string) => setRows(old=>old.map(r=>r.id===id?{...r,values:r.values.map((v,i)=>i===col?value:v)}:r));
   const header = (i:number) => `Column ${i+1}`;
   const makePage = (row:Row, idx:number):Page => {
-    const values = Object.fromEntries(row.values.map((v,i)=>[header(i),v]));
-    const resolve = (value:string) => value.replace(/{{\s*([^}]+)\s*}}/g,(_m,key)=>values[key] ?? values[key.toLowerCase()] ?? '');
+    const resolve = (value:string, fallbackColumn = -1) => value.replace(/{{\\s*([^}]+)\\s*}}/g,(_m,key)=>{
+      const mapped = mapping[key] || (fallbackColumn >= 0 ? `Column ${fallbackColumn+1}` : '');
+      const col = Number(String(mapped).replace('Column ',''))-1;
+      return row.values[col] || '';
+    });
     const elements = activePage.elements.map(el => {
       if(el.type!=='text' || el.locked) return {...el};
       const target = mapping[el.id];
       if(target) {
-        const col = Number(target.replace('Column ','') )-1;
+        const col = Number(target.replace('Column ',''))-1;
         const val = row.values[col] || '';
-        return {...el,text:el.text.match(/{{\s*[^}]+\s*}}/) ? resolve(el.text) : val,autoFit:autoFit?'shrink':el.autoFit};
+        return {...el,text:el.text.match(/{{\\s*[^}]+\\s*}}/) ? resolve(el.text,col) : val,autoFit:autoFit?'shrink':el.autoFit};
       }
       return {...el,text:resolve(el.text),autoFit:autoFit?'shrink':el.autoFit};
     });
@@ -96,7 +99,7 @@ export const BulkCertificateModal: React.FC = () => {
       if(!ctx) throw new Error('Could not prepare the sheet canvas.');
       const pdf = new jsPDF({orientation:portrait?'p':'l',unit:'pt',format:[ptW,ptH]});
       const tileW = (sheetCanvas.width-gapX*(colsN+1))/colsN;
-      const tileH = (sheetCanvas.height-gapY*(rowsN+1))/rowsN;
+      const rowsN = preset / colsN;\n      const tileH = (sheetCanvas.height-gapY*(rowsN+1))/rowsN;
       for(let i=0;i<exportCount;i++){
         if(cancelRef.current) break;
         const page = makePage(active[unique ? i : 0],i);
