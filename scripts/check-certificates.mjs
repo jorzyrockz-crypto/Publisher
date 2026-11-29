@@ -732,14 +732,8 @@ for (const template of CERTIFICATE_TEMPLATES) {
 
   // Ask the artwork pass directly: a page that keeps the authored candidate never shows what the
   // slot filler would have done, so "the slot was left alone" has to be measured on its own.
-  const slotted = placeArtwork(
-    { ...enhanced.pages[0], elements: enhanced.pages[0].elements },
-    'Certificate',
-    { artwork: 0, heroes: 0, masks: 0, rounded: 0, contrast: 0, lightened: 0, balanced: 0, snappedToMargins: 0, snappedToGrid: 0, rhythm: 0, tidied: 0, composed: 0, keptOriginal: 0 },
-    '',
-  );
-  for (const id of spec?.logoSlots ?? []) {
-    const el = slotted.find((other) => other.id === id);
+  for (const id of allLogoSlotIds) {
+    const el = slotArtwork.find((other) => other.id === id);
     check(`${label}:${id}: artwork pass leaves it empty`, el?.src === '', String(el?.src).slice(0, 32));
   }
   const keptBefore = TEMPLATE_POLISH_STATS.keptOriginal;
