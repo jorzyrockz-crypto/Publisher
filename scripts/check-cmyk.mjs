@@ -207,6 +207,14 @@ check('PDF writer rejects invalid page geometry', (() => {
     return error instanceof Error && error.message.includes('invalid dimensions');
   }
 })());
+check('PDF writer rejects non-finite crop-mark coordinates', (() => {
+  try {
+    buildCmykPdf([sheet(a4Box, { marks: [[0, 0, Number.NaN, 10]] })]);
+    return false;
+  } catch (error) {
+    return error instanceof Error && error.message.includes('invalid crop-mark coordinates');
+  }
+})());
 
 const bytes = buildCmykPdf([sheet(a4Box)], { title: 'A4', creator: 'StudioPress (CMYK)' });
 const text = Buffer.from(bytes).toString('latin1');
