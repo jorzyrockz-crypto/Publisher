@@ -129,6 +129,20 @@ try {
   }, 'Flyer', 'community reading');
   check('editorial composition declines rather than truncating long copy', longCopy === null);
 
+  const crampedCopy = composeEditorial({
+    id: 'cramped-copy-page',
+    name: 'Cramped Copy Flyer',
+    width: 320,
+    height: 400,
+    backgroundColor: '#ffffff',
+    elements: [
+      makeText('flyer-title', 'COMMUNITY READING DAY', 24, { y: 30 }),
+      makeText('flyer-description', 'Community reading activities for every learner. '.repeat(8).trim(), 12, { y: 120 }),
+      makeText('event-contact', 'Contact: reading@example.com', 10, { y: 350 }),
+    ],
+  }, 'Flyer', 'community reading');
+  check('editorial composition declines when body copy cannot fit above its footer', crampedCopy === null);
+
   const formalPage = {
     id: 'formal-artwork-page',
     name: 'Formal page',
