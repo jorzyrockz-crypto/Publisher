@@ -392,6 +392,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'Step 2 of docs/inspector-map.md: content commits as you type so the code redraws live, four working presets (URL, Wi-Fi, email, phone) rather than placeholders, and ink/paper through the Smart Colour panel with a warning that a pale code will not scan.',
   },
   {
+    id: 'typography-panel',
+    label: 'Typography: weight, size, spacing, paragraph, columns, fitting',
+    surface: 'Edit drawer (one text box selected) · Text drawer ▸ Letters',
+    designer: { file: 'src/components/workspace/TypographyPanel.tsx', symbol: 'TypographyPanel' },
+    origin: 'Inspector · Case 2 (character, paragraph and effects)',
+    note: 'Step 3 of docs/inspector-map.md, and the one that mattered most: text is what people use, and the Inspector held all of its typography. Bold/italic/underline, the alignments and the size stepper stay on the contextual bar, which is on screen at the same time; a WordArt headline keeps its five sections. Columns, gap, indent and size re-measure through resizeTextBox so the frame agrees with the canvas handles.',
+  },
+  {
     id: 'margins',
     label: 'Page margins (normal / narrow / wide / none)',
     surface: 'Edit drawer (nothing selected)',

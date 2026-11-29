@@ -44,6 +44,7 @@ import { resizeTextBox } from '../../utils/textResize';
 import type { ImageElement, PublisherElement, QRElement, TableElement, TextElement } from '../../types/publisher';
 import { PicturePanel } from './PicturePanel';
 import { QrPanel } from './QrPanel';
+import { TypographyPanel } from './TypographyPanel';
 import { TablePanel } from './TablePanel';
 import type { ShapeColourRole, TextColourRole } from '../../types/colourControl';
 
@@ -472,6 +473,13 @@ export const DesignerEditPanel: React.FC = () => {
     primary?.type === 'image' && !(primary as ImageElement).isSticker ? (primary as ImageElement) : null;
   /** A table and a QR have no other home: the drawer is the only place they can be edited. */
   const table = primary?.type === 'table' ? (primary as TableElement) : null;
+  /**
+   * Typography for the selected text box. A WordArt headline is text too, but its look is the WordArt panel's
+   * business — five sections of it, two buttons away — so this block is for ordinary text and stops where the
+   * bar already is.
+   */
+  const bodyText =
+    primary?.type === 'text' && !(primary as TextElement).isWordArt ? (primary as TextElement) : null;
   const qr = primary?.type === 'qr' ? (primary as QRElement) : null;
 
   const selectionSection = primary && (
@@ -679,6 +687,14 @@ export const DesignerEditPanel: React.FC = () => {
             </button>
             <button
               type="button"
+              onClick={() => openTextControl('letters')}
+              className={`${pill(textControlSection === 'letters')} flex items-center justify-center gap-1`}
+              title="Weight, size, leading and tracking"
+            >
+              <Type size={11} /> Letters
+            </button>
+            <button
+              type="button"
               onClick={() => openTextControl('colour')}
               className={`${pill(textControlSection === 'colour')} flex items-center justify-center gap-1`}
               title="Text colour"
@@ -883,6 +899,7 @@ export const DesignerEditPanel: React.FC = () => {
       {mode === 'page' && pageSection}
       {mode === 'selection' && selectionSection}
       {mode === 'selection' && picture && <PicturePanel image={picture} />}
+      {mode === 'selection' && bodyText && <TypographyPanel text={bodyText} />}
       {mode === 'selection' && table && <TablePanel table={table} />}
       {mode === 'selection' && qr && <QrPanel qr={qr} />}
       {mode === 'arrange' && arrangeSection}

@@ -31,6 +31,8 @@ const TABLE_PANEL = readFileSync(new URL('../src/components/workspace/TablePanel
 const QR_PANEL = readFileSync(new URL('../src/components/workspace/QrPanel.tsx', import.meta.url), 'utf8');
 const COLOUR_PANEL = readFileSync(new URL('../src/components/workspace/ColourControlPanel.tsx', import.meta.url), 'utf8');
 const COLOUR_TYPES = readFileSync(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
+const TYPO_PANEL = readFileSync(new URL('../src/components/workspace/TypographyPanel.tsx', import.meta.url), 'utf8');
+const TEXT_PANE = readFileSync(new URL('../src/components/canvas/TextControlsPanel.tsx', import.meta.url), 'utf8');
 const PANEL_LINES = PANEL.split('\n');
 const DRAWER = readFileSync(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
 const DOC = new URL('../docs/inspector-map.md', import.meta.url);
@@ -125,15 +127,11 @@ const CASES = [
       'Character / Paragraph / Effects switcher',
       'Quick styles bound to the brand kit',
       'Universal type (make every box like this one)',
-      'Font weight & size',
-      'Leading, tracking, word spacing, baseline shift',
       'Case & OpenType toggles, small caps, ordinals',
-      'Underline / strikethrough, script position, highlight',
+      'Underline / strikethrough, script position',
       'Text fill as gradient',
-      'Horizontal & vertical frame alignment',
-      'First-line indent, columns & gap',
-      'Lists, tab stops with leaders',
-      'Shrink to fit, fit box, hyphenation',
+      'Vertical frame alignment',
+      'Tab stops with leaders',
       'Drop cap',
       'Canva-style text effects',
       'Curved / circular text',
@@ -141,7 +139,19 @@ const CASES = [
       'Text drop shadow',
       'Frame inset, fill & border',
     ],
-    moved: ['Font family (Text drawer)', 'Text colour, highlight, stroke (Smart Colour panel)'],
+    // Step 3: the typography block. The bar keeps bold/italic/underline, the alignments and the size stepper —
+    // duplicating a control that is on screen at the same time would be two things to reconcile.
+    moved: [
+      'Font family (Text pane)',
+      'Text colour, highlight, stroke (Smart Colour panel)',
+      'Font weight & size',
+      'Leading, tracking, word spacing, baseline shift',
+      'Paragraph alignment (also on the text bar)',
+      'Lists (bullets, numbers)',
+      'First-line indent',
+      'Columns & gap',
+      'Hyphenation, shrink to fit',
+    ],
   },
   {
     id: 'shape',
@@ -396,6 +406,54 @@ check(
   'an empty "owns" list and an empty "moved" list is an unstarted section, not a finished one'
 );
 
+/* ── step 3: typography ──────────────────────────────────────────────────────────────── */
+
+const TYPO_COVERAGE = [
+  ['weight', /aria-label="Font weight"/],
+  ['size', /aria-label="Font size"/],
+  ['leading', /title="Line height"/],
+  ['tracking', /title="Letter spacing"/],
+  ['word spacing', /label="Word space"/],
+  ['baseline', /label="Baseline"/],
+  ['alignment', /ALIGNMENTS\.map/],
+  ['lists', /Bulleted list/],
+  ['first-line indent', /aria-label="First-line indent"/],
+  ['columns', /columns: count/],
+  ['column gap', /columnGap/],
+  ['hyphenation', /aria-label="Hyphenate"/],
+  ['shrink to fit', /aria-label="Shrink to fit"/],
+];
+for (const [label, pattern] of TYPO_COVERAGE) {
+  check(`the typography panel covers ${label}`, pattern.test(TYPO_PANEL), label);
+}
+check(
+  'a change that moves the measure re-measures the box',
+  /resizeTextBox\(/.test(TYPO_PANEL) && /const remeasure/.test(TYPO_PANEL),
+  'columns and indent change the wrap; growing the frame by a guess would disagree with the canvas handles'
+);
+check(
+  'the Edit drawer shows typography for a selected text box',
+  /mode === 'selection' && bodyText && <TypographyPanel/.test(EDIT_PANEL),
+  ''
+);
+check(
+  'a WordArt headline keeps the WordArt panel',
+  /!\(primary as TextElement\)\.isWordArt/.test(EDIT_PANEL),
+  'five WordArt sections already exist; a second, plainer type block would be a rival'
+);
+check(
+  'the Text pane has a typography section of its own',
+  TEXT_PANE.includes("section === 'letters'") && /TypographyPanel[\s\S]{0,200}mode="styles"/.test(TEXT_PANE),
+  ''
+);
+// The bar and the panel must not both own bold/italic/underline: two controls for one property is the bug the
+// drawer is supposed to stop making.
+check(
+  'the panel does not duplicate the text bar\'s bold, italic and underline',
+  !/fontWeight.*toggle|toggleBold|fontStyle.*toggle|textDecoration.*toggle/.test(TYPO_PANEL),
+  'those are on TextActionBar, which is on screen at the same time'
+);
+
 /* ── every element type has a row ─────────────────────────────────────────────────────── */
 
 const TYPES = ['text', 'shape', 'image', 'table', 'qr'];
@@ -461,7 +519,7 @@ const render = () => {
   lines.push(row('---', '---', '---'));
   const verdict = [
     ['Page', 'yes, for setup', 'gradients, patterns, brand kit card, per-side margins'],
-    ['Text', 'no', 'weight/size, leading, tracking, lists, columns, effects, WordArt presets, frame'],
+    ['Text', 'half — typography is here', 'case/OpenType, script, drop cap, text effects, curved text, WordArt presets, frame'],
     ['Shape', 'colour only', 'geometry, gradient/pattern fill, corner radius, stroke, shadow, glow'],
     ['Picture', 'crop, mask, style, tone, shadow', 'print resolution, BorderArt frames, fit/zoom/pan, placeholder swap'],
     ['Table', 'yes', 'nothing — the table card is now a duplicate to retire'],
@@ -482,8 +540,11 @@ const render = () => {
   lines.push('   columns, border width; and for a QR its content, the four presets and the ink/paper pair. Both');
   lines.push('   colour them through the Smart Colour panel rather than a popover, which is what `check:colour-panel`');
   lines.push('   requires of anything in a drawer.');
-  lines.push('3. **Text, part two** — weight/size, leading, tracking and the paragraph switches, into the Text');
-  lines.push('   drawer beside the font list it already has.');
+  lines.push('3. ~~**Text, part two**~~ — **done** (`TypographyPanel.tsx`): weight, size, the four spacing sliders,');
+  lines.push('   alignment, lists, first-line indent, columns and gap, hyphenation and shrink-to-fit. It lives in');
+  lines.push('   the Edit drawer for a selected text box and as a “Letters” section in the Text pane, and it');
+  lines.push('   re-measures the box when a change moves the measure. Bold/italic/underline and the size stepper');
+  lines.push('   stay on the contextual bar, which is on screen at the same time.');
   lines.push('4. **Shape** — geometry, fill mode, corner radius and stroke; the pieces people reach for daily.');
   lines.push('5. **Multi-selection** — batch crop/BorderArt/filters, which only make sense with two or more');
   lines.push('   selected and are the clearest argument for a drawer that knows about more than one object.');
