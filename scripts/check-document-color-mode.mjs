@@ -42,7 +42,7 @@ assert.equal((restored.pages[0].elements[1]).fillColor, '#00aa66');
 
 const cmyk = convertDocumentColorMode(source, 'cmyk');
 assert.equal(cmyk.colorMode, 'cmyk');
-assert.notEqual((cmyk.pages[0].elements[0]).color, '#ff0000');
+assert.notEqual(cmyk.pages[0].backgroundColor, '#336699');
 const cmykToGray = convertDocumentColorMode(cmyk, 'grayscale');
 assert.equal(cmykToGray.colorMode, 'grayscale');
 const cmykToRgb = convertDocumentColorMode(cmykToGray, 'rgb');
