@@ -2,6 +2,7 @@ import { DocumentProject, Page } from '../types/publisher';
 import { renderPageModelToCanvas } from './canvasRenderer';
 import { projectBaseName } from './projectFile';
 import { expandCanvasWithBleed } from './imageExport';
+import { inchesToPixels, inchesToPoints, pixelsToPoints } from './printUnits';
 import {
   PrintSettings,
   buildBookletSheets,
@@ -85,14 +86,13 @@ export async function exportToPdf(
   const bleedIn = Math.max(0, options.bleedIn ?? 0);
   const cropMarks = Boolean(options.cropMarks);
   const markMarginIn = cropMarks ? Math.max(0.15, options.cropMarkMarginIn ?? 0.25) : 0;
-  const ptPerIn = 72;
-  const bleedPt = bleedIn * ptPerIn;
+  const bleedPt = inchesToPoints(bleedIn);
 
   const firstPage = project.pages[0];
   const orientation = firstPage.width > firstPage.height ? 'l' : 'p';
   const mediaSize = (page: Page): [number, number] => [
-    (page.width + (bleedIn + markMarginIn) * 2) * ptPerIn,
-    (page.height + (bleedIn + markMarginIn) * 2) * ptPerIn,
+    pixelsToPoints(page.width) + inchesToPoints((bleedIn + markMarginIn) * 2),
+    pixelsToPoints(page.height) + inchesToPoints((bleedIn + markMarginIn) * 2),
   ];
 
   const pdf = new jsPDF({
@@ -112,7 +112,8 @@ export async function exportToPdf(
 
     // Bleed: mirror the outer edge pixels so artwork runs past the trim line.
     if (bleedIn > 0) {
-      const bleedPx = Math.round((bleedIn / page.width) * canvas.width);
+      // The page is rendered at 2×, so convert physical inches to pixels at that scale.
+      const bleedPx = inchesToPixels(bleedIn, 2);
       const bg =
         page.backgroundColor || (page.backgroundGradient ? page.backgroundGradient.color1 : '#ffffff');
       canvas = expandCanvasWithBleed(canvas, bleedPx, bg);
@@ -121,10 +122,10 @@ export async function exportToPdf(
     const imgData = canvas.toDataURL('image/jpeg', 0.95);
 
     // Trim box = where the design gets cut (page bounds, inset by the mark margin)
-    const trimX = markMarginIn * ptPerIn + bleedPt;
+    const trimX = inchesToPoints(markMarginIn) + bleedPt;
     const trimY = trimX;
-    const trimW = page.width * ptPerIn;
-    const trimH = page.height * ptPerIn;
+    const trimW = pixelsToPoints(page.width);
+    const trimH = pixelsToPoints(page.height);
 
     // The rendered canvas already includes the mirrored bleed when requested,
     // so it is drawn outwards from the trim box by exactly `bleedPt`.
