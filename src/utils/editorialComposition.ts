@@ -361,17 +361,62 @@ function fitHeadline(
 ) {
   const heavy =
     Number(weight) >= 600 || String(weight).toLowerCase().includes("bold");
-  const perCharRatio = (uppercase ? 0.74 : 0.66) + (heavy ? 0.03 : 0);
+  const weightFactor = heavy ? 1.06 : 1;
+  // Approximate glyph advances rather than treating every character as equally wide.
+  // This is intentionally conservative and independent of browser/font measurement APIs.
+  const glyphWidth = (character: string) => {
+    if (/\s/.test(character)) return 0.28;
+    if (/[ilI1|.,'!:;]/.test(character)) return 0.3;
+    if (/[mwMW@%&]/.test(character)) return 0.88;
+    if (/[A-Z0-9]/.test(character)) return uppercase ? 0.69 : 0.66;
+    if (/[()\[\]{}]/.test(character)) return 0.38;
+    if (/[—–-]/.test(character)) return 0.58;
+    return 0.54;
+  };
   const measure = (size: number) => {
-    const perLine = Math.max(5, Math.floor(width / (size * perCharRatio)));
-    return Math.max(1, Math.ceil(text.length / perLine));
+    const maxAdvance = Math.max(1, width / (size * weightFactor));
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    let lines = 1;
+    let lineAdvance = 0;
+
+    for (const word of words) {
+      const wordAdvance = [...word].reduce((sum, character) => sum + glyphWidth(character), 0);
+      const spaceAdvance = lineAdvance > 0 ? glyphWidth(" ") : 0;
+
+      if (lineAdvance > 0 && lineAdvance + spaceAdvance + wordAdvance <= maxAdvance) {
+        lineAdvance += spaceAdvance + wordAdvance;
+        continue;
+      }
+      if (lineAdvance > 0) {
+        lines += 1;
+        lineAdvance = 0;
+      }
+
+      // Long unbroken words still wrap at character boundaries.
+      if (wordAdvance > maxAdvance) {
+        let chunkAdvance = 0;
+        for (const character of word) {
+          const advance = glyphWidth(character);
+          if (chunkAdvance > 0 && chunkAdvance + advance > maxAdvance) {
+            lines += 1;
+            chunkAdvance = 0;
+          }
+          chunkAdvance += advance;
+        }
+        lineAdvance = chunkAdvance;
+      } else {
+        lineAdvance = wordAdvance;
+      }
+    }
+    return lines;
   };
 
   let size = startSize;
   while (size > minSize && measure(size) > maxLines) {
-    size -= Math.max(1, Math.round(startSize * 0.05));
+    size = Math.max(minSize, size - Math.max(1, Math.round(startSize * 0.05)));
   }
-  return { size, lines: measure(size) };
+  const lines = measure(size);
+  return { size, lines, fits: lines <= maxLines, measure };
 }
 
 /** Blocks must not touch: a composition that overlaps is worse than the layout it replaced. */
@@ -547,6 +592,10 @@ export function composeEditorial(
     titleWeight,
     titleUpperCase,
   );
+  // If the headline still exceeds its line budget at the minimum size, preserve
+  // the original template instead of squeezing the title into an unsafe text box.
+  if (!fitted.fits) return null;
+
   const eyebrowSize = Math.max(
     9,
     Math.round(short * (isStationery ? 0.017 : 0.0155)),
@@ -562,7 +611,7 @@ export function composeEditorial(
   const ruleW = Math.round(short * 0.1);
 
   const buildTypeLayout = (headlineSize: number): PublisherElement[] | null => {
-    const titleH = Math.round(fitted.lines * headlineSize * 1.12);
+    const titleLines = fitted.measure(headlineSize);\n    const titleH = Math.round(titleLines * headlineSize * 1.12);
     const bodyPerLine = Math.max(14, Math.floor(textW / (bodySize * 0.52)));
     const bodyLines = copy.body
       ? Math.max(1, Math.ceil(copy.body.length / bodyPerLine))
