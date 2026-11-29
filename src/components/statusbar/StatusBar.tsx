@@ -72,7 +72,7 @@ export const StatusBar: React.FC = () => {
     if (nextMode === colorMode) return;
     const count = countConvertibleDocumentColors(project);
     const warning = nextMode === 'cmyk'
-      ? 'Switching to CMYK changes editable screen colour values using the built-in generic CMYK approximation. This is not an ICC-managed soft proof. Your original RGB values will be retained and can be restored or recovered with Undo.'
+      ? 'CMYK working mode keeps your editable RGB paint values intact. CMYK conversion happens in print export using the built-in generic DeviceCMYK path; it is not an ICC-managed soft proof, so printed colours may shift. Your document can return to RGB and Undo remains available.'
       : nextMode === 'grayscale'
         ? 'Switching to Grayscale converts editable colours to neutral values for preview and editing. Your original RGB values will be retained and can be restored or recovered with Undo.'
         : 'Return this document to its original RGB colour values?';
