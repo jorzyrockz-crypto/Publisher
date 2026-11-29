@@ -62,7 +62,7 @@ export const BulkCertificateModal: React.FC = () => {
       if(target) {
         const col = Number(target.replace('Column ','') )-1;
         const val = row.values[col] || '';
-        return {...el,text:el.text.match(/{{\s*[^}]+\s*}}/) ? resolve(el.text) : val};
+        return {...el,text:el.text.match(/{{\s*[^}]+\s*}}/) ? resolve(el.text) : val,autoFit:autoFit?'shrink':el.autoFit};
       }
       return {...el,text:resolve(el.text)};
     });
@@ -84,7 +84,6 @@ export const BulkCertificateModal: React.FC = () => {
       const sheetWIn = portrait ? dims[0] : dims[1], sheetHIn = portrait ? dims[1] : dims[0];
       const ptW = sheetWIn * 72, ptH = sheetHIn * 72;
       const colsN = preset === 1 ? 1 : preset === 2 ? (portrait ? 1 : 2) : preset === 4 ? 2 : (portrait ? 2 : 4);
-      const rowsN = preset / colsN;
       const exportCount = unique ? active.length : preset;
       const gapIn = margin / 96;
       const gapX = gapIn * 96, gapY = gapIn * 96;
