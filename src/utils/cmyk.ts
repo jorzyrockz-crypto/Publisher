@@ -71,12 +71,13 @@ export function totalInk(ink: Cmyk): number {
  * stay sharp, so it survives; what gives way is the colour that was sitting on top of it.
  */
 export function rgbToCmyk(r: number, g: number, b: number, tacLimit = PAPER_TAC): Cmyk {
+  if (![r, g, b].every(Number.isFinite)) return { c: 0, m: 0, y: 0, k: 0 };
   const c0 = 1 - clamp01(r);
   const m0 = 1 - clamp01(g);
   const y0 = 1 - clamp01(b);
   // A neutral is built from the black plate and nothing else: four-plate greys fringe on small type and drink
   // ink for no gain, which is the one CMYK mistake every designer makes once.
-  const isNeutral = Math.max(c0, m0, y0) - Math.min(c0, m0, y0) <= 0.06;
+  const isNeutral = Math.max(c0, m0, y0) - Math.min(c0, m0, y0) <= 1 / 255;
   const k = isNeutral ? Math.min(c0, m0, y0) : blackComponent(c0, m0, y0);
   let c = Math.max(0, c0 - k);
   let m = Math.max(0, m0 - k);
