@@ -192,7 +192,14 @@ check(
 );
 check('the image stream length matches its bytes', text.includes(`/Length ${converted.data.length} >>`));
 check('no compression is claimed when there is none', !text.includes('/Filter /FlateDecode'));
-check('the title reaches the info dictionary', text.includes('/Title (A4)'));
+check('the title reaches the info dictionary as UTF-16BE metadata', text.includes('/Title <feff00410034>'));
+const unicodeMeta = Buffer.from(
+  buildCmykPdf([sheet(a4Box)], { title: 'Oquendo (Aklan)\\n校' })
+).toString('latin1');
+check(
+  'Unicode and line breaks remain safely encoded in PDF metadata',
+  unicodeMeta.includes('/Title <feff') && unicodeMeta.includes('000a6821') && !unicodeMeta.includes('/Title (')
+);
 
 // The xref must point at its objects — the classic way a hand-written PDF breaks.
 const startxref = Number((text.match(/startxref\s+(\d+)/) || [])[1]);
