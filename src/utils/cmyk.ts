@@ -67,9 +67,21 @@ export function totalInk(ink: Cmyk): number {
  * The clamp scales the chromatic plates only. Black is what gives the colour its depth and what text needs to
  * stay sharp, so it survives; what gives way is the colour that was sitting on top of it.
  */
-export function rgbToCmyk(r: number, g: number, b: number, tacLimit = PAPER_TAC): Cmyk {
+type CmykTuple = [number, number, number, number];
+
+function rgbToCmykInto(
+  r: number,
+  g: number,
+  b: number,
+  tacLimit: number,
+  out: CmykTuple
+): void {
   if (!Number.isFinite(r) || !Number.isFinite(g) || !Number.isFinite(b)) {
-    return { c: 0, m: 0, y: 0, k: 0 };
+    out[0] = 0;
+    out[1] = 0;
+    out[2] = 0;
+    out[3] = 0;
+    return;
   }
   const c0 = 1 - clamp01(r);
   const m0 = 1 - clamp01(g);
@@ -88,8 +100,11 @@ export function rgbToCmyk(r: number, g: number, b: number, tacLimit = PAPER_TAC)
     const room = limit - k;
     if (room <= 0) {
       // Black alone already fills the budget — the colour has to lose its black to keep any hue at all.
-      const blackOnly = Math.min(k, limit);
-      return { c: 0, m: 0, y: 0, k: blackOnly };
+      out[0] = 0;
+      out[1] = 0;
+      out[2] = 0;
+      out[3] = Math.min(k, limit);
+      return;
     }
     const scale = room / (c + m + y);
     c *= scale;
@@ -105,7 +120,22 @@ export function rgbToCmyk(r: number, g: number, b: number, tacLimit = PAPER_TAC)
       y = Math.max(0, y - (extra * y) / t);
     }
   }
-  return { c, m, y, k };
+  out[0] = c;
+  out[1] = m;
+  out[2] = y;
+  out[3] = k;
+}
+
+/**
+ * Convert one sRGB colour to CMYK, honouring a total-ink ceiling.
+ *
+ * The clamp scales the chromatic plates only. Black is what gives the colour its depth and what text needs to
+ * stay sharp, so it survives; what gives way is the colour that was sitting on top of it.
+ */
+export function rgbToCmyk(r: number, g: number, b: number, tacLimit = PAPER_TAC): Cmyk {
+  const values: CmykTuple = [0, 0, 0, 0];
+  rgbToCmykInto(r, g, b, tacLimit, values);
+  return { c: values[0], m: values[1], y: values[2], k: values[3] };
 }
 
 /** sRGB hex (`#rrggbb`) → CMYK. */
@@ -140,12 +170,20 @@ export function tacLabel(ink: Cmyk): string {
   return `${Math.round(totalInk(ink) * 100)} %`;
 }
 
-/** The ink as 8-bit plates, which is what a DeviceCMYK image stream carries. */
-export function cmykBytes(ink: Cmyk, tacLimit = PAPER_TAC): [number, number, number, number] {
-  let c = Math.round(clamp01(ink.c) * 255);
-  let m = Math.round(clamp01(ink.m) * 255);
-  let y = Math.round(clamp01(ink.y) * 255);
-  let k = Math.round(clamp01(ink.k) * 255);
+/** Write one CMYK sample into an existing output buffer without allocating a tuple per pixel. */
+function writeCmykBytes(
+  cValue: number,
+  mValue: number,
+  yValue: number,
+  kValue: number,
+  tacLimit: number,
+  out: Uint8Array,
+  offset: number
+): number {
+  let c = Math.round(clamp01(cValue) * 255);
+  let m = Math.round(clamp01(mValue) * 255);
+  let y = Math.round(clamp01(yValue) * 255);
+  let k = Math.round(clamp01(kValue) * 255);
 
   // Enforce TAC after 8-bit rounding too: independently rounding four plates can otherwise
   // push the stored PDF samples a little above the floating-point conversion ceiling.
@@ -166,7 +204,18 @@ export function cmykBytes(ink: Cmyk, tacLimit = PAPER_TAC): [number, number, num
       y = Math.floor(y * scale);
     }
   }
-  return [c, m, y, k];
+  out[offset] = c;
+  out[offset + 1] = m;
+  out[offset + 2] = y;
+  out[offset + 3] = k;
+  return (c + m + y + k) / 255;
+}
+
+/** The ink as 8-bit plates, which is what a DeviceCMYK image stream carries. */
+export function cmykBytes(ink: Cmyk, tacLimit = PAPER_TAC): [number, number, number, number] {
+  const out = new Uint8Array(4);
+  writeCmykBytes(ink.c, ink.m, ink.y, ink.k, tacLimit, out, 0);
+  return [out[0], out[1], out[2], out[3]];
 }
 
 /**
@@ -194,19 +243,15 @@ export function canvasToCmyk(
   const { width, height, data: rgba } = image;
   const out = new Uint8Array(width * height * 4);
   let maxInk = 0;
+  const ink: CmykTuple = [0, 0, 0, 0];
   for (let i = 0, o = 0; i < rgba.length; i += 4, o += 4) {
     const alpha = rgba[i + 3] / 255;
     // Composite on white: a PDF image has no alpha, and paper is what shows through.
     const r = (rgba[i] * alpha + 255 * (1 - alpha)) / 255;
     const g = (rgba[i + 1] * alpha + 255 * (1 - alpha)) / 255;
     const b = (rgba[i + 2] * alpha + 255 * (1 - alpha)) / 255;
-    const ink = rgbToCmyk(r, g, b, tacLimit);
-    const [c, m, y, k] = cmykBytes(ink, tacLimit);
-    out[o] = c;
-    out[o + 1] = m;
-    out[o + 2] = y;
-    out[o + 3] = k;
-    const total = (c + m + y + k) / 255;
+    rgbToCmykInto(r, g, b, tacLimit, ink);
+    const total = writeCmykBytes(ink[0], ink[1], ink[2], ink[3], tacLimit, out, o);
     if (total > maxInk) maxInk = total;
   }
   return { data: out, maxInk };
