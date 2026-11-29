@@ -9,7 +9,7 @@ It has a subject now: **the thing you have selected**, and it changes to match.
 | Selection | Drawer | What it holds |
 | --- | --- | --- |
 | nothing | **Page** | page size, orientation, margins, page fill; the master page (pick, edit, hide); rulers, grid, snap, select/pan; the four view modes |
-| one element | **Selection** | name, lock, hide; X / Y / W / H and rotation as numbers; opacity; arrange ×4; duplicate, delete; align to the page ×6; and the editing that fits the kind — typography and colour for text, the five WordArt sections for a headline, and for a picture the crop / mask / style / tone / finish cards (`PicturePanel.tsx`) |
+| one element | **Selection** | name, lock, hide; X / Y / W / H and rotation as numbers; opacity; arrange ×4; duplicate, delete; align to the page ×6; and the editing that fits the kind — typography and colour for text, the five WordArt sections for a headline, the crop / mask / style / tone / finish cards for a picture (`PicturePanel.tsx`), a table's themes and rows (`TablePanel.tsx`), a QR's content and colours (`QrPanel.tsx`) |
 | several | **Arrange** | align ×6, distribute across/down (three or more), group, ungroup, boolean ops when they are all shapes, lock/unlock all, duplicate, delete |
 
 The title in the drawer header says which: *Page*, *Selection* or *Arrange*.
@@ -63,8 +63,10 @@ Inspector once its replacement is in and used:
    frame, remove the background, filter presets, the seven tone sliders and the drop shadow. What stays right is
    deliberate — print resolution, BorderArt frames and fit/zoom/pan are sheet-scale, collage-scale and gesture
    work, and duplicating the gesture sliders would let them disagree with the drag.
-4. **Next:** tables and QR codes (small, self-contained) → one pane that reads the type; then text effects →
-   the text panel; then shape geometry, fill mode, corner radius and stroke.
+4. **Done:** tables and QR codes → `TablePanel` (themes, header/banding, rows and columns, border width) and
+   `QrPanel` (content, four presets, ink and paper). Both colour through the Smart Colour panel, which is what
+   `check:colour-panel` requires of anything in a drawer — the Inspector cards for them are now duplicates to
+   retire. **Next:** text effects → the text panel; then shape geometry, fill mode, corner radius and stroke.
 5. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 `docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`

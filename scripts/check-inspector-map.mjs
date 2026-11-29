@@ -27,6 +27,10 @@ const PICTURE_PANEL = readFileSync(
   'utf8'
 );
 const EDIT_PANEL = readFileSync(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
+const TABLE_PANEL = readFileSync(new URL('../src/components/workspace/TablePanel.tsx', import.meta.url), 'utf8');
+const QR_PANEL = readFileSync(new URL('../src/components/workspace/QrPanel.tsx', import.meta.url), 'utf8');
+const COLOUR_PANEL = readFileSync(new URL('../src/components/workspace/ColourControlPanel.tsx', import.meta.url), 'utf8');
+const COLOUR_TYPES = readFileSync(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
 const PANEL_LINES = PANEL.split('\n');
 const DRAWER = readFileSync(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
 const DOC = new URL('../docs/inspector-map.md', import.meta.url);
@@ -208,16 +212,33 @@ const CASES = [
     element: 'Table',
     range: [4946, 5131],
     probe: 'Table Themes',
-    owns: ['Table themes', 'Header row & banded rows', 'Add / remove rows', 'Add / remove columns', 'Custom colours & border'],
-    moved: ['X/Y/W/H, rotation, opacity', 'Arrange'],
+    // Step 2: a table had no home on the left at all; `TablePanel` is it now.
+    owns: [],
+    moved: [
+      'X/Y/W/H, rotation, opacity',
+      'Arrange',
+      'Table themes',
+      'Header row & banded rows',
+      'Add / remove rows',
+      'Add / remove columns',
+      'Header, alt-row and border colours',
+      'Border width',
+    ],
   },
   {
     id: 'qr',
     element: 'QR code',
     range: [5133, 5221],
     probe: 'QR Code Generator',
-    owns: ['Format presets (URL · Wi-Fi · email · phone)', 'Content', 'Foreground / background colour'],
-    moved: ['X/Y/W/H, rotation, opacity', 'Arrange'],
+    // Step 2, same panel plan: content, presets and the ink/paper pair.
+    owns: [],
+    moved: [
+      'X/Y/W/H, rotation, opacity',
+      'Arrange',
+      'Format presets (URL · Wi-Fi · email · phone)',
+      'Content',
+      'Ink and paper colour',
+    ],
   },
   {
     id: 'common',
@@ -268,7 +289,12 @@ for (const entry of CASES) {
     slice.includes(entry.probe),
     `"${entry.probe}" not found in ${from}–${to}`
   );
-  check(`${entry.id}: it owns something`, entry.owns.length > 0, '');
+  // A section may legitimately own nothing once it has moved; then it must show what it moved instead.
+  check(
+    `${entry.id}: it owns or has moved something`,
+    entry.owns.length > 0 || entry.moved.length > 2,
+    'an empty owns list with nothing moved is an unstarted section'
+  );
   check(`${entry.id}: it has a destination`, Boolean(DESTINATIONS[entry.destination ?? (entry.id === 'image' ? 'image' : 'drawer')]), '');
 }
 
@@ -325,6 +351,51 @@ check(
   'without it the first group\'s margin collapses out and the top of the drawer can clip'
 );
 
+/* ── step 2: tables and QR codes ──────────────────────────────────────────────────────── */
+
+const TABLE_COVERAGE = [
+  ['themes', /TABLE_THEMES\.map/],
+  ['header row', /showHeaderRow/],
+  ['banded rows', /bandedRows/],
+  ['add and remove rows', /addRow[\s\S]*removeRow/],
+  ['add and remove columns', /addColumn[\s\S]*removeColumn/],
+  ['border width', /borderWidth/],
+];
+for (const [label, pattern] of TABLE_COVERAGE) {
+  check(`the table panel covers ${label}`, pattern.test(TABLE_PANEL), label);
+}
+const QR_COVERAGE = [
+  ['content', /aria-label="QR content"/],
+  ['presets', /PRESETS\.map/],
+  ['ink and paper', /openColourControl\(\{ kind: 'qr'/],
+];
+for (const [label, pattern] of QR_COVERAGE) {
+  check(`the QR panel covers ${label}`, pattern.test(QR_PANEL), label);
+}
+check(
+  'the drawer mounts the table and QR panels',
+  /mode === 'selection' && table && <TablePanel/.test(EDIT_PANEL) &&
+    /mode === 'selection' && qr && <QrPanel/.test(EDIT_PANEL),
+  'an element with no panel has no home'
+);
+// Colours in a drawer are the Smart Colour panel's job, never a popover: `check:colour-panel` enforces it, and
+// these two kinds have to be wired into it or the swatches would be dead buttons.
+check(
+  'the colour panel answers table and QR requests',
+  /kind === 'table'/.test(COLOUR_PANEL) && /kind === 'qr'/.test(COLOUR_PANEL),
+  ''
+);
+check(
+  'both colour roles are declared in the request type',
+  /kind: 'table'/.test(COLOUR_TYPES) && /kind: 'qr'/.test(COLOUR_TYPES),
+  ''
+);
+check(
+  'a section that moved owns nothing',
+  CASES.filter((entry) => entry.owns.length === 0).every((entry) => entry.moved.length > 2),
+  'an empty "owns" list and an empty "moved" list is an unstarted section, not a finished one'
+);
+
 /* ── every element type has a row ─────────────────────────────────────────────────────── */
 
 const TYPES = ['text', 'shape', 'image', 'table', 'qr'];
@@ -352,9 +423,10 @@ const render = () => {
   );
   lines.push('in the drawer must still be there by symbol. Edit the script, not this file.');
   lines.push('');
-  lines.push('The short version: **a picture, a table, a QR code and a sticker still need the right-hand');
-  lines.push('Inspector for everything but their position.** Text needs it for most of its typography. The page');
-  lines.push('and plain objects are already covered by the left drawer.');
+  lines.push('The short version: **tables and QR codes are done — the drawer owns them outright.** Pictures have');
+  lines.push('a home now (crop, mask, style, tone, finish); what is left on the right is sheet-scale and gesture work.');
+  lines.push('Text still needs the Inspector for most of its typography, and a sticker for everything past its');
+  lines.push('colour. The page and plain objects are covered by the left drawer already.');
   lines.push('');
 
   lines.push('## Where each section should live');
@@ -374,7 +446,9 @@ const render = () => {
     lines.push(
       row(
         `**${entry.element}**<br>\`PropertiesPanel.tsx:${entry.range[0]}–${entry.range[1]}\``,
-        entry.owns.map((item) => `· ${item}`).join('<br>'),
+        entry.owns.length === 0
+          ? '**moved — nothing left**'
+          : entry.owns.map((item) => `· ${item}`).join('<br>'),
         entry.moved.map((item) => `· ${item}`).join('<br>')
       )
     );
@@ -390,8 +464,8 @@ const render = () => {
     ['Text', 'no', 'weight/size, leading, tracking, lists, columns, effects, WordArt presets, frame'],
     ['Shape', 'colour only', 'geometry, gradient/pattern fill, corner radius, stroke, shadow, glow'],
     ['Picture', 'crop, mask, style, tone, shadow', 'print resolution, BorderArt frames, fit/zoom/pan, placeholder swap'],
-    ['Table', '**no**', 'themes, header/banding, rows and columns, colours'],
-    ['QR', '**no**', 'content, presets, colours'],
+    ['Table', 'yes', 'nothing — the table card is now a duplicate to retire'],
+    ['QR', 'yes', 'nothing — size and position are the drawer’s too'],
     ['Sticker', 'colour only', 'contour border, finish, tilt, recolour, background removal'],
     ['Several', 'arrange only', 'batch crop, batch BorderArt, batch filters, layer list, blend'],
   ];
@@ -404,8 +478,10 @@ const render = () => {
   lines.push('   crop to a shape, rotate, remove the background, filter presets, the seven tone sliders and the');
   lines.push('   drop shadow now sit in the drawer, under the picture. The Inspector keeps print resolution,');
   lines.push('   BorderArt frames, fit/zoom/pan and the placeholder swap.');
-  lines.push('2. **Table & QR** — small, self-contained, no cross-panel state: one pane each, or a shared');
-  lines.push('   “Inserted object” pane that reads the type.');
+  lines.push('2. ~~**Table & QR**~~ — **done** (`TablePanel.tsx`, `QrPanel.tsx`): themes, header/banding, rows and');
+  lines.push('   columns, border width; and for a QR its content, the four presets and the ink/paper pair. Both');
+  lines.push('   colour them through the Smart Colour panel rather than a popover, which is what `check:colour-panel`');
+  lines.push('   requires of anything in a drawer.');
   lines.push('3. **Text, part two** — weight/size, leading, tracking and the paragraph switches, into the Text');
   lines.push('   drawer beside the font list it already has.');
   lines.push('4. **Shape** — geometry, fill mode, corner radius and stroke; the pieces people reach for daily.');

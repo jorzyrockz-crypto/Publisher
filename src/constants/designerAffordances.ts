@@ -376,6 +376,22 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'First move of docs/inspector-map.md: a picture used to have nothing on the left but X/Y/W/H, so the right-hand Inspector was mandatory while placing one. Crop to a ratio, crop to a shape, rotate inside the frame, remove the background, filter presets, the seven tone sliders and the drop shadow now write through the same updateElement the Inspector uses. Print resolution, BorderArt frames and fit/zoom/pan stay right on purpose — sheet-scale, collage-scale and gesture work.',
   },
   {
+    id: 'table-panel',
+    label: 'Table: themes, header/banding, rows and columns, colours',
+    surface: 'Edit drawer (one table selected)',
+    designer: { file: 'src/components/workspace/TablePanel.tsx', symbol: 'TablePanel' },
+    origin: 'Inspector · Case 5 (table design & themes)',
+    note: 'Step 2 of docs/inspector-map.md. A table had no left-hand home at all before this. Themes set all six colours and both switches at once; rows and columns add and remove one tap at a time, with the remove buttons refusing to go below 1x1. Colours open the Smart Colour panel rather than a popover, per check:colour-panel.',
+  },
+  {
+    id: 'qr-panel',
+    label: 'QR: content, presets, ink and paper',
+    surface: 'Edit drawer (one QR code selected)',
+    designer: { file: 'src/components/workspace/QrPanel.tsx', symbol: 'QrPanel' },
+    origin: 'Inspector · Case 6 (QR code generator)',
+    note: 'Step 2 of docs/inspector-map.md: content commits as you type so the code redraws live, four working presets (URL, Wi-Fi, email, phone) rather than placeholders, and ink/paper through the Smart Colour panel with a warning that a pale code will not scan.',
+  },
+  {
     id: 'margins',
     label: 'Page margins (normal / narrow / wide / none)',
     surface: 'Edit drawer (nothing selected)',

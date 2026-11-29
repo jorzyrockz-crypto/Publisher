@@ -41,8 +41,10 @@ import {
 import { usePublisher } from '../../context/PublisherContext';
 import { PAGE_SIZES } from '../../constants/pageSizes';
 import { resizeTextBox } from '../../utils/textResize';
-import type { ImageElement, PublisherElement, TextElement } from '../../types/publisher';
+import type { ImageElement, PublisherElement, QRElement, TableElement, TextElement } from '../../types/publisher';
 import { PicturePanel } from './PicturePanel';
+import { QrPanel } from './QrPanel';
+import { TablePanel } from './TablePanel';
 import type { ShapeColourRole, TextColourRole } from '../../types/colourControl';
 
 /**
@@ -468,6 +470,9 @@ export const DesignerEditPanel: React.FC = () => {
    */
   const picture =
     primary?.type === 'image' && !(primary as ImageElement).isSticker ? (primary as ImageElement) : null;
+  /** A table and a QR have no other home: the drawer is the only place they can be edited. */
+  const table = primary?.type === 'table' ? (primary as TableElement) : null;
+  const qr = primary?.type === 'qr' ? (primary as QRElement) : null;
 
   const selectionSection = primary && (
     <>
@@ -878,6 +883,8 @@ export const DesignerEditPanel: React.FC = () => {
       {mode === 'page' && pageSection}
       {mode === 'selection' && selectionSection}
       {mode === 'selection' && picture && <PicturePanel image={picture} />}
+      {mode === 'selection' && table && <TablePanel table={table} />}
+      {mode === 'selection' && qr && <QrPanel qr={qr} />}
       {mode === 'arrange' && arrangeSection}
 
       {/*
