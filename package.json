@@ -48,10 +48,11 @@
     "pack:eco": "node scripts/build-asset-pack.mjs eco-fiesta-v1",
     "pack:all": "node scripts/build-asset-pack.mjs",
     "check:perf": "node scripts/check-performance.mjs",
-    "check": "npm run check:home && npm run check:certs && npm run check:clipart && npm run check:cache && npm run check:affordances && npm run check:artboard && npm run check:fit && npm run check:scale && npm run check:fonts && npm run check:zoom-crisp && npm run check:tarpaulin && npm run check:cmyk && npm run check:identity && npm run check:whatsnew && npm run check:wordart-config && npm run check:edit-panel && npm run check:selection-chrome && npm run check:drag-cost && npm run check:colour-panel && npm run check:drawer-handle && npm run check:inspector-map && npm run check:context-menu && npm run check:modals && npm run check:modals-live && npm run check:floor && npm run check:pages && npm run check:perf",
+    "check": "npm run check:home && npm run check:certs && npm run check:clipart && npm run check:cache && npm run check:affordances && npm run check:artboard && npm run check:fit && npm run check:scale && npm run check:fonts && npm run check:zoom-crisp && npm run check:tarpaulin && npm run check:cmyk && npm run check:identity && npm run check:whatsnew && npm run check:wordart-config && npm run check:edit-panel && npm run check:selection-chrome && npm run check:drag-cost && npm run check:colour-panel && npm run check:drawer-handle && npm run check:inspector-map && npm run check:context-menu && npm run check:zoom && npm run check:modals && npm run check:modals-live && npm run check:floor && npm run check:pages && npm run check:perf",
     "check:modals": "node scripts/check-modals.mjs",
     "check:modals-live": "node scripts/check-bulk-live.mjs",
-    "check:context-menu": "node scripts/check-context-menu.mjs"
+    "check:context-menu": "node scripts/check-context-menu.mjs",
+    "check:zoom": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-zoom.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

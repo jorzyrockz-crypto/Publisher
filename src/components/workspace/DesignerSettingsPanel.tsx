@@ -155,7 +155,7 @@ export const DesignerSettingsPanel: React.FC = () => {
 
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
-            <p className="text-[10.5px] font-semibold text-[#4a5661]">Display scale</p>
+            <p className="text-[10.5px] font-semibold text-[#4a5661]">Chrome scale</p>
             <p className="text-[10px] tabular-nums text-[#8a8fa3]">
               {detected} · {Math.round(appliedScale * 100)}%
             </p>
@@ -183,7 +183,8 @@ export const DesignerSettingsPanel: React.FC = () => {
             })}
           </div>
           <p className="text-[9.5px] leading-snug text-[#8a8fa3]">
-            Grows the chrome on a large screen; the artwork keeps its size.
+            Menus, rulers and buttons — the chrome only. The page keeps its size, and zooming the canvas never
+            moves this number.
           </p>
         </div>
       </div>

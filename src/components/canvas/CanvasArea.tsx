@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import React, { useCallback, useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { snapPaperPosition } from '../../utils/artboardSnapping';
 import { ARTBOARD_GAP, MAX_ZOOM, MIN_ZOOM } from '../../constants/artboard';
@@ -30,6 +30,7 @@ import { PageCanvas } from './PageCanvas';
 import { HorizontalRuler, VerticalRuler } from './Ruler';
 import { useCanvasTouchGestures } from '../../hooks/useCanvasTouchGestures';
 import { useLiveZoom } from '../../hooks/useLiveZoom';
+import { useNonPassiveTouch, useNonPassiveWheel } from '../../hooks/useNonPassiveWheel';
 import {
   Plus,
   Hand,
@@ -200,18 +201,10 @@ export const CanvasArea: React.FC = () => {
     setZoom,
   });
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    // Grabbing the canvas mid-tween stops it — nothing fights a gesture in progress.
-    cancelFitAnimation(true);
-    if (!(e.ctrlKey || e.metaKey)) return;
-    e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.08 : -0.08;
-    zoomLive(currentZoom() + delta, { clientX: e.clientX, clientY: e.clientY });
-  };
 
   // Fingers are turned into the mouse events every drag handler here already understands;
   // two fingers pinch-zoom and a long press opens the canvas menu. See the hook for details.
-  const touchGestures = useCanvasTouchGestures({
+  const { pinchMove: onNativePinchMove, ...touchGestures } = useCanvasTouchGestures({
     containerRef,
     zoom,
     setZoom,
@@ -445,6 +438,38 @@ export const CanvasArea: React.FC = () => {
     fitRafRef.current = null;
     if (interrupted) fitInterruptedRef.current = true;
   };
+
+  /**
+   * Ctrl/⌘ + wheel zooms the *workspace*, never the page.
+   *
+   * This runs as a native, non-passive listener (see `useNonPassiveWheel`) because React 19 attaches
+   * `wheel` to the root passively, which makes `preventDefault()` a no-op. The browser's page zoom was
+   * therefore winning the gesture and scaling the whole shell — chrome and all. Cancelling first is what
+   * makes the canvas the only thing that grows.
+   */
+  const handleWheel = useCallback(
+    (e: WheelEvent) => {
+      // Grabbing the canvas mid-tween stops it — nothing fights a gesture in progress.
+      cancelFitAnimation(true);
+      if (!(e.ctrlKey || e.metaKey)) return;
+      // The whole point: stop the browser's page zoom before it starts.
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.08 : -0.08;
+      zoomLive(currentZoom() + delta, { clientX: e.clientX, clientY: e.clientY });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentZoom, zoomLive]
+  );
+  useNonPassiveWheel(containerRef, handleWheel);
+
+  // The workspace wrapper, not the scroll viewport: the React touch handlers are bound there, so the
+  // native twin has to be too or a pinch that starts on the ruler is only half handled.
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  useNonPassiveTouch(workspaceRef, {
+    onMove: (event) => {
+      onNativePinchMove(event);
+    },
+  });
 
   /**
    * Move zoom and scroll together, and report where it actually settled. Zoom is painted through
@@ -725,6 +750,7 @@ export const CanvasArea: React.FC = () => {
 
       {/* Main Workspace Area: Left Ruler + Scrollable Pasteboard Canvas */}
       <div
+        ref={workspaceRef}
         className="flex flex-1 w-full h-full overflow-hidden relative"
         data-canvas-workspace="true"
         {...touchGestures}
@@ -749,7 +775,6 @@ export const CanvasArea: React.FC = () => {
           data-canvas-viewport="true"
           // Divided by the interface scale: the chrome grows on a big screen, the artwork does not.
           style={{ ['--sp-zoom' as string]: zoom / uiScale }}
-          onWheel={handleWheel}
           onMouseDown={handleWorkspaceMouseDown}
           className={`flex-1 h-full overflow-auto relative ${
             viewMode !== 'artboard' || isEditingMaster
