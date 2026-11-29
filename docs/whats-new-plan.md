@@ -1,7 +1,7 @@
 # Telling you what changed
 
-**Status:** built, revision 3 — the flat list is now sliced per group and paginated, with a chevron next/back
-and an image only where one is applicable.
+**Status:** built, revision 4 — the flat list is sliced per group and paginated (chevron next/back, an image
+only where one is applicable), and the notes now load on first open instead of with the app.
 
 ## The ask
 
@@ -118,6 +118,34 @@ final — no "mark as read" chore.
 | W3 | `WhatsNewPanel` card — the popover, one group per slide with a chevron next/back, an optional image, dots, `Got it`. |
 | W4 | `npm run check:whatsnew` (ids unique and descending, every item has a title and a detail, the current release is the newest, unseen logic round-trips), affordance row, README line, this doc. |
 
+
+### Two modules, because only one of them is a button
+
+The chip has to exist at startup; the notes do not. Keeping them in one file meant a 26 px button carrying
+seven paragraphs, eight icon imports and the chevrons in the entry bundle — and the entry bundle is where the
+catalogue already lives (`check:perf`).
+
+| module | what | when it loads |
+| --- | --- | --- |
+| `src/constants/currentRelease.ts` | the id and the label, nothing else | startup |
+| `src/utils/whatsNew.ts` | `readSeenRelease` / `markReleaseSeen` / `hasUnseenRelease` over the id | startup |
+| `src/components/statusbar/WhatsNewChip.tsx` | the button, the dot, "is it open", the outside click | startup |
+| `src/components/statusbar/WhatsNewPanel.tsx` | the carousel: slides, chevrons, dots, images, `Got it` | first open (`React.lazy`, 3.6 kB gzip) |
+| `src/constants/whatsNewRelease.ts` | the authored copy and the three-deep history | first open, with the panel |
+
+`readSeenRelease` resolves the history with a dynamic `import()` only in `releaseIds()`, which exists for the
+check script — so nothing on the mount path can pull the panel chunk in by accident.
+
+**The check catches both failure modes.** Two places holding one release id can disagree, so the ids and
+labels are compared; and the boundary itself can rot, so `check:whatsnew` fails if the chip imports the copy,
+if the panel stops being lazy, or if the unseen logic imports the copy. That is 33 checks now.
+
+**A measurement bug this uncovered.** `check:perf` called every chunk except jsPDF/html2canvas/JSZip "startup",
+which counted lazy modals that preload nowhere — the budget was effectively full before this release and
+nothing could shrink it. It now sums the entry script plus the chunks `index.html` really preloads (394.6 kB on
+this branch, against the same 520 kB ceiling), and a new check fails if a chunk it calls deferred appears in
+the document. The 3.6 kB panel chunk is deferred; the app opens lighter than master did.
+
 ## Risks
 
 * **The status bar is the most crowded 34 px in the app.** The chip is icon + two words and hides below the
@@ -146,6 +174,7 @@ final — no "mark as read" chore.
 | W3 | The card: 320 px, popover tokens, one group per slide (heading, optional 128 px image with chevron discs over it, icon + title + detail lines, dots), a hairline, `Got it` with the release id in the corner | same file |
 | W4 | `spWhatsNewIn` (260 ms rise), `spWhatsNewDot` (one 1.3 s ring pulse), `spWhatsNewPanel` (140 ms), `spWhatsNewSlide` (160 ms, one per group change), all removed under `prefers-reduced-motion`; `npm run check:whatsnew` (28 checks, 9 of them on the slices); affordance row; README | `src/index.css`, `scripts/check-whats-new.mjs` |
 | W5 | Revision 3: the release is sliced into `groups` with an optional image, the panel paginates with chevrons / arrows / swipe / dots, and `CURRENT_RELEASE.items` is derived from the slices so there is one list, not two | `src/constants/whatsNew.ts`, `src/components/statusbar/WhatsNewChip.tsx` |
+| W6 | Revision 4, after merging master: the panel moved to its own lazy chunk and the copy moved with it, so the chip no longer drags four groups of paragraphs, eight icons and `lucide`'s chevrons into the entry bundle. `check:perf` was corrected to measure what `index.html` actually preloads | `WhatsNewPanel.tsx`, `whatsNewRelease.ts`, `currentRelease.ts`, `scripts/check-performance.mjs` |
 
 **Three things the build settled.**
 
@@ -171,3 +200,8 @@ final — no "mark as read" chore.
 **Not verified here.** The feel of 260 ms, the ring pulse and the 160 ms slide — there is no browser in this
 sandbox. The durations are in one CSS block, so tuning them is a one-line change; the images were checked for
 aspect ratio and existence, not yet seen inside the card on a real screen.
+
+**Verified without a browser.** A jsdom harness bundled the real `WhatsNewChip` (with its lazy panel) and drove
+it: nothing renders before the click, the panel appears after it, the four groups come up in order with their
+images and alt text, both chevrons wrap, `ArrowRight` moves the same way, and `Got it` closes the card, writes
+`studiopress.seenRelease = 2026.11` and clears the dot.

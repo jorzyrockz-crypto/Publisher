@@ -14,7 +14,9 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { CURRENT_RELEASE, RELEASE_HISTORY } from '../src/constants/whatsNew.ts';
+import { CURRENT_RELEASE, RELEASE_HISTORY } from '../src/constants/whatsNewRelease.ts';
+import { CURRENT_RELEASE_ID, CURRENT_RELEASE_LABEL } from '../src/constants/currentRelease.ts';
+import { readFileSync } from 'node:fs';
 import {
   hasUnseenRelease,
   markReleaseSeen,
@@ -111,11 +113,40 @@ check(
 
 check('history starts with the current release', RELEASE_HISTORY[0].id === CURRENT_RELEASE.id, RELEASE_HISTORY[0].id);
 check('history is at most three deep', RELEASE_HISTORY.length <= 3, `${RELEASE_HISTORY.length}`);
-check('history ids are unique', new Set(releaseIds()).size === RELEASE_HISTORY.length, releaseIds().join(', '));
+const historyIds = await releaseIds();
+check('history ids are unique', new Set(historyIds).size === RELEASE_HISTORY.length, historyIds.join(', '));
 check(
   'history runs newest first',
   RELEASE_HISTORY.every((release, i) => i === 0 || release.id < RELEASE_HISTORY[i - 1].id),
-  releaseIds().join(' > ')
+  historyIds.join(' > ')
+);
+
+
+/* ── the split ──────────────────────────────────────────────────────────────────────────── */
+// The chip draws at startup and the copy does not, so the id and label live in a light module. Two sources of
+// truth for one string is a rot hazard; the boundary itself is a startup-cost hazard.
+
+check(
+  'the light module names the same release as the copy',
+  CURRENT_RELEASE_ID === CURRENT_RELEASE.id && CURRENT_RELEASE_LABEL === CURRENT_RELEASE.label,
+  `${CURRENT_RELEASE_ID} / ${CURRENT_RELEASE_LABEL} vs ${CURRENT_RELEASE.id} / ${CURRENT_RELEASE.label}`
+);
+
+const CHIP = readFileSync(new URL('../src/components/statusbar/WhatsNewChip.tsx', import.meta.url), 'utf8');
+const PANEL = readFileSync(new URL('../src/components/statusbar/WhatsNewPanel.tsx', import.meta.url), 'utf8');
+const UTIL = readFileSync(new URL('../src/utils/whatsNew.ts', import.meta.url), 'utf8');
+
+check(
+  'the chip does not import the copy',
+  !/from '.*constants\/whatsNewRelease'/.test(CHIP) && !/from '.*constants\/whatsNew'/.test(CHIP),
+  'the notes must arrive with the panel chunk, not the entry bundle'
+);
+check('the panel is lazy, not a static import', CHIP.includes('lazy(') && CHIP.includes("import('./WhatsNewPanel')"), '');
+check('the panel is where the copy is imported', PANEL.includes("constants/whatsNewRelease'"), '');
+check(
+  'the unseen logic needs no copy to answer',
+  !/from '.*constants\/(whatsNewRelease|whatsNew)'/.test(UTIL),
+  'hasUnseenRelease() runs on mount; it must not pull the panel chunk in'
 );
 
 /* ── the dot ────────────────────────────────────────────────────────────────────────────── */

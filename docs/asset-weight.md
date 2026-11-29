@@ -86,6 +86,9 @@ npm run check:cache    # the remote-pack loader
 - art changed after its thumb was made (`stale …`),
 - the manifest is absent,
 - a card's art, the eight-card viewport, the whole shelf, or the app's JS crosses its budget,
+- **opening the app** (entry script + the chunks `index.html` preloads) crosses 520 kB gzip — chunks held back
+  behind `React.lazy` are measured in the whole-app budget, not the startup one, because nobody downloads them
+  until they open that surface; and a chunk classed as held back must not appear in `index.html` at all,
 - a listing surface fetches an image eagerly, or a grid has lost its `content-visibility`.
 
 `check:certs` independently fails if a template references a plate with no thumb, so a new template

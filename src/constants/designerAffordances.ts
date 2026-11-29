@@ -58,9 +58,9 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     id: 'whats-new',
     label: "What's new — release notes sliced per group, with a dot until they are read",
     surface: 'Status bar',
-    designer: { file: 'src/components/statusbar/WhatsNewChip.tsx', symbol: 'WhatsNewChip' },
+    designer: { file: 'src/components/statusbar/WhatsNewPanel.tsx', symbol: 'WhatsNewPanel' },
     origin: 'new — releases shipped silently',
-    note: 'A quiet chip in the utility tail: a 5 px dot and one 260 ms rise plus a single ring pulse when the stored release id is not the current one, nothing under prefers-reduced-motion. Opening the panel marks the release read — no "mark as read" chore — and the chip stays as a place to look back at. Notes are authored in src/constants/whatsNew.ts, three releases deep, because a changelog built from commit subjects reads like a git log. The release is sliced per group (New features, Print & export, Improvements, Look & feel) and paginated — one group per slide, chevron next/back that wrap, ArrowLeft/Right and a swipe doing the same, dots and an n / m count, an image only on the groups where one is applicable.',
+    note: 'A quiet chip in the utility tail: a 5 px dot and one 260 ms rise plus a single ring pulse when the stored release id is not the current one, nothing under prefers-reduced-motion. Opening the panel marks the release read — no "mark as read" chore — and the chip stays as a place to look back at. Notes are authored in src/constants/whatsNewRelease.ts, three releases deep, because a changelog built from commit subjects reads like a git log. The release is sliced per group (New features, Print & export, Improvements, Look & feel) and paginated — one group per slide, chevron next/back that wrap, ArrowLeft/Right and a swipe doing the same, dots and an n / m count, an image only on the groups where one is applicable.',
   },
   {
     id: 'font-schemes',
