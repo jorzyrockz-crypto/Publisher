@@ -1,5 +1,4 @@
 import type { DocumentColorMode, DocumentProject } from '../types/publisher';
-import { cmykToCss, hexToCmyk } from './cmyk';
 
 type ColorChannels = { r: number; g: number; b: number; a: number };
 
@@ -51,10 +50,9 @@ function convertColor(value: string, mode: Exclude<DocumentColorMode, 'rgb'>): s
     return formatColor({ ...channels, r: gray, g: gray, b: gray });
   }
 
-  const hex = `#${toHex(channels.r)}${toHex(channels.g)}${toHex(channels.b)}`;
-  const simulated = cmykToCss(hexToCmyk(hex));
-  const converted = parseColor(simulated);
-  return converted ? formatColor({ ...converted, a: channels.a }) : value;
+  // CMYK is retained as a document working-mode flag, not destructively written into RGB paint values.
+  // The actual CMYK plate conversion remains in the dedicated print-export pipeline.
+  return value;
 }
 
 function clone<T>(value: T): T {
@@ -142,6 +140,13 @@ export function convertDocumentColorMode(
     delete restored.colorMode;
     delete restored.colorModeOriginals;
     return restored;
+  }
+
+  if (targetMode === 'cmyk') {
+    const converted = clone(source);
+    converted.colorMode = 'cmyk';
+    delete converted.colorModeOriginals;
+    return converted;
   }
 
   const nextOriginals: Record<string, string> = {};
