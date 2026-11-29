@@ -14,6 +14,7 @@ const server = await createServer({
 try {
   const { enhanceProject } = await server.ssrLoadModule('/src/utils/templateEnhance.ts');
   const { placeArtwork } = await server.ssrLoadModule('/src/utils/templatePolish.ts');
+  const { composeEditorial } = await server.ssrLoadModule('/src/utils/editorialComposition.ts');
   const makeText = (id, text, fontSize, extra = {}) => ({
     id,
     type: 'text',
@@ -98,6 +99,22 @@ try {
     }),
   ]), 'Narrative Report').project.pages[0].elements;
   check('authored WordArt is preserved in formal categories', authored[0]?.isWordArt === true && authored[0]?.wordArtStyle === 'trophy-gold');
+
+  const composed = composeEditorial({
+    id: 'editorial-headline-page',
+    name: 'Reading Festival Flyer',
+    width: 816,
+    height: 1056,
+    backgroundColor: '#ffffff',
+    elements: [
+      makeText('recipient-name', 'Alexandria Maria Guadalupe', 62, { y: 260 }),
+      makeText('quote-copy', 'A long inspirational quotation that should not become the composition title.', 54, { y: 420 }),
+      makeText('poster-title', 'READING FESTIVAL', 36, { y: 80 }),
+      makeText('event-date', 'November 2026', 18, { y: 900 }),
+    ],
+  }, 'Flyer', 'reading festival');
+  const composedTitle = composed?.elements.find((el) => el.id === 'cmp-title-editorial-headline-page');
+  check('editorial composition uses the semantic title instead of the largest name or quote', composedTitle?.type === 'text' && composedTitle.text === 'READING FESTIVAL');
 
   const formalPage = {
     id: 'formal-artwork-page',
