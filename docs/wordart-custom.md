@@ -9,7 +9,7 @@ Now a preset is a **seed** and the box carries the differences.
   [`src/utils/wordArt.ts`](../src/utils/wordArt.ts).
 - **The bar:** [`WordArtActionBar.tsx`](../src/components/canvas/WordArtActionBar.tsx).
 - **The panel:** [`WordArtRailPanel.tsx`](../src/components/canvas/WordArtRailPanel.tsx).
-- **The gate:** `npm run check:wordart-config` (484 checks).
+- **The gate:** `npm run check:wordart-config` (487 checks).
 
 ## The data, and why it is deltas
 
@@ -109,8 +109,10 @@ The chrome is the toolbar's own, deliberately: 40 px chips on a `#f8fafb` ground
 accent border when the section is open, 36 px inner buttons for the stepper and the alignment group, hairline
 separators, a bare icon button for Reset and the red one for Remove — the same measurements as `TextActionBar`,
 so a WordArt headline's bar reads as the same toolbar with different contents. It leads with the preset chip
-rather than a "WordArt" label, and it **wraps** instead of scrolling: a single row cropped at the right edge is how
-the remove button ended up half off-screen when the rail was open.
+rather than a "WordArt" label, and it is **one row, always**: it neither wraps onto a second line (which covers the
+page) nor scrolls (which is how the remove button ended up half off-screen with the rail open). When space runs
+out the two *labels* that can afford it — the preset name and the font family — ellipsize, while the stepper,
+the alignment group and the destructive buttons are `flex-shrink-0` and stay whole.
 
 ## The panel
 

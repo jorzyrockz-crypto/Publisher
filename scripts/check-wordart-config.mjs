@@ -295,7 +295,7 @@ check('remove WordArt sets isWordArt false', bar.includes('{ isWordArt: false }'
 // it is editing — a certificate title is 300–400 px.
 check(
   "the bar's pills use the toolbar's 40 px chrome",
-  /h-10 px-2 rounded-\[10px\] flex items-center gap-1\.5 border/.test(bar)
+  /h-10 px-1\.5 rounded-\[10px\] flex items-center gap-1\.5 border/.test(bar)
 );
 check('the bar\'s chips sit on the same faint ground as the text bar', bar.includes('bg-[#f8fafb] text-[#161a22]'));
 check(
@@ -304,10 +304,21 @@ check(
     bar.indexOf("open('wordart-presets')") < bar.indexOf("open('wordart-fill')")
 );
 check('the bar carries no second label competing with its chips', !bar.includes('>WordArt</span>'));
+// One row, always. It does not wrap (a second line covers the page) and it does not scroll (a cropped row is
+// how the remove button ended up half off-screen): the *labels* give way instead, so every control stays whole
+// and reachable at any canvas width.
+check('the bar is one row', bar.includes('flex flex-nowrap items-center justify-center') && !bar.includes('flex-wrap '));
 check(
-  'a narrow canvas wraps the bar instead of cropping it',
-  bar.includes('flex flex-wrap items-center justify-center'),
-  'a clipped row is how the remove button ended up half off-screen'
+  'the chips are the things that give way, not the row',
+  bar.includes('whitespace-nowrap min-w-0 flex-shrink') && bar.includes('truncate min-w-0')
+);
+check(
+  'every chip label can ellipsize, so no label can widen the row',
+  (bar.match(/truncate min-w-0/g) ?? []).length >= 5
+);
+check(
+  'the stepper, alignment and destructive buttons never shrink',
+  (bar.match(/flex-shrink-0/g) ?? []).length >= 6
 );
 const barMax = Number(/const MAX_SIZE = (\d+);/.exec(bar)?.[1] ?? 0);
 check('the size control can reach display type (≥ 400 px)', barMax >= 400, `cap ${barMax}`);

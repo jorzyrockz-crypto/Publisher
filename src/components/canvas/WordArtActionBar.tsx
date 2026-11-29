@@ -35,7 +35,7 @@ const MAX_SIZE = 600;
  * different app.
  */
 const chip = (open = false) =>
-  `h-10 px-2 rounded-[10px] flex items-center gap-1.5 border text-[12px] font-semibold whitespace-nowrap transition cursor-pointer active:scale-95 touch-manipulation ${
+  `h-10 px-1.5 rounded-[10px] flex items-center gap-1.5 border text-[11.5px] font-semibold whitespace-nowrap min-w-0 flex-shrink transition cursor-pointer active:scale-95 touch-manipulation ${
     open
       ? 'border-[#6e56cf] bg-[#efeafd] text-[#5c4bb8]'
       : 'border-[#e5e9ee] bg-[#f8fafb] text-[#161a22] hover:bg-white hover:border-[#cfc4f5]'
@@ -43,8 +43,9 @@ const chip = (open = false) =>
 
 /** A bare icon button — the same shape as the move/flip/lock run at the end of the text bar. */
 const iconBtn =
-  'min-w-[40px] min-h-[40px] p-1.5 rounded-[10px] flex items-center justify-center text-[#4a5661] transition cursor-pointer active:scale-95 touch-manipulation';
-const group = 'flex items-center border border-[#e5e9ee] rounded-[10px] bg-[#f8fafb] h-10 px-1 gap-0.5';
+  'min-w-[36px] min-h-[40px] p-1 rounded-[10px] flex items-center justify-center text-[#4a5661] transition cursor-pointer active:scale-95 touch-manipulation flex-shrink-0';
+const group =
+  'flex items-center border border-[#e5e9ee] rounded-[10px] bg-[#f8fafb] h-10 px-0.5 gap-0.5 flex-shrink-0';
 
 /**
  * The WordArt bar.
@@ -105,18 +106,18 @@ export const WordArtActionBar: React.FC<{ element: TextElement }> = ({ element }
   return (
     <div
       data-wordart-bar="true"
-      className="pointer-events-auto max-w-[96%] bg-white/95 backdrop-blur-md border border-[#e5e9ee] rounded-2xl shadow-[0_8px_28px_rgba(22,26,34,0.10)] px-2.5 py-1.5 flex flex-wrap items-center justify-center gap-1 select-none touch-manipulation"
+      className="pointer-events-auto max-w-[96%] bg-white/95 backdrop-blur-md border border-[#e5e9ee] rounded-2xl shadow-[0_8px_28px_rgba(22,26,34,0.10)] px-2 py-1 flex flex-nowrap items-center justify-center gap-0.5 select-none touch-manipulation"
     >
       {/* 1. The preset, named. The chevron is the promise that this opens a gallery. */}
       <button
         type="button"
         onClick={() => open('wordart-presets')}
-        className={`${chip(isOpen('wordart-presets'))} max-w-[156px]`}
+        className={`${chip(isOpen('wordart-presets'))} max-w-[142px]`}
         title="Presets — open the WordArt gallery"
         aria-expanded={isOpen('wordart-presets')}
       >
-        <Layers size={15} className="text-[#6e56cf] flex-shrink-0" />
-        <span className="truncate">{preset?.label ?? 'WordArt'}</span>
+        <Layers size={14} className="text-[#6e56cf] flex-shrink-0" />
+        <span className="truncate min-w-0">{preset?.label ?? 'WordArt'}</span>
         <ChevronDown size={13} className="opacity-50 flex-shrink-0" />
       </button>
 
@@ -124,12 +125,12 @@ export const WordArtActionBar: React.FC<{ element: TextElement }> = ({ element }
       <button
         type="button"
         onClick={() => open('type')}
-        className={`${chip(isOpen('type'))} max-w-[140px]`}
+        className={`${chip(isOpen('type'))} max-w-[124px]`}
         title="Font — open the font list"
         aria-expanded={isOpen('type')}
       >
         <span className="text-[13px] font-bold text-[#6e56cf] leading-none">A</span>
-        <span className="truncate">{family}</span>
+        <span className="truncate min-w-0">{family}</span>
         <span className="w-3 h-3 rounded-full border border-[#161a22] flex-shrink-0 opacity-70" />
       </button>
 
@@ -141,8 +142,8 @@ export const WordArtActionBar: React.FC<{ element: TextElement }> = ({ element }
         title="Fill & Stroke — colour, gradient, rim and keyline"
         aria-expanded={isOpen('wordart-fill')}
       >
-        <Palette size={14} className={isOpen('wordart-fill') ? '' : 'text-[#5c4bb8]'} />
-        <span>Fill &amp; Stroke</span>
+        <Palette size={13} className={isOpen('wordart-fill') ? '' : 'text-[#5c4bb8]'} />
+        <span className="truncate min-w-0">Fill &amp; Stroke</span>
         <span
           aria-hidden="true"
           className="ml-0.5 h-3.5 w-3.5 rounded-full flex-shrink-0 ring-1 ring-black/10"
@@ -162,8 +163,8 @@ export const WordArtActionBar: React.FC<{ element: TextElement }> = ({ element }
         title="3D & Shadow — extrusion depth, shadow and glow"
         aria-expanded={isOpen('wordart-effects')}
       >
-        <SquareDashed size={14} />
-        <span>3D &amp; Shadow</span>
+        <SquareDashed size={13} />
+        <span className="truncate min-w-0">3D &amp; Shadow</span>
       </button>
 
       {/* 5. Curve */}
@@ -174,8 +175,8 @@ export const WordArtActionBar: React.FC<{ element: TextElement }> = ({ element }
         title="Curve — arch up, arch down, wave"
         aria-expanded={isOpen('wordart-curve')}
       >
-        <Spline size={14} />
-        <span>Curve</span>
+        <Spline size={13} />
+        <span className="truncate min-w-0">Curve</span>
       </button>
 
       <div className="w-[1px] h-4 bg-[#e5e9ee] mx-0.5 flex-shrink-0" />
@@ -185,7 +186,7 @@ export const WordArtActionBar: React.FC<{ element: TextElement }> = ({ element }
         <button
           type="button"
           onClick={() => setSize(size - 2)}
-          className="w-9 h-9 flex items-center justify-center rounded-[8px] text-[#4a5661] hover:text-[#5c4bb8] hover:bg-white cursor-pointer active:scale-95 touch-manipulation"
+          className="w-8 h-9 flex items-center justify-center rounded-[8px] text-[#4a5661] hover:text-[#5c4bb8] hover:bg-white cursor-pointer active:scale-95 touch-manipulation flex-shrink-0"
           title="Decrease font size"
           aria-label="Decrease font size"
         >
@@ -213,12 +214,12 @@ export const WordArtActionBar: React.FC<{ element: TextElement }> = ({ element }
           }}
           aria-label="Font size"
           title={`Font size — up to ${MAX_SIZE} px, as display type goes`}
-          className="w-[38px] h-9 bg-transparent text-center text-xs font-semibold text-[#161a22] outline-none rounded-[8px] focus:bg-white focus:ring-2 focus:ring-[#6e56cf]/25 tabular-nums"
+          className="w-[36px] h-9 bg-transparent text-center text-xs font-semibold text-[#161a22] outline-none rounded-[8px] focus:bg-white focus:ring-2 focus:ring-[#6e56cf]/25 tabular-nums"
         />
         <button
           type="button"
           onClick={() => setSize(size + 2)}
-          className="w-9 h-9 flex items-center justify-center rounded-[8px] text-[#4a5661] hover:text-[#5c4bb8] hover:bg-white cursor-pointer active:scale-95 touch-manipulation"
+          className="w-8 h-9 flex items-center justify-center rounded-[8px] text-[#4a5661] hover:text-[#5c4bb8] hover:bg-white cursor-pointer active:scale-95 touch-manipulation flex-shrink-0"
           title="Increase font size"
           aria-label="Increase font size"
         >
@@ -242,7 +243,7 @@ export const WordArtActionBar: React.FC<{ element: TextElement }> = ({ element }
             aria-pressed={align === value}
             aria-label={label}
             title={label}
-            className={`w-[34px] h-8 flex items-center justify-center rounded-[7px] transition cursor-pointer active:scale-95 touch-manipulation ${
+            className={`w-[31px] h-8 flex items-center justify-center rounded-[7px] transition cursor-pointer active:scale-95 touch-manipulation ${
               align === value
                 ? 'bg-[#efeafd] text-[#5c4bb8]'
                 : 'text-[#4a5661] hover:text-[#5c4bb8] hover:bg-white'
@@ -272,11 +273,11 @@ export const WordArtActionBar: React.FC<{ element: TextElement }> = ({ element }
       <button
         type="button"
         onClick={() => updateElement(element.id, { isWordArt: false })}
-        className="min-w-[40px] min-h-[40px] p-1.5 rounded-[10px] flex items-center justify-center text-[#b42318] hover:bg-[#ffe4e7] transition cursor-pointer active:scale-95 touch-manipulation flex-shrink-0"
+        className="min-w-[36px] min-h-[40px] p-1 rounded-[10px] flex items-center justify-center text-[#b42318] hover:bg-[#ffe4e7] transition cursor-pointer active:scale-95 touch-manipulation flex-shrink-0"
         title="Remove WordArt — keep the words, drop the effect"
         aria-label="Remove WordArt"
       >
-        <X size={16} />
+        <X size={15} />
       </button>
     </div>
   );
