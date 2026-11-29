@@ -156,6 +156,19 @@ try {
   }, 'Flyer', 'community reading');
   check('editorial composition declines when body copy cannot fit above its footer', crampedCopy === null);
 
+  const wideGlyphBody = composeEditorial({
+    id: 'wide-glyph-body-page',
+    name: 'Wide Glyph Body Flyer',
+    width: 320,
+    height: 600,
+    backgroundColor: '#ffffff',
+    elements: [
+      makeText('flyer-title', 'READING DAY', 24, { y: 60 }),
+      makeText('flyer-description', 'W'.repeat(400), 12, { y: 180 }),
+    ],
+  }, 'Flyer', 'reading day');
+  check('editorial composition accounts for wide glyphs in long body copy', wideGlyphBody === null);
+
   const longEyebrow = composeEditorial({
     id: 'long-eyebrow-page',
     name: 'Long Eyebrow Flyer',
