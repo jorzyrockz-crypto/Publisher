@@ -33,6 +33,34 @@ async function assertNoHorizontalOverflow(page, label) {
   }
 }
 
+async function assertPageFitsCanvas(page, label) {
+  const bounds = await page.evaluate(() => {
+    const viewport = document.querySelector('[data-canvas-viewport="true"]');
+    const paper = document.querySelector('.print-page');
+    if (!viewport || !paper) return null;
+    const v = viewport.getBoundingClientRect();
+    const p = paper.getBoundingClientRect();
+    return {
+      viewport: { left: v.left, top: v.top, right: v.right, bottom: v.bottom },
+      paper: { left: p.left, top: p.top, right: p.right, bottom: p.bottom },
+      paperWidth: p.width,
+      paperHeight: p.height,
+    };
+  });
+  if (!bounds) throw new Error(`${label}: canvas viewport or page is missing`);
+  const tolerance = 3;
+  if (
+    bounds.paperWidth < 80 ||
+    bounds.paperHeight < 100 ||
+    bounds.paper.left < bounds.viewport.left - tolerance ||
+    bounds.paper.top < bounds.viewport.top - tolerance ||
+    bounds.paper.right > bounds.viewport.right + tolerance ||
+    bounds.paper.bottom > bounds.viewport.bottom + tolerance
+  ) {
+    throw new Error(`${label}: page is clipped or not fitted in canvas — ${JSON.stringify(bounds)}`);
+  }
+}
+
 try {
   await waitForServer();
   browser = await chromium.launch({ headless: true });
@@ -59,7 +87,11 @@ try {
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: `artifacts/browser-visual/${viewport.name}-home.png`, fullPage: false });
     await assertNoHorizontalOverflow(page, viewport.name + ' home');
-    checks += 2;
+    if (viewport.width < 600) {
+      const stripCanScroll = await page.locator('.home-strip').evaluate((el) => el.scrollWidth > el.clientWidth);
+      if (!stripCanScroll) throw new Error('phone home: shortcut strip should scroll horizontally');
+    }
+    checks += 3;
 
     const search = page.getByRole('searchbox', { name: 'Search templates' });
     await search.fill('reading');
@@ -71,9 +103,17 @@ try {
     await page.locator('.print-page').first().waitFor({ state: 'visible', timeout: 20000 });
     await page.evaluate(() => document.fonts.ready);
     await assertNoHorizontalOverflow(page, viewport.name + ' editor');
+    await assertPageFitsCanvas(page, viewport.name + ' editor');
+    if (viewport.width < 1024) {
+      const openDrawer = page.getByRole('button', { name: 'Open the studio drawer' });
+      await openDrawer.click();
+      await page.getByRole('button', { name: 'Collapse drawer' }).waitFor({ state: 'visible' });
+      await page.getByRole('button', { name: 'Collapse drawer' }).click();
+      await openDrawer.waitFor({ state: 'visible' });
+    }
     await page.screenshot({ path: `artifacts/browser-visual/${viewport.name}-editor.png`, fullPage: false });
     if (pageErrors.length) throw new Error(`${viewport.name}: browser runtime errors — ${pageErrors.join('; ')}`);
-    checks += 3;
+    checks += viewport.width < 1024 ? 5 : 4;
     await page.close();
     console.log(`PASS ${viewport.name} (${viewport.width}×${viewport.height})`);
   }
