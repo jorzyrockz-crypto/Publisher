@@ -10,6 +10,8 @@ import { openShortcutsModal } from '../../utils/uiEvents';
 import { ArtboardChip } from './ArtboardChip';
 import { DisplayPopover } from './DisplayPopover';
 import { ZoomMenu } from './ZoomMenu';
+import { convertDocumentColorMode, countConvertibleDocumentColors } from '../../utils/documentColorMode';
+import type { DocumentColorMode } from '../../types/publisher';
 import { WhatsNewChip } from './WhatsNewChip';
 import {
   dismissInstallOffer,
@@ -41,6 +43,7 @@ export const StatusBar: React.FC = () => {
     setZoom,
     zoomIn,
     zoomOut,
+    setProject,
   } = usePublisher();
 
   const windowWidth = useWindowWidth();
@@ -63,6 +66,19 @@ export const StatusBar: React.FC = () => {
         saveInfo.persisted === true ? 'storage is persistent' : 'storage may be cleared by the browser'
       }`
     : 'Documents save automatically in this browser';
+
+  const colorMode = project.colorMode ?? 'rgb';
+  const handleColorModeChange = (nextMode: DocumentColorMode) => {
+    if (nextMode === colorMode) return;
+    const count = countConvertibleDocumentColors(project);
+    const warning = nextMode === 'cmyk'
+      ? 'Switching to CMYK changes editable screen colour values using the built-in generic CMYK approximation. This is not an ICC-managed soft proof. Your original RGB values will be retained and can be restored or recovered with Undo.'
+      : nextMode === 'grayscale'
+        ? 'Switching to Grayscale converts editable colours to neutral values for preview and editing. Your original RGB values will be retained and can be restored or recovered with Undo.'
+        : 'Return this document to its original RGB colour values?';
+    if (!window.confirm(`${warning}\\n\\n${count} colour values can be converted.`)) return;
+    setProject(convertDocumentColorMode(project, nextMode));
+  };
 
   const selectionCount = selectedElementIds.length;
   const selectedElement =
@@ -126,6 +142,19 @@ export const StatusBar: React.FC = () => {
           rail; the named levels — 50 %, 100 %, Fit, Fill — live in the menu behind the percentage,
           one copy of each, which is why the fit icon that used to sit here is gone. */}
       <div className="flex items-center gap-1.5 tabular-nums flex-shrink-0">
+        <label className="flex items-center gap-1.5 whitespace-nowrap" title="Document working colour mode">
+          <span className="hidden sm:inline text-[10px] text-[#8a8fa3]">Color</span>
+          <select
+            aria-label="Document color mode"
+            value={colorMode}
+            onChange={(event) => handleColorModeChange(event.target.value as DocumentColorMode)}
+            className="h-6 rounded-[6px] border border-[#e5e9ee] bg-white px-1.5 text-[10px] font-semibold text-[#4a5661] outline-none focus-visible:ring-2 focus-visible:ring-[#b3a4f2]"
+          >
+            <option value="rgb">RGB</option>
+            <option value="cmyk">CMYK</option>
+            <option value="grayscale">Grayscale</option>
+          </select>
+        </label>
         <button
           onClick={zoomOut}
           className="hover:text-[#5c4bb8] hover:bg-[#f4f2ff] p-1 rounded-[6px] transition text-[#4a5661] cursor-pointer"
