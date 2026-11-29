@@ -1,4 +1,5 @@
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronRight } from 'lucide-react';
 
 /**
@@ -122,20 +123,105 @@ const itemClass = (danger?: boolean, disabled?: boolean) =>
         : 'cursor-pointer text-[#3d4854] hover:bg-[#f4f2ff] hover:text-[#4a3f9e]'
   }`;
 
-const Submenu: React.FC<{ items: MenuItem[]; onClose: () => void }> = ({ items, onClose }) => {
-  const [open, setOpen] = useState<string | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
+/**
+ * A panel of rows that opens beside a row of its parent.
+ *
+ * Positioned by measurement against that row rather than by CSS, because the parent is a scroll container and
+ * an absolutely-positioned child of it gets clipped at the parent's edge — which is exactly what made every
+ * submenu invisible: the rows were in the DOM, the browser drew none of them.
+ */
+/**
+ * Hover intent. Opening is immediate; closing waits a moment.
+ *
+ * The panel opens to the right of its row, so reaching it means travelling across the neighbouring rows — and
+ * closing the instant another row is hovered pulled the panel out from under the pointer halfway there. A child
+ * row switches immediately (you meant that); a plain row only asks to close, and 180 ms later the pointer is
+ * either on the panel or it was never going there.
+ */
+const useHoverIntent = (setOpenId: (id: string | null) => void) => {
+  const timer = useRef<number | null>(null);
+  const cancel = useCallback(() => {
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+  }, []);
+  const hover = useCallback(
+    (id: string | null) => {
+      cancel();
+      if (id) setOpenId(id);
+      else timer.current = window.setTimeout(() => setOpenId(null), 180);
+    },
+    [cancel, setOpenId]
+  );
+  useLayoutEffect(() => cancel, [cancel]);
+  return hover;
+};
 
-  return (
+const SubmenuPanel: React.FC<{
+  items: MenuItem[];
+  onClose: () => void;
+  depth: number;
+  /** The row this panel belongs to. Its client rect is what the panel is placed against. */
+  ownerRef: React.RefObject<HTMLDivElement | null>;
+}> = ({ items, onClose, depth, ownerRef }) => {
+  const [open, setOpen] = useState<string | null>(null);
+  const hover = useHoverIntent(setOpen);
+  const panel = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const place = () => {
+      const node = panel.current;
+      const owner = ownerRef.current;
+      if (!node || !owner) return;
+      const row = owner.getBoundingClientRect();
+      const box = node.getBoundingClientRect();
+      // Prefer the right of the row; flip left when a 210 px panel would fall off the window. The top is the
+      // row's own top, nudged up by the panel's padding so the first row lines up with the row it came from.
+      const width = Math.max(box.width, 210);
+      const height = Math.max(box.height, 40);
+      const right = row.right + GAP + 2;
+      const left = right + width <= window.innerWidth - GAP ? right : row.left - GAP - 2 - width;
+      const top = Math.max(GAP, Math.min(row.top - 6, window.innerHeight - Math.min(height, window.innerHeight - GAP * 2) - GAP));
+      setPos({ left: Math.max(GAP, left), top });
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [ownerRef, items]);
+
+  return createPortal(
     <div
       ref={panel}
       role="menu"
-      className="min-w-[210px] rounded-xl border border-[#e5e9ee] bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(21,35,45,0.28)]"
+      data-submenu-depth={depth}
+      onMouseEnter={() => hover(ownerRef.current?.dataset.rowId ?? null)}
+      className="fixed z-[150] min-w-[210px] rounded-xl border border-[#e5e9ee] bg-white p-1.5 shadow-[0_12px_32px_-8px_rgba(21,35,45,0.28)]"
+      style={{
+        left: pos?.left ?? -9999,
+        top: pos?.top ?? -9999,
+        maxHeight: Math.max(120, window.innerHeight - GAP * 2),
+        overflowY: 'auto',
+        visibility: pos ? 'visible' : 'hidden',
+      }}
     >
       {items.map((item) => (
-        <MenuRow key={item.id} item={item} onClose={onClose} openId={open} setOpenId={setOpen} />
+        <MenuRow
+          key={item.id}
+          item={item}
+          onClose={onClose}
+          openId={open}
+          hover={hover}
+          depth={depth}
+        />
       ))}
-    </div>
+    </div>,
+    // Out of the menu, and out of the page. Two things in the root block a nested panel: `overflow-y: auto`
+    // clips it at 232 px, and `backdrop-filter` makes the root the containing block for `fixed` children — so
+    // a submenu drawn inside it could not escape either way. The rows were in the DOM and painted nowhere,
+    // which is why a DOM-only check was happy with them.
+    document.body
   );
 };
 
@@ -143,8 +229,12 @@ const MenuRow: React.FC<{
   item: MenuItem;
   onClose: () => void;
   openId: string | null;
-  setOpenId: (id: string | null) => void;
-}> = ({ item, onClose, openId, setOpenId }) => {
+  hover: (id: string | null) => void;
+  /** 0 in the menu itself; one deeper per nested panel, so a submenu can open its own submenu. */
+  depth: number;
+}> = ({ item, onClose, openId, hover, depth }) => {
+  const row = useRef<HTMLDivElement>(null);
+
   if (item.kind === 'heading') {
     return (
       <p className="px-2 pb-0.5 pt-1.5 text-[9px] font-bold uppercase tracking-[0.07em] text-[#9aa4b0]">
@@ -157,12 +247,14 @@ const MenuRow: React.FC<{
   const isOpen = openId === item.id;
 
   return (
-    // `relative` is the submenu's containing block. Without it the nested panel escapes to the nearest
-    // positioned ancestor and lands wherever that happens to be.
+    // `relative` is the row's own containing block; the submenu itself is fixed and measured against this
+    // row's rect, so it does not matter what any ancestor does with overflow.
     <div
+      ref={row}
+      data-row-id={item.id}
       className="relative"
-      onMouseEnter={() => setOpenId(hasChildren ? item.id : null)}
-      onFocus={() => setOpenId(hasChildren ? item.id : null)}
+      onMouseEnter={() => hover(hasChildren ? item.id : null)}
+      onFocus={() => hover(hasChildren ? item.id : null)}
     >
       {item.divided && <div className="my-1 h-px bg-[#eef1f5]" />}
       <button
@@ -175,7 +267,7 @@ const MenuRow: React.FC<{
           if (hasChildren) {
             // Opening only. A second click used to toggle the submenu shut, which made the item feel broken:
             // you hover to open, click to commit, and the thing you were aiming at vanished under the pointer.
-            setOpenId(item.id);
+            hover(item.id);
             return;
           }
           item.onSelect?.();
@@ -197,9 +289,7 @@ const MenuRow: React.FC<{
       </button>
 
       {hasChildren && isOpen && (
-        <div className="absolute left-full top-[-6px] z-10 ml-1">
-          <Submenu items={item.children!} onClose={onClose} />
-        </div>
+        <SubmenuPanel items={item.children!} onClose={onClose} depth={depth + 1} ownerRef={row} />
       )}
     </div>
   );
@@ -213,6 +303,36 @@ export const ContextMenu: React.FC<{
   const ref = useRef<HTMLDivElement>(null);
   const [placed, setPlaced] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const hover = useHoverIntent(setOpenId);
+
+  /**
+   * Escape, or a press anywhere that is not this menu, dismisses it. A right-click menu with no way to leave
+   * without choosing something is a menu you escape by clicking the thing it is covering.
+   */
+  useLayoutEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        onClose();
+      }
+    };
+    const onDown = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      // The menu and any portalled submenu live in two places, so ask each whether it owns the press.
+      const inMenu = ref.current?.contains(target);
+      const inSubmenu = Array.from(document.querySelectorAll('[data-submenu-depth]')).some((panel) =>
+        panel.contains(target)
+      );
+      if (!inMenu && !inSubmenu) onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('mousedown', onDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('mousedown', onDown, true);
+    };
+  }, [onClose]);
 
   /** Measure, then decide. Before the measurement the menu is invisible, not misplaced. */
   const place = useCallback(() => {
@@ -261,7 +381,14 @@ export const ContextMenu: React.FC<{
       }}
     >
       {items.map((item) => (
-        <MenuRow key={item.id} item={item} onClose={onClose} openId={openId} setOpenId={setOpenId} />
+        <MenuRow
+          key={item.id}
+          item={item}
+          onClose={onClose}
+          openId={openId}
+          hover={hover}
+          depth={0}
+        />
       ))}
     </div>
   );
