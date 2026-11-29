@@ -152,15 +152,15 @@ const run = async () => {
     const s = 0.25;
     const headerPixel = pixel(ctx, Math.round(pad * s), Math.round((pad + 34) * s));
     const footerAreaInk = inkCount(ctx, Math.round(pad * s), Math.round((size.height - footerH + 20) * s), Math.max(1, Math.round((size.width - pad * 2) * s)), Math.max(1, Math.round(38 * s)));
-    check(`${size.name}: master header rule is actually rendered`, headerPixel[3] > 0 && !nearColor(headerPixel, [255,255,255]), headerPixel.join(','));
+    check(`${size.name}: master header rule is actually rendered`, headerPixel[3] > 0 && !nearColor(headerPixel, [255,255,255], 10), headerPixel.join(','));
     check(`${size.name}: master footer has visible ink`, footerAreaInk > 0, `ink pixels ${footerAreaInk}`);
     const photoSample = pixel(ctx, Math.round((photoX + photoW * 0.1) * s), Math.round((photoY + photoH * 0.5) * s));
     check(`${size.name}: photo cover crop paints the frame`, nearColor(photoSample, [232,93,42], 50) || nearColor(photoSample, [36,99,199], 50), photoSample.join(','));
   }
 
   // Cropping contract tests with the same helpers the canvas and DOM image renderers use.
-  const cover = imageContentRect({ width: 160, height: 100 }, { width: 240, height: 120 }, 'cover');
-  const contain = imageContentRect({ width: 160, height: 100 }, { width: 240, height: 120 }, 'contain');
+  const cover = imageContentRect({ width: 160, height: 100 }, { width: 240, height: 120 }, { fit: 'cover' });
+  const contain = imageContentRect({ width: 160, height: 100 }, { width: 240, height: 120 }, { fit: 'contain' });
   const coverFit = fittedSize({ width: 160, height: 100 }, { width: 240, height: 120 }, 'cover');
   const containFit = fittedSize({ width: 160, height: 100 }, { width: 240, height: 120 }, 'contain');
   check('cover fills the frame in both dimensions', cover.width >= 160 && cover.height >= 100, JSON.stringify(cover));
