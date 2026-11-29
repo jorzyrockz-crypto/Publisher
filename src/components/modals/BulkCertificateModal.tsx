@@ -67,14 +67,14 @@ export const BulkCertificateModal: React.FC = () => {
         const val = row.values[col] || '';
         return {...el,text:el.text.match(/{{\s*[^}]+\s*}}/) ? resolve(el.text) : val,autoFit:autoFit?'shrink':el.autoFit};
       }
-      return {...el,text:resolve(el.text)};
+      return {...el,text:resolve(el.text),autoFit:autoFit?'shrink':el.autoFit};
     });
     return {...activePage,id:`bulk-cert-${Date.now()}-${idx}`,name:`Certificate ${idx+1}`,elements};
   };
   const createPages = () => {
     if(!active.length) return;
     const pages = active.map(makePage);
-    setProject({...project,pages,activePageIndex:0});
+    setProject({...project,pages:[...project.pages,...pages],activePageIndex:project.pages.length});
     setOpen(false);
   };
   const exportSheets = async () => {
