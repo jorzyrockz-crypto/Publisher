@@ -24,29 +24,15 @@ const check = (name, condition, detail = '') => {
 
 // Supply a real Canvas implementation to the same production renderer used by PDF export.
 const created = [];
-class TestImage {
-  constructor() {
-    this.crossOrigin = undefined;
-    this.onload = null;
-    this.onerror = null;
-    this.naturalWidth = 0;
-    this.naturalHeight = 0;
-    this.width = 0;
-    this.height = 0;
-  }
+class TestImage extends napi.Image {
   set src(value) {
     try {
       const data = String(value).split(',')[1] || '';
-      const bytes = Buffer.from(data, 'base64');
-      this._image = napi.loadImage(bytes).then((image) => {
-        this.naturalWidth = image.width;
-        this.naturalHeight = image.height;
-        this.width = image.width;
-        this.height = image.height;
-        this.onload?.();
-      }).catch(() => this.onerror?.());
+      // Keep the native Canvas Image instance: the production renderer passes this
+      // object directly to CanvasRenderingContext2D.drawImage().
+      super.src = Buffer.from(data, 'base64');
     } catch {
-      this.onerror?.();
+      this.onerror?.(new Error('Unable to decode test image'));
     }
   }
 }
