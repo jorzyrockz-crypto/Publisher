@@ -38,7 +38,7 @@ export interface CmykPdfPage {
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 
 /** Assemble the PDF. Pure: same input, same bytes, no browser APIs. */
-export function buildCmykPdf(
+export function buildCmykPdfParts(
   pages: CmykPdfPage[],
   meta: { title?: string; creator?: string } = {}
 ): Uint8Array {
@@ -120,6 +120,16 @@ export function buildCmykPdf(
   push(xref);
   push(`trailer\n<< /Size ${size} /Root 1 0 R /Info ${infoNum} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
 
+  return chunks;
+}
+
+/** Assemble a contiguous byte array for tests and callers that explicitly need one. */
+export function buildCmykPdf(
+  pages: CmykPdfPage[],
+  meta: { title?: string; creator?: string } = {}
+): Uint8Array {
+  const chunks = buildCmykPdfParts(pages, meta);
+  const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
   const out = new Uint8Array(length);
   let cursor = 0;
   for (const chunk of chunks) {
