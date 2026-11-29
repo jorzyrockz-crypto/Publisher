@@ -79,6 +79,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'Three actions under a role label: font only across pages, font only on this page, or the whole face. Targets are matched by inferred role, so changing a script name follows the names and leaves the headings alone. Word art keeps its paint colour under a full-style copy.',
   },
   {
+    id: 'cmyk-print',
+    label: 'CMYK PDF for print — converted here, ink-limited, DeviceCMYK',
+    surface: 'Backstage · Export · Commercial PDF',
+    designer: { file: 'src/utils/cmyk.ts', symbol: 'rgbToCmyk' },
+    origin: 'new — every export was untagged sRGB, and the RIP guessed',
+    note: 'Colour is a two-way switch: sRGB leaves the conversion to the shop\u2019s RIP and its default profile; CMYK does it here with black generation, greys on the black plate alone, and total ink clamped to 280 % on banner PVC or 300 % on paper. The file is written by hand \u2014 jsPDF cannot emit a DeviceCMYK image \u2014 so the PDF is small, structural, and re-parsed by `npm run check:cmyk`. Not an ICC transform, and it says so.',
+  },
+  {
     id: 'tarpaulin-sizes',
     label: 'Tarpaulin sizes in feet, with the resolution the size is printed at',
     surface: 'Status bar · artboard chip',

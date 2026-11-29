@@ -1,0 +1,107 @@
+# CMYK for print
+
+**Status:** shipped · rev 1 · 2026-11-26
+**Code:** `src/utils/cmyk.ts` (conversion + ink limiting), `src/utils/pdfCmyk.ts` (PDF writer), `src/utils/cmykExport.ts` (render → convert → download), `Backstage ▸ Export ▸ Commercial PDF ▸ Colour`
+**Gate:** `npm run check:cmyk` (43 checks)
+
+---
+
+## Why this exists
+
+A tarp shop receives an sRGB file whose colour intent is "whatever the design app put in it" — which, from a
+canvas, is nothing. Its RIP then converts to CMYK with whatever profile is loaded, on the assumption that the file
+is sRGB. That is where "my vibrant colour came out dull" comes from: a *second* conversion, run blind, on top of
+the gamut loss that was already unavoidable.
+
+Send CMYK and there is nothing left to convert. The numbers are printed as written. That is exactly what Canva's
+**PDF Print → CMYK** does, and it is worth having here for the same reason.
+
+## What the conversion does
+
+`rgbToCmyk(r, g, b, tacLimit)` — black generation with a total-ink ceiling:
+
+1. **Greys go to the black plate alone.** A neutral (max − min ≤ 0.06) is built from K only. Four-plate greys
+   fringe on small type and drink ink for no gain — the classic first CMYK mistake.
+2. **Colours keep their own plates**, with black coming in only in the last third of the density range
+   (`BLACK_START = 0.3`), so mid-tones stay chromatic instead of turning into flat shadows.
+3. **Total ink is clamped** to the material: **280 %** on banner PVC on eco-solvent, **300 %** on paper. Black
+   survives the clamp, because black is what carries the depth; the chromatic plates give way.
+
+Worked examples (banner limit):
+
+| sRGB | CMYK | total ink |
+| --- | --- | --- |
+| `#000000` | C0 M0 Y0 K100 | 100 % |
+| `#808080` | C0 M0 Y0 K50 | 50 % |
+| `#E4002B` | C11 M100 Y83 K0 | 194 % |
+| `#0B1F5C` | C65 M57 Y33 K31 | 185 % |
+| `#00AEEF` | C100 M32 Y6 K0 | 138 % |
+
+## What it is not
+
+**Not an ICC transform.** There is no CMYK profile in a browser to transform into, so no honest ΔE can be quoted
+and none is. What is guaranteed is what a print shop checks first: the file's numbers *are* CMYK, and its total
+ink is inside the material's ceiling. A shop that wants profile-exact colour still needs its own RIP pass; a shop
+that just hits Print gets predictable colour instead of a guess.
+
+The export is also flattened — text becomes pixels, at the page's print target (capped by a 16 M-pixel canvas
+budget, because four plates per pixel is twice the memory of an RGB canvas). `cmykExportDpi(page)` reports the
+figure, and the card shows it before the click.
+
+## The file
+
+jsPDF cannot emit a DeviceCMYK image, so the PDF is written by hand in `pdfCmyk.ts` — a catalogue, a page tree,
+and per sheet: a page object, a content stream, and an image XObject with `/ColorSpace /DeviceCMYK`,
+`/BitsPerComponent 8`, Flate-compressed via `CompressionStream` (with an uncompressed fallback). Crop marks are
+vector segments in the black plate, not pixels in the artwork.
+
+Structure is deliberately small, and every byte offset is computed rather than assumed, because the failure mode
+of a hand-written PDF is a file that opens in some viewers and not others:
+
+```
+%PDF-1.4
+1 0 obj  << /Type /Catalog /Pages 2 0 R >>
+2 0 obj  << /Type /Pages /Kids [3 0 R …] /Count n >>
+3 0 obj  << /Type /Page /MediaBox [0 0 w h] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>
+4 0 obj  << /Length n >> stream q w 0 0 h 0 0 cm /Im0 Do Q endstream
+5 0 obj  << /Type /XObject /Subtype /Image /ColorSpace /DeviceCMYK … /Filter /FlateDecode >>
+xref … trailer … startxref … %%EOF
+```
+
+## Verification
+
+`npm run check:cmyk` — 43 checks, and the last group parses the produced file back:
+
+| Claim | Check |
+| --- | --- |
+| White is no ink, black is the black plate alone | `white is no ink`, `black is the black plate alone` |
+| Greys never become four-plate builds | `mid grey builds on K only`, `a dark neutral is still K only` |
+| No colour anywhere exceeds 280 % / 300 % | `banner: no colour exceeds 280 % ink`, `paper: …` (a 4 096-colour cube sweep) |
+| Clamping keeps the hue it can keep | `clamping keeps the hue it can keep` |
+| The same input always converts the same way | `the same input always gives the same ink` |
+| Plates quantise correctly, labels read like a ticket | `plates quantise to bytes`, `labels read like a print ticket` |
+| Pixels become four plates in order; transparency is paper | `a pixel becomes four plates in order`, `a transparent pixel is paper, not black` |
+| The PDF is a PDF: catalogue, DeviceCMYK, 8 bpc, one page | `it is a PDF`, `it declares a DeviceCMYK image`, `it has one page` |
+| **The xref points at its objects** | `every xref entry lands on its object` |
+| Stream lengths match the bytes; filters only claimed when used | `the image stream length matches its bytes`, `no compression is claimed when there is none` |
+| The page box is the physical sheet | `the page is the physical sheet`, `and that sheet is A4 to within a rounding`, `the banner sheet is 48 × 96 in` |
+| Crop marks are vector in the black plate | `crop marks are vector, in the black plate` |
+| Resolution and canvas budget | `paper is over-sampled toward 300 dpi`, `no CMYK export allocates more than the budget` |
+
+**Not proven here:** how a specific RIP treats an untagged DeviceCMYK image. Most printers assume their house
+profile for exactly this case, which is the point — but the only proof is the shop's own output.
+
+## Using it
+
+**Backstage ▸ Export ▸ Commercial PDF ▸ Colour: CMYK** turns the button into *Create CMYK PDF*, respects the
+bleed and crop-mark settings, and states the ink ceiling and the resolution it will produce. The default stays
+sRGB, because a shop that *does* want to run its own conversion should keep the chance to.
+
+## Not done, on purpose
+
+- **ICC profiles and output intents.** Real colour management needs a CMYK profile (megabytes, and per-shop).
+  That is a desktop RIP's job, and pretending otherwise would be the dishonest version of this feature.
+- **Vector text in the CMYK PDF.** The renderer is a canvas; there is no vector path to CMYK operators. Flattened
+  colour, like Canva's own CMYK print export.
+- **Overprint, spot colours, trapping.** A banner shop with a 4-colour eco-solvent machine has no use for them,
+  and getting them wrong on a spec file is worse than omitting them.

@@ -60,9 +60,9 @@ export const CURRENT_RELEASE: WhatsNewRelease = {
     },
     {
       icon: 'print',
-      title: 'Tarpaulins in feet, with the DPI to match',
+      title: 'Tarpaulins in feet, in CMYK, at the right DPI',
       detail:
-        'Nine banner cuts from 2 × 3 to 6 × 8 ft, read in feet and printed at 100–150 dpi. Select a picture and the inspector says what resolution you are actually getting at that size — and how many pixels wide it would need to be.',
+        'Nine banner cuts from 2 × 3 to 6 × 8 ft, read in feet. Select a picture and the inspector says what resolution you are getting at that size. Export ▸ Commercial PDF has a Colour switch: CMYK converts here — ink held to the material’s limit — so the shop prints your numbers instead of re-converting the design.',
     },
     {
       icon: 'capacity',

@@ -11,6 +11,9 @@ import {
   exportAllPagesToPngZip,
 } from '../../utils/imageExport';
 import { exportToPdf, exportBookletPdf, exportTarpapelPdf } from '../../utils/pdfExport';
+import { exportToCmykPdf } from '../../utils/cmykExport';
+import { cmykExportDpi } from '../../utils/pdfCmyk';
+import { tacLimitFor } from '../../utils/cmyk';
 import { pngExportDpi } from '../../utils/printSize';
 import { PROJECT_FILE_ACCEPT } from '../../utils/projectFile';
 import {
@@ -74,6 +77,9 @@ export const BackstageModal: React.FC = () => {
   const [transparentPng, setTransparentPng] = useState<boolean>(false);
   const [pdfBleedIn, setPdfBleedIn] = useState<number>(0);
   const [pdfCropMarks, setPdfCropMarks] = useState<boolean>(false);
+  // sRGB hands the conversion to the RIP (its profile, its guess). CMYK does it here, in the open, with the
+  // material's ink limit — the "PDF Print · CMYK" that Canva offers, and what a tarp shop wants to receive.
+  const [pdfColour, setPdfColour] = useState<'srgb' | 'cmyk'>('srgb');
   const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
   const [tarpapelPreviewMode, setTarpapelPreviewMode] = useState<'map' | 'tile'>('map');
   const [tarpapelInspectTileIdx, setTarpapelInspectTileIdx] = useState<number>(0);
@@ -1631,8 +1637,47 @@ export const BackstageModal: React.FC = () => {
                       />
                       <span>Crop marks &amp; trim guides</span>
                     </label>
+
+                    <div className="pt-1">
+                      <span className="block text-[11px] font-semibold text-slate-700 mb-1">Colour</span>
+                      <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-white border border-[#e5e9ee]">
+                        {(
+                          [
+                            ['srgb', 'sRGB'],
+                            ['cmyk', 'CMYK'],
+                          ] as const
+                        ).map(([value, label]) => (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => setPdfColour(value)}
+                            aria-pressed={pdfColour === value}
+                            className={`py-1 rounded-[6px] text-[11px] font-semibold transition cursor-pointer ${
+                              pdfColour === value
+                                ? 'bg-[#efeafd] text-[#5c4bb8] shadow-xs'
+                                : 'text-slate-500 hover:text-slate-700'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
                     <p className="text-[10px] leading-snug text-slate-400">
-                      Bleed extends artwork past the trim edge and adds a 0.25&quot; margin for printer marks.
+                      {pdfColour === 'cmyk' ? (
+                        <>
+                          Converted here — black generation, greys on the black plate alone, total ink held to{' '}
+                          {Math.round(tacLimitFor(activePage) * 100)} %. {cmykExportDpi(activePage)} dpi at this
+                          size. A tarp shop prints the numbers as written instead of converting again. This is
+                          not an ICC profile transform.
+                        </>
+                      ) : (
+                        <>
+                          Bleed extends artwork past the trim edge and adds a 0.25&quot; margin for printer marks.
+                          sRGB leaves the CMYK conversion to the shop&apos;s RIP, and to its default profile.
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -1640,16 +1685,23 @@ export const BackstageModal: React.FC = () => {
                   disabled={isPreparingPrint}
                   onClick={() =>
                     runExportOrPrintTask(async () => {
-                      await exportToPdf(project, {
-                        bleedIn: pdfBleedIn,
-                        cropMarks: pdfCropMarks,
-                      });
+                      if (pdfColour === 'cmyk') {
+                        await exportToCmykPdf(project, {
+                          bleedIn: pdfBleedIn,
+                          cropMarks: pdfCropMarks,
+                        });
+                      } else {
+                        await exportToPdf(project, {
+                          bleedIn: pdfBleedIn,
+                          cropMarks: pdfCropMarks,
+                        });
+                      }
                       confetti({ particleCount: 35 });
                     })
                   }
                   className="mt-6 w-full py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 active:scale-95 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
                 >
-                  {isPreparingPrint ? 'Exporting...' : 'Create PDF'}
+                  {isPreparingPrint ? 'Exporting...' : pdfColour === 'cmyk' ? 'Create CMYK PDF' : 'Create PDF'}
                 </button>
               </div>
 
