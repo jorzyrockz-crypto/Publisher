@@ -1,0 +1,49 @@
+import type { WordArtCustomConfig } from './publisher';
+
+/** The WordArt settings that are a colour, so the panel can be pointed at one of them. */
+export type WordArtColourKey =
+  | 'fillColor1'
+  | 'fillColor2'
+  | 'strokeColor'
+  | 'outerStrokeColor'
+  | 'extrusionColor'
+  | 'shadowColor';
+
+export const WORDART_COLOUR_KEYS: WordArtColourKey[] = [
+  'fillColor1',
+  'fillColor2',
+  'strokeColor',
+  'outerStrokeColor',
+  'extrusionColor',
+  'shadowColor',
+];
+
+/** A text box can be coloured three ways; a shape has a paint and a frame. */
+export type TextColourRole = 'fill' | 'highlight' | 'stroke';
+export type ShapeColourRole = 'fill' | 'stroke';
+
+export const ROLE_LABELS: Record<TextColourRole | ShapeColourRole, string> = {
+  fill: 'Fill',
+  highlight: 'Highlight',
+  stroke: 'Stroke',
+};
+
+/**
+ * What the Smart Colour panel is open *on*.
+ *
+ * A colour needs a subject — a fill, a rim, a page — and the subject has to survive the round trip
+ * through the drawer. The request therefore names the thing *and* the role, and the panel looks the
+ * element up again when it renders: the value it shows and the value it writes are always the ones in
+ * the document, never a snapshot taken when the button was pressed.
+ *
+ * The role is part of the request rather than local state so that switching between Fill and Frame is
+ * the same act as opening the panel on Frame — one path, no panel that can disagree with its subject.
+ */
+export type ColourControlRequest =
+  | { kind: 'page-fill'; label: string }
+  | { kind: 'shape'; label: string; elementId: string; role: ShapeColourRole }
+  | { kind: 'text'; label: string; elementId: string; role: TextColourRole }
+  | { kind: 'wordart'; label: string; elementId: string; key: WordArtColourKey };
+
+export const wordArtColourPatch = (key: WordArtColourKey, hex: string): WordArtCustomConfig =>
+  ({ [key]: hex }) as WordArtCustomConfig;

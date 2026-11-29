@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, Pipette, Plus, Search } from 'lucide-react';
+import { Check, ChevronLeft, Search } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { useTextSelection } from '../../hooks/useTextSelection';
 import { useCloseOnOutsideClick } from '../../hooks/useCloseOnOutsideClick';
@@ -12,7 +12,7 @@ import {
   type FontDefinition,
 } from '../../constants/fonts';
 import { useFontPreview } from '../../hooks/useFontPreview';
-import { SmartPalette } from '../common/SmartPalette';
+import { SmartColourPanel } from '../common/SmartColourPanel';
 import type { ColorTarget } from '../../utils/documentPalette';
 import type { TextElement } from '../../types/publisher';
 
@@ -35,18 +35,6 @@ const SMART_TARGET: Record<'fill' | 'highlight' | 'stroke', ColorTarget> = {
   highlight: 'fill',
   stroke: 'stroke',
 };
-
-const RECENT_COLORS_KEY = 'ms_publisher_text_recent_colors_v1';
-
-function readRecentColors(): string[] {
-  try {
-    const raw = localStorage.getItem(RECENT_COLORS_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    return Array.isArray(parsed) ? parsed.filter((c) => typeof c === 'string').slice(0, 8) : [];
-  } catch {
-    return [];
-  }
-}
 
 /**
  * One family in the list.
@@ -118,7 +106,6 @@ export const TextControlsPanel: React.FC<{ variant?: 'card' | 'pane' }> = ({ var
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | FontDefinition['category']>('all');
   const [target, setTarget] = useState<'fill' | 'highlight' | 'stroke'>('fill');
-  const [recentColors, setRecentColors] = useState<string[]>(readRecentColors);
 
   // The panel is about one selection; if it stops being text, so does the panel.
   useEffect(() => {
@@ -159,15 +146,6 @@ export const TextControlsPanel: React.FC<{ variant?: 'card' | 'pane' }> = ({ var
   const applyColor = (hex: string) => {
     applyToAll({ [writable]: hex } as Partial<TextElement>);
     if (target === 'stroke' && !primary.textStrokeWidth) applyToAll({ textStrokeWidth: 2 });
-    setRecentColors((prev) => {
-      const next = [hex, ...prev.filter((c) => c.toLowerCase() !== hex.toLowerCase())].slice(0, 8);
-      try {
-        localStorage.setItem(RECENT_COLORS_KEY, JSON.stringify(next));
-      } catch {
-        // storage is optional here
-      }
-      return next;
-    });
   };
 
   const familiesInDesign = Array.from(
@@ -281,123 +259,18 @@ export const TextControlsPanel: React.FC<{ variant?: 'card' | 'pane' }> = ({ var
       )}
 
       {section === 'colour' && (
-        <>
-          {/* Three roles as a segmented control: 48px tall, one thumb each. */}
-          <div>
-            <SectionLabel>Applies to</SectionLabel>
-            <div className="grid grid-cols-3 gap-1.5 p-1.5 rounded-[14px] bg-[#f1eff9] border border-[#e2dcf7]">
-              {(
-                [
-                  { id: 'fill', label: 'Fill' },
-                  { id: 'highlight', label: 'Highlight' },
-                  { id: 'stroke', label: 'Stroke' },
-                ] as const
-              ).map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => setTarget(option.id)}
-                  aria-pressed={target === option.id}
-                  className={`min-h-[48px] rounded-[10px] flex flex-col items-center justify-center gap-0.5 transition cursor-pointer active:scale-95 touch-manipulation ${
-                    target === option.id
-                      ? 'bg-white text-[#5c4bb8] shadow-xs'
-                      : 'text-[#4a5661]'
-                  }`}
-                >
-                  <span className="text-[17px] font-bold leading-none">Aa</span>
-                  <span className="text-[11px] font-semibold">{option.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <SectionLabel>Current colors</SectionLabel>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                title="Add this colour"
-                aria-label="Add this colour"
-                onClick={() => applyColor(currentColor === 'transparent' ? '#111827' : currentColor)}
-                className="w-11 h-11 rounded-full border border-[#d3c9f9] bg-white flex items-center justify-center text-[#4a5661] active:scale-95 transition cursor-pointer touch-manipulation"
-              >
-                <Plus size={18} />
-              </button>
-              <button
-                type="button"
-                title="Pick a colour from the screen"
-                aria-label="Pick a colour from the screen"
-                onClick={() => {
-                  const EyeDropperCtor = (
-                    window as unknown as {
-                      EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> };
-                    }
-                  ).EyeDropper;
-                  if (!EyeDropperCtor) return;
-                  void new EyeDropperCtor()
-                    .open()
-                    .then((result) => applyColor(result.sRGBHex))
-                    .catch(() => undefined);
-                }}
-                className="w-11 h-11 rounded-full border border-[#d3c9f9] bg-white flex items-center justify-center text-[#4a5661] active:scale-95 transition cursor-pointer touch-manipulation"
-              >
-                <Pipette size={18} />
-              </button>
-              <span
-                title={currentColor}
-                aria-label={`Current colour ${currentColor}`}
-                className="w-11 h-11 rounded-full border-2 border-white ring-2 ring-[#6e56cf]"
-                style={{
-                  background:
-                    currentColor === 'transparent'
-                      ? 'repeating-conic-gradient(#e5e9ee 0% 25%, #ffffff 0% 50%) 50% / 10px 10px'
-                      : currentColor,
-                }}
-              />
-              {recentColors.slice(0, 5).map((hex) => (
-                <button
-                  key={hex}
-                  type="button"
-                  title={hex}
-                  aria-label={`Recent colour ${hex}`}
-                  onClick={() => applyColor(hex)}
-                  className="w-11 h-11 rounded-full border border-[#e5e9ee] active:scale-95 transition cursor-pointer touch-manipulation"
-                  style={{ background: hex }}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* The document's own palette, not a fixed list: mined colours, harmonies of its
-              dominant hue, and — for text — only swatches that stay readable on this page. */}
-          <div>
-            <SectionLabel>Suggestions</SectionLabel>
-            <SmartPalette
-              value={currentColor}
-              target={SMART_TARGET[target]}
-              onSelect={applyColor}
-              showHeader={false}
-              size="touch"
-              maxHeightClass="max-h-[46vh]"
-            />
-          </div>
-
-          <div>
-            <SectionLabel>Hex</SectionLabel>
-            <input
-              value={currentColor === 'transparent' ? '' : currentColor}
-              onChange={(e) => {
-                const value = e.target.value.trim();
-                if (/^#[0-9a-fA-F]{6}$/.test(value)) applyColor(value);
-              }}
-              placeholder="#161A22"
-              spellCheck={false}
-              inputMode="text"
-              aria-label="Hex colour value"
-              className="w-full h-12 px-3 rounded-[12px] border border-[#d3c9f9] bg-white text-[16px] font-mono outline-none"
-            />
-          </div>
-        </>
+        <SmartColourPanel
+          value={currentColor}
+          onPick={applyColor}
+          target={SMART_TARGET[target]}
+          roles={[
+            { id: 'fill', label: 'Fill', glyph: 'Aa' },
+            { id: 'highlight', label: 'Highlight', glyph: 'Ab' },
+            { id: 'stroke', label: 'Stroke', glyph: 'Ao' },
+          ]}
+          role={target}
+          onRole={(id) => setTarget(id as 'fill' | 'highlight' | 'stroke')}
+        />
       )}
     </div>
   );

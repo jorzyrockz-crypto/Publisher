@@ -1,0 +1,143 @@
+import React from 'react';
+import { usePublisher } from '../../context/PublisherContext';
+import { SmartColourPanel } from '../common/SmartColourPanel';
+import { resolveWordArtConfig } from '../../utils/wordArt';
+import { wordArtConfigPatch } from '../../utils/wordArtConfigWrite';
+import { wordArtColourPatch } from '../../types/colourControl';
+import type { ColorTarget } from '../../utils/documentPalette';
+import type { ImageElement, PublisherElement, ShapeElement, TextElement } from '../../types/publisher';
+
+const TEXT_ROLES = [
+  { id: 'fill', label: 'Fill', glyph: 'Aa' },
+  { id: 'highlight', label: 'Highlight', glyph: 'Ab' },
+  { id: 'stroke', label: 'Stroke', glyph: 'Ao' },
+] as const;
+
+const SHAPE_ROLES = [
+  { id: 'fill', label: 'Fill', glyph: '◼' },
+  { id: 'stroke', label: 'Frame', glyph: '▢' },
+] as const;
+
+const TEXT_TARGET: Record<string, ColorTarget> = { fill: 'text', highlight: 'fill', stroke: 'stroke' };
+
+/**
+ * The Smart Colour panel's host: it answers "what colour is this, and who writes it".
+ *
+ * The drawer only knows *which* colour it was opened on — a shape's fill, a WordArt's rim, the page —
+ * and this component looks the element up again on every render. That is deliberate: the panel stays
+ * open while you keep picking, and every pick has to read the document as it now is, not as it was when
+ * the button that opened it was pressed.
+ */
+export const ColourControlPanel: React.FC = () => {
+  const {
+    colourControl,
+    openColourControl,
+    activePage,
+    project,
+    setPageBackgroundColor,
+    updateElement,
+    isEditingMaster,
+    masterPages,
+    activeMasterId,
+  } = usePublisher();
+
+  if (!colourControl) return null;
+  const request = colourControl;
+
+  const pool: PublisherElement[] = isEditingMaster
+    ? masterPages.find((m) => m.id === activeMasterId)?.elements || project.masterPage?.elements || []
+    : activePage.elements;
+
+  /** The panel is about one thing; if that thing is gone, so is the panel. */
+  const element =
+    request.kind === 'page-fill' ? undefined : pool.find((el) => el.id === request.elementId);
+
+  if (request.kind === 'page-fill') {
+    return (
+      <SmartColourPanel
+        value={activePage.backgroundColor || '#ffffff'}
+        target="background"
+        onPick={(hex) => setPageBackgroundColor(hex)}
+      />
+    );
+  }
+
+  if (!element) {
+    return (
+      <p className="text-[12px] text-[#6a7682] leading-relaxed">
+        That element is no longer on the page. Pick something else and the panel will follow.
+      </p>
+    );
+  }
+
+  if (request.kind === 'wordart') {
+    const text = element as TextElement;
+    const config = resolveWordArtConfig(text);
+    const key = request.key;
+    return (
+      <SmartColourPanel
+        value={String(config[key] ?? '#ffffff')}
+        target="fill"
+        onPick={(hex) => updateElement(text.id, wordArtConfigPatch(text, wordArtColourPatch(key, hex)))}
+      />
+    );
+  }
+
+  if (request.kind === 'text') {
+    const text = element as TextElement;
+    const writable =
+      request.role === 'fill' ? 'color' : request.role === 'highlight' ? 'backgroundColor' : 'textStrokeColor';
+    const raw = (text as unknown as Record<string, unknown>)[writable];
+    return (
+      <SmartColourPanel
+        value={typeof raw === 'string' && raw ? raw : 'transparent'}
+        target={TEXT_TARGET[request.role] ?? 'text'}
+        roles={TEXT_ROLES}
+        role={request.role}
+        onRole={(role) =>
+          openColourControl({ ...request, role: role as typeof request.role, label: `Text ${role}` })
+        }
+        onPick={(hex) => {
+          const patch: Partial<TextElement> = { [writable]: hex } as Partial<TextElement>;
+          if (request.role === 'stroke' && !text.textStrokeWidth) patch.textStrokeWidth = 2;
+          updateElement(text.id, patch);
+        }}
+      />
+    );
+  }
+
+  // Shapes: one panel, two roles — the paint and the frame around it.
+  const shape = element as ShapeElement;
+  const isShape = element.type === 'shape';
+  const image = element as ImageElement;
+  const value =
+    request.role === 'stroke'
+      ? String((shape.strokeColor ?? '#5c4bb8') as string)
+      : String((isShape ? shape.fillColor ?? '#6e56cf' : image.borderColor ?? '#cbd5e1') as string);
+
+  return (
+    <SmartColourPanel
+      value={value}
+      target={request.role === 'stroke' ? 'stroke' : 'fill'}
+      roles={isShape ? SHAPE_ROLES : undefined}
+      role={request.role}
+      onRole={(role) =>
+        openColourControl({
+          ...request,
+          role: role as typeof request.role,
+          label: `${role === 'stroke' ? 'Frame' : 'Fill'} colour`,
+        })
+      }
+      onPick={(hex) =>
+        updateElement(
+          element.id,
+          request.role === 'stroke'
+            ? ({ strokeColor: hex } as Partial<PublisherElement>)
+            : isShape
+              ? ({ fillColor: hex } as Partial<PublisherElement>)
+              : ({ borderColor: hex } as Partial<PublisherElement>)
+        )
+      }
+    />
+  );
+};
