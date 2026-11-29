@@ -40,19 +40,20 @@ Worked examples (banner limit):
 ## What it is not
 
 **Not an ICC transform.** There is no CMYK profile in a browser to transform into, so no honest ΔE can be quoted
-and none is. What is guaranteed is what a print shop checks first: the file's numbers *are* CMYK, and its total
-ink is inside the material's ceiling. A shop that wants profile-exact colour still needs its own RIP pass; a shop
-that just hits Print gets predictable colour instead of a guess.
+and none is. The file contains CMYK plate values and applies a software total-ink ceiling, but those facts do not
+guarantee a particular printed appearance. The receiving RIP, press, ink set, substrate, and shop settings still
+determine the result. Ask the shop how it handles untagged DeviceCMYK and request a proof or test print.
 
 The export is also flattened — text becomes pixels, at the page's print target (capped by a 16 M-pixel canvas
 budget). Alpha is composited onto white, so transparent artwork is not preserved. `cmykExportDpi(page)` reports the
-figure, and the card shows it before the click.
+figure, and the card shows it before the click. The resolution estimate includes the selected bleed amount.
 
 ## The file
 
 jsPDF cannot emit a DeviceCMYK image, so the PDF is written by hand in `pdfCmyk.ts` — a catalogue, a page tree,
 and per sheet: a page object, a content stream, and an image XObject with `/ColorSpace /DeviceCMYK`,
-`/BitsPerComponent 8`, Flate-compressed via `CompressionStream` (with an uncompressed fallback). Crop marks are
+`/BitsPerComponent 8`, Flate-compressed via the browser's `CompressionStream`. Export stops with a clear error if that API is
+unavailable or compression fails; it does not silently fall back to a potentially huge uncompressed PDF. Crop marks are
 vector segments in the black plate, not pixels in the artwork.
 
 Structure is deliberately small, and every byte offset is computed rather than assumed, because the failure mode
