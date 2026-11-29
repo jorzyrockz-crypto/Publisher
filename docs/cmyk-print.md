@@ -82,7 +82,7 @@ xref … trailer … startxref … %%EOF
 | Clamping keeps the hue it can keep | `clamping keeps the hue it can keep` |
 | The same input always converts the same way | `the same input always gives the same ink` |
 | Plates quantise correctly, labels read like a ticket | `plates quantise to bytes`, `labels read like a print ticket` |
-| Pixels become four plates in order; transparency is paper | `a pixel becomes four plates in order`, `a transparent pixel is paper, not black` |
+| Pixels become four plates in order; alpha composites onto paper | `a pixel becomes four plates in order`, `a transparent pixel is paper, not black`, `partial alpha is composited onto white before CMYK conversion` |
 | The PDF is a PDF: catalogue, DeviceCMYK, 8 bpc, one page | `it is a PDF`, `it declares a DeviceCMYK image`, `it has one page` |
 | **The xref points at its objects** | `every xref entry lands on its object`, `every two-page xref entry lands on its object` |
 | Malformed PDF dimensions and crop marks are rejected | `PDF writer rejects invalid page geometry`, `PDF writer rejects crop marks outside the media box` |
