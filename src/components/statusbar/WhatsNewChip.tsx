@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Gauge, Layers, Monitor, Sparkles, Type, ZoomIn, Move, Check } from 'lucide-react';
+import { Gauge, Layers, Monitor, Printer, Sparkles, Type, ZoomIn, Move, Check } from 'lucide-react';
 import { CURRENT_RELEASE, type WhatsNewItem } from '../../constants/whatsNew';
 import { hasUnseenRelease, markReleaseSeen } from '../../utils/whatsNew';
 import { POPOVER_HEADING, POPOVER_PANEL } from '../common/popoverTokens';
@@ -11,6 +11,7 @@ const ICONS: Record<WhatsNewItem['icon'], React.ReactNode> = {
   screen: <Monitor size={11} />,
   capacity: <Gauge size={11} />,
   type: <Type size={11} />,
+  print: <Printer size={11} />,
 };
 
 /**

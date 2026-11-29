@@ -12,6 +12,8 @@ import {
   BackgroundPatternType,
   BorderArtStyle,
   ShapeType,
+  Page,
+  PublisherElement,
 } from '../../types/publisher';
 import { PAGE_SIZES } from '../../constants/pageSizes';
 import { TABLE_THEMES } from '../../constants/tableThemes';
@@ -24,7 +26,18 @@ import { wordArtPaint, wordArtPickerOptions } from '../../utils/wordArt';
 import { resolveTextCurve } from '../../utils/textLayout';
 import { wordArtFacePatch } from '../../constants/wordArtFonts';
 import { isBoldWeight, toggleBoldWeight } from '../../utils/textWeight';
-import { useImageAspect } from '../../hooks/useImageAspect';
+import { useImageAspect, useImageSizes } from '../../hooks/useImageAspect';
+import {
+  DPI_VERDICT_LABEL,
+  dpiVerdict,
+  formatFeet,
+  imagePrintDpi,
+  isBannerPage,
+  pageInches,
+  printTargetDpi,
+  pxPerInchFor,
+  requiredPixels,
+} from '../../utils/printSize';
 import {
   PATTERN_CATALOG,
   DEFAULT_BACKGROUND_PATTERN,
@@ -112,6 +125,105 @@ import { textBoxContentHeight } from '../../utils/textBoxGrowth';
  * would claim `0` over visibly arched type; reading the style alone would claim an arch over a
  * headline that is correctly wrapped flat.
  */
+
+/**
+ * "Will this picture survive the print size?"
+ *
+ * The number people need is not megapixels, it is DPI *at the size it is printed*, which depends on the page's
+ * pixels-per-inch, the frame, the fit and any zoom inside the frame. Six megabytes of phone photo is 400 DPI on
+ * a certificate and 12 DPI across a banner; the inspector says which, and how many pixels wide it would need to
+ * be at the target. `docs/tarpaulin.md`.
+ */
+const PrintResolution: React.FC<{ element: ImageElement; page: Page }> = ({ element, page }) => {
+  const natural = useImageAspect(element.src);
+  if (!natural) return null;
+
+  const pxPerIn = pxPerInchFor(page);
+  const target = printTargetDpi(page);
+  const dpi = imagePrintDpi({
+    naturalWidth: natural.width,
+    naturalHeight: natural.height,
+    boxWidth: element.width,
+    boxHeight: element.height,
+    pxPerInch: pxPerIn,
+    imageScale: element.imageScale,
+    objectFit: element.objectFit,
+  });
+  const verdict = dpiVerdict(dpi, target);
+  const tone =
+    verdict === 'ok'
+      ? 'text-emerald-700 bg-emerald-50 border-emerald-200/70'
+      : verdict === 'soft'
+        ? 'text-amber-700 bg-amber-50 border-amber-200/70'
+        : 'text-rose-700 bg-rose-50 border-rose-200/70';
+
+  return (
+    <div
+      data-print-dpi={Math.round(dpi)}
+      data-print-target={target}
+      className={`rounded-xl border px-2.5 py-1.5 text-[10.5px] leading-snug ${tone}`}
+    >
+      <span className="font-semibold tabular-nums">
+        {natural.width.toLocaleString()} × {natural.height.toLocaleString()} px · {Math.round(dpi)} dpi at this size
+      </span>
+      <span className="block">
+        {DPI_VERDICT_LABEL[verdict]}
+        {verdict !== 'ok' && (
+          <>
+            {' — '}
+            {target} dpi needs about {requiredPixels(element.width / pxPerIn, target).toLocaleString()} px wide
+          </>
+        )}
+      </span>
+    </div>
+  );
+};
+
+/** The size, what it prints at, and how many pictures on the page fall short of it. */
+const PagePrintCheck: React.FC<{ page: Page; elements: PublisherElement[] }> = ({ page, elements }) => {
+  const images = elements.filter(
+    (el): el is ImageElement => el.type === 'image' && !el.collageMeta && Boolean(el.src)
+  );
+  const sizes = useImageSizes(images.map((el) => el.src));
+  const target = printTargetDpi(page);
+  const pxPerIn = pxPerInchFor(page);
+  const { widthIn, heightIn } = pageInches(page);
+
+  const short = images.filter((el) => {
+    const natural = sizes.get(el.src);
+    if (!natural) return false;
+    const dpi = imagePrintDpi({
+      naturalWidth: natural.width,
+      naturalHeight: natural.height,
+      boxWidth: el.width,
+      boxHeight: el.height,
+      pxPerInch: pxPerIn,
+      imageScale: el.imageScale,
+      objectFit: el.objectFit,
+    });
+    return dpiVerdict(dpi, target) !== 'ok';
+  });
+
+  return (
+    <div
+      data-page-print-check={short.length}
+      className="rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-[10.5px] leading-snug text-slate-500"
+    >
+      <span className="font-semibold text-slate-600">
+        {isBannerPage(page) ? formatFeet(widthIn, heightIn) : `${Math.round(widthIn)} × ${Math.round(heightIn)} in`}
+        {' · prints at '}
+        {target} dpi
+      </span>
+      {images.length > 0 && (
+        <span className="block">
+          {short.length === 0
+            ? `${images.length === 1 ? 'The picture' : `All ${images.length} pictures`} clear${images.length === 1 ? 's' : ''} ${target} dpi.`
+            : `${short.length} of ${images.length} picture${images.length === 1 ? '' : 's'} below ${target} dpi — soft in print.`}
+        </span>
+      )}
+    </div>
+  );
+};
 
 const PanAxes: React.FC<{
   element: ImageElement;
@@ -924,9 +1036,12 @@ export const PropertiesPanel: React.FC = () => {
                 <select
                   className="w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:bg-white focus:ring-2 focus:ring-[#6e56cf]/20 focus:border-[#b3a4f2] font-medium transition cursor-pointer"
                   value={
+                    // Name first: a 2 × 3 ft banner and a 12 × 18 in poster share 1152 × 1728 px.
+                    PAGE_SIZES.find((s) => s.name === project.pageSizeName)?.name ||
                     PAGE_SIZES.find(
                       (s) => s.width === activePage.width && s.height === activePage.height
-                    )?.name || 'custom'
+                    )?.name ||
+                    'custom'
                   }
                   onChange={(e) => setPageSize(e.target.value)}
                 >
@@ -936,6 +1051,9 @@ export const PropertiesPanel: React.FC = () => {
                     </option>
                   ))}
                 </select>
+                <div className="mt-1.5">
+                  <PagePrintCheck page={activePage} elements={activePage.elements} />
+                </div>
                 <button
                   type="button"
                   onClick={() => setIsBrandBoardModalOpen(true)}
@@ -4050,6 +4168,9 @@ export const PropertiesPanel: React.FC = () => {
                 </button>
               )}
             </div>
+
+            {/* Will it survive this print size? Resolution at *this* size, not in the abstract. */}
+            <PrintResolution element={selectedElement as ImageElement} page={activePage} />
 
             {/* Replace, Detach, or Clear Picture Placeholder */}
             <div className="space-y-1.5">

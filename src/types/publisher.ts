@@ -437,6 +437,8 @@ export interface Page {
   y?: number; // artboard y on freeform canvas
   width: number; // pixels
   height: number; // pixels
+  /** Design pixels per printed inch for this page. Absent means 96 — see `pxPerInchFor`. */
+  pxPerInch?: number;
   orientation: 'portrait' | 'landscape';
   backgroundColor: string;
   backgroundGradient?: PageBackgroundGradient;
@@ -550,7 +552,15 @@ export interface PageSizeDefinition {
   width: number;
   height: number;
   displayName: string;
-  category: 'Standard' | 'Marketing' | 'Card & Social' | 'Custom';
+  category: 'Standard' | 'Marketing' | 'Card & Social' | 'Tarpaulin' | 'Custom';
+  /**
+   * Design pixels per printed inch. Absent means 96, the paper default — one CSS pixel to one print pixel.
+   * A tarpaulin preset sets 48, because a 4 × 8 ft banner at 96 px/in is 46 000 px wide and no browser will
+   * paint that; at 48 it is 2 304 × 4 608, which it will, and that is still 96 DPI at 2× export.
+   */
+  pxPerInch?: number;
+  /** The output resolution this size is normally printed at. Drives the placed-image warning. */
+  printDpi?: number;
 }
 
 export interface HistoryState {

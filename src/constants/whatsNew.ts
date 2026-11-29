@@ -12,7 +12,7 @@
 
 export interface WhatsNewItem {
   /** Glyph key, resolved to a real icon by the panel — this file holds data, not JSX. */
-  icon: 'layers' | 'fit' | 'zoom' | 'screen' | 'capacity' | 'type';
+  icon: 'layers' | 'fit' | 'zoom' | 'screen' | 'capacity' | 'type' | 'print';
   title: string;
   detail: string;
 }
@@ -57,6 +57,12 @@ export const CURRENT_RELEASE: WhatsNewRelease = {
       title: 'One font style for the whole document',
       detail:
         'Eight type voices — DepEd Prestige, K–3 Classroom, Bold Poster and more — swap titles, names, body and captions together. Old English headers and locked text stay put unless you tick the box. One Undo steps the whole thing back.',
+    },
+    {
+      icon: 'print',
+      title: 'Tarpaulins in feet, with the DPI to match',
+      detail:
+        'Nine banner cuts from 2 × 3 to 6 × 8 ft, read in feet and printed at 100–150 dpi. Select a picture and the inspector says what resolution you are actually getting at that size — and how many pixels wide it would need to be.',
     },
     {
       icon: 'capacity',

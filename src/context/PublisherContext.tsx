@@ -22,6 +22,7 @@ import { liveUiScale } from '../utils/uiScale';
 import { pageBudget } from '../utils/documentBudget';
 import { projectTextGeometry } from '../utils/textBoxGrowth';
 import { FONT_SCHEMES, CUSTOM_FONT_SCHEME_ID } from '../constants/fontSchemes';
+import { PAPER_PX_PER_INCH } from '../utils/printSize';
 import { loadGoogleFontStylesheet } from '../constants/fonts';
 import {
   applyFontSchemeToProject,
@@ -1441,12 +1442,21 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!def) return;
       const newPages = project.pages.map((pg, idx) => {
         if (idx !== project.activePageIndex) return pg;
-        const marginPad = def.width < 520 || def.height < 420 ? 18 : 40;
+        // A banner's safe area is measured in inches, not pixels: 1.5 in clears the hem and the eyelet line on
+        // any size of tarpaulin. Everything else keeps the paper rule.
+        const marginPad = def.pxPerInch
+          ? Math.round(def.pxPerInch * 1.5)
+          : def.width < 520 || def.height < 420
+            ? 18
+            : 40;
         const nextMargins = { top: marginPad, right: marginPad, bottom: marginPad, left: marginPad };
         return {
           ...pg,
           width: def.width,
           height: def.height,
+          // The page carries its own resolution, so every inch-based calculation downstream — PDF box, bleed,
+          // image DPI — reads the truth instead of assuming paper.
+          pxPerInch: def.pxPerInch ?? PAPER_PX_PER_INCH,
           orientation: (def.width > def.height ? 'landscape' : 'portrait') as
             | 'portrait'
             | 'landscape',

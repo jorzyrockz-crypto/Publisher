@@ -62,3 +62,37 @@ export function useImageAspect(src?: string): ImageAspect | null {
   if (cache.has(src)) return cache.get(src) ?? null;
   return loaded && loaded.src === src ? loaded.size : null;
 }
+
+/**
+ * Intrinsic sizes for a list of sources, resolved as they arrive.
+ *
+ * A component cannot call `useImageAspect` in a loop — the hook count has to be stable — so a page-level read
+ * ("how many pictures on this page are too small for the size?") needs one hook over a list. Reads the same
+ * cache, so a picture already measured anywhere costs nothing.
+ */
+export function useImageSizes(srcs: string[]): Map<string, ImageAspect | null> {
+  const [, bump] = useState(0);
+  const key = srcs.join('\u0000');
+
+  useEffect(() => {
+    let active = true;
+    const missing = srcs.filter((src) => !cache.has(src));
+    if (missing.length === 0) return;
+    missing.forEach((src) =>
+      load(src, () => {
+        if (active) bump((n) => n + 1);
+      })
+    );
+    return () => {
+      active = false;
+    };
+    // `key` is the list's identity; `srcs` is rebuilt every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const sizes = new Map<string, ImageAspect | null>();
+  for (const src of srcs) {
+    if (cache.has(src)) sizes.set(src, cache.get(src) ?? null);
+  }
+  return sizes;
+}

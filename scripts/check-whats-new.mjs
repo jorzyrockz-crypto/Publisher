@@ -33,7 +33,12 @@ const check = (name, condition, detail = '') => {
 
 check('the release has an id', /^\d{4}\.\d{2}$/.test(CURRENT_RELEASE.id), CURRENT_RELEASE.id);
 check('and a label somebody can read', CURRENT_RELEASE.label.trim().length > 3, CURRENT_RELEASE.label);
-check('it lists a handful of things', CURRENT_RELEASE.items.length >= 3 && CURRENT_RELEASE.items.length <= 6, `${CURRENT_RELEASE.items.length} items`);
+// Seven is the ceiling: a panel longer than a screen stops being a summary and becomes a changelog.
+check(
+  'it lists a handful of things',
+  CURRENT_RELEASE.items.length >= 3 && CURRENT_RELEASE.items.length <= 7,
+  `${CURRENT_RELEASE.items.length} items`
+);
 check(
   'every item has a title and a detail',
   CURRENT_RELEASE.items.every((item) => item.title.trim().length > 8 && item.detail.trim().length > 30),

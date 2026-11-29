@@ -79,6 +79,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'Three actions under a role label: font only across pages, font only on this page, or the whole face. Targets are matched by inferred role, so changing a script name follows the names and leaves the headings alone. Word art keeps its paint colour under a full-style copy.',
   },
   {
+    id: 'tarpaulin-sizes',
+    label: 'Tarpaulin sizes in feet, with the resolution the size is printed at',
+    surface: 'Status bar · artboard chip',
+    designer: { file: 'src/utils/printSize.ts', symbol: 'pdfPageBox' },
+    origin: 'new — "poster" was the closest thing to a banner',
+    note: 'Nine cuts from 2 × 3 to 6 × 8 ft, in the artboard menu\u2019s own group and readout in feet, because that is how a shop sells them (per square foot). Banner pages carry their own pixels-per-inch — 48 — so a 4 × 8 ft page is 2 304 × 4 608 px instead of 36 864, and every inch-based calculation reads it: the size readout, the PDF page box, the bleed, and the placed-picture warning. Properties shows a picture\u2019s DPI at the size it is printed plus what it would need, and the page card counts how many pictures on the page fall short of the target.',
+  },
+  {
     id: 'ui-scale',
     label: 'Display scale (Auto / 100 / 110 / 125 %) for large screens',
     surface: 'Settings drawer · Appearance',

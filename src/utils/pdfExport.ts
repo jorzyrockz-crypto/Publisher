@@ -2,6 +2,7 @@ import { DocumentProject, Page } from '../types/publisher';
 import { renderPageModelToCanvas } from './canvasRenderer';
 import { projectBaseName } from './projectFile';
 import { expandCanvasWithBleed } from './imageExport';
+import { pdfPageBox, pdfRenderScale, pxPerInchFor } from './printSize';
 import {
   PrintSettings,
   buildBookletSheets,
@@ -85,15 +86,16 @@ export async function exportToPdf(
   const bleedIn = Math.max(0, options.bleedIn ?? 0);
   const cropMarks = Boolean(options.cropMarks);
   const markMarginIn = cropMarks ? Math.max(0.15, options.cropMarkMarginIn ?? 0.25) : 0;
-  const ptPerIn = 72;
-  const bleedPt = bleedIn * ptPerIn;
-
   const firstPage = project.pages[0];
   const orientation = firstPage.width > firstPage.height ? 'l' : 'p';
-  const mediaSize = (page: Page): [number, number] => [
-    (page.width + (bleedIn + markMarginIn) * 2) * ptPerIn,
-    (page.height + (bleedIn + markMarginIn) * 2) * ptPerIn,
-  ];
+  // Physical size comes from the page's own pixels-per-inch, not from an assumption. A letter sheet is
+  // 612 × 792 pt; a 4 × 8 ft tarpaulin page (2 304 × 4 608 px at 48 px/in) is 3 456 × 6 912 pt. Treating a
+  // design pixel as an inch — which this did — made every PDF 96 times too large on paper.
+  const box = (page: Page) => pdfPageBox(page, { bleedIn, cropMarks, cropMarkMarginIn: markMarginIn });
+  const mediaSize = (page: Page): [number, number] => {
+    const b = box(page);
+    return [b.mediaWidthPt, b.mediaHeightPt];
+  };
 
   const pdf = new jsPDF({
     orientation,
@@ -108,11 +110,15 @@ export async function exportToPdf(
     }
 
     const masterEls = resolveMasterElementsForPdf(project, page);
-    let canvas = await renderPageModelToCanvas(page, 2, false, masterEls);
+    // 2× where the canvas can afford it, less on the biggest banners — see pdfRenderScale.
+    let canvas = await renderPageModelToCanvas(page, pdfRenderScale(page), false, masterEls);
 
-    // Bleed: mirror the outer edge pixels so artwork runs past the trim line.
+    const { trimXPt, trimYPt, trimWidthPt, trimHeightPt, bleedPt } = box(page);
+
+    // Bleed: mirror the outer edge pixels so artwork runs past the trim line. Inches → canvas pixels goes
+    // through the page's resolution too, or a banner gets a hem 48 times too wide.
     if (bleedIn > 0) {
-      const bleedPx = Math.round((bleedIn / page.width) * canvas.width);
+      const bleedPx = Math.round(bleedIn * pxPerInchFor(page) * (canvas.width / page.width));
       const bg =
         page.backgroundColor || (page.backgroundGradient ? page.backgroundGradient.color1 : '#ffffff');
       canvas = expandCanvasWithBleed(canvas, bleedPx, bg);
@@ -121,10 +127,10 @@ export async function exportToPdf(
     const imgData = canvas.toDataURL('image/jpeg', 0.95);
 
     // Trim box = where the design gets cut (page bounds, inset by the mark margin)
-    const trimX = markMarginIn * ptPerIn + bleedPt;
-    const trimY = trimX;
-    const trimW = page.width * ptPerIn;
-    const trimH = page.height * ptPerIn;
+    const trimX = trimXPt;
+    const trimY = trimYPt;
+    const trimW = trimWidthPt;
+    const trimH = trimHeightPt;
 
     // The rendered canvas already includes the mirrored bleed when requested,
     // so it is drawn outwards from the trim box by exactly `bleedPt`.
