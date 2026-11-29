@@ -48,8 +48,9 @@
     "pack:eco": "node scripts/build-asset-pack.mjs eco-fiesta-v1",
     "pack:all": "node scripts/build-asset-pack.mjs",
     "check:perf": "node scripts/check-performance.mjs",
-    "check": "npm run check:home && npm run check:certs && npm run check:clipart && npm run check:cache && npm run check:affordances && npm run check:artboard && npm run check:fit && npm run check:scale && npm run check:fonts && npm run check:zoom-crisp && npm run check:tarpaulin && npm run check:cmyk && npm run check:identity && npm run check:whatsnew && npm run check:wordart-config && npm run check:edit-panel && npm run check:selection-chrome && npm run check:drag-cost && npm run check:colour-panel && npm run check:drawer-handle && npm run check:inspector-map && npm run check:modals && npm run check:floor && npm run check:pages && npm run check:perf",
-    "check:modals": "node scripts/check-modals.mjs"
+    "check": "npm run check:home && npm run check:certs && npm run check:clipart && npm run check:cache && npm run check:affordances && npm run check:artboard && npm run check:fit && npm run check:scale && npm run check:fonts && npm run check:zoom-crisp && npm run check:tarpaulin && npm run check:cmyk && npm run check:identity && npm run check:whatsnew && npm run check:wordart-config && npm run check:edit-panel && npm run check:selection-chrome && npm run check:drag-cost && npm run check:colour-panel && npm run check:drawer-handle && npm run check:inspector-map && npm run check:modals && npm run check:modals-live && npm run check:floor && npm run check:pages && npm run check:perf",
+    "check:modals": "node scripts/check-modals.mjs",
+    "check:modals-live": "node scripts/check-bulk-live.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -71,6 +72,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "jsdom": "^31.0.1",
     "oxlint": "^1.90.0",
     "typescript": "~7.0.2",
     "vite": "^8.3.6"
