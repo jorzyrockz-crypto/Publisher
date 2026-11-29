@@ -4,8 +4,16 @@ import { SmartColourPanel } from '../common/SmartColourPanel';
 import { resolveWordArtConfig } from '../../utils/wordArt';
 import { wordArtConfigPatch } from '../../utils/wordArtConfigWrite';
 import { wordArtColourPatch } from '../../types/colourControl';
+import { QR_COLOUR_ROLES, TABLE_COLOUR_ROLES } from '../../types/colourControl';
 import type { ColorTarget } from '../../utils/documentPalette';
-import type { ImageElement, PublisherElement, ShapeElement, TextElement } from '../../types/publisher';
+import type {
+  ImageElement,
+  PublisherElement,
+  QRElement,
+  ShapeElement,
+  TableElement,
+  TextElement,
+} from '../../types/publisher';
 
 const TEXT_ROLES = [
   { id: 'fill', label: 'Fill', glyph: 'Aa' },
@@ -79,6 +87,48 @@ export const ColourControlPanel: React.FC = () => {
         value={String(config[key] ?? '#ffffff')}
         target="fill"
         onPick={(hex) => updateElement(text.id, wordArtConfigPatch(text, wordArtColourPatch(key, hex)))}
+      />
+    );
+  }
+
+  if (request.kind === 'table') {
+    const table = element as TableElement;
+    const value = String(table[request.role] ?? (request.role === 'altRowBg' ? '#f1f5f9' : '#ffffff'));
+    return (
+      <SmartColourPanel
+        value={value}
+        // A table's colours sit behind text, so they are judged as surfaces, not as ink.
+        target="background"
+        roles={TABLE_COLOUR_ROLES}
+        role={request.role}
+        onRole={(role) =>
+          openColourControl({
+            ...request,
+            role: role as typeof request.role,
+            label: `${TABLE_COLOUR_ROLES.find((r) => r.id === role)?.label ?? role} colour`,
+          })
+        }
+        onPick={(hex) => updateElement(table.id, { [request.role]: hex } as Partial<TableElement>)}
+      />
+    );
+  }
+
+  if (request.kind === 'qr') {
+    const qr = element as QRElement;
+    return (
+      <SmartColourPanel
+        value={String(qr[request.role] ?? (request.role === 'fgColor' ? '#000000' : '#ffffff'))}
+        target={request.role === 'fgColor' ? 'text' : 'background'}
+        roles={QR_COLOUR_ROLES}
+        role={request.role}
+        onRole={(role) =>
+          openColourControl({
+            ...request,
+            role: role as typeof request.role,
+            label: `${QR_COLOUR_ROLES.find((r) => r.id === role)?.label ?? role} colour`,
+          })
+        }
+        onPick={(hex) => updateElement(qr.id, { [request.role]: hex } as Partial<QRElement>)}
       />
     );
   }

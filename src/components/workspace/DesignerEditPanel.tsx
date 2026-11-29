@@ -41,8 +41,17 @@ import {
 import { usePublisher } from '../../context/PublisherContext';
 import { PAGE_SIZES } from '../../constants/pageSizes';
 import { resizeTextBox } from '../../utils/textResize';
-import type { PublisherElement, TextElement } from '../../types/publisher';
+import type { ImageElement, PublisherElement, QRElement, TableElement, TextElement } from '../../types/publisher';
+import { PicturePanel } from './PicturePanel';
+import { QrPanel } from './QrPanel';
+import { TablePanel } from './TablePanel';
 import type { ShapeColourRole, TextColourRole } from '../../types/colourControl';
+
+/**
+ * The drawer's own id. The rail's scroll container scrolls this into view when a nested panel or a newly
+ * selected type appends something below the fold — without the id that lookup silently found nothing.
+ */
+export const EDIT_PANEL_ID = 'sp-edit-panel';
 
 const GROUP_LABEL = 'text-[10.5px] font-bold uppercase tracking-[0.09em] text-[#6a7682]';
 const CARD = 'space-y-2 p-2.5 rounded-[10px] border border-[#e5e9ee] bg-[#f8fafb]';
@@ -454,6 +463,17 @@ export const DesignerEditPanel: React.FC = () => {
     patchPrimary({ height: Math.max(8, height) });
   };
 
+  /**
+   * The picture in hand, if the selection is exactly one picture. `PicturePanel` owns everything about it, so
+   * this file stays about *where* the panel is rather than what is in it — the same split the colour panel
+   * uses. A sticker is an image element too, and keeps its own Inspector card for now.
+   */
+  const picture =
+    primary?.type === 'image' && !(primary as ImageElement).isSticker ? (primary as ImageElement) : null;
+  /** A table and a QR have no other home: the drawer is the only place they can be edited. */
+  const table = primary?.type === 'table' ? (primary as TableElement) : null;
+  const qr = primary?.type === 'qr' ? (primary as QRElement) : null;
+
   const selectionSection = primary && (
     <>
       <Group title="Selection">
@@ -847,7 +867,10 @@ export const DesignerEditPanel: React.FC = () => {
   );
 
   return (
-    <div className="space-y-3.5 pb-6" data-edit-panel={mode}>
+    // `flow-root` is load-bearing: without it the first group's margin collapses through this box, the
+    // drawer scroller loses that height at the top, and a tall panel (a picture's cards, say) clips its own
+    // first row when scrolled. It establishes a block formatting context, which contains the margin.
+    <div id={EDIT_PANEL_ID} className="flow-root space-y-3.5 pb-6" data-edit-panel={mode}>
       <div className="flex items-center justify-between">
         <p className="text-[11px] font-semibold text-[#4a5661]">
           {mode === 'page' ? 'Page setup' : mode === 'selection' ? 'This selection' : 'Arrange'}
@@ -859,6 +882,9 @@ export const DesignerEditPanel: React.FC = () => {
 
       {mode === 'page' && pageSection}
       {mode === 'selection' && selectionSection}
+      {mode === 'selection' && picture && <PicturePanel image={picture} />}
+      {mode === 'selection' && table && <TablePanel table={table} />}
+      {mode === 'selection' && qr && <QrPanel qr={qr} />}
       {mode === 'arrange' && arrangeSection}
 
       {/*

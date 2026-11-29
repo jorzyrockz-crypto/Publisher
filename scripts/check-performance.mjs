@@ -347,11 +347,25 @@ const sizes = js.map((file) => {
   return { file, raw: raw.length, gzip: gzipSync(raw, { level: 9 }).length };
 });
 const totalGzip = sizes.reduce((n, s) => n + s.gzip, 0);
-// jsPDF, html2canvas and JSZip only ever load when something is exported; what a reader pays for
-// opening the app is everything else.
-const LAZY = /^(jspdf|html2canvas|jszip)/;
-const startup = sizes.filter((s) => !LAZY.test(s.file)).reduce((n, s) => n + s.gzip, 0);
-const entry = sizes.find((s) => s.file.startsWith('index-')) ?? { gzip: 0, file: 'index-*' };
+
+/**
+ * What opening the app actually costs: the entry script plus every chunk the document preloads. A `React.lazy`
+ * chunk that nobody has opened yet is *not* on this list — that is the point of splitting it — and counting it
+ * here would penalise exactly the change that makes startup cheaper. jsPDF, html2canvas and JSZip are included
+ * only if the document really does preload them (it should not).
+ */
+const preloaded = new Set(
+  [...readFileSync('dist/index.html', 'utf8').matchAll(/modulepreload[^>]*href="\.?\/?(assets\/[^"]+)"/g)].map(
+    (match) => match[1].split('/').pop()
+  )
+);
+const isEntry = (file) => /^index-[^/]*\.js$/.test(file);
+const startup = sizes
+  .filter((s) => isEntry(s.file) || preloaded.has(s.file))
+  .reduce((n, s) => n + s.gzip, 0);
+const deferred = sizes.filter((s) => !isEntry(s.file) && !preloaded.has(s.file));
+const deferredGzip = deferred.reduce((n, s) => n + s.gzip, 0);
+const entry = sizes.find((s) => isEntry(s.file)) ?? { gzip: 0, file: 'index-*' };
 // The catalogue travels with the editor context; the two chunks are one download in practice.
 const catalogue = sizes.find((s) => s.file.startsWith('PublisherContext-')) ?? { gzip: 0, file: '—' };
 
@@ -359,7 +373,14 @@ check('the whole app stays under a budget on the wire', totalGzip <= BUDGET.jsGz
 check(
   'opening the app does not download the export machinery',
   startup <= BUDGET.startupGzip,
-  `${kb(startup)} of ${kb(totalGzip)}`,
+  `${kb(startup)} of ${kb(totalGzip)}${deferred.length ? ` (+${kb(deferredGzip)} in ${deferred.length} chunks held back)` : ''}`,
+);
+// A split that does not defer anything is just a second download: every non-entry chunk must be off the
+// startup path, not merely in its own file.
+check(
+  'chunks held back are not preloaded by the document',
+  deferred.every((s) => readFileSync('dist/index.html', 'utf8').includes(s.file) === false),
+  deferred.filter((s) => readFileSync('dist/index.html', 'utf8').includes(s.file)).map((s) => s.file).join(', '),
 );
 check('the entry module is small enough to paint Home', entry.gzip <= BUDGET.entryGzip, `${entry.file} ${kb(entry.gzip)}`);
 check(

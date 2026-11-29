@@ -11,7 +11,12 @@
  *
  *   npm run check:whatsnew
  */
-import { CURRENT_RELEASE, RELEASE_HISTORY } from '../src/constants/whatsNew.ts';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { CURRENT_RELEASE, RELEASE_HISTORY } from '../src/constants/whatsNewRelease.ts';
+import { CURRENT_RELEASE_ID, CURRENT_RELEASE_LABEL } from '../src/constants/currentRelease.ts';
+import { readFileSync } from 'node:fs';
 import {
   hasUnseenRelease,
   markReleaseSeen,
@@ -54,15 +59,137 @@ check(
   CURRENT_RELEASE.items.map((item) => item.title).find((title) => title.trim().endsWith('.')) ?? ''
 );
 
+/* ── the slices ─────────────────────────────────────────────────────────────────────────── */
+// The panel shows one group at a time, so a lost item is a note nobody ever reads.
+
+const groups = CURRENT_RELEASE.groups;
+const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
+
+check('the release is sliced into groups', groups.length >= 1, `${groups.length} groups`);
+check(
+  'every group has a title and at least one thing in it',
+  groups.every((group) => group.title.trim().length > 2 && group.items.length > 0),
+  groups.filter((group) => group.title.trim().length <= 2 || group.items.length === 0).map((g) => g.id).join(', ')
+);
+check(
+  'group ids are unique and url-safe',
+  new Set(groups.map((group) => group.id)).size === groups.length &&
+    groups.every((group) => /^[a-z0-9-]+$/.test(group.id)),
+  groups.map((group) => group.id).join(', ')
+);
+check(
+  'no group repeats a title',
+  new Set(groups.map((group) => group.title)).size === groups.length,
+  groups.map((group) => group.title).join(', ')
+);
+check(
+  'the slices hold every item, once',
+  groups.reduce((sum, group) => sum + group.items.length, 0) === CURRENT_RELEASE.items.length &&
+    groups.flatMap((group) => group.items).every((item) => CURRENT_RELEASE.items.includes(item))
+);
+check(
+  'the flat list is the slices, in order',
+  groups.flatMap((group) => group.items).every((item, i) => item === CURRENT_RELEASE.items[i])
+);
+// Every group can carry a picture now, and the picture is a judgement: it must exist, say what it is, sit in
+// the panel's 320 px card without being upscaled past its bones, and actually fit the 16:9-shaped frame.
+const imageSize = (file) => {
+  // WebP/PNG headers only — enough for width and height, and no new dependency for the check.
+  const buffer = readFileSync(join(PUBLIC_DIR, file.replace(/^\//, '')));
+  if (buffer.slice(0, 4).toString('ascii') === 'RIFF' && buffer.slice(8, 12).toString('ascii') === 'WEBP') {
+    const kind = buffer.slice(12, 16).toString('ascii');
+    if (kind === 'VP8 ') {
+      return { width: buffer.readUInt16LE(26) & 0x3fff, height: buffer.readUInt16LE(28) & 0x3fff };
+    }
+    if (kind === 'VP8L') {
+      const bits = buffer.readUInt32LE(21);
+      return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+    }
+    if (kind === 'VP8X') {
+      const width = 1 + buffer.readUIntLE(24, 3);
+      const height = 1 + buffer.readUIntLE(27, 3);
+      return { width, height };
+    }
+  }
+  return { width: 0, height: 0 };
+};
+
+// The image is optional — but a declared one must exist, or the slide renders an empty banner.
+const imaged = groups.filter((group) => group.image);
+check(
+  'a declared image is a file that is actually shipped',
+  imaged.every((group) => existsSync(join(PUBLIC_DIR, group.image.replace(/^\//, '')))),
+  imaged.filter((group) => !existsSync(join(PUBLIC_DIR, group.image.replace(/^\//, '')))).map((g) => g.image).join(', ')
+);
+check(
+  'a declared image says what it is',
+  imaged.every((group) => (group.imageAlt ?? '').trim().length > 4),
+  imaged.filter((group) => (group.imageAlt ?? '').trim().length <= 4).map((g) => g.id).join(', ')
+);
+check(
+  'an image is a choice, not a quota',
+  imaged.length >= 1 && imaged.length <= groups.length,
+  `${imaged.length} of ${groups.length} groups have one`
+);
+// 320 px card, 16 px padding, ~128 px banner: ~2.4:1. Anything wider is cropped by `cover`; anything much
+// narrower is cropped hard, so the picture has to survive that framing.
+const BANNER_ASPECT = 2.4;
+check(
+  'a banner is wide enough for the frame it sits in',
+  imaged.every((group) => {
+    const { width, height } = imageSize(group.image);
+    return Math.abs(width / height - BANNER_ASPECT) <= 1;
+  }),
+  imaged
+    .map((group) => ({ group, size: imageSize(group.image) }))
+    .filter(({ size }) => !size.width || Math.abs(size.width / size.height - BANNER_ASPECT) > 1)
+    .map(({ group, size }) => `${group.id} ${size.width}x${size.height}`)
+    .join(', ')
+);
+check(
+  'a banner is big enough to not look like a thumbnail',
+  imaged.every((group) => imageSize(group.image).width >= 640),
+  imaged.filter((group) => imageSize(group.image).width < 640).map((g) => `${g.id} ${imageSize(g.image).width}px`).join(', ')
+);
+
 /* ── the history ────────────────────────────────────────────────────────────────────────── */
 
 check('history starts with the current release', RELEASE_HISTORY[0].id === CURRENT_RELEASE.id, RELEASE_HISTORY[0].id);
 check('history is at most three deep', RELEASE_HISTORY.length <= 3, `${RELEASE_HISTORY.length}`);
-check('history ids are unique', new Set(releaseIds()).size === RELEASE_HISTORY.length, releaseIds().join(', '));
+const historyIds = await releaseIds();
+check('history ids are unique', new Set(historyIds).size === RELEASE_HISTORY.length, historyIds.join(', '));
 check(
   'history runs newest first',
   RELEASE_HISTORY.every((release, i) => i === 0 || release.id < RELEASE_HISTORY[i - 1].id),
-  releaseIds().join(' > ')
+  historyIds.join(' > ')
+);
+
+
+/* ── the split ──────────────────────────────────────────────────────────────────────────── */
+// The chip draws at startup and the copy does not, so the id and label live in a light module. Two sources of
+// truth for one string is a rot hazard; the boundary itself is a startup-cost hazard.
+
+check(
+  'the light module names the same release as the copy',
+  CURRENT_RELEASE_ID === CURRENT_RELEASE.id && CURRENT_RELEASE_LABEL === CURRENT_RELEASE.label,
+  `${CURRENT_RELEASE_ID} / ${CURRENT_RELEASE_LABEL} vs ${CURRENT_RELEASE.id} / ${CURRENT_RELEASE.label}`
+);
+
+const CHIP = readFileSync(new URL('../src/components/statusbar/WhatsNewChip.tsx', import.meta.url), 'utf8');
+const PANEL = readFileSync(new URL('../src/components/statusbar/WhatsNewPanel.tsx', import.meta.url), 'utf8');
+const UTIL = readFileSync(new URL('../src/utils/whatsNew.ts', import.meta.url), 'utf8');
+
+check(
+  'the chip does not import the copy',
+  !/from '.*constants\/whatsNewRelease'/.test(CHIP) && !/from '.*constants\/whatsNew'/.test(CHIP),
+  'the notes must arrive with the panel chunk, not the entry bundle'
+);
+check('the panel is lazy, not a static import', CHIP.includes('lazy(') && CHIP.includes("import('./WhatsNewPanel')"), '');
+check('the panel is where the copy is imported', PANEL.includes("constants/whatsNewRelease'"), '');
+check(
+  'the unseen logic needs no copy to answer',
+  !/from '.*constants\/(whatsNewRelease|whatsNew)'/.test(UTIL),
+  'hasUnseenRelease() runs on mount; it must not pull the panel chunk in'
 );
 
 /* ── the dot ────────────────────────────────────────────────────────────────────────────── */
