@@ -37,6 +37,20 @@ export interface CmykPdfPage {
 
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 
+/** PDF Info strings use UTF-16BE hex form so user titles remain valid with Unicode and control characters. */
+function pdfInfoString(value: string): string {
+  const normalized = value.normalize('NFC');
+  const bytes = new Uint8Array(2 + normalized.length * 2);
+  bytes[0] = 0xfe;
+  bytes[1] = 0xff;
+  for (let index = 0; index < normalized.length; index += 1) {
+    const code = normalized.charCodeAt(index);
+    bytes[2 + index * 2] = code >> 8;
+    bytes[3 + index * 2] = code & 0xff;
+  }
+  return `<${Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')}>`;
+}
+
 /** Assemble the PDF as reusable byte chunks. Pure: same input, same bytes, no browser APIs. */
 export function buildCmykPdfParts(
   pages: CmykPdfPage[],
@@ -105,9 +119,9 @@ export function buildCmykPdfParts(
 
   object(
     infoNum,
-    `<< /Title (${(meta.title ?? 'StudioPress document').replace(/[()\\]/g, ' ')}) /Producer (${(
+    `<< /Title ${pdfInfoString(meta.title ?? 'StudioPress document')} /Producer ${pdfInfoString(
       meta.creator ?? 'StudioPress'
-    ).replace(/[()\\]/g, ' ')}) >>`
+    )} >>`
   );
 
   const size = infoNum + 1;
