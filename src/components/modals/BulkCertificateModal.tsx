@@ -42,7 +42,6 @@ export const BulkCertificateModal: React.FC = () => {
     setRaw(value);
     const parsed = splitData(value);
     setRows(parsed.map((values,i)=>({id:String(i),values,selected:true})));
-    const first = parsed[0] || [];
     const initial: Record<string,string> = {};
     fields.tags.forEach(tag => { initial[tag] = tag.toLowerCase().includes('name') ? 'Column 1' : ''; });
     fields.text.forEach(el => { if (/script|name|recipient/i.test(el.fontRole || '') || /{{\s*(name|recipient)/i.test(el.text)) initial[el.id] = 'Column 1'; });
