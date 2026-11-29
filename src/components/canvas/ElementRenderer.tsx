@@ -249,8 +249,14 @@ const TextRenderer: React.FC<{
   // are only for the gallery previews. The paint is *resolved*: the preset with this box's own
   // overrides folded in (`wordArtConfig`), so Fill & Stroke, 3D & Shadow and the curve controls reach
   // the canvas without the element ever leaving its style.
-  const waPaint = resolveWordArtPaint(element);
-  const waCss = wordArtCss(element.isWordArt ? element.wordArtStyle : undefined, waPaint);
+  // Resolved once per element, not once per render: a drag re-renders the page every animation frame,
+  // and folding a preset's overrides into a paint is string work nobody should pay for sixty times a
+  // second. The result depends only on the element.
+  const waPaint = useMemo(() => resolveWordArtPaint(element), [element]);
+  const waCss = useMemo(
+    () => wordArtCss(element.isWordArt ? element.wordArtStyle : undefined, waPaint),
+    [element.isWordArt, element.wordArtStyle, waPaint]
+  );
   // The painted highlight: one SVG per line box, behind every glyph layer, drawn from the same
   // path the exporter fills — so the swipe sits under the same letters in the editor and the PDF.
   const waBackdrop = (box: GlyphBox) =>

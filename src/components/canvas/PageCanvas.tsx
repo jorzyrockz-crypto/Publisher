@@ -7,6 +7,7 @@ import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
 import { computeTarpapelMetrics } from '../../utils/printUtils';
 import { resizeTextBox } from '../../utils/textResize';
 import { unionBounds } from '../../utils/selectionBounds';
+import { createHandlerCache } from '../../utils/handlerCache';
 import { dragOrClick } from '../../utils/pointerIntent';
 import { rememberCaretPoint } from '../../utils/textCaret';
 import { CANVAS_CHROME, chrome, chromeScale, paperPx } from '../../constants/canvasChrome';
@@ -121,6 +122,19 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
    * The drag now only updates this local offset — one translate on the boxes being moved — and
    * the document is written once, when the pointer is released.
    */
+  // Handlers for a memoised renderer: rebuilt only when the element they act on changes, so a drag
+  // frame does not re-render every element on the page. See utils/handlerCache.ts.
+  const handlerCacheRef = useRef(createHandlerCache<{
+    onTextChange: (text: string) => void;
+    onImageReplace: (src: string, name?: string) => void;
+    onTableCellChange: (row: number, col: number, value: string) => void;
+  }>());
+  /**
+   * The element under the pointer, pressed but not yet moved. Naming it before the first frame lets
+   * the compositor build the element's layer during the press — which is where a big WordArt's filter
+   * chain costs its few milliseconds — instead of dropping that work into the first frame of the drag.
+   */
+  const [pressedElementId, setPressedElementId] = useState<string | null>(null);
   const [dragPreview, setDragPreview] = useState<{ ids: string[]; dx: number; dy: number } | null>(
     null
   );
@@ -373,6 +387,12 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
   const handleElementMouseDown = (element: PublisherElement, e: React.MouseEvent) => {
     e.stopPropagation();
     setContextMenu(null);
+    setPressedElementId(element.id);
+    window.addEventListener(
+      'mouseup',
+      () => setPressedElementId(null),
+      { once: true }
+    );
 
     if (!isActivePage && !isEditingMaster) {
       setActivePageIndex(targetPageIndex);
@@ -997,6 +1017,18 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
         .filter((el) => el.visible !== false && el.type !== 'connector')
         .map((element) => {
         const isSelected = selectedElementIds.includes(element.id);
+        const handlers = handlerCacheRef.current.get(element, () => ({
+          onTextChange: (text: string) => updateElement(element.id, { text }),
+          onImageReplace: (src: string, name?: string) =>
+            updateElement(element.id, { src, ...(name ? { name } : {}) }),
+          onTableCellChange: (row: number, col: number, value: string) => {
+            if (element.type !== 'table') return;
+            const data = element.data.map((r, rIdx) =>
+              rIdx === row ? r.map((c, cIdx) => (cIdx === col ? value : c)) : r
+            );
+            updateElement(element.id, { data });
+          },
+        }));
         const isEditingThisText =
           element.type === 'text' && isSelected && isActivePage && !element.locked && editingTextId === element.id;
         const isEditingThisPhoto =
@@ -1035,7 +1067,9 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                   : `rotate(${element.rotation}deg)`,
               transformOrigin: 'center center',
               willChange:
-                dragPreview && dragPreview.ids.includes(element.id) ? 'transform' : undefined,
+                (dragPreview && dragPreview.ids.includes(element.id)) || pressedElementId === element.id
+                  ? 'transform'
+                  : undefined,
               zIndex: element.zIndex,
               opacity: element.opacity !== undefined ? element.opacity : 1,
             }}
@@ -1191,18 +1225,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
               isDropTarget={dragOverPlaceholderId === element.id}
               pageNumber={targetPageIndex + 1}
               totalPages={project.pages.length}
-              onTextChange={(newText) => updateElement(element.id, { text: newText })}
-              onImageReplace={(src, name) =>
-                updateElement(element.id, { src, ...(name ? { name } : {}) })
-              }
-              onTableCellChange={(row, col, val) => {
-                if (element.type === 'table') {
-                  const newData = element.data.map((r, rIdx) =>
-                    rIdx === row ? r.map((c, cIdx) => (cIdx === col ? val : c)) : r
-                  );
-                  updateElement(element.id, { data: newData });
-                }
-              }}
+              {...handlers}
             />
 
             {/* Frame lifted: show where the crop will land */}
