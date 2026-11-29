@@ -8,7 +8,7 @@
  *   npm run check:pdf
  */
 import { PAGE_SIZES } from '../src/constants/pageSizes.ts';
-import { pdfPageBox, pdfRenderScale, pxPerInchFor } from '../src/utils/printSize.ts';
+import { MIN_CROP_MARK_MARGIN_IN, pdfPageBox, pdfRenderScale, pxPerInchFor } from '../src/utils/printSize.ts';
 
 let failures = 0;
 let total = 0;
@@ -50,6 +50,9 @@ check('one-eighth-inch bleed is 9 pt on each side', near(letterBleed.bleedPt, 9)
 check('bleed expands the PDF media box by 18 pt in each dimension', near(letterBleed.mediaWidthPt - letterBox.mediaWidthPt, 18) && near(letterBleed.mediaHeightPt - letterBox.mediaHeightPt, 18));
 check('trim origin is offset by the bleed amount', near(letterBleed.trimXPt, 9) && near(letterBleed.trimYPt, 9));
 check('banner bleed is also 9 pt, independent of page pixel density', near(bannerBleed.bleedPt, 9));
+
+const tightMarks = pdfPageBox(letter, { cropMarks: true, cropMarkMarginIn: 0.15 });
+check('crop marks keep at least 18 pt clearance for their 16 pt reach', MIN_CROP_MARK_MARGIN_IN === 0.25 && near(tightMarks.trimXPt, 18));
 
 for (const [name, page] of [['paper', letter], ['banner', banner]]) {
   const scale = pdfRenderScale(page);
