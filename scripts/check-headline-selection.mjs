@@ -1,0 +1,85 @@
+/**
+ * Regression checks for semantic headline selection.
+ *
+ * Run with: node scripts/check-headline-selection.mjs
+ */
+import { createServer } from 'vite';
+
+const server = await createServer({
+  server: { middlewareMode: true },
+  appType: 'custom',
+  logLevel: 'error',
+});
+
+try {
+  const { enhanceProject } = await server.ssrLoadModule('/src/utils/templateEnhance.ts');
+  const makeText = (id, text, fontSize, extra = {}) => ({
+    id,
+    type: 'text',
+    x: 80,
+    y: extra.y ?? 120,
+    width: 880,
+    height: 90,
+    rotation: 0,
+    zIndex: 5,
+    text,
+    fontFamily: 'Plus Jakarta Sans',
+    fontSize,
+    fontWeight: extra.fontWeight ?? 'bold',
+    fontStyle: 'normal',
+    textDecoration: 'none',
+    color: '#172033',
+    textAlign: 'center',
+    verticalAlign: 'middle',
+    columns: 1,
+    columnGap: 0,
+    lineHeight: 1.2,
+    padding: 0,
+    ...extra,
+  });
+  const makeProject = (elements) => ({
+    id: 'headline-regression',
+    name: 'Headline regression',
+    pages: [{
+      id: 'headline-page',
+      width: 1056,
+      height: 816,
+      orientation: 'landscape',
+      backgroundColor: '#ffffff',
+      elements,
+    }],
+  });
+  const checks = [];
+  const check = (name, condition, detail = '') => {
+    checks.push({ name, condition, detail });
+  };
+
+  const explicit = enhanceProject(makeProject([
+    makeText('recipient-name', 'Alexandria Maria Guadalupe', 58),
+    makeText('quote-copy', 'A long inspirational quotation that should never become the headline.', 50),
+    makeText('poster-title', 'READING MONTH 2026', 36, { y: 60 }),
+    makeText('event-date', 'November 2026', 18, { y: 700 }),
+  ]), 'Poster').project.pages[0].elements;
+  const byId = new Map(explicit.map((el) => [el.id, el]));
+  check('explicit title receives the headline treatment', byId.get('poster-title')?.isWordArt === true);
+  check('large recipient name is not mistaken for the title', byId.get('recipient-name')?.isWordArt !== true);
+  check('large quotation is not mistaken for the title', byId.get('quote-copy')?.isWordArt !== true);
+
+  const inferred = enhanceProject(makeProject([
+    makeText('long-description', 'This is a long explanatory paragraph that should remain ordinary body copy.', 48),
+    makeText('short-display', 'WELCOME', 34, { y: 70 }),
+    makeText('small-label', 'OFFICIAL SCHOOL EVENT', 12, { y: 30 }),
+  ]), 'Poster').project.pages[0].elements;
+  const inferredById = new Map(inferred.map((el) => [el.id, el]));
+  check('concise display text wins over a large paragraph', inferredById.get('short-display')?.isWordArt === true);
+  check('small meta label is not styled as the headline', inferredById.get('small-label')?.isWordArt !== true);
+
+  const failures = checks.filter((item) => !item.condition);
+  for (const item of checks) {
+    console.log(`${item.condition ? 'PASS' : 'FAIL'} ${item.name}${item.detail ? ` — ${item.detail}` : ''}`);
+  }
+  console.log(`\\n${checks.length - failures.length}/${checks.length} headline checks passed`);
+  if (failures.length) process.exitCode = 1;
+} finally {
+  await server.close();
+}
