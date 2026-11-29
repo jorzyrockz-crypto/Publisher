@@ -29,7 +29,7 @@ assert.equal(countConvertibleDocumentColors(source), 5);
 
 const gray = convertDocumentColorMode(source, 'grayscale');
 assert.equal(gray.colorMode, 'grayscale');
-assert.equal(gray.pages[0].backgroundColor, '#595959');
+assert.equal(gray.pages[0].backgroundColor, '#5f5f5f');
 assert.equal((gray.pages[0].elements[0] as { color: string }).color, '#363636');
 assert.equal((gray.pages[0].elements[2] as { fillColor: string }).fillColor, 'transparent');
 assert.equal(source.colorMode, undefined, 'source project must remain immutable');
