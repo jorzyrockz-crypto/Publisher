@@ -52,7 +52,8 @@ figure, and the card shows it before the click. The resolution estimate includes
 jsPDF cannot emit a DeviceCMYK image, so the PDF is written by hand in `pdfCmyk.ts` — a catalogue, a page tree,
 and per sheet: a page object, a content stream, and an image XObject with `/ColorSpace /DeviceCMYK`,
 `/BitsPerComponent 8`, Flate-compressed via the browser's `CompressionStream`. Export stops with a clear error if that API is
-unavailable or compression fails; it does not silently fall back to a potentially huge uncompressed PDF. Crop marks are
+unavailable or compression fails; it does not silently fall back to a potentially huge uncompressed PDF. Pixels are
+converted and compressed in 128-row batches to avoid a second full-page uncompressed CMYK buffer. Crop marks are
 vector segments in the black plate, not pixels in the artwork.
 
 Structure is deliberately small, and every byte offset is computed rather than assumed, because the failure mode
