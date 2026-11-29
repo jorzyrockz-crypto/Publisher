@@ -48,4 +48,4 @@ assert.equal(cmykToGray.colorMode, 'grayscale');
 const cmykToRgb = convertDocumentColorMode(cmykToGray, 'rgb');
 assert.equal((cmykToRgb.pages[0].elements[0]).color, '#ff0000');
 
-console.log('Document color mode checks passed: reversible RGB, CMYK approximation, Grayscale, immutable source, and unsupported CSS values.');
+console.log('Document color mode checks passed: reversible RGB, CMYK working mode, Grayscale, immutable source, and unsupported CSS values.');
