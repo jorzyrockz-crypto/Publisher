@@ -26,7 +26,7 @@ import {
   tacLimitFor,
   totalInk,
 } from '../src/utils/cmyk.ts';
-import { buildCmykPdf, cmykRenderScale } from '../src/utils/pdfCmyk.ts';
+import { buildCmykPdf, buildCmykPdfParts, cmykRenderScale } from '../src/utils/pdfCmyk.ts';
 import { pdfPageBox } from '../src/utils/printSize.ts';
 import { PAGE_SIZES } from '../src/constants/pageSizes.ts';
 
@@ -172,6 +172,9 @@ const text = Buffer.from(bytes).toString('latin1');
 
 check('it is a PDF', text.startsWith('%PDF-1.4'));
 check('it ends properly', text.trimEnd().endsWith('%%EOF'));
+const parts = buildCmykPdfParts([sheet(a4Box)], { title: 'A4', creator: 'StudioPress (CMYK)' });
+const joinedParts = Buffer.concat(parts.map((part) => Buffer.from(part)));
+check('chunked PDF parts reproduce the contiguous PDF byte-for-byte', joinedParts.equals(Buffer.from(bytes)));
 check('it declares a DeviceCMYK image', text.includes('/ColorSpace /DeviceCMYK'));
 check('it declares 8 bits per component', text.includes('/BitsPerComponent 8'));
 check('it has one page', text.includes('/Count 1') && (text.match(/\/Type \/Page /g) || []).length === 1);
@@ -264,6 +267,14 @@ check(
 check(
   'bleed does not overstate the quoted output DPI',
   cmykRenderScale({ ...banner }, 0.25) <= cmykRenderScale({ ...banner })
+);
+check(
+  'oversized custom pages still obey the pixel budget',
+  (() => {
+    const custom = { width: 100_000, height: 100_000, pxPerInch: 96 };
+    const scale = cmykRenderScale(custom);
+    return scale < 0.5 && custom.width * scale * custom.height * scale <= CMYK_MAX_PIXELS * 1.001;
+  })()
 );
 
 console.log(`cmyk print: ${total - failures}/${total} checks passed`);
