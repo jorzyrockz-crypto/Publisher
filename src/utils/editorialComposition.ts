@@ -683,7 +683,8 @@ export function composeEditorial(
   const ruleW = Math.round(short * 0.1);
 
   const buildTypeLayout = (headlineSize: number): PublisherElement[] | null => {
-    const titleLines = fitted.measure(headlineSize);\n    const titleH = Math.round(titleLines * headlineSize * 1.12);
+    const titleLines = fitted.measure(headlineSize);
+    const titleH = Math.round(titleLines * headlineSize * 1.12);
     const bodyTextWidth = textW * (centred ? 1 : 0.95);
     const bodyLines = copy.body ? measureBodyLines(copy.body, bodyTextWidth, bodySize) : 0;
     const bodyH = Math.round(bodyLines * bodySize * 1.55);
