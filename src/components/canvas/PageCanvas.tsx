@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { ElementRenderer } from './ElementRenderer';
+import { ContextMenu, type ContextMenuState, type MenuItem } from './CanvasContextMenu';
 import { SelectionBox } from './SelectionBox';
 import { calculateSnap } from '../../utils/snapping';
 import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
@@ -15,18 +16,30 @@ import { imageFit, imageHasFrame, imageMaskClip, panFromDrag, panRoom } from '..
 import { useImageAspect } from '../../hooks/useImageAspect';
 import { PublisherElement, Page, ConnectorElement, ImageElement } from '../../types/publisher';
 import {
-  Copy,
+  AlignCenter,
+  ArrowDownToLine,
+  ArrowUpToLine,
   Clipboard,
-  Trash2,
-  Lock,
-  Unlock,
-  BringToFront,
-  SendToBack,
-  Type,
-  QrCode,
-  Layers,
+  Copy,
+  Crop,
   Group,
+  ImageIcon,
+  Layers,
+  Lock,
+  PaintBucket,
+  PenLine,
+  Pencil,
+  QrCode,
+  Replace,
+  Scissors,
+  SendToBack,
+  Shapes,
+  Table2,
+  Trash2,
+  Type,
   Ungroup,
+  Unlock,
+  Wand2,
 } from 'lucide-react';
 
 interface PageCanvasProps {
@@ -85,15 +98,12 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     removeGuide,
     fillPlaceholderFromImageElement,
     openCollageEditor,
+    openCollageControl,
     groupSelected,
     ungroupSelected,
   } = usePublisher();
 
-  const [contextMenu, setContextMenu] = useState<{
-    x: number;
-    y: number;
-    elementId?: string;
-  } | null>(null);
+  const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
   const [activeAlignGuideH, setActiveAlignGuideH] = useState<number | undefined>();
   const [activeAlignGuideV, setActiveAlignGuideV] = useState<number | undefined>();
@@ -625,6 +635,365 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     ? displayedElements.find((el) => el.id === contextMenu.elementId)
     : undefined;
 
+  /* ── the right-click menu ─────────────────────────────────────────────────────────────── */
+
+  /**
+   * What the menu offers depends on what was clicked.
+   *
+   * The rule is that the first group is what the element is *for*: a text box opens for typing, a picture
+   * offers its replacement, a table offers a row. Everything after that is the shared editing ladder —
+   * arrange, lock, delete — which is why it is assembled once at the bottom rather than repeated per type.
+   * Canvas items (nothing under the pointer) stay about creating things.
+   */
+  const contextMenuItems: MenuItem[] = useMemo(() => {
+    if (!contextMenu) return [];
+
+    const element = contextMenuElement;
+    if (!element) {
+      return [
+        {
+          id: 'paste',
+          label: 'Paste',
+          icon: <Clipboard size={13} />,
+          hint: 'Ctrl+V',
+          disabled: !hasClipboard,
+          onSelect: pasteElements,
+        },
+        { kind: 'heading', id: 'insert', label: 'Insert' },
+        { id: 'text', label: 'Text box', icon: <Type size={13} />, divided: true, onSelect: addTextBox },
+        { id: 'qr', label: 'QR code', icon: <QrCode size={13} />, onSelect: addQRCode },
+        {
+          id: 'master',
+          label: isEditingMaster ? 'Exit master page' : 'Edit master page',
+          icon: <Layers size={13} />,
+          divided: true,
+          onSelect: () => setIsEditingMaster(!isEditingMaster),
+        },
+        { id: 'select-all', label: 'Select all on this page', icon: <Shapes size={13} />, hint: 'Ctrl+A', onSelect: selectAll },
+      ];
+    }
+
+    const items: MenuItem[] = [];
+    const multiple = selectedElementIds.length > 1;
+
+    /* what this kind of element is for */
+    if (element.type === 'text') {
+      items.push({
+        id: 'edit-text',
+        label: element.isWordArt ? 'Edit WordArt text' : 'Edit text',
+        icon: <PenLine size={13} />,
+        hint: 'Enter',
+        disabled: Boolean(element.locked),
+        onSelect: () => {
+          setEditingPhotoId(null);
+          setEditingTextId(element.id);
+        },
+      });
+    }
+
+    if (element.type === 'image') {
+      items.push({
+        id: 'replace-image',
+        label: element.src ? 'Replace picture…' : 'Choose a picture…',
+        icon: <Replace size={13} />,
+        disabled: Boolean(element.locked),
+        onSelect: () => {
+          const input = document.createElement('input');
+          input.type = 'file';
+          input.accept = 'image/*';
+          input.onchange = (event) => {
+            const file = (event.target as HTMLInputElement).files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (loaded) => {
+              updateElement(element.id, {
+                src: String(loaded.target?.result || ''),
+                name: file.name.replace(/\.[^.]+$/, '') || element.name,
+              });
+            };
+            reader.readAsDataURL(file);
+          };
+          input.click();
+        },
+      });
+      if (imageHasFrame(element)) {
+        items.push({
+          id: 'frame-photo',
+          label: editingPhotoId === element.id ? 'Stop framing' : 'Adjust framing',
+          icon: <Crop size={13} />,
+          disabled: Boolean(element.locked),
+          onSelect: () => {
+            setEditingTextId(null);
+            setEditingPhotoId(editingPhotoId === element.id ? null : element.id);
+          },
+        });
+      }
+      // A picture can be dropped into an empty placeholder. `fillPlaceholderFromImageElement` deliberately
+      // refuses to move a picture onto itself, so the entry is only offered when there is somewhere to go.
+      const emptyPlaceholders = displayedElements.filter(
+        (candidate) =>
+          candidate.type === 'image' &&
+          !candidate.src &&
+          !candidate.locked &&
+          candidate.id !== element.id
+      );
+      if (element.src && emptyPlaceholders.length) {
+        items.push({
+          id: 'photo-for',
+          label: 'Photo for…',
+          icon: <ImageIcon size={13} />,
+          disabled: Boolean(element.locked),
+          children: emptyPlaceholders.slice(0, 8).map((slot, index) => ({
+            id: `photo-for-${slot.id}`,
+            label: slot.name && slot.name !== 'Picture Placeholder' ? slot.name : `Empty frame ${index + 1}`,
+            icon: <ImageIcon size={13} />,
+            onSelect: () => fillPlaceholderFromImageElement(element.id, slot.id),
+          })),
+        });
+      }
+    }
+
+    if (element.type === 'table') {
+      items.push(
+        {
+          id: 'table-row',
+          label: 'Add row',
+          icon: <Table2 size={13} />,
+          disabled: Boolean(element.locked),
+          onSelect: () => {
+            if (element.type !== 'table') return;
+            const width = Math.max(1, element.data[0]?.length ?? 2);
+            updateElement(element.id, { data: [...element.data, Array.from({ length: width }, () => '')] });
+          },
+        },
+        {
+          id: 'table-column',
+          label: 'Add column',
+          icon: <Table2 size={13} />,
+          disabled: Boolean(element.locked),
+          onSelect: () => {
+            if (element.type !== 'table') return;
+            updateElement(element.id, { data: element.data.map((row) => [...row, '']) });
+          },
+        },
+        {
+          id: 'table-clear',
+          label: 'Clear the cells',
+          icon: <Scissors size={13} />,
+          disabled: Boolean(element.locked),
+          onSelect: () => {
+            if (element.type !== 'table') return;
+            updateElement(element.id, { data: element.data.map((row) => row.map(() => '')) });
+          },
+        }
+      );
+    }
+
+    if (element.type === 'qr') {
+      items.push({
+        id: 'qr-content',
+        label: 'Edit QR content',
+        icon: <QrCode size={13} />,
+        hint: 'Inspector',
+        disabled: Boolean(element.locked),
+        onSelect: () => {
+          selectElement(element.id, false);
+          closeWorkspacePanels();
+        },
+      });
+    }
+
+    if (element.type === 'shape') {
+      const fill = (element as { fillColor?: string }).fillColor;
+      if (fill) {
+        items.push({
+          id: 'copy-fill',
+          label: 'Copy fill colour',
+          icon: <PaintBucket size={13} />,
+          swatch: fill,
+          onSelect: () => {
+            void navigator.clipboard?.writeText(fill);
+          },
+        });
+      }
+      items.push({
+        id: 'shape-panel',
+        label: 'Shape settings',
+        icon: <Shapes size={13} />,
+        hint: 'Inspector',
+        onSelect: () => {
+          selectElement(element.id, false);
+          closeWorkspacePanels();
+        },
+      });
+    }
+
+    if (element.type === 'accent') {
+      items.push({
+        id: 'accent-panel',
+        label: 'Doodle settings',
+        icon: <Wand2 size={13} />,
+        hint: 'Inspector',
+        onSelect: () => {
+          selectElement(element.id, false);
+          closeWorkspacePanels();
+        },
+      });
+    }
+
+    if (element.type === 'line') {
+      items.push({
+        id: 'line-panel',
+        label: 'Line settings',
+        icon: <PenLine size={13} />,
+        hint: 'Inspector',
+        onSelect: () => {
+          selectElement(element.id, false);
+          closeWorkspacePanels();
+        },
+      });
+    }
+
+    if (element.type === 'connector') {
+      items.push({
+        id: 'connector-panel',
+        label: 'Connector settings',
+        icon: <AlignCenter size={13} />,
+        hint: 'Inspector',
+        onSelect: () => {
+          selectElement(element.id, false);
+          closeWorkspacePanels();
+        },
+      });
+    }
+
+    // A collage part has a builder behind it, and the builder has sections. Offering "Edit collage" as a
+    // single click threw you into the whole thing; the submenu names the part you were pointing at.
+    if (element.collageMeta) {
+      const meta = element.collageMeta;
+      const origin = {
+        originX: element.x,
+        originY: element.y,
+      };
+      const openBuilder = () =>
+        openCollageEditor({
+          meta,
+          groupId: element.groupId,
+          elementId: element.id,
+          originX: origin.originX,
+          originY: origin.originY,
+        });
+      items.push({
+        id: 'collage',
+        label: 'Collage',
+        icon: <Layers size={13} />,
+        divided: true,
+        children: [
+          { id: 'collage-open', label: 'Edit collage', icon: <Layers size={13} />, onSelect: openBuilder },
+          {
+            id: 'collage-layout',
+            label: 'Change layout',
+            icon: <Shapes size={13} />,
+            onSelect: () => {
+              selectElement(element.id, false);
+              openCollageControl('layouts');
+            },
+          },
+          {
+            id: 'collage-photos',
+            label: 'Swap photos',
+            icon: <ImageIcon size={13} />,
+            onSelect: () => {
+              selectElement(element.id, false);
+              openCollageControl('photos');
+            },
+          },
+          {
+            id: 'collage-frame',
+            label: 'Frame',
+            icon: <Crop size={13} />,
+            onSelect: () => {
+              selectElement(element.id, false);
+              openCollageControl('frame');
+            },
+          },
+        ],
+      });
+    }
+
+    /* group and ungroup */
+    if (groupMenuActions.canGroup || groupMenuActions.canUngroup) {
+      items.push({
+        id: 'group',
+        label: groupMenuActions.canGroup ? `Group ${groupMenuActions.count} objects` : 'Ungroup',
+        icon: groupMenuActions.canGroup ? <Group size={13} /> : <Ungroup size={13} />,
+        divided: true,
+        onSelect: groupMenuActions.canGroup ? groupSelected : ungroupSelected,
+      });
+    }
+
+    /* arrange — with a submenu so the menu stays four rows shorter */
+    items.push({
+      id: 'arrange',
+      label: 'Arrange',
+      icon: <ArrowUpToLine size={13} />,
+      divided: !items.length ? false : true,
+      children: [
+        { id: 'front', label: 'Bring to front', icon: <ArrowUpToLine size={13} />, hint: 'Ctrl+⇧+]', onSelect: bringToFront },
+        { id: 'forward', label: 'Bring forward', icon: <ArrowUpToLine size={13} />, hint: 'Ctrl+]', onSelect: bringForward },
+        { id: 'backward', label: 'Send backward', icon: <ArrowDownToLine size={13} />, hint: 'Ctrl+[', onSelect: sendBackward },
+        { id: 'back', label: 'Send to back', icon: <SendToBack size={13} />, hint: 'Ctrl+⇧+[', onSelect: sendToBack },
+      ],
+    });
+
+    /* the shared ladder */
+    items.push({
+      id: 'lock',
+      label: element.locked ? 'Unlock object' : 'Lock object',
+      icon: element.locked ? <Unlock size={13} /> : <Lock size={13} />,
+      divided: true,
+      onSelect: () => toggleElementLock(element.id),
+    });
+    items.push({
+      id: 'copy',
+      label: 'Copy',
+      icon: <Copy size={13} />,
+      hint: 'Ctrl+C',
+      onSelect: copySelectedElements,
+    });
+    items.push({
+      id: 'duplicate',
+      label: 'Duplicate',
+      icon: <Copy size={13} />,
+      hint: 'Ctrl+D',
+      onSelect: duplicateSelectedElements,
+    });
+    items.push({
+      id: 'rename',
+      label: 'Rename in layers',
+      icon: <Pencil size={13} />,
+      onSelect: () => {
+        // The layers panel owns naming; this just brings it into view with the row selected.
+        selectElement(element.id, false);
+        closeWorkspacePanels();
+      },
+    });
+    items.push({
+      id: 'delete',
+      label: multiple ? `Delete ${selectedElementIds.length} objects` : 'Delete',
+      icon: <Trash2 size={13} />,
+      hint: 'Del',
+      danger: true,
+      divided: true,
+      disabled: Boolean(element.locked) && !multiple,
+      onSelect: deleteSelectedElements,
+    });
+
+    return items;
+    // Menu constructor: rebuilt only when the target or the selection it acts on changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contextMenu, contextMenuElement, selectedElementIds, hasClipboard, isEditingMaster, editingPhotoId, groupMenuActions]);
+
   const masterElements = !isEditingMaster ? getMasterElementsForPage(targetPage) : [];
 
   return (
@@ -705,7 +1074,10 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
           if (!isActivePage && !isEditingMaster) {
             setActivePageIndex(targetPageIndex);
           }
-          setContextMenu({ x: e.clientX, y: e.clientY });
+          // Anchored to the paper, not the pointer: a right-click in the middle of a sheet should open
+          // beside the sheet rather than under the cursor.
+          const paper = e.currentTarget.getBoundingClientRect();
+          setContextMenu({ x: e.clientX, y: e.clientY, anchor: { left: paper.left, top: paper.top, right: paper.right, bottom: paper.bottom } });
         }}
       >
         {/* Master Page Mode Banner */}
@@ -996,6 +1368,18 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                   e.stopPropagation();
                   selectElement(conn.id, e.shiftKey || e.ctrlKey);
                 }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (!selectedElementIds.includes(conn.id)) selectElement(conn.id, false);
+                  const rect = (e.currentTarget as SVGGElement).getBoundingClientRect();
+                  setContextMenu({
+                    x: e.clientX,
+                    y: e.clientY,
+                    elementId: conn.id,
+                    anchor: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+                  });
+                }}
               >
                 {/* Invisible wider hit target */}
                 <path d={d} fill="none" stroke="transparent" strokeWidth={14} />
@@ -1214,7 +1598,15 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
               if (!selectedElementIds.includes(element.id)) {
                 selectElement(element.id, false);
               }
-              setContextMenu({ x: e.clientX, y: e.clientY, elementId: element.id });
+              // The element's corner opens the menu, so it lands against the artwork even when the pointer
+              // is inside a rotated or zoomed box. `getBoundingClientRect` already folds in the canvas zoom.
+              const rect = e.currentTarget.getBoundingClientRect();
+              setContextMenu({
+                x: e.clientX,
+                y: e.clientY,
+                elementId: element.id,
+                anchor: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+              });
             }}
           >
             <ElementRenderer
@@ -1325,178 +1717,8 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
         />
       )}
     </div>
-
-    {/* Right-Click Context Menu */}
     {contextMenu && (
-      <div
-        className="fixed z-50 bg-white/95 backdrop-blur-md border border-slate-200 shadow-2xl rounded-2xl p-1.5 w-48 text-xs text-slate-700 animate-in fade-in zoom-in-95 duration-100"
-        style={{
-          left: Math.min(contextMenu.x, window.innerWidth - 200),
-          top: Math.min(contextMenu.y, window.innerHeight - 330),
-        }}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        {contextMenu.elementId ? (
-          <>
-            <button
-              onClick={() => {
-                copySelectedElements();
-                setContextMenu(null);
-              }}
-              className="w-full text-left px-2.5 py-1.5 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl flex items-center gap-2 transition"
-            >
-              <Copy size={13} /> <span>Copy</span>
-              <span className="ml-auto text-[10px] text-slate-400">Ctrl+C</span>
-            </button>
-            <button
-              onClick={() => {
-                duplicateSelectedElements();
-                setContextMenu(null);
-              }}
-              className="w-full text-left px-2.5 py-1.5 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl flex items-center gap-2 transition"
-            >
-              <Copy size={13} /> <span>Duplicate</span>
-              <span className="ml-auto text-[10px] text-slate-400">Ctrl+D</span>
-            </button>
-            {(groupMenuActions.canGroup || groupMenuActions.canUngroup) && (
-              <>
-                <div className="border-t border-slate-100 my-1" />
-                {groupMenuActions.canGroup && (
-                  <button
-                    onClick={() => {
-                      groupSelected();
-                      setContextMenu(null);
-                    }}
-                    className="w-full text-left px-2.5 py-1.5 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl flex items-center gap-2 transition"
-                    title={`Group ${groupMenuActions.count} selected objects`}
-                  >
-                    <Group size={13} /> <span>Group</span>
-                    <span className="ml-auto text-[10px] text-slate-400">Ctrl+G</span>
-                  </button>
-                )}
-                {groupMenuActions.canUngroup && (
-                  <button
-                    onClick={() => {
-                      ungroupSelected();
-                      setContextMenu(null);
-                    }}
-                    className="w-full text-left px-2.5 py-1.5 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl flex items-center gap-2 transition"
-                    title="Release the selected objects from their group"
-                  >
-                    <Ungroup size={13} /> <span>Ungroup</span>
-                    <span className="ml-auto text-[10px] text-slate-400">Ctrl+Shift+G</span>
-                  </button>
-                )}
-              </>
-            )}
-            {contextMenuElement?.collageMeta && (
-              <>
-                <div className="border-t border-slate-100 my-1" />
-                <button
-                  onClick={() => {
-                    openCollageForElement(contextMenuElement);
-                    setContextMenu(null);
-                  }}
-                  className="w-full text-left px-2.5 py-1.5 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl flex items-center gap-2 transition"
-                >
-                  <Layers size={13} /> <span>Edit collage</span>
-                </button>
-              </>
-            )}
-            <div className="border-t border-slate-100 my-1" />
-            <button
-              onClick={() => {
-                bringToFront();
-                setContextMenu(null);
-              }}
-              className="w-full text-left px-2.5 py-1.5 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl flex items-center gap-2 transition"
-            >
-              <BringToFront size={13} /> <span>Bring to Front</span>
-            </button>
-            <button
-              onClick={() => {
-                sendToBack();
-                setContextMenu(null);
-              }}
-              className="w-full text-left px-2.5 py-1.5 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl flex items-center gap-2 transition"
-            >
-              <SendToBack size={13} /> <span>Send to Back</span>
-            </button>
-            <button
-              onClick={() => {
-                if (contextMenu.elementId) toggleElementLock(contextMenu.elementId);
-                setContextMenu(null);
-              }}
-              className="w-full text-left px-2.5 py-1.5 hover:bg-amber-50 hover:text-amber-800 rounded-xl flex items-center gap-2 transition"
-            >
-              {displayedElements.find((el) => el.id === contextMenu.elementId)?.locked ? (
-                <>
-                  <Unlock size={13} /> <span>Unlock Object</span>
-                </>
-              ) : (
-                <>
-                  <Lock size={13} /> <span>Lock Object</span>
-                </>
-              )}
-            </button>
-            <div className="border-t border-slate-100 my-1" />
-            <button
-              onClick={() => {
-                deleteSelectedElements();
-                setContextMenu(null);
-              }}
-              className="w-full text-left px-2.5 py-1.5 hover:bg-red-50 text-red-600 rounded-xl flex items-center gap-2 transition"
-            >
-              <Trash2 size={13} /> <span>Delete</span>
-              <span className="ml-auto text-[10px] text-red-300">Del</span>
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              disabled={!hasClipboard}
-              onClick={() => {
-                pasteElements();
-                setContextMenu(null);
-              }}
-              className="w-full text-left px-2.5 py-1.5 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl flex items-center gap-2 disabled:opacity-40 transition"
-            >
-              <Clipboard size={13} /> <span>Paste</span>
-              <span className="ml-auto text-[10px] text-slate-400">Ctrl+V</span>
-            </button>
-            <div className="border-t border-slate-100 my-1" />
-            <button
-              onClick={() => {
-                addTextBox();
-                setContextMenu(null);
-              }}
-              className="w-full text-left px-2.5 py-1.5 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl flex items-center gap-2 transition"
-            >
-              <Type size={13} /> <span>Insert Text Box</span>
-            </button>
-            <button
-              onClick={() => {
-                addQRCode();
-                setContextMenu(null);
-              }}
-              className="w-full text-left px-2.5 py-1.5 hover:bg-indigo-50 hover:text-indigo-800 rounded-xl flex items-center gap-2 transition"
-            >
-              <QrCode size={13} /> <span>Insert QR Code</span>
-            </button>
-            <div className="border-t border-slate-100 my-1" />
-            <button
-              onClick={() => {
-                setIsEditingMaster(!isEditingMaster);
-                setContextMenu(null);
-              }}
-              className="w-full text-left px-2.5 py-1.5 hover:bg-amber-50 hover:text-amber-800 rounded-xl flex items-center gap-2 transition"
-            >
-              <Layers size={13} />{' '}
-              <span>{isEditingMaster ? 'Exit Master Page' : 'Edit Master Page'}</span>
-            </button>
-          </>
-        )}
-      </div>
+      <ContextMenu state={contextMenu} items={contextMenuItems} onClose={() => setContextMenu(null)} />
     )}
     </div>
   );
