@@ -31,12 +31,21 @@ export const BulkCertificateModal: React.FC = () => {
   const [progress, setProgress] = useState(0);
   const [mapping, setMapping] = useState<Record<string,string>>({});
   const fileRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { const show = () => { setOpen(true); setStep(0); }; window.addEventListener('publisher:open-bulk-certificates', show); return () => window.removeEventListener('publisher:open-bulk-certificates', show); }, []);
   const fields = useMemo(() => {
     const text = activePage.elements.filter((e): e is TextElement => e.type === 'text' && !e.locked);
     const tags = Array.from(new Set(text.flatMap(e => Array.from(e.text.matchAll(/{{\s*([^}]+)\s*}}/g)).map(m => m[1]))));
     return { text, tags };
   }, [activePage]);
+  useEffect(() => {
+    const show = () => {
+      const initial: Record<string,string> = {};
+      fields.tags.forEach(tag => { if (/name|recipient/i.test(tag)) initial[tag] = 'Column 1'; });
+      fields.text.forEach(el => { if (/script|name|recipient/i.test(el.fontRole || '') || /{{\\s*(name|recipient)/i.test(el.text)) initial[el.id] = 'Column 1'; });
+      setMapping(initial); setOpen(true); setStep(0);
+    };
+    window.addEventListener('publisher:open-bulk-certificates', show);
+    return () => window.removeEventListener('publisher:open-bulk-certificates', show);
+  }, [fields]);
   if (!open) return null;
   const ingest = (value: string) => {
     setRaw(value);
