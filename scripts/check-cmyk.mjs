@@ -303,6 +303,10 @@ check(
   })
 );
 check(
+  'non-finite bleed does not corrupt the CMYK render scale',
+  cmykRenderScale({ ...banner }, Number.NaN) === cmykRenderScale({ ...banner })
+);
+check(
   'bleed does not overstate the quoted output DPI',
   cmykRenderScale({ ...banner }, 0.25) <= cmykRenderScale({ ...banner })
 );
