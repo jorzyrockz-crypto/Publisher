@@ -1,6 +1,13 @@
 # Designer Mode: workspace study and plan
 
-**Status:** Phase 1 in progress — D1 (photos in Visuals) and D10 (format chip) shipped; see §9
+**Status:** Phase 1 in progress — D1 (photos in Visuals) and D10 (format chip) shipped; see §9.
+**Historical note:** the file/line references below (App.tsx:103, `QuickAccessToolbar.tsx:247-270`,
+“Publisher → Designer toggle”) describe the tree *before* the migration finished. The ribbon, the
+mode toggle and `QuickAccessToolbar` no longer exist; the top bar is `src/components/workspace/TopBar.tsx`.
+**Retirement record:** [`designer-migration.md`](designer-migration.md) — the ribbon is retired. That
+document owns the audit, the four phases and the deletion inventory; §11's open question (“should
+Designer become the default?”) is answered and shipped, and there is no second shell to switch back
+to.
 **Scope:** move the remaining tools from the Publisher ribbon mental model into the design-first workspace that already exists at `src/components/workspace/Designer*.tsx`.
 **Last audited:** master `f4b544b`.
 
@@ -197,7 +204,7 @@ and is unchanged. Revisit the extraction only if the two diverge.
 
 ### Format chip (D10 + D11, partial)
 
-`src/components/workspace/DesignerFormatChip.tsx` sits in the top bar in Designer mode:
+`src/components/statusbar/ArtboardChip.tsx` — originally `DesignerFormatChip` in the top bar, now the status bar's artboard control (the note at the top of this file explains the file:line drift):
 artboard dimensions read live from `activePage`, a portrait/landscape toggle, and the
 full preset list with in-place resize. Dimensions render in inches for inch-based
 presets and in pixels for social sizes (816 px → `8.5″`, 1080 px → `1080 × 1080 px`),

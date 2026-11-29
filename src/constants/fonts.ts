@@ -68,6 +68,10 @@ export const GOOGLE_FONTS_CATALOG: FontDefinition[] = [
   { family: 'Bangers', category: 'Display', source: 'google' },
   { family: 'Plus Jakarta Sans', category: 'Sans-Serif', source: 'google' },
   { family: 'Fira Code', category: 'Monospace', source: 'google' },
+  // The Republic's own letterhead face. DepEd certificates set "Republic of the Philippines" and
+  // "Department of Education" in a blackletter, and a browser that has not been told the family is
+  // loaded prints a substitution in the one block every Philippine school reads first.
+  { family: 'UnifrakturMaguntia', category: 'Display', source: 'google' },
 ];
 
 const DOWNLOADED_FONTS_KEY = 'ms_publisher_downloaded_fonts_v1';

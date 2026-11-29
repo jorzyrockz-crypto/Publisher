@@ -31,6 +31,10 @@ const GROUPS: ShortcutGroup[] = [
       { keys: ['Ctrl', 'V'], label: 'Paste' },
       { keys: ['Ctrl', 'D'], label: 'Duplicate selection' },
       { keys: ['Del'], label: 'Delete selection' },
+      { keys: ['Ctrl', 'G'], label: 'Group selection' },
+      { keys: ['Ctrl', 'Shift', 'G'], label: 'Ungroup' },
+      { keys: ['Ctrl', ']'], label: 'Bring forward (Shift: to front)' },
+      { keys: ['Ctrl', '['], label: 'Send backward (Shift: to back)' },
     ],
   },
   {

@@ -1913,7 +1913,7 @@ export const PROGRAM_AND_TARPAPEL_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #fffbeb 0%, #fde68a 55%, #d4af37 100%)',
     project: {
       id: 'proj-cert-gold',
-      name: 'Gold Distinction Certificate.pub',
+      name: 'Gold Distinction Certificate',
       pageSizeName: 'letter',
       colorScheme: 'warm',
       activePageIndex: 0,

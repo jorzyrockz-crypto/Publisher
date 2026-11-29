@@ -1,55 +1,67 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { snapPaperPosition } from '../../utils/artboardSnapping';
-import { SelectionToolbar } from './SelectionToolbar';
+import { ARTBOARD_GAP, MAX_ZOOM, MIN_ZOOM } from '../../constants/artboard';
+import {
+  edgeInsets,
+  fitZoomFor,
+  insetRect,
+  overlaps,
+  scrollToCentre,
+  NO_INSETS,
+  type Insets,
+  type ViewportRect,
+} from '../../utils/canvasInsets';
+import { useCanvasOcclusions } from '../../hooks/useCanvasOcclusions';
+import { useUiScale } from '../../hooks/useUiScale';
+import { liveUiScale } from '../../utils/uiScale';
+
+/** How long the canvas takes to settle the paper beside an open panel. Matches the panel's own fade. */
+const PANEL_FIT_MS = 160;
+/** …and how long after a page switch before it re-fits, so the switch scroll is not fought. */
+const PANEL_FIT_SETTLE_MS = 260;
+/** Breathing room kept around the paper when fitting beside a panel — the same pad `zoomFit` uses. */
+const FIT_PAD_X = 72;
+const FIT_PAD_Y = 96;
 import { DesignerContextBar } from '../workspace/DesignerContextBar';
+import { ArtboardCardChrome } from './ArtboardCardChrome';
+import { CanvasLayoutMenu } from './CanvasLayoutMenu';
 import { PageCanvas } from './PageCanvas';
 import { HorizontalRuler, VerticalRuler } from './Ruler';
 import { useCanvasTouchGestures } from '../../hooks/useCanvasTouchGestures';
 import { useLiveZoom } from '../../hooks/useLiveZoom';
 import {
-  ZoomIn,
-  ZoomOut,
-  Maximize,
   Plus,
-  File,
-  Files,
-  BookOpen,
   Hand,
   MousePointer2,
-  LayoutDashboard,
-  GripVertical,
-  Trash2,
   Sparkles,
 } from 'lucide-react';
 
 export const CanvasArea: React.FC = () => {
   const {
     project,
-    workspaceMode,
     activePage,
     isEditingMaster,
     setIsEditingMaster,
     masterPages,
     activeMasterId,
     viewMode,
-    setViewMode,
     toolMode,
     setToolMode,
     isRightPanelOpen,
     addPage,
-    deletePageById,
     setIsBrandBoardModalOpen,
     setActivePageIndex,
     updatePagePosition,
     zoom,
     setZoom,
-    zoomIn,
-    zoomOut,
     zoomFit,
     rulerVisible,
     addGuide,
     clearSelection,
+    closeWorkspacePanels,
+    canAddPage,
+    pageLimitReason,
   } = usePublisher();
 
   const [cursorPos, setCursorPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -189,6 +201,8 @@ export const CanvasArea: React.FC = () => {
   });
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    // Grabbing the canvas mid-tween stops it — nothing fights a gesture in progress.
+    cancelFitAnimation(true);
     if (!(e.ctrlKey || e.metaKey)) return;
     e.preventDefault();
     const delta = e.deltaY < 0 ? 0.08 : -0.08;
@@ -212,10 +226,12 @@ export const CanvasArea: React.FC = () => {
 
     const target = e.target as HTMLElement;
     const clickedInsidePage = Boolean(target.closest('.print-page'));
-    const clickedArtboardHandle = Boolean(target.closest('.artboard-drag-handle'));
+    // The card chrome hangs above the paper, so it is *outside* `.print-page` and would otherwise
+    // start a pasteboard pan on mousedown — which is exactly how a grab on the name would fail.
+    const clickedArtboardChrome = Boolean(target.closest('.artboard-card-chrome'));
     const clickedButton = Boolean(target.closest('button'));
 
-    if (clickedButton || clickedArtboardHandle) return;
+    if (clickedButton || clickedArtboardChrome) return;
 
     // Pan when: Hand tool active, Spacebar held, Middle-click (button === 1), or dragging on pasteboard outside pages
     const shouldPan = effectivePanMode || e.button === 1 || !clickedInsidePage;
@@ -244,10 +260,13 @@ export const CanvasArea: React.FC = () => {
 
       // The pasteboard is not a place where an object can be. A click there -- a click, not
       // the pan that dragging starts -- is "nothing is selected", so the selection goes with
-      // it, and the panels that were opened for it close in the same breath.
+      // it, and so does the chrome: drawer, Inspector and the pinned Layers panel all fold away.
+      // Empty canvas is the one surface that belongs to nobody, which makes it the right place for
+      // "give me the page". Panels opened on purpose are still one click each to reopen.
       const dragged = Math.hypot(upEvent.clientX - startX, upEvent.clientY - startY) > 4;
       if (!dragged && !clickedInsidePage && !effectivePanMode && e.button === 0) {
         clearSelection();
+        closeWorkspacePanels();
       }
     };
 
@@ -256,6 +275,17 @@ export const CanvasArea: React.FC = () => {
   };
 
   // Helper to compute artboard default coordinates for pages without explicit x/y
+  /**
+   * Empty bands around the papers that the card chrome hangs in, in screen px: the name above the
+   * topmost paper, the size below the bottom one, the action column right of the last one. Constant
+   * rather than zoom-scaled, because the chrome never shrinks past 0.8 of its design size — the bands
+   * only have to clear the largest it is ever drawn.
+   */
+  const CHROME_BAND_TOP = 40;
+  const CHROME_BAND_BOTTOM = 26;
+  /** Right of the last paper: the action column that hangs off its right edge. */
+  const CHROME_BAND_RIGHT = 48;
+
   const getArtboardCoords = (idx: number) => {
     const pg = project.pages[idx];
     if (pg.x !== undefined && pg.y !== undefined) {
@@ -265,7 +295,7 @@ export const CanvasArea: React.FC = () => {
     for (let i = 0; i < idx; i++) {
       const prev = project.pages[i];
       const prevX = prev.x ?? autoX;
-      autoX = prevX + prev.width + 80;
+      autoX = prevX + prev.width + ARTBOARD_GAP;
     }
     return { x: autoX, y: 80 };
   };
@@ -298,7 +328,8 @@ export const CanvasArea: React.FC = () => {
           height: dragged.height,
         },
         others,
-        8 / zoom
+        8 / zoom,
+        ARTBOARD_GAP
       );
       updatePagePosition(pageIndex, snap.x, snap.y);
       setPaperGuides({ x: snap.guideX, y: snap.guideY });
@@ -314,6 +345,7 @@ export const CanvasArea: React.FC = () => {
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
   };
+
 
   /**
    * The pasteboard has to extend into negative coordinates, because dragging a paper up or left
@@ -334,7 +366,284 @@ export const CanvasArea: React.FC = () => {
     artboardMaxBottom = Math.max(artboardMaxBottom, coords.y + pg.height + 500);
   });
   /** Zoomed out, a paper is a postage stamp: the handle either crowds it or says too much. */
-  const compactHandles = zoom < 0.45;
+
+  // ── The paper fits beside an open panel ─────────────────────────────────────────────────────
+  //
+  // The Layers panel floats over the pasteboard's right edge rather than resizing it — it is a tool
+  // you keep open, not a mode. So when it opens over the paper you are working on, the canvas moves
+  // that paper into the part of the view still free, and puts the view back when the panel closes —
+  // unless the view has changed since. Nothing happens at all if the panel is not covering the paper.
+  //
+  // `docs/layers-canvas-fit-plan.md` is the reasoning; `src/utils/canvasInsets.ts` is the arithmetic.
+  const uiScale = useUiScale();
+  /** Design units → layout pixels. The painted scale, which the shell's own zoom divides down. */
+  const unitScale = zoom / uiScale;
+  const occlusions = useCanvasOcclusions();
+  const occlusionKey = occlusions
+    .map((rect) => `${Math.round(rect.left)}:${Math.round(rect.top)}:${Math.round(rect.right)}:${Math.round(rect.bottom)}`)
+    .join('|');
+
+  /**
+   * The room an open panel takes in **single** view.
+   *
+   * The pasteboard can be scrolled out from under a panel; a single centred page cannot — its position
+   * is the layout's idea, and scrolling has no range to move it. So the page gets the room as padding
+   * on its centring wrapper, which animates like the scroll does in artboard view.
+   */
+  const [panelRoom, setPanelRoom] = useState<Insets>(NO_INSETS);
+  const fitRafRef = useRef<number | null>(null);
+  /** True when a gesture cut the tween short — the view is the person's, so nothing is put back. */
+  const fitInterruptedRef = useRef(false);
+  const fitPanelKeyRef = useRef('');
+  /** The view the room was given in, so switching views while the panel is open re-fits once. */
+  const fitViewModeRef = useRef('');
+  const fitLastAtRef = useRef(0);
+  const fitSessionRef = useRef<{
+    zoom: number;
+    left: number;
+    top: number;
+    pageId: string;
+    viewport: string;
+    fittedZoom?: number;
+    fittedLeft?: number;
+    fittedTop?: number;
+  } | null>(null);
+
+  const viewportBox = (): ViewportRect | null => {
+    const box = containerRef.current?.getBoundingClientRect();
+    return box ? { left: box.left, top: box.top, right: box.right, bottom: box.bottom } : null;
+  };
+
+  /** The part of the canvas the floating panels are not covering. */
+  const usableRectNow = (): ViewportRect | null => {
+    const viewport = viewportBox();
+    return viewport ? insetRect(viewport, edgeInsets(viewport, occlusions)) : null;
+  };
+
+  const paperIsCovered = (): boolean => {
+    const container = containerRef.current;
+    if (!container) return false;
+    const el = container.querySelector(`[data-canvas-page-id="${activePage.id}"]`) as HTMLElement | null;
+    const box = el?.getBoundingClientRect();
+    if (!box) return false;
+    // Measure where the paper *would* be with no room given to it. Once the padding is applied the
+    // paper no longer overlaps, and a second look would take the room back — oscillation, not a fit.
+    const dx = panelRoom.right - panelRoom.left;
+    const dy = panelRoom.bottom - panelRoom.top;
+    const paper: ViewportRect = {
+      left: box.left + dx,
+      top: box.top + dy,
+      right: box.right + dx,
+      bottom: box.bottom + dy,
+    };
+    return occlusions.some((rect) => overlaps(paper, rect));
+  };
+
+  const cancelFitAnimation = (interrupted = false) => {
+    if (fitRafRef.current === null) return;
+    cancelAnimationFrame(fitRafRef.current);
+    fitRafRef.current = null;
+    if (interrupted) fitInterruptedRef.current = true;
+  };
+
+  /**
+   * Move zoom and scroll together, and report where it actually settled. Zoom is painted through
+   * `useLiveZoom`'s custom property — the same painter the wheel and pinch gestures use — because
+   * committing zoom state per frame would re-render the toolbar, both sidebars and every page.
+   */
+  const animateViewTo = (
+    targetZoom: number,
+    scrollAt: (zoom: number, progress: number) => { left: number; top: number },
+    options: { instant?: boolean; onDone?: (settled: { zoom: number; left: number; top: number }) => void } = {}
+  ) => {
+    const container = containerRef.current;
+    if (!container) return;
+    cancelFitAnimation();
+
+    const startZoom = currentZoom();
+    const end = scrollAt(targetZoom, 1);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const zoomDelta = Math.abs(targetZoom - startZoom) / Math.max(startZoom, 0.001);
+    const travel = Math.hypot(end.left - container.scrollLeft, end.top - container.scrollTop);
+    const settle = () => options.onDone?.({ zoom: targetZoom, left: container.scrollLeft, top: container.scrollTop });
+
+    if (options.instant || reduced || (zoomDelta < 0.02 && travel < 24)) {
+      zoomLive(targetZoom);
+      flushZoom();
+      container.scrollLeft = end.left;
+      container.scrollTop = end.top;
+      settle();
+      return;
+    }
+
+    // A smooth `scrollIntoView` from a page switch would fight this; taking the axis cancels it.
+    container.scrollTo({ left: container.scrollLeft, top: container.scrollTop, behavior: 'instant' as ScrollBehavior });
+
+    const started = performance.now();
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - started) / PANEL_FIT_MS);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      if (progress > 0) zoomLive(startZoom + (targetZoom - startZoom) * eased);
+      const scroll = scrollAt(startZoom + (targetZoom - startZoom) * eased, eased);
+      container.scrollLeft = scroll.left;
+      container.scrollTop = scroll.top;
+      if (progress < 1) {
+        fitRafRef.current = requestAnimationFrame(step);
+        return;
+      }
+      fitRafRef.current = null;
+      zoomLive(targetZoom);
+      flushZoom();
+      settle();
+    };
+    fitRafRef.current = requestAnimationFrame(step);
+  };
+
+  /** Scale the active paper down to fit the free part of the canvas, and centre it there. */
+  const fitBesidePanel = (instant = false) => {
+    const box = containerRef.current?.getBoundingClientRect();
+    const usable = usableRectNow();
+    if (!box || !usable) return;
+
+    const index = project.activePageIndex;
+    const page = project.pages[index] ?? activePage;
+    const targetZoom = fitZoomFor(page, usable, { x: FIT_PAD_X, y: FIT_PAD_Y }, MIN_ZOOM, MAX_ZOOM, currentZoom());
+
+    // Single view: one centred page. The room comes from the layout, and the zoom is the whole
+    // animation — there is no scroll to travel across.
+    if (viewMode !== 'artboard') {
+      setPanelRoom(edgeInsets({ left: box.left, top: box.top, right: box.right, bottom: box.bottom }, occlusions));
+      const container = containerRef.current;
+      fitLastAtRef.current = performance.now();
+      animateViewTo(
+        targetZoom,
+        () => ({ left: container?.scrollLeft ?? 0, top: container?.scrollTop ?? 0 }),
+        {
+          instant,
+          onDone: (settled) => {
+            const session = fitSessionRef.current;
+            if (!session) return;
+            requestAnimationFrame(() => {
+              if (!containerRef.current) return;
+              session.fittedZoom = settled.zoom;
+              session.fittedLeft = containerRef.current.scrollLeft;
+              session.fittedTop = containerRef.current.scrollTop;
+            });
+          },
+        }
+      );
+      return;
+    }
+
+    const coords = getArtboardCoords(index);
+    // The paper's middle, in design units relative to the pasteboard origin…
+    const point = { x: coords.x + page.width / 2 - originX, y: coords.y + page.height / 2 - originY };
+    // …and where that middle has to appear: the centre of the free area. Rects are visual pixels and
+    // `scrollLeft` is layout pixels, so the offset and the painted scale both divide by the UI scale.
+    const scale = liveUiScale();
+    const offset = {
+      x: ((usable.left + usable.right) / 2 - box.left) / scale,
+      y: ((usable.top + usable.bottom) / 2 - box.top) / scale,
+    };
+
+    fitLastAtRef.current = performance.now();
+    animateViewTo(targetZoom, (zoomNow) => scrollToCentre(point, zoomNow / scale, offset), {
+      instant,
+      onDone: (settled) => {
+        const session = fitSessionRef.current;
+        if (!session) return;
+        // A frame later, because zooming out shrinks the pasteboard and the browser then clamps the
+        // scroll we just set — the post-clamp values are the ones "untouched" has to compare against.
+        requestAnimationFrame(() => {
+          if (!containerRef.current) return;
+          session.fittedZoom = settled.zoom;
+          session.fittedLeft = containerRef.current.scrollLeft;
+          session.fittedTop = containerRef.current.scrollTop;
+        });
+      },
+    });
+  };
+
+  // Open: remember the view, then make room — only if the panel actually covers the paper. Close:
+  // put the view back, but only if it has not been changed since (a peek restores; work does not).
+  useEffect(() => {
+    if (isEditingMaster) return;
+    // Artboard has a pasteboard to scroll; single view has one centred page and gets room instead.
+    // The spread layouts frame two pages of their own, so they are left alone.
+    if (viewMode !== 'artboard' && viewMode !== 'single') return;
+    const container = containerRef.current;
+    const open = occlusions.length > 0;
+    const wasOpen = fitPanelKeyRef.current !== '';
+
+    if (open && wasOpen && fitViewModeRef.current !== viewMode) {
+      // Changing how the canvas frames pages while the panel is open: ask the new layout for room.
+      if (paperIsCovered()) fitBesidePanel(true);
+    } else if (open && !wasOpen) {
+      const box = viewportBox();
+      fitInterruptedRef.current = false;
+      fitSessionRef.current =
+        container && box
+          ? {
+              zoom: currentZoom(),
+              left: container.scrollLeft,
+              top: container.scrollTop,
+              pageId: activePage.id,
+              viewport: `${Math.round(box.right - box.left)}x${Math.round(box.bottom - box.top)}`,
+            }
+          : null;
+      if (paperIsCovered()) fitBesidePanel();
+    } else if (!open && wasOpen) {
+      const session = fitSessionRef.current;
+      fitSessionRef.current = null;
+      const box = viewportBox();
+      const stillHere =
+        !!session &&
+        !!container &&
+        !!box &&
+        activePage.id === session.pageId &&
+        `${Math.round(box.right - box.left)}x${Math.round(box.bottom - box.top)}` === session.viewport;
+
+      // The room belongs to the panel, not to the snapshot: it always goes back when the panel does.
+      setPanelRoom(NO_INSETS);
+      if (session && stillHere && container) {
+        const untouched =
+          !fitInterruptedRef.current &&
+          (session.fittedZoom === undefined ||
+          (Math.abs(currentZoom() - session.fittedZoom) < 0.003 &&
+            Math.abs(container.scrollLeft - (session.fittedLeft ?? 0)) < 8 &&
+            Math.abs(container.scrollTop - (session.fittedTop ?? 0)) < 8));
+        if (untouched) {
+          const from = { left: container.scrollLeft, top: container.scrollTop };
+          animateViewTo(session.zoom, (_zoomNow, progress) => ({
+            left: from.left + (session.left - from.left) * progress,
+            top: from.top + (session.top - from.top) * progress,
+          }));
+        }
+      }
+    }
+
+    fitPanelKeyRef.current = open ? occlusionKey : '';
+    fitViewModeRef.current = open ? viewMode : '';
+    // Reads `activePage`, the occlusions and the geometry helpers as they are at the moment the panel
+    // opens or closes — the only two moments this effect acts on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [occlusionKey, viewMode, isEditingMaster]);
+
+  // While the panel is open, a new active page is fitted beside it too — instantly, because that is
+  // navigation, not a peek. The short delay lets the page-switch scroll start, then takes it over.
+  useEffect(() => {
+    if (isEditingMaster) return;
+    if (viewMode !== 'artboard' && viewMode !== 'single') return;
+    if (occlusions.length === 0 || !fitSessionRef.current) return;
+    const timer = window.setTimeout(() => {
+      if (performance.now() - fitLastAtRef.current < PANEL_FIT_SETTLE_MS) return;
+      if (paperIsCovered()) fitBesidePanel(true);
+    }, PANEL_FIT_SETTLE_MS);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePage.id, occlusionKey, viewMode, isEditingMaster]);
+
+  useEffect(() => cancelFitAnimation, []);
 
   /**
    * The pasteboard grows when a paper is carried towards (or past) its top-left corner. The origin
@@ -347,11 +656,11 @@ export const CanvasArea: React.FC = () => {
     const el = containerRef.current;
     const last = lastOriginRef.current;
     if (el && last && draggingPage !== null && (last.x !== originX || last.y !== originY)) {
-      el.scrollLeft += (last.x - originX) * zoom;
-      el.scrollTop += (last.y - originY) * zoom;
+      el.scrollLeft += (last.x - originX) * unitScale;
+      el.scrollTop += (last.y - originY) * unitScale;
     }
     lastOriginRef.current = { x: originX, y: originY };
-  }, [originX, originY, zoom, draggingPage]);
+  }, [originX, originY, zoom, unitScale, draggingPage]);
 
   // Group pages into facing spreads ('reading': Cover, [2|3], [4|5], Back; or 'pairs': [1|2], [3|4])
   const spreadGroups: { label: string; pages: { page: typeof activePage; index: number; role: string }[] }[] = [];
@@ -405,6 +714,7 @@ export const CanvasArea: React.FC = () => {
               <HorizontalRuler
                 width={activePage.width}
                 zoom={zoom}
+                layoutScale={1 / uiScale}
                 cursorX={cursorPos.x}
                 onAddGuide={(pos) => addGuide('horizontal', pos)}
               />
@@ -425,6 +735,7 @@ export const CanvasArea: React.FC = () => {
               <VerticalRuler
                 height={activePage.height}
                 zoom={zoom}
+                layoutScale={1 / uiScale}
                 cursorY={cursorPos.y}
                 onAddGuide={(pos) => addGuide('vertical', pos)}
               />
@@ -436,7 +747,8 @@ export const CanvasArea: React.FC = () => {
         <div
           ref={containerRef}
           data-canvas-viewport="true"
-          style={{ ['--sp-zoom' as string]: zoom }}
+          // Divided by the interface scale: the chrome grows on a big screen, the artwork does not.
+          style={{ ['--sp-zoom' as string]: zoom / uiScale }}
           onWheel={handleWheel}
           onMouseDown={handleWorkspaceMouseDown}
           className={`flex-1 h-full overflow-auto relative ${
@@ -453,7 +765,20 @@ export const CanvasArea: React.FC = () => {
         >
           {/* Master Page Mode or Single Page View */}
           {(isEditingMaster || viewMode === 'single') && (
-            <div className="flex flex-col items-center pb-36 gap-3">
+            <div
+              data-canvas-page-id={activePage.id}
+              className="flex flex-col items-center pb-36 gap-3"
+              style={{
+                // Room for an open panel, animated on the same curve as the pasteboard's scroll. The insets
+                // are visual pixels and padding is layout: divide, or the page is shoved further than the
+                // panel is wide (docs/display-scale.md).
+                paddingLeft: panelRoom.left ? panelRoom.left / uiScale : undefined,
+                paddingRight: panelRoom.right ? panelRoom.right / uiScale : undefined,
+                paddingTop: panelRoom.top ? panelRoom.top / uiScale : undefined,
+                paddingBottom: panelRoom.bottom ? 144 + panelRoom.bottom / uiScale : undefined,
+                transition: 'padding 160ms cubic-bezier(0.22, 0.61, 0.36, 1)',
+              }}
+            >
               {isEditingMaster && (
                 <div className="flex items-center gap-3 px-4 py-1.5 rounded-full bg-amber-500 text-white shadow-md text-xs font-bold">
                   <Sparkles size={13} />
@@ -475,78 +800,38 @@ export const CanvasArea: React.FC = () => {
             <div
               className="relative flex-shrink-0"
               style={{
-                width: `calc(${artboardMaxRight - originX + 80}px * var(--sp-zoom))`,
-                height: `calc(${artboardMaxBottom - originY + 96}px * var(--sp-zoom))`,
+                // The bands are what the chrome hangs in, so nothing is ever drawn over artwork and
+                // nothing is clipped by the scroll viewport's edges.
+                width: `calc(${artboardMaxRight - originX + 80}px * var(--sp-zoom) + ${CHROME_BAND_RIGHT}px)`,
+                height: `calc(${artboardMaxBottom - originY + 24}px * var(--sp-zoom) + ${CHROME_BAND_TOP + CHROME_BAND_BOTTOM}px)`,
               }}
             >
               {project.pages.map((pg, idx) => {
                 const isActive = idx === project.activePageIndex;
                 const coords = getArtboardCoords(idx);
-                // A handle is ~24px tall. Above the paper it belongs, but at 20% zoom a paper at
-                // y=80 sits 16px down — so the handle would be clipped off the top of the viewport
-                // and the paper could not be moved at all. Clamp it onto the paper instead.
-                const screenX = (coords.x - originX) * zoom;
-                const screenY = (coords.y - originY) * zoom;
-                const handleLift = Math.min(30, Math.max(0, screenY - 2));
-                // Name, size and the page menu belong to the paper you are working on. Everything
-                // else is a number, so a row of papers reads as a row of papers.
-                const showDetail = !compactHandles && isActive;
+                const screenX = (coords.x - originX) * unitScale;
+                const screenY = (coords.y - originY) * unitScale;
 
                 return (
                   <div
                     key={pg.id}
                     data-canvas-page-id={pg.id}
-                    style={{ position: 'absolute', left: screenX, top: screenY }}
+                    style={{ position: 'absolute', left: screenX, top: screenY + CHROME_BAND_TOP }}
                     className="flex flex-col items-start"
                   >
-                    {/* Draggable Artboard Handle Pill (Grab to move paper anywhere!) */}
-                    <div
-                      onMouseDown={(e) => handleArtboardDragStart(idx, e)}
-                      style={{ position: 'absolute', left: 0, top: -handleLift, zIndex: 30 }}
-                      className={`artboard-drag-handle flex items-center rounded-full font-semibold cursor-grab active:cursor-grabbing transition shadow-xs ${
-                        compactHandles ? 'gap-1 px-1.5 py-0.5 text-[10px]' : 'gap-1.5 px-2.5 py-0.5 text-[11px]'
-                      } ${
-                        isActive
-                          ? 'bg-[#6e56cf] text-white'
-                          : 'bg-white/90 text-slate-600 border border-slate-200 hover:bg-white hover:border-[#d3c9f9]'
-                      }`}
-                      title="Drag to move this paper anywhere on the canvas"
-                    >
-                      <GripVertical size={compactHandles ? 9 : 11} className="opacity-75" />
-                      <span>{compactHandles ? idx + 1 : `Page ${idx + 1}`}</span>
-                      {/* Zoomed out, a paper is a postage stamp and the pill is the biggest thing
-                          on it: name, size and the page menu all go, leaving the number. */}
-                      {showDetail && pg.name && (
-                        <span className="max-w-[240px] truncate opacity-80">• {pg.name}</span>
-                      )}
-                      {showDetail && (
-                        <span
-                          className={`ml-1 text-[9.5px] font-mono px-1.5 py-0.2 rounded-full ${
-                            isActive ? 'bg-[#5c4bb8]/80 text-[#efeafd]' : 'bg-slate-100 text-slate-500'
-                          }`}
-                        >
-                          {(pg.width / 96).toFixed(1)}"×{(pg.height / 96).toFixed(1)}"
-                        </span>
-                      )}
-                      {showDetail && project.pages.length > 1 && (
-                        <button
-                          type="button"
-                          onMouseDown={(e) => e.stopPropagation()}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            deletePageById(pg.id);
-                          }}
-                          title="Delete This Artboard"
-                          className={`ml-1 p-0.5 rounded-full transition ${
-                            isActive
-                              ? 'hover:bg-rose-500 text-[#efeafd] hover:text-white'
-                              : 'hover:bg-rose-100 text-slate-400 hover:text-rose-600'
-                          }`}
-                        >
-                          <Trash2 size={11} />
-                        </button>
-                      )}
-                    </div>
+                    {/* The card's chrome: the name above the paper, the three actions in a column
+                        down its right edge, the size below it. All of it absolutely positioned, so
+                        the paper never moves — `getArtboardCoords` is the coordinate system snapping
+                        and dragging use, and anything in flow would shift the artwork down by its
+                        own height. Percentages resolve against this wrapper, i.e. the paper's box. */}
+                    <ArtboardCardChrome
+                      page={pg}
+                      index={idx}
+                      isActive={isActive}
+                      canDelete={project.pages.length > 1}
+                      isDragging={draggingPage === idx}
+                      onBeginDrag={(event) => handleArtboardDragStart(idx, event)}
+                    />
 
                     <PageCanvas
                       page={pg}
@@ -561,13 +846,13 @@ export const CanvasArea: React.FC = () => {
               {paperGuides?.x !== undefined && (
                 <div
                   className="absolute top-0 bottom-0 w-px bg-[#6e56cf] opacity-80 pointer-events-none z-40"
-                  style={{ left: (paperGuides.x - originX) * zoom }}
+                  style={{ left: (paperGuides.x - originX) * unitScale }}
                 />
               )}
               {paperGuides?.y !== undefined && (
                 <div
                   className="absolute left-0 right-0 h-px bg-[#6e56cf] opacity-80 pointer-events-none z-40"
-                  style={{ top: (paperGuides.y - originY) * zoom }}
+                  style={{ top: (paperGuides.y - originY) * unitScale + CHROME_BAND_TOP }}
                 />
               )}
 
@@ -580,14 +865,21 @@ export const CanvasArea: React.FC = () => {
                   <div
                     style={{
                       position: 'absolute',
-                      left: (lastCoords.x + lastPg.width + 60 - originX) * zoom,
-                      top: (lastCoords.y + 36 - originY) * zoom,
+                      // Measured from the last paper's right edge in screen px, not design px: the
+                      // action column hanging off that edge is a fixed 40 px wide at every zoom, so a
+                      // zoom-scaled gap would run the "Add Artboard" button into it at 50–70 %.
+                      left: (lastCoords.x + lastPg.width - originX) * unitScale + 56,
+                      top: (lastCoords.y + 36 - originY) * unitScale + CHROME_BAND_TOP,
                     }}
                     className="flex flex-col gap-2"
                   >
                     <button
-                      onClick={addPage}
-                      className="flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-slate-300 bg-white/80 hover:bg-white hover:border-[#d3c9f9] text-slate-600 hover:text-[#5c4bb8] font-semibold text-xs transition-all shadow-xs active:scale-95"
+                      onClick={() => canAddPage && addPage()}
+                      disabled={!canAddPage}
+                      title={canAddPage ? undefined : pageLimitReason}
+                      className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-dashed border-slate-300 bg-white/80 hover:bg-white hover:border-[#d3c9f9] text-slate-600 hover:text-[#5c4bb8] font-semibold text-xs transition-all shadow-xs active:scale-95 ${
+                        canAddPage ? '' : 'cursor-not-allowed opacity-50'
+                      }`}
                     >
                       <Plus size={15} />
                       <span>Add Artboard</span>
@@ -718,11 +1010,18 @@ export const CanvasArea: React.FC = () => {
 
         </div>
 
-        {/* Floating viewport / zoom pill. A sibling of the scrolling viewport,
-            not a child: `position: absolute` inside a scroll container anchors to
-            the content, so the old placement scrolled away with the page. */}
+        {/* Floating canvas pill: pointer mode and how many pages you see at once.
+            Zoom used to sit here too — a copy of the status bar's cluster, 34 px away, with
+            fewer affordances (no typed value, no slider). One home for zoom: the status bar.
+            A sibling of the scrolling viewport, not a child: `position: absolute` inside a
+            scroll container anchors to the content, so it would scroll away with the page. */}
+        {/* No `overflow-x-auto` on this container. It used to carry four view-mode buttons and
+            needed to scroll on narrow screens; now it carries two controls and nothing to scroll.
+            More importantly, `overflow` clips absolutely positioned children — and `overflow-x:
+            auto` computes `overflow-y` to `auto` too — so the layout menu rendered inside it was
+            invisible. The menu opens *above* the pill, which requires the pill to stay bleeding. */}
         <div
-          className="absolute bottom-3 right-3 z-20 max-w-[calc(100%-24px)] overflow-x-auto no-scrollbar flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] text-xs text-[#202833] transition-all"
+          className="absolute bottom-3 right-3 z-20 max-w-[calc(100%-24px)] flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] text-xs text-[#202833] transition-all"
         >
           {/* Select vs Hand/Pan Tool Switcher */}
           <div className="flex items-center bg-slate-100 p-0.5 rounded-full mr-0.5">
@@ -750,102 +1049,19 @@ export const CanvasArea: React.FC = () => {
             </button>
           </div>
 
-          {/* Multi-page view mode switcher */}
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-full mr-1">
-            <button
-              onClick={() => setViewMode('artboard')}
-              className={`p-1 rounded-full transition ${
-                viewMode === 'artboard'
-                  ? 'bg-white text-[#5c4bb8] shadow-2xs'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-              title="Freeform — every paper on one pasteboard, move them anywhere"
-            >
-              <LayoutDashboard size={12} />
-            </button>
-            <button
-              onClick={() => setViewMode('single')}
-              className={`p-1 rounded-full transition ${
-                viewMode === 'single'
-                  ? 'bg-white text-[#5c4bb8] shadow-2xs'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-              title="Single Page View"
-            >
-              <File size={12} />
-            </button>
-            <button
-              onClick={() => setViewMode('continuous')}
-              className={`p-1 rounded-full transition ${
-                viewMode === 'continuous'
-                  ? 'bg-white text-[#5c4bb8] shadow-2xs'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-              title="All Pages Vertical Scroll"
-            >
-              <Files size={12} />
-            </button>
-            <button
-              onClick={() => setViewMode('spread')}
-              className={`p-1 rounded-full transition ${
-                viewMode === 'spread'
-                  ? 'bg-white text-[#5c4bb8] shadow-2xs'
-                  : 'text-slate-500 hover:text-slate-800'
-              }`}
-              title="2-Page Spread View"
-            >
-              <BookOpen size={12} />
-            </button>
-          </div>
-
-          <div className="w-[1px] h-3.5 bg-slate-200 mr-0.5" />
-
-          <button
-            onClick={zoomOut}
-            className="p-1 hover:bg-slate-100 rounded-full transition active:scale-95 text-slate-600"
-            title="Zoom Out"
-          >
-            <ZoomOut size={13} />
-          </button>
-
-          <span className="font-mono font-semibold text-[11px] px-1 text-slate-800 min-w-[38px] text-center">
-            {Math.round(zoom * 100)}%
-          </span>
-
-          <button
-            onClick={zoomIn}
-            className="p-1 hover:bg-slate-100 rounded-full transition active:scale-95 text-slate-600"
-            title="Zoom In"
-          >
-            <ZoomIn size={13} />
-          </button>
-
-          <div className="w-[1px] h-3.5 bg-slate-200 mx-0.5" />
-
-          <button
-            onClick={zoomFit}
-            className="flex items-center gap-1 px-2 py-0.5 rounded-full hover:bg-[#efeafd] hover:text-[#5c4bb8] text-[11px] font-medium transition"
-            title="Fit to Window"
-          >
-            <Maximize size={11} className="text-[#5c4bb8]" />
-            <span>Fit</span>
-          </button>
+          {/* One control for "how many pages am I looking at", not four buttons. */}
+          <CanvasLayoutMenu />
         </div>
       </div>
 
-      {/* Designer Mode: Floating Centered Contextual Pill Toolbar */}
-      {workspaceMode === 'designer' && (
-        <div
-          className={`pointer-events-none absolute ${
-            rulerVisible ? 'top-9' : 'top-3'
-          } left-0 right-0 flex justify-center px-4 z-30`}
-        >
-          <DesignerContextBar />
-        </div>
-      )}
-
-      {/* Contextual object toolbar (align / z-order / duplicate / lock / delete) in Publisher mode */}
-      {workspaceMode !== 'designer' && <SelectionToolbar />}
+      {/* Floating centred contextual pill: formatting for the selection, in place */}
+      <div
+        className={`pointer-events-none absolute ${
+          rulerVisible ? 'top-9' : 'top-3'
+        } left-0 right-0 flex justify-center px-4 z-30`}
+      >
+        <DesignerContextBar />
+      </div>
     </div>
   );
 };

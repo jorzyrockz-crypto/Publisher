@@ -118,3 +118,69 @@ panel        page 74/100 B with its real issues; cards 94 A, 93 A, 92 A, 91 A, s
              dismiss records blueprint:split-left; second opinion disabled without a key
              0 runtime errors
 ```
+
+## Popovers must not live inside an overflow container
+
+An absolutely positioned menu is clipped by *any* ancestor that establishes a scroll container, and
+`overflow-x: auto` is the trap: setting only one axis makes the other compute to `auto` as well, so a
+pill written to "scroll the toolbar on narrow screens" silently cut off a menu that opened above it.
+The layout button looked dead — it toggled, the menu mounted, and nothing appeared.
+
+Rules that follow:
+
+* **A trigger and its popover must share a non-clipping ancestor.** If the container needs
+  `overflow-*` for its contents, the popover does not belong inside it (move it out, or open it from
+  a sibling that is positioned absolutely).
+* **Don't keep `overflow-x-auto` "just in case".** It was there for a four-button toolbar; when the
+  toolbar shrank to two controls the overflow was dead weight that only broke things.
+* **Popovers open *away* from their bar** — the status-bar chips and this canvas pill all open
+  upward (`bottom-full`) — so the vertical space above the trigger has to stay unclipped too.
+
+## A menu dismisses on the next click; a panel you work in must not
+
+`ToolbarPopover` and `PinnedPanel` are the same card — same radius, same shadow, same 40 px rows,
+same shared tokens in `src/components/common/popoverTokens.ts`. They differ in one decision, and it is
+the decision that matters:
+
+| | `ToolbarPopover` | `PinnedPanel` |
+| --- | --- | --- |
+| outside click | closes | **ignored** |
+| selection / page / view change | closes | **ignored** |
+| `Escape` | closes | closes |
+| `✕` | none (one choice closes it) | yes |
+| collapse | none | to a one-line strip |
+
+The rule: **choose the behaviour from the number of actions it takes to finish the job.** One choice →
+a menu, and any click elsewhere is the user moving on. Several actions in a row — reorder, hide, lock,
+rename — → a panel, and every stray dismissal is a cost the user pays again. A panel that closes when
+you touch the canvas is a panel nobody leaves open.
+
+Two consequences:
+
+* **Pinned panels are portalled and `position: fixed`**, so no `overflow` ancestor can clip them
+  (above), and their rect can be **clamped to the workspace** they are allowed to cover. The Layers
+  panel is clamped to `[data-canvas-workspace]`: opening the Inspector, dragging a drawer or resizing
+  the window re-lays it out instead of covering them. Never clamp with the *window* rect — the window
+  includes the chrome the panel must not sit on.
+* **Pinned panels close on a full-screen modal**, because a non-modal surface cannot honestly sit
+  above a modal one.
+
+## Empty canvas is the "give me the page" gesture
+
+Clicking a panel's own close button is a decision about that panel. Clicking empty canvas is a
+decision about *everything*: the pasteboard and the blank part of the paper are the only surfaces on
+screen that belong to nobody, which makes them the natural place for "I am done with the chrome" —
+so one click there clears the selection **and** folds the drawer, the Inspector and the pinned Layers
+panel together (`closeWorkspacePanels()`).
+
+Two rules keep it from being hostile:
+
+* **A drag is not a click.** Marquee-selecting across the page must not fold the panels you are
+  selecting with; the gesture is measured, not inferred from `mousedown` (4 px threshold, the same
+  number the pasteboard pan uses).
+* **Artwork and chrome are not canvas.** Clicking an element, a row, a chip or a panel never dismisses
+  anything — that is what makes the pinned Layers panel safe to work in. The exception is the *empty*
+  surface only.
+
+This is also the one thing that overrides a pinned panel's "never dismisses itself" promise: the
+promise exists so stray clicks are harmless, not so that the canvas stops being an escape hatch.

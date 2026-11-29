@@ -1,0 +1,479 @@
+{
+  "note": "Gallery renditions for public/assets. Regenerate with `npm run assets:thumbs`; `npm run check:perf` fails if this list and the files disagree.",
+  "maxWidth": 400,
+  "quality": 78,
+  "assets": {
+    "assets/certificates/cert-bg-k3-pastel-sky.webp": {
+      "bytes": 70454,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-bg-k3-pastel-sky.webp",
+      "quality": 78,
+      "thumbBytes": 5118
+    },
+    "assets/certificates/cert-bg-maroon-heritage.webp": {
+      "bytes": 218332,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-bg-maroon-heritage.webp",
+      "quality": 78,
+      "thumbBytes": 6972
+    },
+    "assets/certificates/cert-bg-modern-blue-geo.webp": {
+      "bytes": 37700,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-bg-modern-blue-geo.webp",
+      "quality": 78,
+      "thumbBytes": 4768
+    },
+    "assets/certificates/cert-bg-parchment-guilloche.webp": {
+      "bytes": 89396,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-bg-parchment-guilloche.webp",
+      "quality": 78,
+      "thumbBytes": 1578
+    },
+    "assets/certificates/cert-border-emerald-modern.png": {
+      "bytes": 384960,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-border-emerald-modern.webp",
+      "quality": 78,
+      "thumbBytes": 15212
+    },
+    "assets/certificates/cert-border-k3-crayon-stars.png": {
+      "bytes": 617322,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-border-k3-crayon-stars.webp",
+      "quality": 78,
+      "thumbBytes": 18416
+    },
+    "assets/certificates/cert-border-royal-gold.png": {
+      "bytes": 1791367,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-border-royal-gold.webp",
+      "quality": 78,
+      "thumbBytes": 27702
+    },
+    "assets/certificates/cert-frame-asymmetric-coral.png": {
+      "bytes": 576770,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-frame-asymmetric-coral.webp",
+      "quality": 78,
+      "thumbBytes": 15854
+    },
+    "assets/certificates/cert-frame-k3-aqua-sparkle.png": {
+      "bytes": 586383,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-frame-k3-aqua-sparkle.webp",
+      "quality": 78,
+      "thumbBytes": 25284
+    },
+    "assets/certificates/cert-frame-k3-blue-stars.png": {
+      "bytes": 721941,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-frame-k3-blue-stars.webp",
+      "quality": 78,
+      "thumbBytes": 22640
+    },
+    "assets/certificates/cert-frame-k3-green-laurel.png": {
+      "bytes": 513767,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-frame-k3-green-laurel.webp",
+      "quality": 78,
+      "thumbBytes": 20334
+    },
+    "assets/certificates/cert-frame-k3-rainbow-wavy.png": {
+      "bytes": 497470,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-frame-k3-rainbow-wavy.webp",
+      "quality": 78,
+      "thumbBytes": 21592
+    },
+    "assets/certificates/cert-frame-swoosh-emerald.png": {
+      "bytes": 969272,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-frame-swoosh-emerald.webp",
+      "quality": 78,
+      "thumbBytes": 21440
+    },
+    "assets/certificates/cert-frame-swoosh-maroon.png": {
+      "bytes": 1312483,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-frame-swoosh-maroon.webp",
+      "quality": 78,
+      "thumbBytes": 36880
+    },
+    "assets/certificates/cert-frame-swoosh-navy.png": {
+      "bytes": 1003861,
+      "width": 1600,
+      "height": 1200,
+      "thumb": "assets/certificates/thumbs/cert-frame-swoosh-navy.webp",
+      "quality": 78,
+      "thumbBytes": 17230
+    },
+    "assets/certificates/cert-line-blue-ribbon.png": {
+      "bytes": 22525,
+      "width": 1200,
+      "height": 120,
+      "thumb": "assets/certificates/thumbs/cert-line-blue-ribbon.webp",
+      "quality": 78,
+      "thumbBytes": 1992
+    },
+    "assets/certificates/cert-line-gold-flourish.png": {
+      "bytes": 152484,
+      "width": 1200,
+      "height": 120,
+      "thumb": "assets/certificates/thumbs/cert-line-gold-flourish.webp",
+      "quality": 78,
+      "thumbBytes": 9670
+    },
+    "assets/certificates/cert-line-k3-stars.png": {
+      "bytes": 49144,
+      "width": 1200,
+      "height": 120,
+      "thumb": "assets/certificates/thumbs/cert-line-k3-stars.webp",
+      "quality": 78,
+      "thumbBytes": 5452
+    },
+    "assets/certificates/cert-seal-gold-foil.png": {
+      "bytes": 322234,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/certificates/thumbs/cert-seal-gold-foil.webp",
+      "quality": 78,
+      "thumbBytes": 24748
+    },
+    "assets/certificates/cert-seal-torch-laurel.png": {
+      "bytes": 353007,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/certificates/thumbs/cert-seal-torch-laurel.webp",
+      "quality": 78,
+      "thumbBytes": 44230
+    },
+    "assets/certificates/cert-stk-badge-cleanliness.png": {
+      "bytes": 215535,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/certificates/thumbs/cert-stk-badge-cleanliness.webp",
+      "quality": 78,
+      "thumbBytes": 15020
+    },
+    "assets/certificates/cert-stk-badge-conduct.png": {
+      "bytes": 267385,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/certificates/thumbs/cert-stk-badge-conduct.webp",
+      "quality": 78,
+      "thumbBytes": 18634
+    },
+    "assets/certificates/cert-stk-badge-participation.png": {
+      "bytes": 267971,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/certificates/thumbs/cert-stk-badge-participation.webp",
+      "quality": 78,
+      "thumbBytes": 19820
+    },
+    "assets/certificates/cert-stk-badge-teamwork.png": {
+      "bytes": 231700,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/certificates/thumbs/cert-stk-badge-teamwork.webp",
+      "quality": 78,
+      "thumbBytes": 14990
+    },
+    "assets/certificates/cert-stk-k3-gold-star.png": {
+      "bytes": 239907,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/certificates/thumbs/cert-stk-k3-gold-star.webp",
+      "quality": 78,
+      "thumbBytes": 26364
+    },
+    "assets/certificates/cert-stk-kids-cleanliness-left.png": {
+      "bytes": 591349,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/certificates/thumbs/cert-stk-kids-cleanliness-left.webp",
+      "quality": 78,
+      "thumbBytes": 28432
+    },
+    "assets/certificates/cert-stk-kids-cleanliness-right.png": {
+      "bytes": 542793,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/certificates/thumbs/cert-stk-kids-cleanliness-right.webp",
+      "quality": 78,
+      "thumbBytes": 25672
+    },
+    "assets/certificates/cert-stk-kids-conduct-left.png": {
+      "bytes": 511535,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/certificates/thumbs/cert-stk-kids-conduct-left.webp",
+      "quality": 78,
+      "thumbBytes": 21998
+    },
+    "assets/certificates/cert-stk-kids-conduct-right.png": {
+      "bytes": 578812,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/certificates/thumbs/cert-stk-kids-conduct-right.webp",
+      "quality": 78,
+      "thumbBytes": 26564
+    },
+    "assets/certificates/cert-stk-kids-participation-left.png": {
+      "bytes": 638279,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/certificates/thumbs/cert-stk-kids-participation-left.webp",
+      "quality": 78,
+      "thumbBytes": 27472
+    },
+    "assets/certificates/cert-stk-kids-participation-right.png": {
+      "bytes": 648995,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/certificates/thumbs/cert-stk-kids-participation-right.webp",
+      "quality": 78,
+      "thumbBytes": 29156
+    },
+    "assets/certificates/cert-stk-kids-teamwork-left.png": {
+      "bytes": 562795,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/certificates/thumbs/cert-stk-kids-teamwork-left.webp",
+      "quality": 78,
+      "thumbBytes": 24214
+    },
+    "assets/certificates/cert-stk-kids-teamwork-right.png": {
+      "bytes": 675676,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/certificates/thumbs/cert-stk-kids-teamwork-right.webp",
+      "quality": 78,
+      "thumbBytes": 28954
+    },
+    "assets/certificates/cert-stk-perfect-attendance.png": {
+      "bytes": 271286,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/certificates/thumbs/cert-stk-perfect-attendance.webp",
+      "quality": 78,
+      "thumbBytes": 39384
+    },
+    "assets/certificates/cert-stk-values-heart.png": {
+      "bytes": 328877,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/certificates/thumbs/cert-stk-values-heart.webp",
+      "quality": 78,
+      "thumbBytes": 37780
+    },
+    "assets/cliparts/school/clip-corner-gold-dots.png": {
+      "bytes": 367270,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/cliparts/school/thumbs/clip-corner-gold-dots.webp",
+      "quality": 78,
+      "thumbBytes": 23964
+    },
+    "assets/cliparts/school/clip-corner-leaf-gold.png": {
+      "bytes": 249149,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/cliparts/school/thumbs/clip-corner-leaf-gold.webp",
+      "quality": 78,
+      "thumbBytes": 11874
+    },
+    "assets/cliparts/school/clip-corner-navy-gold.png": {
+      "bytes": 117021,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/cliparts/school/thumbs/clip-corner-navy-gold.webp",
+      "quality": 78,
+      "thumbBytes": 5740
+    },
+    "assets/cliparts/school/clip-corner-star-stitch.png": {
+      "bytes": 90269,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/cliparts/school/thumbs/clip-corner-star-stitch.webp",
+      "quality": 78,
+      "thumbBytes": 3794
+    },
+    "assets/cliparts/school/clip-div-gold-diamond.png": {
+      "bytes": 54408,
+      "width": 1200,
+      "height": 120,
+      "thumb": "assets/cliparts/school/thumbs/clip-div-gold-diamond.webp",
+      "quality": 78,
+      "thumbBytes": 2552
+    },
+    "assets/cliparts/school/clip-div-gold-scroll.png": {
+      "bytes": 44388,
+      "width": 1200,
+      "height": 120,
+      "thumb": "assets/cliparts/school/thumbs/clip-div-gold-scroll.webp",
+      "quality": 78,
+      "thumbBytes": 2110
+    },
+    "assets/cliparts/school/clip-prop-academic-shield.png": {
+      "bytes": 393323,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-academic-shield.webp",
+      "quality": 78,
+      "thumbBytes": 20372
+    },
+    "assets/cliparts/school/clip-prop-books-apple.png": {
+      "bytes": 271463,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-books-apple.webp",
+      "quality": 78,
+      "thumbBytes": 10672
+    },
+    "assets/cliparts/school/clip-prop-fountain-pen.png": {
+      "bytes": 71576,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-fountain-pen.webp",
+      "quality": 78,
+      "thumbBytes": 6388
+    },
+    "assets/cliparts/school/clip-prop-grad-books.png": {
+      "bytes": 311184,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-grad-books.webp",
+      "quality": 78,
+      "thumbBytes": 12936
+    },
+    "assets/cliparts/school/clip-prop-schoolhouse-ph.png": {
+      "bytes": 290329,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-schoolhouse-ph.webp",
+      "quality": 78,
+      "thumbBytes": 12686
+    },
+    "assets/cliparts/school/clip-prop-smiling-star.png": {
+      "bytes": 250106,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-smiling-star.webp",
+      "quality": 78,
+      "thumbBytes": 14562
+    },
+    "assets/cliparts/school/clip-prop-trophy.png": {
+      "bytes": 289444,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-trophy.webp",
+      "quality": 78,
+      "thumbBytes": 13888
+    },
+    "assets/cliparts/school/clip-ribbon-navy-stitched.png": {
+      "bytes": 233097,
+      "width": 1200,
+      "height": 300,
+      "thumb": "assets/cliparts/school/thumbs/clip-ribbon-navy-stitched.webp",
+      "quality": 78,
+      "thumbBytes": 2702
+    },
+    "assets/cliparts/school/clip-ribbon-pastel-wave.png": {
+      "bytes": 200960,
+      "width": 1200,
+      "height": 300,
+      "thumb": "assets/cliparts/school/thumbs/clip-ribbon-pastel-wave.webp",
+      "quality": 78,
+      "thumbBytes": 3548
+    },
+    "assets/cliparts/school/clip-ribbon-split-gold.png": {
+      "bytes": 227809,
+      "width": 1200,
+      "height": 300,
+      "thumb": "assets/cliparts/school/thumbs/clip-ribbon-split-gold.webp",
+      "quality": 78,
+      "thumbBytes": 2984
+    },
+    "assets/cliparts/school/clip-ribbon-split-red.png": {
+      "bytes": 211095,
+      "width": 1200,
+      "height": 300,
+      "thumb": "assets/cliparts/school/thumbs/clip-ribbon-split-red.webp",
+      "quality": 78,
+      "thumbBytes": 2454
+    },
+    "assets/cliparts/school/clip-seal-blank-wreath.png": {
+      "bytes": 310200,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/cliparts/school/thumbs/clip-seal-blank-wreath.webp",
+      "quality": 78,
+      "thumbBytes": 17314
+    },
+    "assets/cliparts/school/clip-seal-blue-ribbon.png": {
+      "bytes": 221113,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/cliparts/school/thumbs/clip-seal-blue-ribbon.webp",
+      "quality": 78,
+      "thumbBytes": 9060
+    },
+    "assets/cliparts/school/clip-seal-navy-rosette.png": {
+      "bytes": 347173,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/cliparts/school/thumbs/clip-seal-navy-rosette.webp",
+      "quality": 78,
+      "thumbBytes": 16526
+    },
+    "assets/cliparts/school/clip-side-crayon-dots.png": {
+      "bytes": 207998,
+      "width": 400,
+      "height": 1000,
+      "thumb": "assets/cliparts/school/thumbs/clip-side-crayon-dots.webp",
+      "quality": 78,
+      "thumbBytes": 40038
+    },
+    "assets/cliparts/school/clip-side-gold-filigree.png": {
+      "bytes": 197708,
+      "width": 400,
+      "height": 1000,
+      "thumb": "assets/cliparts/school/thumbs/clip-side-gold-filigree.webp",
+      "quality": 78,
+      "thumbBytes": 24754
+    },
+    "assets/cliparts/school/clip-side-green-leaves.png": {
+      "bytes": 273177,
+      "width": 400,
+      "height": 1000,
+      "thumb": "assets/cliparts/school/thumbs/clip-side-green-leaves.webp",
+      "quality": 78,
+      "thumbBytes": 30478
+    },
+    "assets/cliparts/school/clip-side-silver-laurel.png": {
+      "bytes": 170680,
+      "width": 400,
+      "height": 1000,
+      "thumb": "assets/cliparts/school/thumbs/clip-side-silver-laurel.webp",
+      "quality": 78,
+      "thumbBytes": 31566
+    }
+  }
+}

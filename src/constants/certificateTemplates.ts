@@ -5,10 +5,20 @@ import type {
   QRElement,
   ShapeElement,
   TextElement,
+  WordArtStyle,
 } from '../types/publisher';
 import type { TemplateDefinition } from './templates';
 import { getStickerById } from './stickerLibrary';
 import { SAMPLE_GRAPHICS } from './sampleGraphics';
+
+/**
+ * Adding a sheet? Three things, in this order:
+ *
+ *   1. draw the art into `public/assets/certificates/`,
+ *   2. `npm run assets:thumbs` — the gallery daws every card at 252px and must not pull a megabyte
+ *      to do it (`scripts/build-asset-thumbs.mjs`, `docs/asset-weight.md`),
+ *   3. add its `SPECS` row in `scripts/check-certificates.mjs`, which is where its promises live.
+ */
 
 const stickerUri = (id: string) => getStickerById(id)?.dataUri || '';
 const stockUri = (id: string) => SAMPLE_GRAPHICS.find((g) => g.id === id)?.src || '';
@@ -47,6 +57,11 @@ const ROUND = 'Fredoka';
 const SLAB = 'Montserrat';
 const SOFT = 'Nunito';
 const BALOO = 'Baloo 2';
+/**
+ * The Republic's letterhead face. Blackletter is what a Philippine school certificate sets
+ * "Republic of the Philippines" in, and the Department has never used anything else there.
+ */
+const OLD_ENGLISH = 'UnifrakturMaguntia';
 
 const text = (
   id: string,
@@ -239,6 +254,10 @@ const SCHOOL = 'San Roque National High School';
 const depedHeader = (
   id: string,
   box: { x: number; y: number; width: number; ink: string; muted: string },
+  // The letterhead names the school, and a K–3 award is issued by the elementary school, not by the
+  // high school the rest of the DepEd set belongs to. Passed in rather than swapped afterwards:
+  // one block, one source.
+  school = SCHOOL,
 ): PublisherElement[] => {
   const crest = 60;
   // 16px of air would put the line 76px in — 4px off the step, and the polish pass would slide it.
@@ -255,7 +274,7 @@ const depedHeader = (
     text(
       `${id}-region`,
       { x: box.x + inset, y: box.y + 32, width: box.width - inset * 2, height: 16 },
-      `Region VI – Western Visayas • ${SCHOOL}`,
+      `Region VI – Western Visayas • ${school}`,
       { fontFamily: BODY, fontSize: 10, fontWeight: '600', color: box.muted, letterSpacing: 0.8 },
     ),
   ];
@@ -307,6 +326,378 @@ const drawnSheet = (prefix: string, ground: string, border: string): PublisherEl
   ),
 ];
 
+/**
+ * ── The drawn-frame set ─────────────────────────────────────────────────────────────────
+ *
+ * Eight certificates printed over a bare white sheet with one of the drawn frames (Task 105) on top,
+ * instead of a parchment ground: a school prints these by the hundred on the office laser, and a
+ * white page is the cheapest, highest-contrast paper there is. The frame is the only decoration, so
+ * every box below has to live inside the frame's *opening* — the clear column measured off the
+ * shipped PNG and written up in `.gen/frames-report.md`. Those openings are not rectangles: a swoosh
+ * eats a corner, the aqua frame closes the sheet 30px earlier than the laurel, and a seal has to go
+ * where the botanical sprig is not. That is why the builders take a column and a starting row rather
+ * than agreeing on one margin for all eight.
+ *
+ * Everything here is authored so the polish pass has nothing to move: coordinates on the 8px step,
+ * every gap between two boxes a multiple of 8, and nothing parked within `SNAP_LIMIT` (24px) of a
+ * margin edge — a box 8px from the margin gets pulled onto it, and the pass that follows pulls the
+ * whole stack behind it.
+ */
+
+/** The frame, pinned over the page: art at 4:3 stretched to the sheet, exactly as it was cut. */
+const drawnFrame = (prefix: string, frameId: string): PublisherElement[] => [
+  art(
+    `${prefix}-frame`,
+    { x: 0, y: 0, width: 1056, height: 816 },
+    stockUri(frameId),
+    'Certificate Frame',
+    { zIndex: 2, locked: true, objectFit: 'fill' },
+  ),
+];
+
+/**
+ * The Department's letterhead in blackletter: crest, Republic, Department, crest; then the region and
+ * the school under it. 16px of air beside each crest keeps the type off the circle at every size.
+ */
+const depedFormalHeader = (
+  id: string,
+  box: {
+    x: number;
+    y: number;
+    width: number;
+    ink: string;
+    muted: string;
+    gold: string;
+    school?: string;
+  },
+): PublisherElement[] => {
+  const crest = 60;
+  const inset = crest + 16;
+  return [
+    logoSlot(`${id}-crest-left`, box.x, box.y, 'DepEd Logo', crest),
+    logoSlot(`${id}-crest-right`, box.x + box.width - crest, box.y, 'School Logo', crest),
+    text(
+      `${id}-republic`,
+      { x: box.x + inset, y: box.y, width: box.width - inset * 2, height: 16 },
+      'Republic of the Philippines',
+      { fontFamily: OLD_ENGLISH, fontSize: 13, color: box.ink },
+    ),
+    text(
+      `${id}-department`,
+      { x: box.x + inset, y: box.y + 24, width: box.width - inset * 2, height: 24 },
+      'Department of Education',
+      { fontFamily: OLD_ENGLISH, fontSize: 16, color: box.ink },
+    ),
+    // Below the crests, full width: the two lines are longer than the space between two circles, and
+    // a region that wraps to an ellipsis is a school that cannot be traced from its own certificate.
+    text(
+      `${id}-region`,
+      { x: box.x, y: box.y + 56, width: box.width, height: 16 },
+      'Region VI – Western Visayas • Schools Division of Aklan',
+      { fontFamily: BODY, fontSize: 10, fontWeight: 'bold', color: box.muted, letterSpacing: 1.1 },
+    ),
+    text(
+      `${id}-school`,
+      { x: box.x, y: box.y + 80, width: box.width, height: 16 },
+      (box.school ?? SCHOOL).toUpperCase(),
+      { fontFamily: BODY, fontSize: 11, fontWeight: 'bold', color: box.gold, letterSpacing: 1.4 },
+    ),
+  ];
+};
+
+/**
+ * The K–3 letterhead: one seal over the two blackletter lines, nothing else. The elementary sheet is
+ * read by a six-year-old and signed by a parent, so the top of it stays a single mark and two lines.
+ */
+const depedCenteredSealHeader = (
+  id: string,
+  box: { y: number; ink: string },
+): PublisherElement[] => [
+  logoSlot(`${id}-seal`, 494, box.y, 'DepEd Seal', 68),
+  text(
+    `${id}-republic`,
+    { x: 328, y: box.y + 72, width: 400, height: 16 },
+    'Republic of the Philippines',
+    { fontFamily: OLD_ENGLISH, fontSize: 13, color: box.ink },
+  ),
+  text(
+    `${id}-department`,
+    { x: 288, y: box.y + 96, width: 480, height: 24 },
+    'Department of Education',
+    { fontFamily: OLD_ENGLISH, fontSize: 17, color: box.ink },
+  ),
+];
+
+/**
+ * Three signatures, staggered into the triangle a school actually signs in: adviser and school head
+ * on the line, the coordinator 48px below and between them, where a stamp does not land on a name.
+ */
+const tripleSignature = (
+  id: string,
+  opts: {
+    y: number;
+    /** The pair is centred on the column, not the sheet: a swoosh that eats 288px of the left edge
+     *  leaves the body off-centre, and three signatures balanced on the page would look drunk. */
+    centre: number;
+    gap: number;
+    width: number;
+    drop?: number;
+    ink: { rule: string; name: string; role: string };
+  },
+): PublisherElement[] => {
+  const drop = opts.drop ?? 48;
+  const middle = opts.centre - opts.width / 2;
+  return [
+    ...signature(
+      `${id}-sig-l`,
+      { x: opts.centre - opts.gap / 2 - opts.width, y: opts.y, width: opts.width },
+      { name: 'Ma. Clarissa B. Bautista', role: 'CLASS ADVISER' },
+      opts.ink,
+    ),
+    ...signature(
+      `${id}-sig-r`,
+      { x: opts.centre + opts.gap / 2, y: opts.y, width: opts.width },
+      { name: 'Dr. Ramon C. Villanueva', role: 'SCHOOL HEAD' },
+      opts.ink,
+    ),
+    ...signature(
+      `${id}-sig-c`,
+      { x: middle, y: opts.y + drop, width: opts.width },
+      { name: 'Dr. Lilia M. Ocampo', role: 'COORDINATOR' },
+      opts.ink,
+    ),
+  ];
+};
+
+/**
+ * The name, framed. A pill rather than a printed rule, because the recipient is the one line on the
+ * sheet that is typed late and often by hand — the outline tells a pen where to stop.
+ */
+const pillNameBox = (id: string, box: Box, strokeColor: string): ShapeElement =>
+  shape(id, box, {
+    shapeType: 'rounded-rect',
+    fillColor: 'transparent',
+    strokeColor,
+    strokeWidth: 4,
+    cornerRadius: 32,
+    zIndex: 3,
+  });
+
+/**
+ * The formal sheet: letterhead, title, name over a gold rule, citation, the date it was given, and
+ * three signatures. The three swooshes differ only in how much paper they leave, so the rhythm is
+ * written once and each frame hands in its measured column and its starting row.
+ */
+const formalRecognition = (opts: {
+  prefix: string;
+  frame: string;
+  title: string;
+  header: { x: number; y: number; width: number };
+  column: { x: number; width: number };
+  top: number;
+  citation: string;
+  given: string;
+  inks: { ink: string; muted: string; gold: string; title: string; name: string; rule: string };
+  sig: { centre: number; gap: number; width: number };
+  seal?: { x: number; y: number };
+  /** The page's one painted title. The enhance pass hands every page a WordArt moment anyway, and on
+   *  a certificate it picks the recipient's name — so the title claims it first, in the one style
+   *  that keeps a serif (Playfair 800, gold foil) instead of restyling the name into chrome. */
+  wordArt?: WordArtStyle;
+}): PublisherElement[] => {
+  const { prefix, column, top, inks } = opts;
+  const centre = column.x + column.width / 2;
+  const ruleInset = (column.width - 400) / 2;
+  return [
+    ...drawnFrame(prefix, opts.frame),
+    // A seal is 72px of gold on white; it goes where the frame's own art has already stopped.
+    ...(opts.seal
+      ? [
+          art(
+            `${prefix}-seal`,
+            { x: opts.seal.x, y: opts.seal.y, width: 72, height: 72 },
+            stickerUri('cert-seal-gold-foil'),
+            'Gold Foil Seal',
+          ),
+        ]
+      : []),
+    ...depedFormalHeader(prefix, {
+      x: opts.header.x,
+      y: opts.header.y,
+      width: opts.header.width,
+      ink: inks.ink,
+      muted: inks.muted,
+      gold: inks.gold,
+    }),
+    text(`${prefix}-title`, { x: column.x, y: top, width: column.width, height: 56 }, opts.title, {
+      fontFamily: DISPLAY,
+      fontSize: 44,
+      fontWeight: 'bold',
+      color: inks.title,
+      letterSpacing: 0.6,
+      ...(opts.wordArt ? { isWordArt: true, wordArtStyle: opts.wordArt } : {}),
+    }),
+    line(
+      `${prefix}-presented-left`,
+      { x: centre - 236, y: top + 80, width: 96, height: 8 },
+      inks.rule,
+      1,
+    ),
+    text(
+      `${prefix}-presented`,
+      { x: centre - 132, y: top + 72, width: 264, height: 24 },
+      'is proudly presented to',
+      { fontFamily: BODY, fontSize: 12, color: inks.muted, letterSpacing: 2.4 },
+    ),
+    line(
+      `${prefix}-presented-right`,
+      { x: centre + 140, y: top + 80, width: 96, height: 8 },
+      inks.rule,
+      1,
+    ),
+    text(
+      `${prefix}-name`,
+      { x: column.x, y: top + 104, width: column.width, height: 80 },
+      'Juan Miguel A. Dela Cruz',
+      { autoFit: 'shrink', fontFamily: SCRIPT, fontSize: 56, color: inks.name },
+    ),
+    line(
+      `${prefix}-name-rule`,
+      { x: column.x + ruleInset, y: top + 192, width: 400, height: 8 },
+      inks.rule,
+      1.5,
+    ),
+    text(
+      `${prefix}-citation`,
+      { x: column.x + 40, y: top + 208, width: column.width - 80, height: 64 },
+      opts.citation,
+      { fontFamily: BODY, fontSize: 14, color: '#3f3a2f', lineHeight: 1.4 },
+    ),
+    text(
+      `${prefix}-given`,
+      { x: column.x, y: top + 280, width: column.width, height: 24 },
+      opts.given,
+      { fontFamily: BODY, fontSize: 12, fontStyle: 'italic', color: inks.muted },
+    ),
+    ...tripleSignature(prefix, {
+      y: top + 320,
+      centre: opts.sig.centre,
+      gap: opts.sig.gap,
+      width: opts.sig.width,
+      ink: { rule: inks.rule, name: '#0f172a', role: inks.muted },
+    }),
+  ];
+};
+
+/**
+ * The K–3 sheet: seal header, two-tier title, the name over a rule a teacher can also write on, the
+ * award in one red line, the citation under it, and a 3D pair either side. Every box is inside the
+ * measured opening of its frame; `top` is the one number that moves, because the laurel's ribbon and
+ * the aqua's waves close the top of the sheet at different heights.
+ */
+const k3Award = (opts: {
+  prefix: string;
+  frame: string;
+  top: number;
+  sigY: number;
+  inks: { ink: string; rule: string; name: string; callout: string; support: string };
+  title: { family: string; color: string; wordArt: NonNullable<TextElement['wordArtStyle']> };
+  callout: string;
+  citation: string;
+  sticker: { left: string; right: string; badge: string; badgeAt: { x: number; y: number } };
+  sig: { inset: number; width: number };
+}): PublisherElement[] => {
+  const { prefix, top } = opts;
+  const sigInk = { rule: '#94a3b8', name: opts.inks.name, role: opts.inks.support };
+  return [
+    ...drawnFrame(prefix, opts.frame),
+    ...depedCenteredSealHeader(prefix, { y: top, ink: opts.inks.ink }),
+    text(
+      `${prefix}-title`,
+      { x: 176, y: top + 128, width: 704, height: 56 },
+      'CERTIFICATE OF RECOGNITION',
+      {
+        fontFamily: opts.title.family,
+        fontSize: 42,
+        fontWeight: 'bold',
+        color: opts.title.color,
+        isWordArt: true,
+        wordArtStyle: opts.title.wordArt,
+      },
+    ),
+    text(
+      `${prefix}-presented`,
+      { x: 256, y: top + 192, width: 544, height: 16 },
+      'This certificate is proudly presented to',
+      { fontFamily: BODY, fontSize: 16, fontWeight: 'bold', color: '#1e293b' },
+    ),
+    text(
+      `${prefix}-name`,
+      { x: 256, y: top + 216, width: 544, height: 48 },
+      'Andrea Sofia L. Mercado',
+      { autoFit: 'shrink', fontFamily: BALOO, fontWeight: 'bold', fontSize: 40, color: opts.inks.name },
+    ),
+    // The rule under the name is the hand-writing line as much as it is a divider.
+    line(`${prefix}-name-rule`, { x: 328, y: top + 272, width: 400, height: 8 }, opts.inks.rule, 1.5),
+    text(
+      `${prefix}-inrecog`,
+      { x: 256, y: top + 288, width: 544, height: 16 },
+      'in recognition of',
+      { fontFamily: BODY, fontSize: 15, fontWeight: 'bold', color: '#1e293b' },
+    ),
+    text(
+      `${prefix}-callout`,
+      { x: 256, y: top + 312, width: 544, height: 48 },
+      opts.callout,
+      {
+        fontFamily: SLAB,
+        fontSize: 36,
+        fontWeight: 'bold',
+        color: opts.inks.callout,
+        letterSpacing: 1.2,
+      },
+    ),
+    text(
+      `${prefix}-citation`,
+      // 512 wide, not the full column: the 3D pairs stand at x 48 and x 792 from y 368 down, and a
+      // citation that runs to 824 is type underneath a sticker's white rim.
+      { x: 272, y: top + 368, width: 512, height: 48 },
+      opts.citation,
+      { fontFamily: BODY, fontSize: 15, color: opts.inks.support, lineHeight: 1.35 },
+    ),
+    art(
+      `${prefix}-kids-left`,
+      { x: 48, y: 368, width: 216, height: 216 },
+      stickerUri(opts.sticker.left),
+      'Classroom Kids (Left)',
+    ),
+    art(
+      `${prefix}-kids-right`,
+      { x: 792, y: 368, width: 216, height: 216 },
+      stickerUri(opts.sticker.right),
+      'Classroom Kids (Right)',
+    ),
+    art(
+      `${prefix}-badge`,
+      { x: opts.sticker.badgeAt.x, y: opts.sticker.badgeAt.y, width: 72, height: 72 },
+      stickerUri(opts.sticker.badge),
+      'Theme Badge',
+    ),
+    ...signature(
+      `${prefix}-sig-l`,
+      { x: opts.sig.inset, y: opts.sigY, width: opts.sig.width },
+      { name: 'Ma. Clarissa B. Bautista', role: 'CLASS ADVISER' },
+      sigInk,
+    ),
+    ...signature(
+      `${prefix}-sig-r`,
+      { x: 1056 - opts.sig.inset - opts.sig.width, y: opts.sigY, width: opts.sig.width },
+      { name: 'Dr. Ramon C. Villanueva', role: 'SCHOOL HEAD' },
+      sigInk,
+    ),
+  ];
+};
+
 export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
   // 1. School: Honor Roll Academic Certificate
   {
@@ -318,7 +709,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #1e3a8a 0%, #f59e0b 100%)',
     project: {
       id: 'proj-cert-honor',
-      name: 'Honor Roll Certificate.pub',
+      name: 'Honor Roll Certificate',
       pageSizeName: 'certificate',
       colorScheme: 'ocean-navy',
       activePageIndex: 0,
@@ -479,7 +870,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #0ea5e9 0%, #facc15 100%)',
     project: {
       id: 'proj-cert-star',
-      name: 'Student Star Award.pub',
+      name: 'Student Star Award',
       pageSizeName: 'certificate',
       colorScheme: 'ocean-navy',
       activePageIndex: 0,
@@ -569,6 +960,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('cs-name', { x: 140, y: 264, width: 776, height: 80 }, 'Awesome Student Name', {
+              autoFit: 'shrink',
               fontFamily: DISPLAY,
               fontSize: 50,
               fontWeight: 'bold',
@@ -626,7 +1018,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #0891b2 0%, #1e3a8a 100%)',
     project: {
       id: 'proj-cert-stem',
-      name: 'STEM Science Fair Award.pub',
+      name: 'STEM Science Fair Award',
       pageSizeName: 'certificate',
       colorScheme: 'ocean-navy',
       activePageIndex: 0,
@@ -693,6 +1085,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('st-name', { x: 312, y: 232, width: 664, height: 80 }, 'Young Scientist Name', {
+              autoFit: 'shrink',
               fontFamily: DISPLAY,
               fontSize: 48,
               fontWeight: 'bold',
@@ -736,7 +1129,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #0f172a 0%, #f59e0b 100%)',
     project: {
       id: 'proj-cert-emp',
-      name: 'Employee of the Month.pub',
+      name: 'Employee of the Month',
       pageSizeName: 'certificate',
       colorScheme: 'slate-gold',
       activePageIndex: 0,
@@ -803,6 +1196,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('em-name', { x: 88, y: 288, width: 880, height: 80 }, 'Recipient Full Name', {
+              autoFit: 'shrink',
               fontFamily: DISPLAY,
               fontSize: 54,
               fontWeight: 'bold',
@@ -845,7 +1239,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #0f766e 0%, #4f46e5 100%)',
     project: {
       id: 'proj-cert-training',
-      name: 'Training Completion.pub',
+      name: 'Training Completion',
       pageSizeName: 'certificate',
       colorScheme: 'emerald-forest',
       activePageIndex: 0,
@@ -913,6 +1307,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('tr-name', { x: 120, y: 280, width: 816, height: 80 }, 'Participant Full Name', {
+              autoFit: 'shrink',
               fontFamily: DISPLAY,
               fontSize: 48,
               fontWeight: 'bold',
@@ -974,7 +1369,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
     thumbnailGradient: 'linear-gradient(135deg, #881337 0%, #f59e0b 100%)',
     project: {
       id: 'proj-cert-apprec',
-      name: 'Service Appreciation.pub',
+      name: 'Service Appreciation',
       pageSizeName: 'certificate',
       colorScheme: 'crimson-editorial',
       activePageIndex: 0,
@@ -1054,6 +1449,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('ap-name', { x: 140, y: 256, width: 776, height: 96 }, 'Honoree Full Name', {
+              autoFit: 'shrink',
               fontFamily: SCRIPT,
               fontSize: 56,
               fontWeight: 'normal',
@@ -1161,32 +1557,33 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
             ),
             art(
               'dp-ac-seal',
-              { x: 480, y: 304, width: 96, height: 96 },
+              { x: 488, y: 296, width: 80, height: 80 },
               stickerUri('cert-seal-gold-foil'),
               'Gold Foil Seal',
             ),
             text(
               'dp-ac-order',
-              { x: 176, y: 408, width: 704, height: 16 },
+              { x: 176, y: 384, width: 704, height: 16 },
               'DepEd Order No. 015, s. 2026 • General Average of 90 and Above',
               { fontFamily: BODY, fontSize: 11, fontWeight: 'bold', color: '#7a5a1e', letterSpacing: 1.4 },
             ),
-            text('dp-ac-name', { x: 152, y: 432, width: 752, height: 72 }, 'Juan Miguel A. Dela Cruz', {
+            text('dp-ac-name', { x: 152, y: 408, width: 752, height: 72 }, 'Juan Miguel A. Dela Cruz', {
+              autoFit: 'shrink',
               fontFamily: SCRIPT,
               fontSize: 50,
               color: '#241f18',
             }),
             art(
               'dp-ac-rule',
-              { x: 328, y: 528, width: 400, height: 32 },
+              { x: 328, y: 496, width: 400, height: 32 },
               stockUri('cert-line-gold-flourish'),
               'Gold Flourish Rule',
               { zIndex: 4 },
             ),
             text(
               'dp-ac-citation',
-              { x: 176, y: 568, width: 704, height: 48 },
-              'For attaining a general average of ninety (90) or higher in all learning areas, and for the discipline and diligence that earned this distinction for School Year 2025–2026.',
+              { x: 176, y: 536, width: 704, height: 64 },
+              'For attaining a general average of ninety (90) or higher in all learning areas, and for the discipline and diligence that earned this distinction for School Year 2026–2027.',
               { fontFamily: BODY, fontSize: 15, color: '#3f3a2f', lineHeight: 1.4 },
             ),
             ...signature(
@@ -1236,7 +1633,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
           guides: [],
           elements: [
             ...drawnSheet('dp-k3m', 'cert-bg-k3-pastel-sky', 'cert-border-k3-crayon-stars'),
-            ...depedHeader('dp-k3m', { x: 208, y: 136, width: 644, ink: '#26445c', muted: '#4c667a' }),
+            ...depedHeader('dp-k3m', { x: 208, y: 136, width: 644, ink: '#26445c', muted: '#4c667a' }, 'San Roque Elementary School'),
             text(
               'dp-k3m-title',
               { x: 152, y: 208, width: 752, height: 56 },
@@ -1264,7 +1661,9 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('dp-k3m-name', { x: 152, y: 344, width: 752, height: 72 }, 'Andrea Sofia L. Mercado', {
+              autoFit: 'shrink',
               fontFamily: BALOO,
+              fontWeight: 'bold',
               fontSize: 52,
               color: '#123c5a',
             }),
@@ -1278,7 +1677,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
             text(
               'dp-k3m-citation',
               { x: 232, y: 496, width: 592, height: 64 },
-              'For showing remarkable progress, cheerful participation, and a genuine love of learning in the early grades this School Year 2025–2026.',
+              'For showing remarkable progress, cheerful participation, and a genuine love of learning in the early grades this School Year 2026–2027.',
               { fontFamily: SOFT, fontSize: 16, color: '#2f4a5c', lineHeight: 1.4 },
             ),
             art(
@@ -1334,18 +1733,23 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
           guides: [],
           elements: [
             ...drawnSheet('dp-ct', 'cert-bg-k3-pastel-sky', 'cert-border-emerald-modern'),
-            ...depedHeader('dp-ct', { x: 176, y: 144, width: 708, ink: '#1f3f4a', muted: '#4a6a72' }),
+            ...depedHeader('dp-ct', { x: 176, y: 144, width: 708, ink: '#1f3f4a', muted: '#4a6a72' }, 'San Roque Elementary School'),
             text(
               'dp-ct-title',
-              { x: 152, y: 216, width: 752, height: 56 },
+              // 56px box on the 8px step at y208: the sign's rim and extrusion hang ~12px below the
+              // glyphs, and the Core Values band starts at 288 — this leaves the band 18px of air.
+              { x: 152, y: 208, width: 752, height: 56 },
               'CHARACTER TRAITS AWARD',
               {
                 fontFamily: ROUND,
-                fontSize: 40,
+                fontSize: 42,
                 fontWeight: 'bold',
                 color: '#065f46',
                 isWordArt: true,
-                wordArtStyle: 'reading-nook-sage',
+                // Sage foil on a pastel-sky ground is the same value at thumbnail size. This is a
+                // gold sign with a pine keyline: it holds its edge at any scale, and the keyline is
+                // the style's own contrast, so the colour pass leaves it alone.
+                wordArtStyle: 'eco-champion',
               },
             ),
             // The four Core Values, in one band: the exact wording is fixed by the Department, so
@@ -1358,9 +1762,18 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
             }),
             text(
               'dp-ct-values',
-              { x: 232, y: 296, width: 592, height: 16 },
+              { x: 232, y: 296, width: 592, height: 24 },
               'Maka-Diyos • Makatao • Makakalikasan • Makabansa',
-              { fontFamily: BODY, fontSize: 11, fontWeight: 'bold', color: '#ffffff', letterSpacing: 1.6 },
+              {
+                fontFamily: BODY,
+                fontSize: 12,
+                fontWeight: 'bold',
+                color: '#ffffff',
+                letterSpacing: 1.6,
+                // 24px line inside a 40px pill at y288: 8px of air above and below, which is what
+                // "centred" means here — `middle` centres the line box, not the glyphs.
+                verticalAlign: 'middle',
+              },
             ),
             text('dp-ct-kicker', { x: 176, y: 352, width: 704, height: 16 }, 'AWARDED TO', {
               fontFamily: BODY,
@@ -1370,7 +1783,9 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               letterSpacing: 2.4,
             }),
             text('dp-ct-name', { x: 152, y: 376, width: 752, height: 64 }, 'Josefina Marie T. Alonzo', {
+              autoFit: 'shrink',
               fontFamily: BALOO,
+              fontWeight: 'bold',
               fontSize: 48,
               color: '#123c5a',
             }),
@@ -1457,7 +1872,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
           guides: [],
           elements: [
             ...drawnSheet('dp-att', 'cert-bg-k3-pastel-sky', 'cert-border-k3-crayon-stars'),
-            ...depedHeader('dp-att', { x: 208, y: 136, width: 644, ink: '#26445c', muted: '#4c667a' }),
+            ...depedHeader('dp-att', { x: 208, y: 136, width: 644, ink: '#26445c', muted: '#4c667a' }, 'San Roque Elementary School'),
             // The coral ramp runs from rose to deep wine, so it needs a dark ground to read on and
             // a light one would repaint it. The plaque is that ground: a plum board the way a
             // classroom has one, rimmed in the same coral the letters are painted with.
@@ -1485,7 +1900,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
             text(
               'dp-att-ribbon',
               { x: 288, y: 304, width: 480, height: 40 },
-              'FIRST QUARTER • SY 2025–2026',
+              'FIRST QUARTER • SY 2026–2027',
               {
                 fontFamily: SOFT,
                 fontSize: 18,
@@ -1496,7 +1911,9 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('dp-att-name', { x: 152, y: 360, width: 752, height: 64 }, 'Nathaniel P. Rivera', {
+              autoFit: 'shrink',
               fontFamily: BALOO,
+              fontWeight: 'bold',
               fontSize: 50,
               color: '#123c5a',
             }),
@@ -1510,7 +1927,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
             text(
               'dp-att-citation',
               { x: 248, y: 488, width: 560, height: 64 },
-              'For completing the First Quarter of School Year 2025–2026 with zero absences and zero tardiness, as recorded in School Form 2 (SF2).',
+              'For completing the First Quarter of School Year 2026–2027 with zero absences and zero tardiness, as recorded in School Form 2 (SF2).',
               { fontFamily: SOFT, fontSize: 16, color: '#2f4a5c', lineHeight: 1.4 },
             ),
             art(
@@ -1581,26 +1998,27 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('dp-lead-name', { x: 152, y: 304, width: 752, height: 72 }, 'Maria Isabel D. Santos', {
+              autoFit: 'shrink',
               fontFamily: SCRIPT,
               fontSize: 50,
               color: '#2a1a14',
             }),
             art(
               'dp-lead-seal',
-              { x: 480, y: 400, width: 96, height: 96 },
+              { x: 484, y: 384, width: 88, height: 88 },
               stickerUri('cert-seal-torch-laurel'),
               'Torch and Laurel Seal',
             ),
             art(
               'dp-lead-rule',
-              { x: 328, y: 512, width: 400, height: 32 },
+              { x: 328, y: 480, width: 400, height: 32 },
               stockUri('cert-line-gold-flourish'),
               'Gold Flourish Rule',
               { zIndex: 4 },
             ),
             text(
               'dp-lead-citation',
-              { x: 176, y: 552, width: 704, height: 56 },
+              { x: 176, y: 520, width: 704, height: 64 },
               'For outstanding leadership and service as an officer of the Supreme Student Government, and for representing the school in the 2026 Division Leadership Congress.',
               { fontFamily: BODY, fontSize: 15, color: '#3f2a22', lineHeight: 1.4 },
             ),
@@ -1666,6 +2084,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               },
             ),
             text('dp-lac-name', { x: 152, y: 288, width: 752, height: 56 }, 'Rosalie D. Fernandez', {
+              autoFit: 'shrink',
               fontFamily: BODY,
               fontSize: 36,
               fontWeight: 'bold',
@@ -1716,4 +2135,484 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
       ],
     },
   },
+
+  // ══ The drawn-frame set ══════════════════════════════════════════════════════════════════
+  //
+  // Printed with the frames cut in Task 105 and the die-cut stickers cut in Task 106: a bare white
+  // sheet, one drawn frame on top, and every box inside the frame's measured opening.
+
+  // 13. DepEd: Recognition Award — maroon and gold swooshes
+  {
+    id: 'cert-deped-swoosh-maroon',
+    name: 'DepEd Recognition Award (Maroon & Gold)',
+    description:
+      'Formal recognition award on white paper under the maroon-and-gold corner-swoosh frame — blackletter letterhead, gold script name line and three staggered signatures.',
+    category: 'Certificate',
+    thumbnailColor: '#7f1d1d',
+    thumbnailGradient: 'linear-gradient(135deg, #fdf3ec 0%, #7f1d1d 100%)',
+    project: {
+      id: 'proj-cert-deped-swoosh-maroon',
+      name: 'DepEd Recognition Award Maroon and Gold',
+      pageSizeName: 'certificate',
+      colorScheme: 'royal-berry',
+      activePageIndex: 0,
+      masterPage: { elements: [], showOnAllPages: true },
+      pages: [
+        {
+          id: 'page-1',
+          name: 'Recognition (Maroon)',
+          width: 1056,
+          height: 816,
+          orientation: 'landscape',
+          margins: { top: 48, right: 48, bottom: 48, left: 48 },
+          backgroundColor: '#ffffff',
+          backgroundPattern: { type: 'dots', color: '#7f1d1d', opacity: 0.05, scale: 32, strokeWidth: 1.5, rotation: 0 },
+          guides: [],
+          elements: formalRecognition({
+            prefix: 'dp-sm',
+            frame: 'cert-frame-swoosh-maroon',
+            title: 'Certificate of Recognition',
+            wordArt: 'gold3d',
+            header: { x: 248, y: 136, width: 560 },
+            column: { x: 176, width: 704 },
+            top: 248,
+            citation:
+              'For outstanding academic performance and for the discipline, curiosity and quiet leadership that carried the whole class forward this School Year 2026–2027.',
+            given: 'Given this 18th day of March 2027 at Kalibo, Aklan.',
+            inks: { ink: '#7f1d1d', muted: '#7c4b3f', gold: '#a16207', title: '#7f1d1d', name: '#b45309', rule: '#b45309' },
+            sig: { centre: 528, gap: 96, width: 232 },
+          }),
+        },
+      ],
+    },
+  },
+
+  // 14. DepEd: Recognition Award — emerald and gold ribbons
+  {
+    id: 'cert-deped-swoosh-emerald',
+    name: 'DepEd Recognition Award (Emerald & Gold)',
+    description:
+      'Recognition award on white paper under the emerald-and-gold ribbon frame — blackletter letterhead, deep-green script name line and three staggered signatures.',
+    category: 'Certificate',
+    thumbnailColor: '#15803d',
+    thumbnailGradient: 'linear-gradient(135deg, #effaf1 0%, #15803d 100%)',
+    project: {
+      id: 'proj-cert-deped-swoosh-emerald',
+      name: 'DepEd Recognition Award Emerald and Gold',
+      pageSizeName: 'certificate',
+      colorScheme: 'emerald-luxury',
+      activePageIndex: 0,
+      masterPage: { elements: [], showOnAllPages: true },
+      pages: [
+        {
+          id: 'page-1',
+          name: 'Recognition (Emerald)',
+          width: 1056,
+          height: 816,
+          orientation: 'landscape',
+          margins: { top: 48, right: 48, bottom: 48, left: 48 },
+          backgroundColor: '#ffffff',
+          backgroundPattern: { type: 'dots', color: '#15803d', opacity: 0.05, scale: 32, strokeWidth: 1.5, rotation: 0 },
+          guides: [],
+          elements: formalRecognition({
+            prefix: 'dp-se',
+            frame: 'cert-frame-swoosh-emerald',
+            title: 'Certificate of Recognition',
+            wordArt: 'gold3d',
+            header: { x: 176, y: 136, width: 544 },
+            column: { x: 176, width: 704 },
+            top: 256,
+            citation:
+              'For exemplary service to the school community and for the initiative that turned a good plan into a working programme this School Year 2026–2027.',
+            given: 'Given this 18th day of March 2027 at Kalibo, Aklan.',
+            inks: { ink: '#14532d', muted: '#47624f', gold: '#a16207', title: '#15803d', name: '#166534', rule: '#d97706' },
+            sig: { centre: 528, gap: 96, width: 216 },
+          }),
+        },
+      ],
+    },
+  },
+
+  // 15. DepEd: Recognition Award — royal navy swoosh
+  {
+    id: 'cert-deped-swoosh-navy',
+    name: 'DepEd Recognition Award (Royal Navy & Gold)',
+    description:
+      'Recognition award on white paper under the royal-navy ribbon frame — the column sits right of the swoosh, a foil seal in the top corner, and three staggered signatures.',
+    category: 'Certificate',
+    thumbnailColor: '#1e3a8a',
+    thumbnailGradient: 'linear-gradient(135deg, #eef3ff 0%, #1e3a8a 100%)',
+    project: {
+      id: 'proj-cert-deped-swoosh-navy',
+      name: 'DepEd Recognition Award Royal Navy and Gold',
+      pageSizeName: 'certificate',
+      colorScheme: 'corporate-blue',
+      activePageIndex: 0,
+      masterPage: { elements: [], showOnAllPages: true },
+      pages: [
+        {
+          id: 'page-1',
+          name: 'Recognition (Navy)',
+          width: 1056,
+          height: 816,
+          orientation: 'landscape',
+          margins: { top: 48, right: 48, bottom: 48, left: 48 },
+          backgroundColor: '#ffffff',
+          backgroundPattern: { type: 'dots', color: '#1e3a8a', opacity: 0.05, scale: 32, strokeWidth: 1.5, rotation: 0 },
+          guides: [],
+          elements: formalRecognition({
+            prefix: 'dp-sn',
+            frame: 'cert-frame-swoosh-navy',
+            title: 'Certificate of Recognition',
+            wordArt: 'gold3d',
+            header: { x: 304, y: 72, width: 592 },
+            column: { x: 304, width: 592 },
+            top: 192,
+            citation:
+              'For distinguished contribution to the school and for the steady, unpublicised work that made this School Year 2026–2027 possible for every learner.',
+            given: 'Given this 18th day of March 2027 at Kalibo, Aklan.',
+            inks: { ink: '#1e3a8a', muted: '#4b5878', gold: '#a16207', title: '#1e3a8a', name: '#b45309', rule: '#b45309' },
+            sig: { centre: 600, gap: 96, width: 232 },
+            seal: { x: 904, y: 128 },
+          }),
+        },
+      ],
+    },
+  },
+
+  // 16. DepEd K–3: Teamwork Award — green laurel
+  {
+    id: 'cert-deped-k3-teamwork',
+    name: 'DepEd K–3 Teamwork Award',
+    description:
+      'Kinder-to-Grade-3 teamwork award under the green laurel frame — seal letterhead, a two-tier title and the 3D teamwork pair either side.',
+    category: 'Certificate',
+    thumbnailColor: '#15803d',
+    thumbnailGradient: 'linear-gradient(135deg, #f2fbf3 0%, #16a34a 100%)',
+    project: {
+      id: 'proj-cert-deped-k3-teamwork',
+      name: 'DepEd K-3 Teamwork Award',
+      pageSizeName: 'certificate',
+      colorScheme: 'emerald-luxury',
+      activePageIndex: 0,
+      masterPage: { elements: [], showOnAllPages: true },
+      pages: [
+        {
+          id: 'page-1',
+          name: 'K-3 Teamwork',
+          width: 1056,
+          height: 816,
+          orientation: 'landscape',
+          margins: { top: 48, right: 48, bottom: 48, left: 48 },
+          backgroundColor: '#ffffff',
+          backgroundPattern: { type: 'dots', color: '#16a34a', opacity: 0.05, scale: 28, strokeWidth: 1.5, rotation: 0 },
+          guides: [],
+          elements: k3Award({
+            prefix: 'dp-k3t',
+            frame: 'cert-frame-k3-green-laurel',
+            top: 168,
+            sigY: 592,
+            inks: { ink: '#134e2a', rule: '#ca8a04', name: '#14532d', callout: '#dc2626', support: '#1e293b' },
+            title: { family: ROUND, color: '#15803d', wordArt: 'eco-champion' },
+            callout: 'TEAMWORK AWARD',
+            citation:
+              'for excellent collaboration and cooperation with classmates during TERM 1, School Year 2026–2027',
+            sticker: {
+              left: 'cert-stk-kids-teamwork-left',
+              right: 'cert-stk-kids-teamwork-right',
+              badge: 'cert-stk-badge-teamwork',
+              badgeAt: { x: 896, y: 168 },
+            },
+            sig: { inset: 176, width: 248 },
+          }),
+        },
+      ],
+    },
+  },
+
+  // 17. DepEd K–3: Good Conduct Award — blue stars
+  {
+    id: 'cert-deped-k3-conduct',
+    name: 'DepEd K–3 Good Conduct Award',
+    description:
+      'Kinder-to-Grade-3 good-conduct award under the blue star frame — seal letterhead, gold trophy title and the 3D conduct pair either side.',
+    category: 'Certificate',
+    thumbnailColor: '#1d4ed8',
+    thumbnailGradient: 'linear-gradient(135deg, #eff6ff 0%, #2563eb 100%)',
+    project: {
+      id: 'proj-cert-deped-k3-conduct',
+      name: 'DepEd K-3 Good Conduct Award',
+      pageSizeName: 'certificate',
+      colorScheme: 'corporate-blue',
+      activePageIndex: 0,
+      masterPage: { elements: [], showOnAllPages: true },
+      pages: [
+        {
+          id: 'page-1',
+          name: 'K-3 Good Conduct',
+          width: 1056,
+          height: 816,
+          orientation: 'landscape',
+          margins: { top: 48, right: 48, bottom: 48, left: 48 },
+          backgroundColor: '#ffffff',
+          backgroundPattern: { type: 'dots', color: '#2563eb', opacity: 0.05, scale: 28, strokeWidth: 1.5, rotation: 0 },
+          guides: [],
+          elements: k3Award({
+            prefix: 'dp-k3c',
+            frame: 'cert-frame-k3-blue-stars',
+            top: 168,
+            sigY: 592,
+            inks: { ink: '#1e2f6b', rule: '#2563eb', name: '#1e3a8a', callout: '#dc2626', support: '#1e293b' },
+            title: { family: ROUND, color: '#b45309', wordArt: 'trophy-gold' },
+            callout: 'GOOD CONDUCT AWARD',
+            citation:
+              'for exemplary behavior and following school rules during TERM 1, School Year 2026–2027',
+            sticker: {
+              left: 'cert-stk-kids-conduct-left',
+              right: 'cert-stk-kids-conduct-right',
+              badge: 'cert-stk-badge-conduct',
+              badgeAt: { x: 880, y: 168 },
+            },
+            sig: { inset: 176, width: 248 },
+          }),
+        },
+      ],
+    },
+  },
+
+  // 18. DepEd K–3: Participation Award — rainbow waves
+  {
+    id: 'cert-deped-k3-participation',
+    name: 'DepEd K–3 Participation Award',
+    description:
+      'Kinder-to-Grade-3 participation award under the rainbow-wave frame — seal letterhead, blue class-title paint and the 3D participation pair either side.',
+    category: 'Certificate',
+    thumbnailColor: '#7c3aed',
+    thumbnailGradient: 'linear-gradient(135deg, #f5f0ff 0%, #7c3aed 100%)',
+    project: {
+      id: 'proj-cert-deped-k3-participation',
+      name: 'DepEd K-3 Participation Award',
+      pageSizeName: 'certificate',
+      colorScheme: 'royal-berry',
+      activePageIndex: 0,
+      masterPage: { elements: [], showOnAllPages: true },
+      pages: [
+        {
+          id: 'page-1',
+          name: 'K-3 Participation',
+          width: 1056,
+          height: 816,
+          orientation: 'landscape',
+          margins: { top: 48, right: 48, bottom: 48, left: 48 },
+          backgroundColor: '#ffffff',
+          backgroundPattern: { type: 'dots', color: '#7c3aed', opacity: 0.05, scale: 28, strokeWidth: 1.5, rotation: 0 },
+          guides: [],
+          elements: k3Award({
+            prefix: 'dp-k3p',
+            frame: 'cert-frame-k3-rainbow-wavy',
+            top: 168,
+            sigY: 592,
+            inks: { ink: '#1e1b4b', rule: '#7c3aed', name: '#1e3a8a', callout: '#dc2626', support: '#1e293b' },
+            title: { family: ROUND, color: '#1e3a8a', wordArt: 'champs-basa-blue' },
+            callout: 'PARTICIPATION AWARD',
+            citation:
+              'for active participation in class activities during TERM 1, School Year 2026–2027',
+            sticker: {
+              left: 'cert-stk-kids-participation-left',
+              right: 'cert-stk-kids-participation-right',
+              badge: 'cert-stk-badge-participation',
+              badgeAt: { x: 880, y: 168 },
+            },
+            sig: { inset: 176, width: 248 },
+          }),
+        },
+      ],
+    },
+  },
+
+  // 19. DepEd K–3: Cleanliness Award — aqua sparkle
+  {
+    id: 'cert-deped-k3-cleanliness',
+    name: 'DepEd K–3 Cleanliness Award',
+    description:
+      'Kinder-to-Grade-3 cleanliness award under the aqua-sparkle frame — seal letterhead, indigo title paint and the 3D cleaning pair either side.',
+    category: 'Certificate',
+    thumbnailColor: '#0891b2',
+    thumbnailGradient: 'linear-gradient(135deg, #ecfeff 0%, #0891b2 100%)',
+    project: {
+      id: 'proj-cert-deped-k3-cleanliness',
+      name: 'DepEd K-3 Cleanliness Award',
+      pageSizeName: 'certificate',
+      colorScheme: 'office',
+      activePageIndex: 0,
+      masterPage: { elements: [], showOnAllPages: true },
+      pages: [
+        {
+          id: 'page-1',
+          name: 'K-3 Cleanliness',
+          width: 1056,
+          height: 816,
+          orientation: 'landscape',
+          margins: { top: 48, right: 48, bottom: 48, left: 48 },
+          backgroundColor: '#ffffff',
+          backgroundPattern: { type: 'dots', color: '#0891b2', opacity: 0.05, scale: 28, strokeWidth: 1.5, rotation: 0 },
+          guides: [],
+          elements: k3Award({
+            prefix: 'dp-k3cl',
+            frame: 'cert-frame-k3-aqua-sparkle',
+            top: 168,
+            sigY: 592,
+            inks: { ink: '#134e4a', rule: '#0891b2', name: '#0f766e', callout: '#dc2626', support: '#1e293b' },
+            title: { family: SLAB, color: '#0f766e', wordArt: 'portfolio-indigo' },
+            callout: 'CLEANLINESS AWARD',
+            citation:
+              'for maintaining cleanliness and orderliness during TERM 1, School Year 2026–2027',
+            sticker: {
+              left: 'cert-stk-kids-cleanliness-left',
+              right: 'cert-stk-kids-cleanliness-right',
+              badge: 'cert-stk-badge-cleanliness',
+              badgeAt: { x: 936, y: 168 },
+            },
+            // The aqua frame's waves close the sheet at 644, where the other three run to 690: the
+            // signatures sit 88px further in so the pair stays on white paper, not on the ribbon.
+            sig: { inset: 264, width: 248 },
+          }),
+        },
+      ],
+    },
+  },
+
+  // 20. DepEd: Stakeholders' and Brigada Eskwela Appreciation — asymmetric coral
+  {
+    id: 'cert-deped-stakeholders-asymmetric',
+    name: "DepEd Stakeholders' & Brigada Eskwela Appreciation",
+    description:
+      'Modern asymmetric appreciation sheet for Brigada Eskwela partners and stakeholders — coral wedge letterhead, gold script title over a coral slab line, pill name plate and the division seal.',
+    category: 'Certificate',
+    thumbnailColor: '#e11d48',
+    thumbnailGradient: 'linear-gradient(135deg, #ffece2 0%, #e11d48 100%)',
+    project: {
+      id: 'proj-cert-deped-stakeholders',
+      name: 'DepEd Stakeholders and Brigada Eskwela Appreciation',
+      pageSizeName: 'certificate',
+      colorScheme: 'sunset-warm',
+      activePageIndex: 0,
+      masterPage: { elements: [], showOnAllPages: true },
+      pages: [
+        {
+          id: 'page-1',
+          name: 'Stakeholders',
+          width: 1056,
+          height: 816,
+          orientation: 'landscape',
+          margins: { top: 48, right: 48, bottom: 48, left: 48 },
+          backgroundColor: '#ffffff',
+          backgroundPattern: { type: 'dots', color: '#e11d48', opacity: 0.05, scale: 40, strokeWidth: 1.5, rotation: 0 },
+          guides: [],
+          elements: [
+            ...drawnFrame('dp-sh', 'cert-frame-asymmetric-coral'),
+            // White type on a coral wedge needs a coral plate under it: the wedge is layered art, not
+            // a colour type can be measured against, and a crest has to read at thirty metres too.
+            shape('dp-sh-letterhead-plate', { x: 48, y: 48, width: 328, height: 192 }, {
+              shapeType: 'rounded-rect',
+              fillColor: '#b4441f',
+              cornerRadius: 20,
+              zIndex: 3,
+            }),
+            logoSlot('dp-sh-crest-left', 160, 80, 'DepEd Logo', 48),
+            logoSlot('dp-sh-crest-right', 216, 80, 'School Logo', 48),
+            text(
+              'dp-sh-republic',
+              { x: 80, y: 144, width: 264, height: 16 },
+              'Republic of the Philippines',
+              { fontFamily: BODY, fontSize: 10, fontWeight: 'bold', color: '#ffffff', letterSpacing: 1.1 },
+            ),
+            text(
+              'dp-sh-department',
+              { x: 80, y: 168, width: 264, height: 16 },
+              'Department of Education',
+              { fontFamily: BODY, fontSize: 10, fontWeight: 'bold', color: '#ffffff', letterSpacing: 1.1 },
+            ),
+            text(
+              'dp-sh-region',
+              { x: 80, y: 192, width: 264, height: 16 },
+              'Region VI – Western Visayas',
+              { fontFamily: BODY, fontSize: 10, fontWeight: 'bold', color: '#ffffff', letterSpacing: 1.1 },
+            ),
+            text(
+              'dp-sh-division',
+              { x: 80, y: 216, width: 264, height: 16 },
+              'Schools Division of Aklan',
+              { fontFamily: BODY, fontSize: 10, fontWeight: 'bold', color: '#ffffff', letterSpacing: 1.1 },
+            ),
+            text('dp-sh-title', { x: 368, y: 56, width: 416, height: 72 }, 'Certificate', {
+              fontFamily: SCRIPT,
+              fontSize: 56,
+              color: '#d97706',
+              isWordArt: true,
+              wordArtStyle: 'gold3d',
+            }),
+            text(
+              'dp-sh-subtitle',
+              { x: 368, y: 128, width: 416, height: 56 },
+              'OF RECOGNITION',
+              {
+                fontFamily: SLAB,
+                fontSize: 36,
+                fontWeight: 'bold',
+                color: '#e11d48',
+                letterSpacing: 1.8,
+              },
+            ),
+            text(
+              'dp-sh-awarded',
+              { x: 264, y: 248, width: 592, height: 32 },
+              'This certificate is hereby awarded to',
+              { fontFamily: DISPLAY, fontSize: 20, fontStyle: 'italic', color: '#9a3412' },
+            ),
+            pillNameBox('dp-sh-name-pill', { x: 224, y: 312, width: 672, height: 72 }, '#f4b183'),
+            text(
+              'dp-sh-name',
+              { x: 240, y: 312, width: 640, height: 72 },
+              'Juan Miguel A. Dela Cruz',
+              {
+                autoFit: 'shrink',
+                fontFamily: SLAB,
+                fontSize: 34,
+                fontWeight: 'bold',
+                color: '#7f1d1d',
+                verticalAlign: 'middle',
+              },
+            ),
+            text(
+              'dp-sh-role',
+              { x: 288, y: 392, width: 544, height: 24 },
+              'Social Mobilization and Networking School Coordinator',
+              { fontFamily: BODY, fontSize: 13, color: '#9a3412' },
+            ),
+            text(
+              'dp-sh-citation',
+              { x: 264, y: 424, width: 592, height: 64 },
+              'for its unwavering partnership and generous support of Brigada Eskwela 2026, and for the volunteerism that readied every classroom and every learner for the opening of classes',
+              { fontFamily: BODY, fontSize: 15, color: '#3f3a2f', lineHeight: 1.4 },
+            ),
+            text(
+              'dp-sh-given',
+              { x: 264, y: 496, width: 592, height: 48 },
+              "Given this 24th day of November 2026 during the Stakeholders' Appreciation and Recognition of Schools.",
+              { fontFamily: BODY, fontSize: 12, fontStyle: 'italic', color: '#57534e', lineHeight: 1.4 },
+            ),
+            ...signature(
+              'dp-sh-sig',
+              { x: 368, y: 656, width: 272 },
+              { name: 'Dr. Lilia M. Ocampo', role: 'SCHOOLS DIVISION SUPERINTENDENT' },
+              { rule: '#e58a63', name: '#7f1d1d', role: '#9a3412' },
+            ),
+            logoSlot('dp-sh-division-seal', 656, 624, 'Division / School Seal', 112),
+          ],
+        },
+      ],
+    },
+  },
+
 ];

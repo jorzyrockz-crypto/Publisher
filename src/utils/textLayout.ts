@@ -139,6 +139,28 @@ export function runBaseline(font: string, size: number, lineHeight = size): numb
   return (lineHeight - size) / 2 + (size + ascent - descent) / 2;
 }
 
+/**
+ * A family name a canvas will accept, quoted if it needs to be.
+ *
+ * `ctx.font = '700 52px Baloo 2'` is *silently ignored* — the value does not parse, the context keeps
+ * whatever font it held (10px sans-serif), and every width measured from it is a fifth of the truth.
+ * That is not a stray pixel: `layoutText` centres, wraps and auto-fits on those widths, so a Baloo
+ * name measured at 10px fits a 752px frame with room to spare and then paints 658px wide from the
+ * left edge — which is exactly the "name is shifted right and clipped" bug in the gallery. Quoted,
+ * the same assignment parses and the measurement is the measurement.
+ *
+ * A stack (`"Arial", sans-serif`) is passed through: it is already a valid font shorthand family
+ * list, and quoting it again would name a family that does not exist.
+ */
+export function cssFontFamily(family?: string): string {
+  const trimmed = (family || '').trim();
+  if (!trimmed) return 'sans-serif';
+  if (/[",]/.test(trimmed)) return trimmed;
+  // Single letters-only identifier: already a valid family token, but quoting costs nothing and
+  // makes the rule one rule instead of two.
+  return `"${trimmed}"`;
+}
+
 export function buildFontString(
   el: Pick<TextElement, 'fontFamily' | 'fontWeight' | 'fontStyle'> & {
     isWordArt?: boolean;
@@ -154,7 +176,7 @@ export function buildFontString(
   const weight =
     (el.isWordArt ? wordArtWeight(el.wordArtStyle) : undefined) ??
     (el.fontWeight === 'bold' ? '700' : el.fontWeight || '400');
-  return `${style}${weight} ${Math.max(1, size)}px ${el.fontFamily || 'sans-serif'}`;
+  return `${style}${weight} ${Math.max(1, size)}px ${cssFontFamily(el.fontFamily)}`;
 }
 
 /** Width of a run including tracking (letter spacing) and word spacing. */

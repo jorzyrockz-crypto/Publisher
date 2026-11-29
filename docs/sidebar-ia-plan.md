@@ -16,7 +16,7 @@ The Designer rail has eight destinations (`DesignerToolRail.tsx:36`). The `media
 | Text | Add heading/subheading/body, text & WordArt styles |
 | **My media** | "Upload from device" + a 3-up row (**Frame**, **AI Image**, **Collage**) + `<StockArtPanel embedded />` filling the rest of the drawer |
 | Visuals | Generate-your-own, shapes, graphics/icons, illustrations, scenes, QR, table — plus the **Photos** strip added in #21 |
-| Brand / Layers / View / Settings | as labelled |
+| Brand / Pages / View / Settings | as labelled |
 
 Two facts worth naming before planning:
 
@@ -38,7 +38,7 @@ So "move Collage and Stock Art into the sidebar" is really: **give each job a dr
  │Visual│      canvas          │
  │Collag│                      │
  │ Brand│                      │
- │Layers│                      │
+ │Pages │                      │
  │ ⚙ Set│                      │
  └──────┴──────────────────────┘
 ```
@@ -49,9 +49,13 @@ So "move Collage and Stock Art into the sidebar" is really: **give each job a dr
 | **Stock** | Third-party imagery | `<StockArtPanel embedded />` unchanged: Pixabay, Unsplash, Openverse, museum, Openclipart, Iconify, Wikimedia, Clipart.Free, filters, keys, credits |
 | **Visuals** | Vector + generated elements | Shapes, lines, graphics/icons, illustration scenes, table, QR, "Generate your own" |
 | **Collage** | Composition | 18 `COLLAGE_LAYOUTS` as thumbnails, "Collage from selection", "Open full builder →" the existing modal |
-| Everything else | unchanged | Edit, Text, Brand, Layers, Settings |
+| Everything else | unchanged | Edit, Text, Brand, Pages, Settings |
 
 Nine rail items including Settings. That is the ceiling — at 10 the rail starts overflowing 700px-tall windows (see §5).
+
+The list is still nine after Layers left the drawer: that slot was **renamed** `pages`, not removed. The
+layer list moved to the pinned panel on the sheet bar (`pages-layers-plan.md` §2), so nothing on the
+rail lost a home and the ceiling holds.
 
 ---
 
@@ -67,7 +71,10 @@ Nine rail items including Settings. That is the ceiling — at 10 the rail start
 | AI generation | Visuals ("Generate your own") + My media button | Visuals |
 | Picture frame placeholder | My media | Visuals |
 | Collage | My media button + Insert ribbon | **Collage** |
-| View & display | View drawer | Settings (merged) |
+| View & display | View drawer | **Done, differently:** zoom → status bar, canvas layouts → canvas pill, overlays → status bar ▸ Display, master page → Pages footer. The drawer was removed rather than merged. |
+
+Pages and Layers got a different treatment in [`pages-layers-plan.md`](pages-layers-plan.md): the tabs
+are the one arrangement that is wrong for both halves, and a 64 px filmstrip carries the glance.
 
 The principle: **one drawer per intent.** Media is "my stuff", Stock is "their stuff", Visuals is "things that are not images", Collage is "composition".
 
@@ -76,7 +83,7 @@ The principle: **one drawer per intent.** Media is "my stuff", Stock is "their s
 ## 4. Phases
 
 ### P1 — Split Media from Stock *(the ask, smallest diff)*
-* `DesignerDrawerTab` gains `'stock'`; rail order becomes Edit, Text, **Media**, **Stock**, Visuals, Collage, Brand, Layers, Settings.
+* `DesignerDrawerTab` gains `'stock'`; rail order becomes Edit, Text, **Media**, **Stock**, Visuals, Collage, Brand, **Pages**, Settings.
 * My media drawer loses `<StockArtPanel embedded />`, the Collage button and the AI Image button. It keeps Upload and gains a real uploaded list.
 * New `DesignerMediaPanel.tsx` to keep `DesignerToolRail` from growing: upload button, drop target, session library grid, and an empty state that says *"Your uploads live here. Looking for photos you didn't shoot? Open Stock."*
 * Frame + AI Image move to Visuals (both are inserts, not media).
@@ -94,7 +101,7 @@ The principle: **one drawer per intent.** Media is "my stuff", Stock is "their s
 * `utils/photoSearch.ts` and `DesignerPhotoSection.tsx` stay in the tree — Stock's embedded panel does not use them, so decision: keep the aggregate for the *Stock drawer's* "Photos" tab, or delete and let `StockArtPanel` own search entirely. **Recommend deleting `DesignerPhotoSection` and keeping `photoSearch.ts` only if Pilot Stock gets a compact mode; otherwise delete both.** Leaving dead code is how "feels heavy" starts.
 
 ### P4 — Rail economics
-* Merge View into Settings as a "View & display" section (zoom, overlays, master background), keeping `DesignerViewPanel`'s markup as a section component rather than a drawer.
+* ~~Merge View into Settings as a "View & display" section.~~ Superseded: four of the drawer's five functions were duplicates, so only the display overlays needed a home — they became `statusbar/DisplayPopover.tsx`, and `DesignerViewPanel` was deleted.
 * Rail scrolls when the viewport is short; below 640px of height the labels hide and icons carry `title` + `aria-label`.
 * `Alt+1…9` opens the matching drawer; the last drawer per workspace mode is remembered.
 

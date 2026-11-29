@@ -1980,8 +1980,20 @@ export function wordArtItalic(style?: WordArtStyle): boolean {
   return !!wordArtPaint(style)?.italic;
 }
 
+/**
+ * A shadow in `em`, against the same 72 px reference as every other width in this file.
+ *
+ * A pixel shadow is only right at one type size. `trophy-gold` was authored with an 8 px cast
+ * shadow and a 14 px blur — fine on a 72 px headline, and on a 12 px gallery tile it is a black
+ * halo twice the height of the letters, which is what made the award styles look out of focus in
+ * the template gallery. In em the shadow is the same fraction of the letter at every size, and
+ * `drop-shadow()` takes em, so the stylesheet and the DOM agree without knowing the type size.
+ *
+ * Three decimals for the same reason as `wordArtEmSize`: 4 px / 72 px is 0.056 em.
+ */
 function shadowCss(s: WordArtShadow): string {
-  return `${s.dx}px ${s.dy}px ${s.blur}px ${s.color}`;
+  const length = (px: number) => wordArtEmSize(px);
+  return `${length(s.dx)} ${length(s.dy)} ${length(s.blur)} ${s.color}`;
 }
 
 /**

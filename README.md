@@ -2,7 +2,7 @@
 
 An authentic, modern, desktop-grade clone of **Microsoft Publisher** built with React 19, TypeScript, Tailwind CSS, and Vite.
 
-![Publisher Ribbon & Canvas](public/favicon.svg)
+![StudioPress Designer shell](public/favicon.svg)
 
 ---
 
@@ -18,16 +18,17 @@ An authentic, modern, desktop-grade clone of **Microsoft Publisher** built with 
 - **Story Kits** shelf: the asset packs with their artwork, plus one-click `.zip` import and removal.
 - The gallery is one scrollable category row plus a `Portrait / Landscape / Tiled` filter over a responsive four-column grid, with hairline cards, sheet badges and a hover `Use Template`.
 
-### 1. Authentic Office Ribbon Interface
-- **Publisher-style chrome**: the ribbon, Quick Access Toolbar and Backstage view follow Microsoft Publisher's layout, while the accent palette is StudioPress "Iris" violet (see §6) rather than Publisher green.
-- **Quick Access Toolbar**: Instant Save (`.spress`), Undo/Redo, Export to PDF, and Print buttons.
-- **Ribbon Tabs**:
-  - **FILE**: Fullscreen Backstage View (Open, Save, Save As, Export, Print, Info). Starting a document is Home's job now, so the File menu is only about the one you already have.
-  - **HOME**: Clipboard, Font styling, Paragraph formatting, Object insertion, and Z-Order arrangement.
-  - **INSERT**: Pages, Tables (with visual grid picker), Pictures, Shapes, Dividers, WordArt, and Publisher Building Blocks.
-  - **PAGE DESIGN**: Templates (opens Home ▸ Templates), Margins, Orientations (Portrait / Landscape), Page Sizes, Office Color Schemes, Background colors, and Snap toggles.
-  - **MAILINGS**: Mail Merge wizard with recipient database, token replacement (`{{FirstName}}`, `{{Company}}`), and batch generation.
-  - **VIEW**: Rulers, Guides, Gridlines toggles, and Zoom controls (100%, Fit to Page, +/- sliders).
+### 1. One Shell: The Designer
+- **A single workspace.** The editor used to ship two shells — a Publisher-style ribbon and a Microsoft-Designer-style studio — and the studio is the one that survived. `docs/designer-migration.md` is the record: a command-by-command audit, four phases, and the deletion of ~2,240 lines of ribbon.
+- **Top bar**: instant save (`.spress`), undo/redo, export to PDF, print, Backstage, install/theme/shortcuts, and a live artboard-size chip with orientation and in-place resize.
+- **Left tool rail with one drawer**: Edit (page size, orientation, **margins**, fill, view mode), Text, Media, Stock Art, Tools (collage, tarpaulin, Story Kits, School Clipart), Visuals (photos, shapes, lines, tables, QR, editorial blocks, **stickers**), Collage, Brand, Pages (thumbnails, list/spreads/booklet, add/duplicate/reorder/delete, rename, master page), Settings. There is no View drawer: zoom lives in the status bar, the canvas layouts on the canvas pill, and the display overlays in a **Display** popover on the status bar. Layers is not in there: it is the one surface that is *not* a drawer, and it is pinned above the canvas pill on purpose (see below).
+- **Pinned Layers panel**: a `Layers` button in the sheet bar, immediately before `Templates`, opens the layer list in a floating panel that **stays open until you close it** — canvas clicks, selections, page switches and drawer toggles leave it alone; the `✕`, `Escape`, the trigger, or a full-screen modal close it. It is clamped to the canvas workspace (`[data-canvas-workspace]`): opening the Inspector or dragging a drawer re-lays it out instead of covering them, and it sits above the canvas pill so the pill stays usable. 264 px wide, 40 px rows, a page filmstrip at its head, collapse to a one-line strip. **Opening it makes room rather than covering the work**: if the panel lands over the active paper, the canvas scales that paper *down* and slides it into the space left of the panel in 160 ms — and on close puts the view back, unless you have zoomed or panned since. A panel that covers nothing moves nothing, nothing rescales mid-gesture, and ⤢ fits beside it. See `docs/layers-canvas-fit-plan.md`. It is where layers are *worked in*: click / Ctrl-click / Shift-range select, a six-button action bar at two or more (group, ungroup, front, back, duplicate, delete), right-click or press-and-hold for the row menu (rename, duplicate, select-same-type, group, lock, hide, delete), drag to reorder, and `Ctrl+G` / `Ctrl+]` / `Ctrl+[` are the canvas's own handlers, not a second implementation. **Drag a layer onto another to make a folder** — drop on the middle of a row to group, on its edge to reorder, on an existing folder to file it there. Folders are named and coloured (eight label colours), rename on double-click or `F2`, collapse with the chevron, and member rows carry the folder's colour as a left rule. The drawer used to carry a `Pages | Layers` segmented control; the switch is gone, `Pages` is the drawer's only job, and the layer list exists once. Plan: `docs/pages-layers-plan.md`.
+- **Requirements**: Chrome/Edge 112, Safari 16.5 or Firefox 128 — and any 2-core machine from around 2016 with hardware acceleration on. No WebGL, no workers, nothing to install. The floor, the tiers and the reasoning are in `docs/requirements.md`, and `npm run check:floor` fails if the source starts using something newer.
+- **Document limits**: 150 pages or 4,000 elements, whichever comes first — about 26,000 DOM nodes at the caps, measured rather than guessed (`npm run measure:pages`, `docs/canvas-capacity.md`). At either cap the add and duplicate controls grey out with the reason in the tooltip; nothing is silently dropped.
+- **Per-artboard chrome** in artboard view, arranged around the paper: the **name above** it (drag to move, double-click or `F2` to rename), **add / duplicate / delete in a column down its right edge**, and the **size below**. Nothing disappears or shrinks at any zoom: the chrome is one fixed size, and the space for it is reserved up front — artboards sit 240 px apart, across and down, which is what the action column needs beside a paper and the name plus size need between two rows at the canvas's smallest zoom (20 %). Documents that arrive tighter than that are tidied once on load, and a snap never lands a paper inside its neighbour's gutter. Papers can also be dragged to any position with edge snapping.
+- **Empty canvas is the escape hatch**: clicking the pasteboard — or the blank part of the paper — clears the selection *and* folds the drawer, the Inspector and the pinned Layers panel in one click. A marquee drag is measured and does not count as a click, and clicking artwork or chrome dismisses nothing.
+- **Contextual pill** on the canvas for the selection: rotate, crop, image adjustments, fill, stroke, align, group, union, z-order, flip, lock, duplicate, delete.
+- **Where the ribbon's commands went**: File/Backstage → top bar · Formatting → the contextual pill and the text bar · Insert → the Visuals drawer plus the `+` menu (page number, mail merge, tarpaulin) · Page Design → the Edit drawer and Brand Studio · View → the status bar (zoom, **Display** overlays), the canvas pill (layouts) and the Pages drawer (master page). The audit behind that mapping is `src/constants/designerAffordances.ts` — 51 affordances, each with a file and symbol, checked by `npm run check:affordances`.
 
 ### 2. Desktop Publishing Page Layout Engine
 - **Multi-Page Management**: Add, duplicate, reorder, and delete pages with live miniature preview thumbnails.
@@ -73,6 +74,11 @@ An authentic, modern, desktop-grade clone of **Microsoft Publisher** built with 
   - Newspaper Mastheads with volume and date bars.
   - Award badges and ribbon seals.
 
+### 3b. School & Classroom Clipart Kit
+- **24 text-free transparent PNGs** in `public/assets/cliparts/school/`, filed by what they do on a page — **Corners** (4), **Side Borders** (4), **Ribbons** (4), **Dividers** (2), **Seals** (3), **School Props** (7) — and reachable from *Stickers ▸ School Kit* (with the six sub-filters) and from the sidebar's own **School Clipart** panel. Ornaments ship with a clean alpha edge and only the seven props carry a die-cut rim, but **every piece inserts with `isSticker: false`** — pre-cut art has nothing for the renderer's contour stack to draw. The two dividers are finished by the cutter's **sampled-gold hairline extension**, which carries each side's rule out to the margin in the line's own colour, so a rule spans edge to edge.
+- **Ornaments carry no sticker rim**: corners, side borders, ribbons, dividers and seals are cut with clean alpha edges and insert with `isSticker: false` and `objectFit: contain`, so they sit on white, ivory or tinted paper without a cut-out line. Only the **cartoon props** are die-cut, with the dilated foreground-mask rim baked into their pixels — and because that rim is already in the art, they insert flat too (`isSticker: false`): turning sticker mode on would build an 8–16 layer `drop-shadow` stack over pixels that need none.
+- **One corner covers four**: every corner is authored top-left and every side border is centred in its canvas, so the existing **Flip H / Flip V** buttons mirror them across all four edges without re-drawing anything. The art contains no words, letters or numbers — the teacher's own editable text always goes on top.
+
 ### 4. Pre-Built Professional Templates
 1. **Corporate Trifold Brochure**: 3-panel corporate layout with inside flaps, mission statements, and coupons.
 2. **Global AI & Tech Summit Flyer**: Event flyer with banner, WordArt headline, agenda table, and register CTA.
@@ -94,12 +100,13 @@ An authentic, modern, desktop-grade clone of **Microsoft Publisher** built with 
 - **"Iris" accent palette**: a Radix-Violet design token set (`#6e56cf`) defined in `src/index.css` — deliberately distinct from Microsoft Publisher's green, with an ink ramp that meets WCAG AA (≥4.5:1) at 10–11px label sizes.
 - **Tokens actually bound**: the same `--sp-*` set is exposed to Tailwind through an `@theme inline` block, so components write `text-accent-ink`, `bg-surface` and `border-line` instead of re-deriving hexes — one accent family, a four-step integer type scale (10/11/12/13 px), two radii and one elevation shadow. Changing the accent is one line in `src/index.css`.
 - **Light and dark**: dark mode redefines those same tokens under `html.dark`, so every token-based surface, border and text adapts in one place while the paper canvas keeps its true print colours. The switcher lives in the Quick Access Toolbar.
-- **Designer workspace**: a switchable Microsoft-Designer-style mode — labelled left rail, single drawer, floating contextual pill and touch-friendly panels — alongside the classic ribbon. Its **Visuals** drawer searches the same keyless-first photo sources (Pixabay, Unsplash, Openverse, museum art) with a 500 ms intent debounce and a five-minute cache, and the top bar carries the artboard size as a live chip with orientation and resize.
+- **The whole editor is the studio shell**: labelled left rail, single drawer, floating contextual pill and touch-friendly panels. Its **Visuals** drawer searches the same keyless-first photo sources (Pixabay, Unsplash, Openverse, museum art) with a 500 ms intent debounce and a five-minute cache, and the top bar carries the artboard size as a live chip with orientation and resize.
 - **Installable**: PWA manifest and service worker (`public/manifest.webmanifest`, `public/sw.js`) with a splash screen, so it installs like a desktop app.
-- **Compact chrome**: 46px quick-access bar, ribbon that folds itself on <820px-tall laptops (`Ctrl+F1`, chevron, or click the active tab), and a triaged status bar that drops non-essential metadata on narrow viewports.
+- **Scales to the screen**: the shell is drawn in CSS pixels tuned for a ~1440 × 900 window, so on a 27" 2560-wide monitor at 100 % the chrome looked shrunken while the canvas soaked up the extra width. One number — `--sp-ui-scale` on `:root`, applied as `zoom` on the html element — makes the shell lay itself out for a smaller CSS viewport, so the chrome keeps its proportions instead of being painted bigger. **Auto** by default (1600 → 110 %, 1920 → 125 %, capped at 125 %, short windows stay small), overridable to Auto / 100 / 110 / 125 % in **Settings ▸ Appearance**. The artwork does not grow with the chrome — the canvas paints `--sp-zoom` divided by the scale — every measured rect that feeds a scroll offset or a `position: fixed` coordinate goes through one conversion (`toLayoutPx`), and print resets the scale to 1. `docs/display-scale.md`.
+- **Compact chrome**: a 46px top bar carrying only identity, file access, save/undo/redo and the primary export; one drawer at a time (the rail closes it when you press the active tab, `Ctrl+F1` too); and a triaged status bar that drops non-essential metadata on narrow viewports. The division is deliberate: **the top bar carries verbs, the status bar carries nouns** — page *n* of *m*, the **artboard chip** (size, orientation, and the menu that changes both, opening upward from the bar), selection geometry, save state and zoom. The status bar also holds the **Display** popover (rulers, guides, grid, tarpaulin tiles — the one thing the retired View drawer had that nothing else did), the `?` cheatsheet and the one-time **Install app** offer (dismissible, remembered), so none of them crowd the top bar; theme lives in Settings ▸ Appearance. **Zoom has exactly one home** — that status-bar cluster: a `−` / slider / `+` rail for stepping, and the percentage itself as the trigger of a menu of levels (300 / 200 / 125 / 100 / 75 / 50 / 25 %, then **Fit** and **Fill** below a hairline, with a tick on the one you are at) — while the floating canvas pill keeps only what is scoped to the canvas: pointer mode (select/pan) and **one** page-layout button that names the current view and opens the four choices as a labelled menu — four icon-only buttons for one mutually exclusive fact was a lot of a floating surface to spend.
 - **Contextual selection toolbar**: align / distribute / z-order / group / duplicate / lock / delete float at the bottom of the canvas, so common object work never requires the inspector.
 - **Collapsible inspector**: every inspector section is a fold-out card with a clickable header, and the sticky header shows the current selection type.
-- **Consistent zoom**: one 20–300% range everywhere, with a click-to-type zoom percentage in the status bar.
+- **Consistent zoom**: one 20–300% range everywhere. The status bar's percentage opens a menu of levels — 300 / 200 / 125 / 100 / 75 / 50 / 25 %, then **Fit** and **Fill** — with a tick on the one you are at; **Fit** ticks against the same usable rectangle the automatic fits use, so with Layers open it means *fitted beside the panel*. Stepping stays on the `−` / slider / `+` rail, and the typed field plus the separate fit icon retired: a named level is one click, and a second copy of Fit in the rail was the canvas pill's old mistake. `docs/zoom-menu-plan.md`.
 
 ### 7. Smart, Document-Aware Colour Picker
 Every colour swatch in the app (37 of them — fill, stroke, text, table, page background, collage, brand kits) now opens a **smart palette** derived from the document you are editing:
@@ -118,6 +125,9 @@ Logic lives in `src/utils/documentPalette.ts`; the UI is `src/components/common/
 - **AI Type Studio (free, keyless)**: the WordArt gallery can write the headline and pick the treatment for you. A free text model suggests 3–4 display phrases with a matching one of the 20 WordArt styles, tuned by mood (elegant / bold / playful) and by whether the page is dark. Ideas land as **real editable text**, not a flattened image, so they stay sharp in PNG/PDF export and can be restyled afterwards. The model is reached through `api/ai.js`; when it is busy or unreachable the panel falls back to local suggestions and says so. Logic lives in `src/utils/aiTypeStudio.ts`.
 - **Works on GitHub Pages and Vercel**: Cloud AI (Pollinations), Iconify, Wikimedia and Openverse are called directly from production builds (all CORS-enabled); Clipart.Free can use an optional CORS proxy, and Pixabay, museum art and Openclipart each need their bundled Vercel function (`api/pixabay.js`, `api/openaccess.js`, `api/openclipart.js`). See [docs/static-hosting.md](docs/static-hosting.md) and [`workers/clipart-proxy.js`](workers/clipart-proxy.js).
 - **Vercel**: the `studiopress` project builds fine (`npm run build` → `dist/`), but push-to-deploy is disabled and Deployment Protection gates non-production URLs behind a Vercel login — see the [Vercel checklist](docs/static-hosting.md#vercel-checklist-project-studiopress) before assuming the deployment is broken.
+- **Gallery art is weighed, not assumed**: every bitmap under `public/assets` has a ≤400px WebP in a `thumbs/` folder beside it (59 of them, **1.0 MB** standing in for 22 MB of art; the clipart kit is cut to 256 px for its ~130 px tiles), and the preview renderers ask for that while the canvas and export keep the original. Eight gallery cards in view cost 640 kB of art; before the renditions they cost ~8 MB. `StickerDef.thumbSrc` and `SampleGraphic.thumbSrc` carry the light copy beside the heavy one, so a panel lists with the thumb and places with the original. Listing surfaces are held to `loading="lazy"` + `decoding="async"` on every file-backed image and `content-visibility: auto` on their grids — that is what lets the clipart kit grow to hundreds of pieces without a panel that warms up on open. Add art with `npm run assets:thumbs`; `npm run check` (CI runs it on every push) fails by filename if a thumb is missing, stale, or eager. See [docs/asset-weight.md](docs/asset-weight.md).
+- **Clipart packs that do not ship with the app**: `src/utils/remoteAssetCache.ts` loads a `manifest.json` plus its WebP files from a CDN or a Cloudflare-Worker-proxied Drive folder, fetches them **with CORS**, and keeps the Blobs in IndexedDB (`studiopress_asset_cache`) — so a pack works offline after its first load, and drawing it never taints `<canvas>` (an untainted export is the whole point). One dead file lands in `failed` instead of sinking the pack; `npm run check:cache` holds the loader to 39 assertions. Try it with `npm run dev` and `?pack=/packs/demo/manifest.json`. See [docs/remote-asset-packs.md](docs/remote-asset-packs.md).
+- **One shell, one engine**: the ribbon retired in four phases — parity audit, gap closure, default flip, deletion — and `src/constants/designerAffordances.ts` is what is left of the audit: 37 affordances, each naming the file and symbol that prove it is still reachable from the Designer's rail, drawer, context bar or Inspector. `npm run check:affordances` fails if a control disappears, and it also refuses a second shell (no `src/components/ribbon/`, no `workspaceMode`, one top bar, one rail). The sticker catalogue — the last ribbon-only feature — now renders from a single `StickerLibrary` in the Visuals drawer. [`docs/designer-migration.md`](docs/designer-migration.md) has the phases, the deletion inventory and the hazards.
 
 ---
 
@@ -138,6 +148,14 @@ npm run dev
 
 Open **`http://localhost:5173`** in your browser.
 
+```bash
+# Template rules + weight budgets (what CI runs)
+npm run check
+
+# After adding or re-cutting art in public/assets
+npm run assets:thumbs
+```
+
 ---
 
 ## ⌨️ Keyboard Shortcuts
@@ -153,6 +171,8 @@ cheatsheet with a live filter.
 | `Ctrl + Z` / `Ctrl + Y` | Undo / Redo |
 | `Ctrl + C` / `Ctrl + V` | Copy / Paste |
 | `Ctrl + D` | Duplicate selected element |
+| `Ctrl + G` / `Ctrl + Shift + G` | Group / Ungroup selection |
+| `Ctrl + ]` / `Ctrl + [` | Bring forward / send backward (add `Shift` to jump to front / back) |
 | `Ctrl + A` | Select all elements on active page |
 | `Delete` / `Backspace` | Delete selected element(s) |
 | `Arrow Keys` | Nudge element by 1px |

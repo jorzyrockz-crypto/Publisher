@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { liveUiScale, toLayoutPx } from '../../utils/uiScale';
 import { X, Pipette, ChevronDown } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import {
@@ -63,15 +64,20 @@ export const ColorInput: React.FC<ColorInputProps> = ({
     const trigger = triggerRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
-    const width = 268;
-    const estimatedHeight = 330;
+    // Visual pixels in, layout pixels out — see docs/display-scale.md. The popover's own size is layout,
+    // so it is scaled up before it is compared with the window.
+    const scale = liveUiScale();
+    const width = 268 * scale;
+    const estimatedHeight = 330 * scale;
     const left = Math.min(
-      Math.max(8, rect.left - width + rect.width),
-      window.innerWidth - width - 8
+      Math.max(8 * scale, rect.left - width + rect.width),
+      window.innerWidth - width - 8 * scale
     );
-    const openUpwards = rect.bottom + estimatedHeight > window.innerHeight - 8;
-    const top = openUpwards ? Math.max(8, rect.top - estimatedHeight - 6) : rect.bottom + 6;
-    setCoords({ top, left });
+    const openUpwards = rect.bottom + estimatedHeight > window.innerHeight - 8 * scale;
+    const top = openUpwards
+      ? Math.max(8 * scale, rect.top - estimatedHeight - 6 * scale)
+      : rect.bottom + 6 * scale;
+    setCoords({ top: toLayoutPx(top), left: toLayoutPx(left) });
   }, []);
 
   useLayoutEffect(() => {

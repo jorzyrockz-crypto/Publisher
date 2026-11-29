@@ -1,0 +1,68 @@
+{
+  "name": "School Kit Sample Pack",
+  "version": "2026.11-demo",
+  "base": "/assets/cliparts/school/",
+  "note": "A demonstration pack: it points at art this app already ships, so `?pack=/packs/demo/manifest.json` exercises the whole remote path — manifest, CORS fetch, IndexedDB cache, object URLs, insert — without duplicating a byte. A real pack is the same shape, served from a CDN or a Worker in front of a Drive folder.",
+  "items": [
+    {
+      "id": "demo-corner-leaf",
+      "name": "Leaf Corner",
+      "group": "Corners",
+      "src": "clip-corner-leaf-gold.png",
+      "thumb": "thumbs/clip-corner-leaf-gold.webp",
+      "width": 768,
+      "height": 768,
+      "hint": "Top-left; Flip H / Flip V mirrors it to the other three."
+    },
+    {
+      "id": "demo-side-laurel",
+      "name": "Laurel Side",
+      "group": "Side Borders",
+      "src": "clip-side-silver-laurel.png",
+      "thumb": "thumbs/clip-side-silver-laurel.webp",
+      "width": 400,
+      "height": 1000,
+      "hint": "A left margin; flip it for the right."
+    },
+    {
+      "id": "demo-ribbon-navy",
+      "name": "Navy Ribbon",
+      "group": "Ribbons",
+      "src": "clip-ribbon-navy-stitched.png",
+      "thumb": "thumbs/clip-ribbon-navy-stitched.webp",
+      "width": 1200,
+      "height": 300,
+      "hint": "Blank centre stage for the heading."
+    },
+    {
+      "id": "demo-divider-scroll",
+      "name": "Scroll Rule",
+      "group": "Dividers",
+      "src": "clip-div-gold-scroll.png",
+      "thumb": "thumbs/clip-div-gold-scroll.webp",
+      "width": 1200,
+      "height": 120,
+      "hint": "A hairline under a name; reaches both margins."
+    },
+    {
+      "id": "demo-seal-wreath",
+      "name": "Blank Wreath",
+      "group": "Seals",
+      "src": "clip-seal-blank-wreath.png",
+      "thumb": "thumbs/clip-seal-blank-wreath.webp",
+      "width": 512,
+      "height": 512,
+      "hint": "Its centre is punched through: type sits on the paper."
+    },
+    {
+      "id": "demo-prop-trophy",
+      "name": "Trophy",
+      "group": "School Props",
+      "src": "clip-prop-trophy.png",
+      "thumb": "thumbs/clip-prop-trophy.webp",
+      "width": 640,
+      "height": 640,
+      "hint": "Die-cut rim already in the pixels."
+    }
+  ]
+}

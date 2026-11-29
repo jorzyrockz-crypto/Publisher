@@ -2,6 +2,7 @@ import React from 'react';
 import { ConnectorElement, Page } from '../../types/publisher';
 import { ElementRenderer } from '../canvas/ElementRenderer';
 import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
+import type { AssetVariant } from '../../utils/assetThumb';
 
 /**
  * A page drawn small, in the DOM.
@@ -21,7 +22,10 @@ export const TemplatePagePreview: React.FC<{
   showMargins?: boolean;
   showCropMarks?: boolean;
   grayscale?: boolean;
-}> = React.memo(({ page, maxWidth, maxHeight, showMargins, showCropMarks, grayscale }) => {
+  /** `thumb` (the default) paints the 512px renditions; the full-size preview dialog asks for
+   *  `full`, because that is the one place the artwork is actually inspected. */
+  assetVariant?: AssetVariant;
+}> = React.memo(({ page, maxWidth, maxHeight, showMargins, showCropMarks, grayscale, assetVariant = 'thumb' }) => {
   const scale = Math.min(maxWidth / page.width, maxHeight / page.height);
   const scaledW = Math.round(page.width * scale);
   const scaledH = Math.round(page.height * scale);
@@ -76,7 +80,13 @@ export const TemplatePagePreview: React.FC<{
                   opacity: el.opacity !== undefined ? el.opacity : 1,
                 }}
               >
-                <ElementRenderer element={el} isSelected={false} pageNumber={1} totalPages={1} />
+                <ElementRenderer
+                  element={el}
+                  isSelected={false}
+                  pageNumber={1}
+                  totalPages={1}
+                  assetVariant={assetVariant}
+                />
               </div>
             ))}
 

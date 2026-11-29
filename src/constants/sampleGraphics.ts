@@ -1,3 +1,5 @@
+import { thumbSrc as thumbFor } from '../utils/assetThumb';
+
 export type StockCategory =
   | 'Clay'
   | 'Nature'
@@ -18,6 +20,11 @@ export interface SampleGraphic {
   category: StockCategory;
   src: string;
   /**
+   * The ≤400 px rendition of `src`, filled in below for anything under `public/assets`. Sidebar
+   * tiles paint ~96 px; pointing them at a 1920 px background decodes ~15 MB to draw a thumbnail.
+   */
+  thumbSrc?: string;
+  /**
    * Natural size in pixels, when the asset is a raster file rather than inline SVG. The panel uses
    * it for the aspect ratio and the insert size — without it every built-in claims 200 × 200, and
    * a 10:1 divider arrives as a square with a hairline through the middle.
@@ -35,7 +42,7 @@ export interface SampleGraphic {
 const encodeSvg = (svg: string) =>
   `data:image/svg+xml;utf8,${encodeURIComponent(svg.trim())}`;
 
-export const SAMPLE_GRAPHICS: SampleGraphic[] = [
+const RAW_SAMPLE_GRAPHICS: SampleGraphic[] = [
   // Nature & Landscapes
   {
     id: 'sunset-peaks',
@@ -1123,6 +1130,82 @@ export const SAMPLE_GRAPHICS: SampleGraphic[] = [
     height: 1200,
     insertAs: 'page',
   },
+  // Certificate frames: eight border plates drawn on white and cut to a transparent middle, so a
+  // white sheet or a `backgroundPattern` shows through the opening untouched (see the report in
+  // .gen/frames-report.json for each frame's clear rows). `insertAs: 'page'` puts them at 0,0 at the
+  // sheet's own size, because a frame that lands as a 220 × 165 chip is not a frame.
+  {
+    id: 'cert-frame-swoosh-maroon',
+    name: 'Maroon Swoosh Prestige Frame',
+    category: 'Certificates',
+    src: './assets/certificates/cert-frame-swoosh-maroon.png',
+    width: 1600,
+    height: 1200,
+    insertAs: 'page',
+  },
+  {
+    id: 'cert-frame-swoosh-emerald',
+    name: 'Emerald Swoosh Prestige Frame',
+    category: 'Certificates',
+    src: './assets/certificates/cert-frame-swoosh-emerald.png',
+    width: 1600,
+    height: 1200,
+    insertAs: 'page',
+  },
+  {
+    id: 'cert-frame-swoosh-navy',
+    name: 'Navy Swoosh Prestige Frame',
+    category: 'Certificates',
+    src: './assets/certificates/cert-frame-swoosh-navy.png',
+    width: 1600,
+    height: 1200,
+    insertAs: 'page',
+  },
+  {
+    id: 'cert-frame-k3-green-laurel',
+    name: 'K-3 Green Laurel Wave Frame',
+    category: 'Certificates',
+    src: './assets/certificates/cert-frame-k3-green-laurel.png',
+    width: 1600,
+    height: 1200,
+    insertAs: 'page',
+  },
+  {
+    id: 'cert-frame-k3-blue-stars',
+    name: 'K-3 Blue Star Wave Frame',
+    category: 'Certificates',
+    src: './assets/certificates/cert-frame-k3-blue-stars.png',
+    width: 1600,
+    height: 1200,
+    insertAs: 'page',
+  },
+  {
+    id: 'cert-frame-k3-rainbow-wavy',
+    name: 'K-3 Rainbow Wave Frame',
+    category: 'Certificates',
+    src: './assets/certificates/cert-frame-k3-rainbow-wavy.png',
+    width: 1600,
+    height: 1200,
+    insertAs: 'page',
+  },
+  {
+    id: 'cert-frame-k3-aqua-sparkle',
+    name: 'K-3 Aqua Sparkle Wave Frame',
+    category: 'Certificates',
+    src: './assets/certificates/cert-frame-k3-aqua-sparkle.png',
+    width: 1600,
+    height: 1200,
+    insertAs: 'page',
+  },
+  {
+    id: 'cert-frame-asymmetric-coral',
+    name: 'Coral Asymmetric Frame',
+    category: 'Certificates',
+    src: './assets/certificates/cert-frame-asymmetric-coral.png',
+    width: 1600,
+    height: 1200,
+    insertAs: 'page',
+  },
   {
     id: 'cert-line-blue-ribbon',
     name: 'Blue & Gold Divider',
@@ -1148,3 +1231,17 @@ export const SAMPLE_GRAPHICS: SampleGraphic[] = [
     height: 120,
   },
 ];
+
+/**
+ * The catalogue the panels read.
+ *
+ * Anything under `public/assets` gets its `thumbSrc` filled here rather than on each of the entries,
+ * so a new file dropped into the catalogue picks up the convention automatically: list with the
+ * thumb, place with the original. Inline SVGs come back untouched — a data URI is already the light
+ * copy, and rasterising it would cost more than it saves.
+ */
+export const SAMPLE_GRAPHICS: SampleGraphic[] = RAW_SAMPLE_GRAPHICS.map((graphic) =>
+  graphic.src.startsWith('./assets/') || graphic.src.startsWith('/assets/')
+    ? { ...graphic, thumbSrc: thumbFor(graphic.src) }
+    : graphic
+);

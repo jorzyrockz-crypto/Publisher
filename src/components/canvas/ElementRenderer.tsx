@@ -33,7 +33,10 @@ import {
   wordArtGlints,
 } from '../../utils/wordArt';
 import { useImageAspect } from '../../hooks/useImageAspect';
+import { useFontsReady } from '../../hooks/useFontsReady';
+import { cssFontFamily } from '../../utils/textLayout';
 import { elementClipPath } from '../../utils/shapeClip';
+import { assetFor, type AssetVariant } from '../../utils/assetThumb';
 
 interface ElementRendererProps {
   element: PublisherElement;
@@ -47,6 +50,9 @@ interface ElementRendererProps {
   onTextChange?: (newText: string) => void;
   onTableCellChange?: (row: number, col: number, value: string) => void;
   onImageReplace?: (src: string, name?: string) => void;
+  /** Which rendition of a template's artwork to paint. Previews draw pages at a few hundred
+   *  pixels and take the small WebP; the canvas and the PDF exporter take the original. */
+  assetVariant?: AssetVariant;
 }
 
 export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
@@ -61,6 +67,7 @@ export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
     onTextChange,
     onTableCellChange,
     onImageReplace,
+    assetVariant = 'full',
   }) => {
   const renderInner = () => {
     switch (element.type) {
@@ -84,6 +91,7 @@ export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
             isPhotoEditing={isPhotoEditing}
             isDropTarget={isDropTarget}
             onImageReplace={onImageReplace}
+            assetVariant={assetVariant}
           />
         );
       case 'table':
@@ -160,10 +168,18 @@ const TextRenderer: React.FC<{
     [element, resolvedText]
   );
 
+  // Measurements taken before the webfont arrives are measurements of the fallback, and a cached
+  // one does not heal by itself: the glyphs repaint in the real face and the line that was fitted to
+  // Helvetica is now wider than its box. Re-laying out whenever the document's fonts settle is what
+  // keeps a Baloo name from sitting shifted right and clipped in the gallery.
+  const fontsReady = useFontsReady();
   // A style can carry an arc (0.15 = a gentle smile); the element's own Curve control still wins,
   // and a style's arc only applies while the type is one line — `layoutText` resolves all of that
   // through `resolveTextCurve`, so there is nothing to pre-compute here.
-  const layout = useMemo(() => layoutText(layoutElement), [layoutElement]);
+  // `layoutText` measures the document's fonts, and the tick is the only handle on them — the rule
+  // cannot see through the call, so it reads the dependency as redundant when it is the point.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const layout = useMemo(() => layoutText(layoutElement), [layoutElement, fontsReady]);
   const offset = useMemo(() => verticalOffset(layout, layoutElement), [layout, layoutElement]);
 
   // Keyboard input is captured on every keystroke so nothing is lost if the
@@ -249,7 +265,7 @@ const TextRenderer: React.FC<{
           height: '100%',
           padding: `${element.padding}px`,
           color: waCss.color ?? element.color,
-          fontFamily: element.fontFamily,
+          fontFamily: cssFontFamily(element.fontFamily),
           // Paint at the fitted size so typing inside a shrunk box does not jump.
           fontSize: `${layout.fontSize}px`,
           fontWeight: (waCss.fontWeight ?? element.fontWeight) as React.CSSProperties['fontWeight'],
@@ -703,7 +719,7 @@ const TextRenderer: React.FC<{
           // look broken rather than placed, so word art is allowed out; plain text still cannot
           // bleed onto the page.
           overflow: element.isWordArt ? 'visible' : 'hidden',
-          fontFamily: element.fontFamily,
+          fontFamily: cssFontFamily(element.fontFamily),
           fontWeight: (waCss.fontWeight ?? element.fontWeight) as React.CSSProperties['fontWeight'],
           // style-level italic (synthwave, liquid metal) slants the type too
           fontStyle: waCss.fontStyle ?? element.fontStyle,
@@ -721,7 +737,7 @@ const TextRenderer: React.FC<{
             fontSize: `${layout.dropCap.size}px`,
             lineHeight: 1,
             fontWeight: 'bold',
-            fontFamily: element.fontFamily,
+            fontFamily: cssFontFamily(element.fontFamily),
             color: baseColor,
             whiteSpace: 'pre',
             ...strokeStyle,
@@ -746,6 +762,10 @@ const TextRenderer: React.FC<{
         style={{
           position: 'absolute',
           inset: 0,
+          // The shadow stack is in `em` (see `shadowCss`), so the element carrying it has to know
+          // the type size — inherited from the page it would be 16px, and every sign would get a
+          // shadow sized for body copy.
+          fontSize: `${layout.fontSize}px`,
           ...(waFilter ? { filter: waFilter } : {}),
         }}
       >
@@ -1429,7 +1449,12 @@ const ImageRenderer: React.FC<{
   isDropTarget?: boolean;
   isPhotoEditing?: boolean;
   onImageReplace?: (src: string, name?: string) => void;
-}> = ({ element, isDropTarget = false, isPhotoEditing = false, onImageReplace }) => {
+  assetVariant?: AssetVariant;
+}> = ({ element, isDropTarget = false, isPhotoEditing = false, onImageReplace, assetVariant = 'full' }) => {
+  // If a thumb is missing (art added after the last regeneration), fall straight back to the
+  // original plate rather than showing a broken picture in the gallery.
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const imageSrc = assetVariant === 'thumb' && !thumbFailed ? assetFor(element.src, 'thumb') : element.src;
   const placeholderInputRef = useRef<HTMLInputElement>(null);
   const getFilterStyle = () => {
     const filters: string[] = [];
@@ -1837,9 +1862,13 @@ const ImageRenderer: React.FC<{
         {element.src ? (
           <>
             <img
-              src={element.src}
+              src={imageSrc}
+              onError={assetVariant === 'thumb' ? () => setThumbFailed(true) : undefined}
               alt={element.alt || 'Publication image'}
               decoding="async"
+              // Gallery and sidebar previews are often offscreen; the canvas itself is not, and a
+              // lazy full-res image would flash in on first paint of the sheet being edited.
+              loading={assetVariant === 'thumb' ? 'lazy' : undefined}
               style={{
                 // Known intrinsic size: place the picture exactly (this is what
                 // lets a zoomed picture be panned). Until it loads, fall back

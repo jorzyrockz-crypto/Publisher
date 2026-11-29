@@ -19,7 +19,7 @@ import {
  * so a kit imported from Home is indistinguishable from one imported mid-design.
  */
 export const StoryKitsSection: React.FC = () => {
-  const { setIsAssetPackPanelOpen, openEditor, workspaceMode } = usePublisher();
+  const { requestStudioPanel, openEditor } = usePublisher();
   const [packs, setPacks] = useState<PackSummary[]>([]);
   const [thumbs, setThumbs] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
@@ -80,7 +80,9 @@ export const StoryKitsSection: React.FC = () => {
   };
 
   const useKit = () => {
-    if (workspaceMode !== 'designer') setIsAssetPackPanelOpen(true);
+    // The kit used to dock a column beside the canvas; now it is the Tools drawer, opened as the
+    // editor mounts so the pack is already in front of you.
+    requestStudioPanel('tools');
     openEditor();
   };
 

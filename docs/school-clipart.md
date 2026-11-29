@@ -1,0 +1,112 @@
+# School & Classroom Clipart Kit
+
+Twenty-four transparent PNGs a teacher can mix, match and flip onto any sheet. Everything here is
+**text-free** — no month, no "Well Done", no school name — because the type on a certificate is the
+teacher's, always.
+
+```
+public/assets/cliparts/school/
+  clip-corner-navy-gold.png        768×768    ┐ authored for the TOP-LEFT corner;
+  clip-corner-gold-dots.png        768×768    │ flipH / flipV covers all four
+  clip-corner-leaf-gold.png        768×768    │
+  clip-corner-star-stitch.png      768×768    ┘
+  clip-side-silver-laurel.png      400×1000   ┐ vertical, centred in the canvas,
+  clip-side-green-leaves.png       400×1000   │ flipH turns a left margin into a right one
+  clip-side-gold-filigree.png      400×1000   │
+  clip-side-crayon-dots.png        400×1000   ┘
+  clip-ribbon-navy-stitched.png   1200×300    ┐ wide, blank centre for the heading
+  clip-ribbon-split-gold.png      1200×300    │
+  clip-ribbon-split-red.png       1200×300    │
+  clip-ribbon-pastel-wave.png     1200×300    ┘
+  clip-div-gold-scroll.png        1200×120    ┐ rules under a name
+  clip-div-gold-diamond.png       1200×120    ┘
+  clip-seal-navy-rosette.png       512×512    ┐ round marks
+  clip-seal-blank-wreath.png       512×512    │ (its centre is punched through: paper shows)
+  clip-seal-blue-ribbon.png        512×512    ┘
+  clip-prop-*.png                  640×640    ┘ seven cartoon props, the only die-cut pieces
+```
+
+## The two finishing rules
+
+**Ornaments get a clean alpha edge.** Corners, side borders, ribbons, dividers and seals are cut so
+the boundary is the artwork's own colour — no white band, no halo, nothing that shows when the piece
+lands on ivory or tinted paper. They insert as `isSticker: false` with `objectFit: 'contain'`.
+
+**Cartoon props get the die-cut rim.** The seven props are the only pieces drawn to be peeled off: a
+dilated foreground mask is painted white around the subject and baked into the PNG. They insert as
+stickers (`isSticker: true`) with `stickerOutlineWidth: 0`, because a filter outline on top of a
+baked rim traces a second rim around the first.
+
+**A blank centre is punched, not painted.** A seal drawn with a white face is not neutral — on ivory
+it is a white disc, which reads as a mistake and hides the paper. So the cutter finds every near-white
+field that is fully enclosed and large enough to be a face rather than a highlight, and cuts it out
+with a one-pixel feather, exactly like the outer edge. The wreath's centre is the piece that needs
+it; the other two seals are inked right through.
+
+**A divider's rule has to meet the margins.** The model draws a flourish with short lines that stop
+inside the frame, so the cutter finishes the job: for each side it fits the drawn hairline's
+centre-line, takes the median colour of that line's *solid* pixels (never the dark anti-aliased tip),
+and carries a tapering hairline — 1.6 px at the join down to a hairline at the margin — out to the
+edge. Drawn at 4× and downsampled, so the join is smooth. That is the "sampled-gold hairline
+extension" rule; it runs only on `clip-div-*`, and it leaves a side alone when the art already
+reaches the edge.
+
+Every rule above is measured, not assumed. `npm run check:clipart` takes the silhouette's edge on a
+solid alpha threshold (a soft anti-aliased edge defeats any «next to transparency» sampling), and
+then asks, per drawer:
+
+| drawer | what is measured | rule |
+| --- | --- | --- |
+| corners | ink in the far corner, art box on the top/left edges | far corner ≤ 2%, anchored |
+| side borders | air at the top and bottom of the canvas | ≤ 2% |
+| ribbons | blank centre, clean ends | centre > 50%, ends < 2% |
+| dividers | presence in the outer 1% band, total ink | reaches both margins, ink ≤ 25% |
+| seals | far corner, body ring, centre | round, ring ≥ 50%, centre inked **or** ≤ 2% |
+| props | near-white share of the boundary, pixels on the canvas frame | ≥ 55%, none on the frame |
+
+The near-white test only calls a rim a rim when the white is still there 8–12 px further in. That
+distinction matters: `clip-ribbon-split-gold` has a genuinely pale underside on its tail folds, which
+a boundary fraction alone would misread as a sticker edge. Weight is held two ways — the kit at
+6 MB, and each piece at 520 kB — because a 640 px cartoon with a baked 12 px rim is legitimately the
+heaviest thing here, and nothing may quietly balloon past that.
+
+## The kit, as shipped
+
+24 pieces · 5.15 MB · 24 thumbs (256 px) · every one text-free. The heaviest single piece is the
+academic shield at 384 kB; the lightest is a divider at 43 kB. Their 24 thumbs total 315 kB. `npm run assets:thumbs` rebuilds the
+half of that total nobody looks at closely.
+
+## Flip: why the anchoring matters
+
+Corners are trimmed and then pasted **flush to the canvas top-left**; side borders are centred. That
+is not cosmetic:
+
+- a corner's art box touches the canvas's top and left edges, so mirroring the element about its own
+  centre puts the ornament exactly on the opposite corner;
+- a side border centred in its canvas mirrors about its own axis, so `flipH` produces the opposite
+  margin at the same size.
+
+The gate asserts both: corners must have ink on the top and left edge bands and an empty far corner;
+side borders must be empty in the top and bottom 1%.
+
+## Adding a twenty-fifth piece
+
+1. Drop the art into `.gen/cliparts/gen/<id>.png` (the plates are white-on-white; the cutter does the
+   rest), or straight into `public/assets/cliparts/school/` if it is already transparent.
+2. `python3 .gen/cliparts.py <id>` — cuts the alpha, applies the rim if the spec says `rim=True`,
+   trims, fits to the canvas with the right anchoring, and prints the boundary metrics.
+3. Add the row to `src/constants/schoolClipart.ts` (id, name, drawer, natural size, insert width,
+   `rimmed`), which registers it in the sticker catalogue automatically.
+4. `npm run assets:thumbs` — the panel tiles draw 512px renditions, not the plates.
+5. `npm run check:clipart` — and the piece is in both surfaces: *Stickers ▸ School Kit* and the
+   sidebar's **School Clipart** panel.
+
+## Where the teachers meet it
+
+| surface | what it shows |
+|---|---|
+| Home ▸ Insert ▸ *Stickers ▸ School Kit* | all 24, plus the six sub-filter pills (Corners, Side Borders, Ribbons, Dividers, Seals, School Props) |
+| Sidebar ▸ *School Clipart* | the same catalogue as its own panel, grouped the same way, with the flip hint |
+
+Insertion sizes come from the piece itself (`insertWidth`, with the height derived from the art's own
+aspect), never from a guess at the page.

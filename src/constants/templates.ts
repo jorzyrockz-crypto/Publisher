@@ -540,7 +540,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
     thumbnailColor: '#d4af37',
     project: {
       id: 'proj-cert',
-      name: 'Certificate of Excellence.pub',
+      name: 'Certificate of Excellence',
       pageSizeName: 'certificate',
       colorScheme: 'sunset-warm',
       activePageIndex: 0,

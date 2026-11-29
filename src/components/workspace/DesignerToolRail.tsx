@@ -7,8 +7,8 @@ import { ColorInput } from '../common/ColorInput';
 import { PageThumbnails } from '../sidebar/PageThumbnails';
 import { StockArtPanel } from '../sidebar/StockArtPanel';
 import { SidebarTools } from '../sidebar/SidebarTools';
+import { CLOSE_DRAWER_EVENT } from '../../utils/uiEvents';
 import { DesignerBrandPanel } from './DesignerBrandPanel';
-import { DesignerViewPanel } from './DesignerViewPanel';
 import { DesignerSettingsPanel } from './DesignerSettingsPanel';
 import { DesignerVisualsPanel } from './DesignerVisualsPanel';
 import { DesignerMediaPanel } from './DesignerMediaPanel';
@@ -34,8 +34,6 @@ import {
   Upload,
   Shapes,
   Palette,
-  Layers,
-  Eye,
   Settings,
   ChevronLeft,
   ChevronRight,
@@ -52,19 +50,8 @@ import {
   Grid,
   Magnet,
 } from 'lucide-react';
+import type { DesignerDrawerTab } from '../../constants/studioDrawers';
 
-type DesignerDrawerTab =
-  | 'edit'
-  | 'text'
-  | 'media'
-  | 'stock'
-  | 'tools'
-  | 'visuals'
-  | 'collage'
-  | 'brand'
-  | 'layers'
-  | 'view'
-  | 'settings';
 
 export const DesignerToolRail: React.FC = () => {
   const {
@@ -83,6 +70,7 @@ export const DesignerToolRail: React.FC = () => {
     setSnapToGrid,
     setPageSize,
     setPageOrientation,
+    setPageMargins,
     setPageBackgroundColor,
     addTextBox,
     updateElement,
@@ -94,13 +82,35 @@ export const DesignerToolRail: React.FC = () => {
     setRightPanelTab,
     setIsLeftPanelOpen,
     setToolMode,
+    studioPanelRequest,
+    clearStudioPanelRequest,
     textControlSection,
     closeTextControl,
     collageControlSection,
     closeCollageControl,
   } = usePublisher();
 
-  const [activeDrawer, setActiveDrawer] = useState<DesignerDrawerTab>('text');
+  // Someone outside the rail can ask for a drawer (Home's Story Kit card, for one). The serial in
+  // the request makes a repeat ask re-open a drawer the user has since closed.
+  useEffect(() => {
+    if (!studioPanelRequest) return;
+    setActiveDrawer(studioPanelRequest.drawer);
+    setDrawerOpen(true);
+    clearStudioPanelRequest();
+  }, [studioPanelRequest, clearStudioPanelRequest]);
+
+  // The canvas can ask the rail to fold its drawer, so an empty-canvas click clears the workspace in
+  // one gesture (`closeWorkspacePanels`). Same setter the tab press uses, so the drawer cannot be
+  // half-closed.
+  useEffect(() => {
+    const onCloseDrawer = () => setDrawerOpen(false);
+    window.addEventListener(CLOSE_DRAWER_EVENT, onCloseDrawer);
+    return () => window.removeEventListener(CLOSE_DRAWER_EVENT, onCloseDrawer);
+  }, []);
+
+  // First run opens on Edit — page size, margins, view mode and the studio panels — because that is
+  // the drawer a newcomer needs before the Text one can do anything useful.
+  const [activeDrawer, setActiveDrawer] = useState<DesignerDrawerTab>('edit');
   // Uploads live on the rail, which stays mounted, so switching drawers no longer throws
   // the library away — and they are stored on the device, so a reload does not either.
   const [uploads, setUploads] = useState<MediaUpload[]>([]);
@@ -128,9 +138,10 @@ export const DesignerToolRail: React.FC = () => {
   const pane: DesignerDrawerTab = sidePanel ? 'edit' : activeDrawer;
   const drawerVisible = drawerOpen || Boolean(sidePanel);
 
-  // Sync Layers drawer with isLeftPanelOpen when toggling from elsewhere
+  // Sync the Pages drawer with isLeftPanelOpen when toggling from elsewhere. Layers is not a drawer
+  // any more — it is `LayersPopover` in the sheet bar — so nothing here may claim that flag for it.
   useEffect(() => {
-    setIsLeftPanelOpen(drawerVisible && pane === 'layers');
+    setIsLeftPanelOpen(drawerVisible && pane === 'pages');
   }, [drawerVisible, pane, setIsLeftPanelOpen]);
 
   const handleSelectRailTab = (tab: DesignerDrawerTab) => {
@@ -215,8 +226,7 @@ export const DesignerToolRail: React.FC = () => {
     { id: 'tools', label: 'Tools', icon: <Wrench size={18} /> },
     { id: 'collage', label: 'Collage', icon: <LayoutGrid size={18} /> },
     { id: 'brand', label: 'Brand', icon: <Palette size={18} /> },
-    { id: 'layers', label: 'Layers', icon: <Layers size={18} /> },
-    { id: 'view', label: 'View', icon: <Eye size={18} /> },
+    { id: 'pages', label: 'Pages', icon: <Files size={18} /> },
   ];
 
   const pillToggle = (active: boolean) =>
@@ -256,8 +266,6 @@ export const DesignerToolRail: React.FC = () => {
       ? 'Tools'
       : pane === 'brand'
       ? 'Brand Studio'
-      : pane === 'view'
-      ? 'View & Display'
       : 'Settings';
 
   return (
@@ -310,8 +318,10 @@ export const DesignerToolRail: React.FC = () => {
       {/* 2. Single Expandable Left Studio Drawer */}
       {drawerVisible && (
         <div className="h-full flex items-stretch relative">
-          {pane === 'layers' ? (
+          {pane === 'pages' ? (
             <div className="h-full flex">
+              {/* Pages: page list, spreads, booklet maths, reorder, rename, master page. Layers is
+                  not in here — it is the pinned panel on the sheet bar. */}
               <PageThumbnails />
             </div>
           ) : (
@@ -346,8 +356,6 @@ export const DesignerToolRail: React.FC = () => {
 
               {pane === 'brand' ? (
                 <DesignerBrandPanel />
-              ) : pane === 'view' ? (
-                <DesignerViewPanel />
               ) : pane === 'settings' ? (
                 <DesignerSettingsPanel />
               ) : pane === 'visuals' ? (
@@ -424,6 +432,51 @@ export const DesignerToolRail: React.FC = () => {
                                 {activePage.orientation === 'portrait' ? 'Portrait' : 'Landscape'}
                               </span>
                             </button>
+                          </div>
+
+                          {/* Margins: the ribbon had these as a named dropdown; here they are a
+                              row of four, one click, no menu. */}
+                          <div className="pt-0.5">
+                            <span className="text-[11px] text-[#4a5661]">Margins</span>
+                            <div className="mt-1 grid grid-cols-4 gap-1">
+                              {(
+                                [
+                                  { label: 'Norm', value: 48, hint: 'Normal (0.5")' },
+                                  { label: 'Narrow', value: 24, hint: 'Narrow (0.25")' },
+                                  { label: 'Wide', value: 96, hint: 'Wide (1.0")' },
+                                  { label: 'None', value: 0, hint: 'No margins (0")' },
+                                ] as const
+                              ).map((option) => {
+                                const current = activePage.margins ?? { top: 48, right: 48, bottom: 48, left: 48 };
+                                const active =
+                                  current.top === option.value &&
+                                  current.right === option.value &&
+                                  current.bottom === option.value &&
+                                  current.left === option.value;
+                                return (
+                                  <button
+                                    key={option.label}
+                                    type="button"
+                                    onClick={() =>
+                                      setPageMargins({
+                                        top: option.value,
+                                        right: option.value,
+                                        bottom: option.value,
+                                        left: option.value,
+                                      })
+                                    }
+                                    title={option.hint}
+                                    className={`h-6 rounded-[6px] text-[9.5px] font-semibold transition cursor-pointer ${
+                                      active
+                                        ? 'bg-[#efeafd] text-[#5c4bb8] border border-[#d3c9f9]'
+                                        : 'bg-white text-[#4a5661] border border-[#e5e9ee] hover:bg-[#f4f2ff] hover:text-[#5c4bb8]'
+                                    }`}
+                                  >
+                                    {option.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
                           </div>
 
                           <div className="flex items-center justify-between pt-0.5">

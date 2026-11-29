@@ -58,6 +58,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     selectElement,
     selectElements,
     clearSelection,
+    closeWorkspacePanels,
     updateElement,
     updateElementsBatch,
     beginInteraction,
@@ -69,6 +70,8 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     toggleElementLock,
     bringToFront,
     sendToBack,
+    bringForward,
+    sendBackward,
     addTextBox,
     addQRCode,
     selectAll,
@@ -158,6 +161,18 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
         e.preventDefault();
         if (e.shiftKey) ungroupSelected();
         else groupSelected();
+      } else if (e.ctrlKey && (e.key === ']' || e.key === '}')) {
+        // Z-order, the Illustrator convention: bracket steps one place, Shift+bracket jumps to the
+        // end. The Layers panel prints these on its selection bar, so they live here — one handler.
+        if (selectedElementIds.length === 0) return;
+        e.preventDefault();
+        if (e.shiftKey) bringToFront();
+        else bringForward();
+      } else if (e.ctrlKey && (e.key === '[' || e.key === '{')) {
+        if (selectedElementIds.length === 0) return;
+        e.preventDefault();
+        if (e.shiftKey) sendToBack();
+        else sendBackward();
       } else if (e.ctrlKey && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         undo();
@@ -200,6 +215,10 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     updateElement,
     groupSelected,
     ungroupSelected,
+    bringForward,
+    sendBackward,
+    bringToFront,
+    sendToBack,
   ]);
 
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -294,15 +313,22 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       const startY = Math.round((e.clientY - rect.top) / zoom);
       setMarquee({ startX, startY, currentX: startX, currentY: startY });
 
+      let dragged = false;
       const handleWindowMouseMove = (moveEvent: MouseEvent) => {
         if (!canvasRef.current) return;
         const moveRect = canvasRef.current.getBoundingClientRect();
         const currentX = Math.round((moveEvent.clientX - moveRect.left) / zoom);
         const currentY = Math.round((moveEvent.clientY - moveRect.top) / zoom);
+        if (Math.abs(currentX - startX) > 4 || Math.abs(currentY - startY) > 4) dragged = true;
         setMarquee((prev) => (prev ? { ...prev, currentX, currentY } : null));
       };
 
       const handleWindowMouseUp = () => {
+        // A *click* on the empty part of the paper says the same thing as a click on the pasteboard:
+        // nothing is selected, so the chrome goes too. A marquee is not a click — dragging a
+        // selection box across the page must not fold the panels you are working in.
+        if (!dragged && !isAdditive) closeWorkspacePanels();
+
         setMarquee((current) => {
           if (current) {
             const minX = Math.min(current.startX, current.currentX);
@@ -621,7 +647,12 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
           boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
           transform: `scale(var(--sp-zoom, ${zoom}))`,
           transformOrigin: 'top left',
-          willChange: 'transform',
+          // Only the page being worked on gets its own compositing layer. `will-change` promotes the
+          // element, and a promoted layer costs a GPU surface the size of the page — a letter sheet at
+          // 2× device pixels is ~14 MB — so thirty papers used to reserve ~400 MB before anything was
+          // drawn. The zoom gesture scales every sheet together, which the compositor handles without
+          // a hint per sheet.
+          willChange: isActivePage ? 'transform' : undefined,
         }}
         onMouseMove={handleCanvasMouseMove}
         onMouseDown={(e) => {

@@ -1,20 +1,17 @@
 import React, { Suspense, useEffect, useRef } from 'react';
 import { PublisherProvider, usePublisher } from './context/PublisherContext';
 import { useWindowWidth } from './hooks/useResizablePanel';
-import { Ribbon } from './components/ribbon/Ribbon';
-import { QuickAccessToolbar } from './components/ribbon/QuickAccessToolbar';
+import { useUiScaleRunner } from './hooks/useUiScale';
+import { TopBar } from './components/workspace/TopBar';
 import { DesignerToolRail } from './components/workspace/DesignerToolRail';
 import { DocumentTabsBar } from './components/workspace/DocumentTabsBar';
-import { PageThumbnails } from './components/sidebar/PageThumbnails';
 import { CanvasArea } from './components/canvas/CanvasArea';
 import { PropertiesPanel } from './components/sidebar/PropertiesPanel';
-import { StockArtPanel } from './components/sidebar/StockArtPanel';
-import { AssetPackPanel } from './components/sidebar/AssetPackPanel';
 import { StatusBar } from './components/statusbar/StatusBar';
 import { CinematicSplashScreen } from './components/common/CinematicSplashScreen';
 import { HomeScreen } from './components/home/HomeScreen';
 // Heavy overlay dialogs are code-split so the initial bundle only ships the
-// editor shell (ribbon + canvas + sidebar). Each chunk loads on first open.
+// editor shell (top bar + tool rail + canvas + inspector). Each chunk loads on first open.
 const BackstageModal = React.lazy(() =>
   import('./components/modals/BackstageModal').then((m) => ({ default: m.BackstageModal }))
 );
@@ -44,17 +41,16 @@ const ShortcutsModal = React.lazy(() =>
 );
 
 export const AppContent: React.FC = () => {
+  // The interface scale: one number for the whole shell (docs/display-scale.md). It has to be resolved
+  // before the first useful paint, so it runs at the top of the tree rather than in a settings panel.
+  useUiScaleRunner();
+
   const {
     view,
-    workspaceMode,
     isLeftPanelOpen,
     isRightPanelOpen,
-    isStockArtPanelOpen,
-    isAssetPackPanelOpen,
     setIsLeftPanelOpen,
     setIsRightPanelOpen,
-    setIsStockArtPanelOpen,
-    setIsAssetPackPanelOpen,
     selectedElementIds,
     closeCollageControl,
     closeTextControl,
@@ -117,36 +113,23 @@ export const AppContent: React.FC = () => {
     if (windowWidth < 1024 && prev >= 1024) {
       setIsLeftPanelOpen(false);
       setIsRightPanelOpen(false);
-      setIsStockArtPanelOpen(false);
     } else if (windowWidth >= 1280 && prev < 1024) {
       setIsLeftPanelOpen(true);
       setIsRightPanelOpen(true);
     }
-  }, [windowWidth, setIsLeftPanelOpen, setIsRightPanelOpen, setIsStockArtPanelOpen]);
+  }, [windowWidth, setIsLeftPanelOpen, setIsRightPanelOpen]);
 
-  // On medium screens (< 1280px), yield the Inspector when Stock Art opens so both don't crowd the canvas
+  // Start with the right Inspector collapsed for an airy canvas (it opens via the context bar's
+  // Effects button, or by selecting something and asking for it).
   useEffect(() => {
-    if (isStockArtPanelOpen && windowWidth < 1280) {
-      setIsRightPanelOpen(false);
-    }
-  }, [isStockArtPanelOpen, windowWidth, setIsRightPanelOpen]);
-
-  // In Designer mode, start with the right Inspector collapsed for an airy canvas (opened via "Effects")
-  useEffect(() => {
-    if (workspaceMode === 'designer') {
-      setIsRightPanelOpen(false);
-    } else if (window.innerWidth >= 1024) {
-      setIsLeftPanelOpen(true);
-      setIsRightPanelOpen(true);
-    }
-  }, [workspaceMode, setIsLeftPanelOpen, setIsRightPanelOpen]);
+    setIsRightPanelOpen(false);
+  }, [setIsRightPanelOpen]);
 
   const isNarrow = windowWidth < 1024;
-  const hasNarrowDrawerOpen =
-    isNarrow && (isLeftPanelOpen || isRightPanelOpen || isStockArtPanelOpen || isAssetPackPanelOpen);
+  const hasNarrowDrawerOpen = isNarrow && (isLeftPanelOpen || isRightPanelOpen);
 
   return (
-    <div className="flex flex-col w-screen h-screen overflow-hidden bg-[#edf0f3] text-[#161a22] font-sans">
+    <div className="flex flex-col w-full h-full overflow-hidden bg-[#edf0f3] text-[#161a22] font-sans">
       <CinematicSplashScreen />
 
       {/*
@@ -160,27 +143,23 @@ export const AppContent: React.FC = () => {
       */}
       {view === 'editor' && (
         <div className="flex flex-col flex-1 w-full min-h-0">
-          {/* 1. Office Ribbon (Publisher) or Clean Top Bar (Designer) */}
-          {workspaceMode === 'designer' ? <QuickAccessToolbar /> : <Ribbon />}
+          {/* 1. Clean Top Bar */}
+          <TopBar />
 
-          {/* 2. Main Work Area: Tool Rail + Drawer (Designer) or Thumbnails + Canvas + Inspector */}
+          {/* 2. Main Work Area: Tool Rail + Drawer, Canvas, Inspector */}
           <div className="flex flex-1 w-full min-h-0 overflow-hidden relative">
-            {workspaceMode === 'designer' ? <DesignerToolRail /> : <PageThumbnails />}
+            <DesignerToolRail />
             <CanvasArea />
             {hasNarrowDrawerOpen && (
               <div
                 onClick={() => {
                   setIsLeftPanelOpen(false);
                   setIsRightPanelOpen(false);
-                  setIsStockArtPanelOpen(false);
-                  setIsAssetPackPanelOpen(false);
                 }}
                 className="absolute inset-0 bg-[#15232d]/25 backdrop-blur-[1px] z-25 transition-opacity"
                 aria-hidden="true"
               />
             )}
-            {workspaceMode !== 'designer' && !isAssetPackPanelOpen && <StockArtPanel />}
-            {workspaceMode !== 'designer' && isAssetPackPanelOpen && <AssetPackPanel />}
             <PropertiesPanel />
           </div>
 

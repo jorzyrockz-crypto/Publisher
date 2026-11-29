@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type React from 'react';
+import { MAX_ZOOM, MIN_ZOOM } from '../constants/artboard';
+import { liveUiScale } from '../utils/uiScale';
 
 /**
  * Zoom that never re-renders React.
@@ -54,7 +56,9 @@ export function useLiveZoom({
   const paint = useCallback(
     (value: number) => {
       paintedRef.current = value;
-      containerRef.current?.style.setProperty('--sp-zoom', String(value));
+      // The shell is scaled by `--sp-ui-scale`; the artwork is not. Divide, so "76 %" stays 76 % of the
+      // design size on a screen whose chrome has been enlarged (docs/display-scale.md).
+      containerRef.current?.style.setProperty('--sp-zoom', String(value / liveUiScale()));
     },
     [containerRef]
   );
@@ -81,24 +85,31 @@ export function useLiveZoom({
       if (!container) return;
 
       const from = paintedRef.current ?? committedRef.current;
-      const next = Math.min(3, Math.max(0.2, value));
+      const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
       if (Math.abs(next - from) < 0.0005) return;
 
+      // Three spaces meet here: pointer coordinates are visual, `scrollLeft` is layout, and the plane is in
+      // design units. `scale` converts visual → layout; the plane is painted at `value / scale`.
+      const scale = liveUiScale();
       let contentPoint: { x: number; y: number } | null = null;
+      let pointerOffset = { x: 0, y: 0 };
       if (anchor) {
         const rect = container.getBoundingClientRect();
+        pointerOffset = {
+          x: (anchor.clientX - rect.left) / scale,
+          y: (anchor.clientY - rect.top) / scale,
+        };
         contentPoint = {
-          x: (container.scrollLeft + (anchor.clientX - rect.left)) / from,
-          y: (container.scrollTop + (anchor.clientY - rect.top)) / from,
+          x: (container.scrollLeft + pointerOffset.x) / (from / scale),
+          y: (container.scrollTop + pointerOffset.y) / (from / scale),
         };
       }
 
       paint(next);
 
       if (contentPoint && anchor) {
-        const rect = container.getBoundingClientRect();
-        container.scrollLeft = contentPoint.x * next - (anchor.clientX - rect.left);
-        container.scrollTop = contentPoint.y * next - (anchor.clientY - rect.top);
+        container.scrollLeft = contentPoint.x * (next / scale) - pointerOffset.x;
+        container.scrollTop = contentPoint.y * (next / scale) - pointerOffset.y;
       }
 
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);

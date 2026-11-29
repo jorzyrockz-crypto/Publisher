@@ -104,6 +104,26 @@ const ok = (cond, msg, extra = '') => {
     tarpapels.every((t) => templateSizeLabel(t).includes('Tarpapel')),
     'a tarpapel card does not say Tarpapel'
   );
+
+  // A certificate is a 1056 × 816 sheet, and 1056 × 816 is also letter landscape and also a
+  // trifold. The badge has to say what the template calls its sheet, not what shares its
+  // measurements — every certificate in the gallery once read "Trifold".
+  const certificates = TEMPLATES.filter((t) => t.category === 'Certificate');
+  ok(certificates.length > 0, 'the gallery has no certificates');
+  const mislabelled = certificates.filter((t) => templateSizeLabel(t) === 'Trifold');
+  ok(mislabelled.length === 0, `a certificate is labelled Trifold: ${mislabelled.map((t) => t.id).join(',')}`);
+  const byName = TEMPLATES.filter((t) => t.project.pageSizeName === 'certificate');
+  ok(
+    byName.every((t) => templateSizeLabel(t) === 'Certificate'),
+    'a template that names its sheet certificate does not say Certificate'
+  );
+
+  // No certificate wears a desktop-publisher extension any more: a project's name is a title, and
+  // the save supplies `.spress`. (The rest of the library is a separate cleanup.)
+  const extensions = TEMPLATES.filter(
+    (t) => t.category === 'Certificate' && /\.(pub|indd|cdr|psd)$/i.test(t.project.name)
+  );
+  ok(extensions.length === 0, `a certificate name still carries an extension: ${extensions.map((t) => t.project.name).join(',')}`);
 }
 
 /* 3. the format filter partitions the library without losing anything */
