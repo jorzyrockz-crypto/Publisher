@@ -164,8 +164,7 @@ function readCopy(page: Page): TypeCopy | null {
     .filter((el) => el.id !== eyebrowSource?.id)
     .sort((a, b) => b.text.length - a.text.length)[0];
 
-  const clean = (value: string, limit: number) =>
-    value.trim().replace(/\s+/g, " ").slice(0, limit);
+  const clean = (value: string) => value.trim().replace(/\s+/g, " ");
 
   const used = new Set([
     titleSource.id,
@@ -175,17 +174,29 @@ function readCopy(page: Page): TypeCopy | null {
   ]);
   const leftovers = texts
     .filter((el) => !used.has(el.id))
-    .map((el) => clean(el.text, 140))
+    .map((el) => clean(el.text))
     .filter(Boolean);
+  const eyebrow = clean(eyebrowSource?.text || "");
+  const body = [clean(bodySource?.text || ""), ...leftovers]
+    .filter(Boolean)
+    .join("  ·  ");
+  const footer = clean(footerSource?.text || "");
+
+  // A composed layout must never silently delete a user's words to make the design fit.
+  // If copy exceeds the measured slots, decline the composition and let the original
+  // editable layout win instead of truncating names, dates, citations, or body text.
+  if (
+    title.length > 92 ||
+    eyebrow.length > 52 ||
+    body.length > 430 ||
+    footer.length > 96
+  ) return null;
 
   return {
-    eyebrow: clean(eyebrowSource?.text || "", 52),
-    title: title.slice(0, 92),
-    body: [clean(bodySource?.text || "", 340), ...leftovers]
-      .filter(Boolean)
-      .join("  ·  ")
-      .slice(0, 430),
-    footer: clean(footerSource?.text || "", 96),
+    eyebrow,
+    title,
+    body,
+    footer,
     titleSource,
     eyebrowSource,
   };
