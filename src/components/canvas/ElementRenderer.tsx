@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { caretRangeAt, takeCaretPoint } from '../../utils/textCaret';
 import QRCode from 'qrcode';
 import {
   PublisherElement,
@@ -205,12 +206,19 @@ const TextRenderer: React.FC<{
     editor.innerText = element.text;
     if (document.activeElement !== editor) {
       editor.focus({ preventScroll: true });
-      const range = document.createRange();
-      range.selectNodeContents(editor);
-      range.collapse(false);
+      // If a click opened this box, the caret belongs where the click was — the browser's own caret
+      // was thrown away when the editable node appeared. Otherwise: the end, as before.
+      const asked = takeCaretPoint(element.id);
+      const askedRange = asked ? caretRangeAt(asked.x, asked.y) : null;
+      const caret =
+        askedRange && editor.contains(askedRange.startContainer) ? askedRange : document.createRange();
+      if (caret !== askedRange) {
+        caret.selectNodeContents(editor);
+        caret.collapse(false);
+      }
       const selection = window.getSelection();
       selection?.removeAllRanges();
-      selection?.addRange(range);
+      selection?.addRange(caret);
     }
 
     return () => flushPendingText();
@@ -241,8 +249,14 @@ const TextRenderer: React.FC<{
   // are only for the gallery previews. The paint is *resolved*: the preset with this box's own
   // overrides folded in (`wordArtConfig`), so Fill & Stroke, 3D & Shadow and the curve controls reach
   // the canvas without the element ever leaving its style.
-  const waPaint = resolveWordArtPaint(element);
-  const waCss = wordArtCss(element.isWordArt ? element.wordArtStyle : undefined, waPaint);
+  // Resolved once per element, not once per render: a drag re-renders the page every animation frame,
+  // and folding a preset's overrides into a paint is string work nobody should pay for sixty times a
+  // second. The result depends only on the element.
+  const waPaint = useMemo(() => resolveWordArtPaint(element), [element]);
+  const waCss = useMemo(
+    () => wordArtCss(element.isWordArt ? element.wordArtStyle : undefined, waPaint),
+    [element.isWordArt, element.wordArtStyle, waPaint]
+  );
   // The painted highlight: one SVG per line box, behind every glyph layer, drawn from the same
   // path the exporter fills — so the swipe sits under the same letters in the editor and the PDF.
   const waBackdrop = (box: GlyphBox) =>

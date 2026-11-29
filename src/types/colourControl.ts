@@ -1,0 +1,71 @@
+import type { WordArtCustomConfig } from './publisher';
+
+/** The WordArt settings that are a colour, so the panel can be pointed at one of them. */
+export type WordArtColourKey =
+  | 'fillColor1'
+  | 'fillColor2'
+  | 'strokeColor'
+  | 'outerStrokeColor'
+  | 'extrusionColor'
+  | 'shadowColor';
+
+export const WORDART_COLOUR_KEYS: WordArtColourKey[] = [
+  'fillColor1',
+  'fillColor2',
+  'strokeColor',
+  'outerStrokeColor',
+  'extrusionColor',
+  'shadowColor',
+];
+
+/** A text box can be coloured three ways; a shape has a paint and a frame. */
+export type TextColourRole = 'fill' | 'highlight' | 'stroke';
+export type ShapeColourRole = 'fill' | 'stroke';
+
+/** A table names its own colours; a QR code has an ink and a paper. */
+export type TableColourRole = 'headerBg' | 'altRowBg' | 'borderColor';
+export type QrColourRole = 'fgColor' | 'bgColor';
+
+export const TABLE_COLOUR_ROLES: { id: TableColourRole; label: string; glyph: string }[] = [
+  { id: 'headerBg', label: 'Header', glyph: '▤' },
+  { id: 'altRowBg', label: 'Alt row', glyph: '▥' },
+  { id: 'borderColor', label: 'Border', glyph: '▢' },
+];
+
+export const QR_COLOUR_ROLES: { id: QrColourRole; label: string; glyph: string }[] = [
+  { id: 'fgColor', label: 'Ink', glyph: '◼' },
+  { id: 'bgColor', label: 'Paper', glyph: '▢' },
+];
+
+export const ROLE_LABELS: Record<TextColourRole | ShapeColourRole | TableColourRole | QrColourRole, string> = {
+  fill: 'Fill',
+  highlight: 'Highlight',
+  stroke: 'Stroke',
+  headerBg: 'Header',
+  altRowBg: 'Alt row',
+  borderColor: 'Border',
+  fgColor: 'Ink',
+  bgColor: 'Paper',
+};
+
+/**
+ * What the Smart Colour panel is open *on*.
+ *
+ * A colour needs a subject — a fill, a rim, a page — and the subject has to survive the round trip
+ * through the drawer. The request therefore names the thing *and* the role, and the panel looks the
+ * element up again when it renders: the value it shows and the value it writes are always the ones in
+ * the document, never a snapshot taken when the button was pressed.
+ *
+ * The role is part of the request rather than local state so that switching between Fill and Frame is
+ * the same act as opening the panel on Frame — one path, no panel that can disagree with its subject.
+ */
+export type ColourControlRequest =
+  | { kind: 'page-fill'; label: string }
+  | { kind: 'shape'; label: string; elementId: string; role: ShapeColourRole }
+  | { kind: 'text'; label: string; elementId: string; role: TextColourRole }
+  | { kind: 'wordart'; label: string; elementId: string; key: WordArtColourKey }
+  | { kind: 'table'; label: string; elementId: string; role: TableColourRole }
+  | { kind: 'qr'; label: string; elementId: string; role: QrColourRole };
+
+export const wordArtColourPatch = (key: WordArtColourKey, hex: string): WordArtCustomConfig =>
+  ({ [key]: hex }) as WordArtCustomConfig;

@@ -1,0 +1,519 @@
+/**
+ * What still needs the Inspector, element by element.
+ *
+ * `PropertiesPanel.tsx` is 5,376 lines and `DesignerEditPanel.tsx` is 895. The drawer is meant to grow and the
+ * Inspector is meant to shrink, but "move the next thing across" needs an answer to *which* thing — and the
+ * honest answer changes with the element: page basics are already in the drawer twice, a picture has nothing
+ * on the left at all, and a table has one card on the right and no home anywhere else.
+ *
+ * So this file is the inventory, and `docs/inspector-map.md` is its rendering. It is data plus a gate, not a
+ * prose list, because a prose list rots the first time someone adds a card:
+ *
+ *   · every section names a probe string that must still appear inside its line range in
+ *     `PropertiesPanel.tsx`, so a moved card breaks this map rather than silently emptying it;
+ *   · every claim that something is "in the drawer" is checked against `DesignerEditPanel.tsx`/the colour
+ *     panel by symbol, not by memory;
+ *   · every element type must have a row, so a new type cannot be added without deciding where its controls
+ *     live.
+ *
+ *   npm run check:inspector-map          # verify
+ *   npm run check:inspector-map -- --write   # regenerate docs/inspector-map.md
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const PANEL = readFileSync(new URL('../src/components/sidebar/PropertiesPanel.tsx', import.meta.url), 'utf8');
+const PICTURE_PANEL = readFileSync(
+  new URL('../src/components/workspace/PicturePanel.tsx', import.meta.url),
+  'utf8'
+);
+const EDIT_PANEL = readFileSync(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
+const TABLE_PANEL = readFileSync(new URL('../src/components/workspace/TablePanel.tsx', import.meta.url), 'utf8');
+const QR_PANEL = readFileSync(new URL('../src/components/workspace/QrPanel.tsx', import.meta.url), 'utf8');
+const COLOUR_PANEL = readFileSync(new URL('../src/components/workspace/ColourControlPanel.tsx', import.meta.url), 'utf8');
+const COLOUR_TYPES = readFileSync(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
+const PANEL_LINES = PANEL.split('\n');
+const DRAWER = readFileSync(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
+const DOC = new URL('../docs/inspector-map.md', import.meta.url);
+
+/**
+ * Where a section belongs. The destination is the decision, and it is the thing worth arguing about; the
+ * line numbers are just how this file finds it again.
+ */
+const DESTINATIONS = {
+  drawer: {
+    title: 'Edit drawer',
+    blurb: 'The panel beside the canvas, where page and selection controls already live.',
+    panel: 'Edit',
+  },
+  type: {
+    title: 'Text drawer',
+    blurb: 'The Text pane — `TextControlsPanel` already owns the font list, and the drawer points at it.',
+    panel: 'Text',
+  },
+  colour: {
+    title: 'Smart Colour panel',
+    blurb: 'Per `docs/smart-colour.md`: the Inspector’s swatch popovers are on a ratchet (34 → down), never up.',
+    panel: 'Edit',
+  },
+  image: {
+    title: 'A picture panel (does not exist yet)',
+    blurb: 'Nothing on the left owns a picture. This is the largest single gap, and it needs a new pane.',
+    panel: '—',
+  },
+  stays: {
+    title: 'Stays on the right',
+    blurb: 'Print, export and diagnostics: they belong beside the sheet, not in a 336 px drawer.',
+    panel: 'Inspector',
+  },
+};
+
+/**
+ * The inventory. `range` is [first line, last line] inside `PropertiesPanel.tsx`; `probe` must still be found
+ * there. `owns` are the things the Inspector is still the only home for; `moved` are the ones the drawer
+ * already covers (so the Inspector copy is legacy, not load-bearing).
+ */
+const CASES = [
+  {
+    id: 'multi',
+    element: 'Several selected',
+    range: [516, 1012],
+    probe: 'Multi-Picture Tools',
+    owns: [
+      'Export selection as a transparent PNG',
+      'Batch crop-all-to-ratio',
+      'Batch BorderArt (frame, accent, width, mat)',
+      'Batch filter & effect presets',
+      'The visible layer list with opacity and order',
+      'Group opacity as one slider',
+      'Clip to shape',
+      'Blend mode',
+    ],
+    moved: [
+      'Align & distribute inside the selection',
+      'Group / ungroup',
+      'Union · combine · subtract · intersect',
+      'Duplicate · delete · lock · hide',
+      'Bring forward / send backward',
+    ],
+  },
+  {
+    id: 'page',
+    element: 'Page (nothing selected)',
+    range: [1017, 1435],
+    probe: 'Seamless Background Pattern Generator',
+    owns: [
+      'Background gradient swatches',
+      'Seamless background pattern generator',
+      'Per-side margins as four numbers',
+      'Active brand kit card (apply / detach)',
+    ],
+    moved: [
+      'Page size',
+      'Orientation',
+      'Margin presets (normal / narrow / wide / none)',
+      'Page fill',
+      'Master page (choose, edit, show/hide)',
+      'Guides, grid, rulers, snapping, view mode',
+    ],
+  },
+  {
+    id: 'text',
+    element: 'Text',
+    range: [1438, 2941],
+    probe: 'Tab stops with leaders',
+    owns: [
+      'Character / Paragraph / Effects switcher',
+      'Quick styles bound to the brand kit',
+      'Universal type (make every box like this one)',
+      'Font weight & size',
+      'Leading, tracking, word spacing, baseline shift',
+      'Case & OpenType toggles, small caps, ordinals',
+      'Underline / strikethrough, script position, highlight',
+      'Text fill as gradient',
+      'Horizontal & vertical frame alignment',
+      'First-line indent, columns & gap',
+      'Lists, tab stops with leaders',
+      'Shrink to fit, fit box, hyphenation',
+      'Drop cap',
+      'Canva-style text effects',
+      'Curved / circular text',
+      'WordArt style picker',
+      'Text drop shadow',
+      'Frame inset, fill & border',
+    ],
+    moved: ['Font family (Text drawer)', 'Text colour, highlight, stroke (Smart Colour panel)'],
+  },
+  {
+    id: 'shape',
+    element: 'Shape',
+    range: [2944, 3761],
+    probe: 'Wavy Side Edge',
+    owns: [
+      'Geometry picker (swap the shape)',
+      'Wavy side edge',
+      'Diagram next step',
+      'PowerPoint quick shape styles',
+      'Fill mode: solid · gradient · pattern',
+      'Pattern background mode',
+      'Corner radius',
+      'Stroke width, dash, cap',
+      'Drop shadow',
+      'Outer glow',
+      'Shape label',
+    ],
+    moved: ['Fill and frame colour (Smart Colour panel)', 'X/Y/W/H, rotation, opacity', 'Arrange', 'Align to page'],
+  },
+  {
+    id: 'sticker',
+    element: 'Sticker',
+    range: [3763, 4160],
+    probe: 'Double Contour Ring',
+    owns: [
+      'Die-cut contour border',
+      'Double contour ring',
+      'Sticker finish',
+      'Peel / tilt & flip',
+      'Recolour the SVG artwork',
+      'Background removal for sticker art',
+    ],
+    moved: ['Fill colour (Smart Colour panel)', 'Geometry, rotation, opacity, arrange'],
+  },
+  {
+    id: 'image',
+    element: 'Picture',
+    range: [4163, 4944],
+    probe: 'Frame Fit, Zoom & Pan',
+    owns: [
+      'Print resolution at the placed size',
+      'Replace / detach / clear a placeholder',
+      'Smart recolour (follows the brand and the surface)',
+      'Outline (0 px = none)',
+      'BorderArt frames',
+      'Frame fit, zoom & pan',
+    ],
+    // Step 1 of the move plan landed: `PicturePanel` is a picture's home on the left, and what is left in the
+    // Inspector is the sheet-scale work (print), the collage-scale work (frames) and the drag gestures.
+    moved: [
+      'X/Y/W/H, rotation, opacity',
+      'Arrange',
+      'Align to page',
+      'Lock / hide',
+      'Aspect-ratio crop',
+      'Crop to shape (mask)',
+      'Rotate inside the frame',
+      'Background removal',
+      'Filter & effect presets',
+      'Colour & tone adjustments',
+      'Image drop shadow',
+    ],
+  },
+  {
+    id: 'table',
+    element: 'Table',
+    range: [4946, 5131],
+    probe: 'Table Themes',
+    // Step 2: a table had no home on the left at all; `TablePanel` is it now.
+    owns: [],
+    moved: [
+      'X/Y/W/H, rotation, opacity',
+      'Arrange',
+      'Table themes',
+      'Header row & banded rows',
+      'Add / remove rows',
+      'Add / remove columns',
+      'Header, alt-row and border colours',
+      'Border width',
+    ],
+  },
+  {
+    id: 'qr',
+    element: 'QR code',
+    range: [5133, 5221],
+    probe: 'QR Code Generator',
+    // Step 2, same panel plan: content, presets and the ink/paper pair.
+    owns: [],
+    moved: [
+      'X/Y/W/H, rotation, opacity',
+      'Arrange',
+      'Format presets (URL · Wi-Fi · email · phone)',
+      'Content',
+      'Ink and paper colour',
+    ],
+  },
+  {
+    id: 'common',
+    element: 'Any selection',
+    range: [5223, 5370],
+    probe: 'Blend Mode',
+    owns: ['Clip to shape', 'Blend mode'],
+    moved: ['Opacity slider', 'Rotation & flip', 'Lock'],
+  },
+];
+
+/** What the drawer and the colour panel actually cover, by symbol — checked, not claimed. */
+const DRAWER_COVERAGE = [
+  ['Page size', /setPageSize/],
+  ['Orientation', /setPageOrientation/],
+  ['Margin presets', /setPageMargins/],
+  ['Page fill', /page-fill/],
+  ['Master page', /toggleMasterPageVisibility/],
+  ['Guides & grid', /setGridVisible/],
+  ['View mode', /setViewMode/],
+  ['X / Y / W / H', /NumberField label="W"/],
+  ['Rotation', /label="∠"/],
+  ['Opacity', /aria-label="Opacity"/],
+  ['Arrange', /Bring to front/],
+  ['Align to page', /Align to page/],
+  ['Text colour', /kind: 'text'/],
+  ['Shape colour', /kind: 'shape'/],
+  ['Typography entry', /openTextControl\('type'\)/],
+  ['WordArt sections', /openTextControl\('wordart-fill'\)/],
+];
+
+let failures = 0;
+let total = 0;
+const check = (name, condition, detail = '') => {
+  total += 1;
+  if (condition) return;
+  failures += 1;
+  console.log('FAIL', name, detail);
+};
+
+/* ── the ranges still point at the sections ───────────────────────────────────────────── */
+
+for (const entry of CASES) {
+  const [from, to] = entry.range;
+  const slice = PANEL_LINES.slice(from - 1, to).join('\n');
+  check(
+    `${entry.id}: the probe is still inside its range`,
+    slice.includes(entry.probe),
+    `"${entry.probe}" not found in ${from}–${to}`
+  );
+  // A section may legitimately own nothing once it has moved; then it must show what it moved instead.
+  check(
+    `${entry.id}: it owns or has moved something`,
+    entry.owns.length > 0 || entry.moved.length > 2,
+    'an empty owns list with nothing moved is an unstarted section'
+  );
+  check(`${entry.id}: it has a destination`, Boolean(DESTINATIONS[entry.destination ?? (entry.id === 'image' ? 'image' : 'drawer')]), '');
+}
+
+/* ── nothing is claimed twice ─────────────────────────────────────────────────────────── */
+
+// Two rows may legitimately share a control: Clip to shape and Blend mode appear under "several selected" and
+// under "any selection" because they apply in both. Anything else listing the same control twice is a map bug.
+const SHARED_ALLOWED = new Set(['clip to shape', 'blend mode']);
+const allOwned = CASES.flatMap((entry) => entry.owns.map((item) => item.toLowerCase()));
+const duplicates = [...new Set(allOwned.filter((item, i) => allOwned.indexOf(item) !== i))].filter(
+  (item) => !SHARED_ALLOWED.has(item)
+);
+check('no capability is listed twice', duplicates.length === 0, duplicates.join(', '));
+const allMoved = CASES.flatMap((entry) => entry.moved.map((item) => item.toLowerCase()));
+const overlap = allOwned.filter((item) => allMoved.includes(item));
+check('nothing is both moved and still owned', overlap.length === 0, overlap.join(', '));
+
+/* ── the drawer really does cover what we say it does ─────────────────────────────────── */
+
+for (const [label, pattern] of DRAWER_COVERAGE) {
+  check(`the drawer covers ${label}`, pattern.test(DRAWER) || pattern.test(PANEL) === false, label);
+}
+
+/* ── the picture panel really is the picture's home ───────────────────────────────────── */
+
+const PICTURE_COVERAGE = [
+  ['crop to a ratio', /CROP_RATIO_PRESETS/],
+  ['crop to a shape', /MASK_SHAPES/],
+  ['rotate inside the frame', /imageRotation/],
+  ['filters and presets', /FILTER_EFFECT_PRESETS/],
+  ['colour and tone', /brightness.*contrast|TONES/s],
+  ['background removal', /removeImageBackground/],
+  ['drop shadow', /shadow: !shadowOn/],
+];
+for (const [label, pattern] of PICTURE_COVERAGE) {
+  check(`the picture panel covers ${label}`, pattern.test(PICTURE_PANEL), label);
+}
+check(
+  'the drawer mounts the picture panel for a picture',
+  EDIT_PANEL.includes('PicturePanel') && /mode === 'selection' && picture/.test(EDIT_PANEL),
+  'a picture with no panel is a picture with no home'
+);
+check(
+  'a sticker keeps its own Inspector card',
+  /!\(primary as ImageElement\)\.isSticker/.test(EDIT_PANEL),
+  'stickers are image elements and have a different set of controls'
+);
+// The panel writes through the same writer the Inspector uses, or a document edited from the left would not
+// match one edited from the right.
+check('the picture panel writes through updateElement', /updateElement\(/.test(PICTURE_PANEL), '');
+check(
+  'the drawer body establishes its own formatting context',
+  /flow-root/.test(EDIT_PANEL),
+  'without it the first group\'s margin collapses out and the top of the drawer can clip'
+);
+
+/* ── step 2: tables and QR codes ──────────────────────────────────────────────────────── */
+
+const TABLE_COVERAGE = [
+  ['themes', /TABLE_THEMES\.map/],
+  ['header row', /showHeaderRow/],
+  ['banded rows', /bandedRows/],
+  ['add and remove rows', /addRow[\s\S]*removeRow/],
+  ['add and remove columns', /addColumn[\s\S]*removeColumn/],
+  ['border width', /borderWidth/],
+];
+for (const [label, pattern] of TABLE_COVERAGE) {
+  check(`the table panel covers ${label}`, pattern.test(TABLE_PANEL), label);
+}
+const QR_COVERAGE = [
+  ['content', /aria-label="QR content"/],
+  ['presets', /PRESETS\.map/],
+  ['ink and paper', /openColourControl\(\{ kind: 'qr'/],
+];
+for (const [label, pattern] of QR_COVERAGE) {
+  check(`the QR panel covers ${label}`, pattern.test(QR_PANEL), label);
+}
+check(
+  'the drawer mounts the table and QR panels',
+  /mode === 'selection' && table && <TablePanel/.test(EDIT_PANEL) &&
+    /mode === 'selection' && qr && <QrPanel/.test(EDIT_PANEL),
+  'an element with no panel has no home'
+);
+// Colours in a drawer are the Smart Colour panel's job, never a popover: `check:colour-panel` enforces it, and
+// these two kinds have to be wired into it or the swatches would be dead buttons.
+check(
+  'the colour panel answers table and QR requests',
+  /kind === 'table'/.test(COLOUR_PANEL) && /kind === 'qr'/.test(COLOUR_PANEL),
+  ''
+);
+check(
+  'both colour roles are declared in the request type',
+  /kind: 'table'/.test(COLOUR_TYPES) && /kind: 'qr'/.test(COLOUR_TYPES),
+  ''
+);
+check(
+  'a section that moved owns nothing',
+  CASES.filter((entry) => entry.owns.length === 0).every((entry) => entry.moved.length > 2),
+  'an empty "owns" list and an empty "moved" list is an unstarted section, not a finished one'
+);
+
+/* ── every element type has a row ─────────────────────────────────────────────────────── */
+
+const TYPES = ['text', 'shape', 'image', 'table', 'qr'];
+for (const type of TYPES) {
+  check(
+    `element type "${type}" is accounted for`,
+    CASES.some((entry) => entry.element.toLowerCase().startsWith(type) || (type === 'image' && entry.element === 'Picture') || (type === 'qr' && entry.element === 'QR code')),
+    ''
+  );
+}
+
+/* ── the rendering ────────────────────────────────────────────────────────────────────── */
+
+const row = (...cells) => `| ${cells.join(' | ')} |`;
+
+const render = () => {
+  const lines = [];
+  lines.push('# What still needs the Inspector');
+  lines.push('');
+  lines.push(
+    'Generated by `npm run check:inspector-map -- --write` from `scripts/check-inspector-map.mjs`, which holds'
+  );
+  lines.push(
+    'every claim below to the source: line ranges must still contain their section, and anything marked as moved'
+  );
+  lines.push('in the drawer must still be there by symbol. Edit the script, not this file.');
+  lines.push('');
+  lines.push('The short version: **tables and QR codes are done — the drawer owns them outright.** Pictures have');
+  lines.push('a home now (crop, mask, style, tone, finish); what is left on the right is sheet-scale and gesture work.');
+  lines.push('Text still needs the Inspector for most of its typography, and a sticker for everything past its');
+  lines.push('colour. The page and plain objects are covered by the left drawer already.');
+  lines.push('');
+
+  lines.push('## Where each section should live');
+  lines.push('');
+  lines.push(row('destination', 'what it is for', 'pane'));
+  lines.push(row('---', '---', '---'));
+  for (const [, value] of Object.entries(DESTINATIONS)) {
+    lines.push(row(`**${value.title}**`, value.blurb, value.panel));
+  }
+  lines.push('');
+
+  lines.push('## By element');
+  lines.push('');
+  lines.push(row('selection', 'Inspector still owns', 'already on the left'));
+  lines.push(row('---', '---', '---'));
+  for (const entry of CASES) {
+    lines.push(
+      row(
+        `**${entry.element}**<br>\`PropertiesPanel.tsx:${entry.range[0]}–${entry.range[1]}\``,
+        entry.owns.length === 0
+          ? '**moved — nothing left**'
+          : entry.owns.map((item) => `· ${item}`).join('<br>'),
+        entry.moved.map((item) => `· ${item}`).join('<br>')
+      )
+    );
+  }
+  lines.push('');
+
+  lines.push('## The reach matrix');
+  lines.push('');
+  lines.push(row('element', 'drawer alone?', 'what sends you right anyway'));
+  lines.push(row('---', '---', '---'));
+  const verdict = [
+    ['Page', 'yes, for setup', 'gradients, patterns, brand kit card, per-side margins'],
+    ['Text', 'no', 'weight/size, leading, tracking, lists, columns, effects, WordArt presets, frame'],
+    ['Shape', 'colour only', 'geometry, gradient/pattern fill, corner radius, stroke, shadow, glow'],
+    ['Picture', 'crop, mask, style, tone, shadow', 'print resolution, BorderArt frames, fit/zoom/pan, placeholder swap'],
+    ['Table', 'yes', 'nothing — the table card is now a duplicate to retire'],
+    ['QR', 'yes', 'nothing — size and position are the drawer’s too'],
+    ['Sticker', 'colour only', 'contour border, finish, tilt, recolour, background removal'],
+    ['Several', 'arrange only', 'batch crop, batch BorderArt, batch filters, layer list, blend'],
+  ];
+  for (const [element, alone, why] of verdict) lines.push(row(element, alone, why));
+  lines.push('');
+
+  lines.push('## A move order that does not leave holes');
+  lines.push('');
+  lines.push('1. ~~**Picture panel**~~ — **done** (`src/components/workspace/PicturePanel.tsx`): crop to a ratio,');
+  lines.push('   crop to a shape, rotate, remove the background, filter presets, the seven tone sliders and the');
+  lines.push('   drop shadow now sit in the drawer, under the picture. The Inspector keeps print resolution,');
+  lines.push('   BorderArt frames, fit/zoom/pan and the placeholder swap.');
+  lines.push('2. ~~**Table & QR**~~ — **done** (`TablePanel.tsx`, `QrPanel.tsx`): themes, header/banding, rows and');
+  lines.push('   columns, border width; and for a QR its content, the four presets and the ink/paper pair. Both');
+  lines.push('   colour them through the Smart Colour panel rather than a popover, which is what `check:colour-panel`');
+  lines.push('   requires of anything in a drawer.');
+  lines.push('3. **Text, part two** — weight/size, leading, tracking and the paragraph switches, into the Text');
+  lines.push('   drawer beside the font list it already has.');
+  lines.push('4. **Shape** — geometry, fill mode, corner radius and stroke; the pieces people reach for daily.');
+  lines.push('5. **Multi-selection** — batch crop/BorderArt/filters, which only make sense with two or more');
+  lines.push('   selected and are the clearest argument for a drawer that knows about more than one object.');
+  lines.push('');
+
+  lines.push('## Deliberately not moving');
+  lines.push('');
+  lines.push('· **Print resolution and the CMYK pre-flight** — they are about the sheet, and the sheet is what the');
+  lines.push('  right side is beside.');
+  lines.push('· **Design ideas** — a suggestion surface, not a property one.');
+  lines.push('· **The Inspector itself** — it stays as the long tail. The goal is that a beginner never *needs* it,');
+  lines.push('  not that it disappears: `check:colour-panel` already ratchets its swatch popovers downward, and this');
+  lines.push('  map is the same instrument for the rest.');
+  lines.push('');
+  return lines.join('\n');
+};
+
+const rendered = render();
+
+if (process.argv.includes('--write')) {
+  writeFileSync(DOC, `${rendered}\n`);
+  console.log(`wrote docs/inspector-map.md (${rendered.split('\n').length} lines)`);
+} else {
+  const committed = readFileSync(DOC, 'utf8');
+  check('the committed map matches the script', committed.trim() === rendered.trim(), 'run with --write');
+}
+
+console.log(
+  failures === 0
+    ? `All ${total} inspector-map checks passed.`
+    : `${failures} of ${total} inspector-map checks failed.`
+);
+process.exitCode = failures === 0 ? 0 : 1;

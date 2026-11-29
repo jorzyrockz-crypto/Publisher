@@ -359,7 +359,13 @@ check('picking a preset clears the overrides', /choosePreset[\s\S]{0,260}wordArt
 check('picking a preset applies its typeface', panel.includes('wordArtFacePatch(styleId)'));
 check('slider drags open one history step', panel.includes('beginInteraction()') && panel.includes('endInteraction()'));
 check('slider drags write transiently', panel.includes('transient: Boolean(options?.live)'));
-check('the panel keeps the box fitted while dragging', panel.includes('fitTextBoxToEffects('));
+// The fit moved into the shared writer when the Smart Colour panel started using the same path:
+// one merge, one refit, one history step — wherever the colour was picked.
+check(
+  'the panel keeps the box fitted while dragging',
+  panel.includes('wordArtConfigPatch(selected, patch)') &&
+    read('src/utils/wordArtConfigWrite.ts').includes('fitTextBoxToEffects(')
+);
 
 // ── 8. The painters are the resolved ones ───────────────────────────────────────────────────────
 check('the editor paints the resolved paint', read('src/components/canvas/ElementRenderer.tsx').includes('resolveWordArtPaint(element)'));

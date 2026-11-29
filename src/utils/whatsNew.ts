@@ -1,4 +1,4 @@
-import { CURRENT_RELEASE, RELEASE_HISTORY } from '../constants/whatsNew';
+import { CURRENT_RELEASE_ID } from '../constants/currentRelease';
 
 /**
  * Whether this build's notes have been read.
@@ -17,7 +17,7 @@ export function readSeenRelease(): string | null {
   }
 }
 
-export function markReleaseSeen(releaseId: string = CURRENT_RELEASE.id): void {
+export function markReleaseSeen(releaseId: string = CURRENT_RELEASE_ID): void {
   try {
     localStorage.setItem(WHATS_NEW_KEY, releaseId);
   } catch {
@@ -25,9 +25,15 @@ export function markReleaseSeen(releaseId: string = CURRENT_RELEASE.id): void {
   }
 }
 
-export function hasUnseenRelease(releaseId: string = CURRENT_RELEASE.id): boolean {
+export function hasUnseenRelease(releaseId: string = CURRENT_RELEASE_ID): boolean {
   return readSeenRelease() !== releaseId;
 }
 
-/** For the check script: the release history as ids, newest first. */
-export const releaseIds = (): string[] => RELEASE_HISTORY.map((release) => release.id);
+/**
+ * For the check script: the release history as ids, newest first. Imports the copy on demand — nothing on
+ * the startup path should pull the panel's chunk in just to name a release.
+ */
+export const releaseIds = async (): Promise<string[]> => {
+  const { RELEASE_HISTORY } = await import('../constants/whatsNewRelease');
+  return RELEASE_HISTORY.map((release) => release.id);
+};
