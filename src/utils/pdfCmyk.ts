@@ -82,16 +82,18 @@ export function buildCmykPdfParts(
     }
     if (
       page.marks &&
-      page.marks.some(
-        (mark) =>
-          mark.length !== 4 ||
-          mark.some(
-            (coordinate, coordinateIndex) =>
-              !Number.isFinite(coordinate) ||
-              coordinate < 0 ||
-              coordinate > (coordinateIndex % 2 === 0 ? page.widthPt : page.heightPt)
-          )
-      )
+      (!Array.isArray(page.marks) ||
+        page.marks.some(
+          (mark) =>
+            !Array.isArray(mark) ||
+            mark.length !== 4 ||
+            mark.some(
+              (coordinate, coordinateIndex) =>
+                !Number.isFinite(coordinate) ||
+                coordinate < 0 ||
+                coordinate > (coordinateIndex % 2 === 0 ? page.widthPt : page.heightPt)
+            )
+        ))
     ) {
       throw new Error(`CMYK PDF page ${index + 1} has invalid crop-mark coordinates`);
     }
