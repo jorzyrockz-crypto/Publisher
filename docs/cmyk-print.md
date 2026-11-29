@@ -2,7 +2,7 @@
 
 **Status:** implementation in progress · feature branch only · rev 2 · 2026-11-29
 **Code:** `src/utils/cmyk.ts` (conversion + ink limiting), `src/utils/pdfCmyk.ts` (PDF writer), `src/utils/cmykExport.ts` (render → convert → download), `Backstage ▸ Export ▸ Commercial PDF ▸ Colour`
-**Gate:** `npm run check:cmyk` (60 checks)
+**Gate:** `npm run check:cmyk` (61 checks)
 
 ---
 
@@ -72,7 +72,7 @@ xref … trailer … startxref … %%EOF
 
 ## Verification
 
-`npm run check:cmyk` — 60 checks, and the last group parses the produced file back:
+`npm run check:cmyk` — 61 checks, and the last group parses the produced file back:
 
 | Claim | Check |
 | --- | --- |
