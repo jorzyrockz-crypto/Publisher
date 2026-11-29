@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
-import { PAGE_SIZES } from '../../constants/pageSizes';
 import { WORD_ART_STYLES } from '../../utils/wordArt';
 import { wordArtFacePatch } from '../../constants/wordArtFonts';
-import { ColorInput } from '../common/ColorInput';
 import { PageThumbnails } from '../sidebar/PageThumbnails';
 import { StockArtPanel } from '../sidebar/StockArtPanel';
 import { SidebarTools } from '../sidebar/SidebarTools';
 import { CLOSE_DRAWER_EVENT } from '../../utils/uiEvents';
 import { DesignerBrandPanel } from './DesignerBrandPanel';
+import { DesignerEditPanel } from './DesignerEditPanel';
 import { DesignerSettingsPanel } from './DesignerSettingsPanel';
 import { DesignerVisualsPanel } from './DesignerVisualsPanel';
 import { DesignerMediaPanel } from './DesignerMediaPanel';
@@ -40,16 +39,8 @@ import {
   ChevronRight,
   Images,
   Wrench,
-  Sparkles,
   LayoutGrid,
-  RotateCw,
-  LayoutDashboard,
-  File,
   Files,
-  BookOpen,
-  Ruler,
-  Grid,
-  Magnet,
 } from 'lucide-react';
 import type { DesignerDrawerTab } from '../../constants/studioDrawers';
 import type { TextElement } from '../../types/publisher';
@@ -57,31 +48,14 @@ import type { TextElement } from '../../types/publisher';
 
 export const DesignerToolRail: React.FC = () => {
   const {
-    project,
     activePage,
     selectedElementIds,
-    viewMode,
-    setViewMode,
-    rulerVisible,
-    setRulerVisible,
-    gridVisible,
-    setGridVisible,
-    snapToGuides,
-    setSnapToGuides,
-    snapToGrid,
-    setSnapToGrid,
-    setPageSize,
-    setPageOrientation,
-    setPageMargins,
-    setPageBackgroundColor,
     addTextBox,
     updateElement,
     addPicturePlaceholder,
     addImage,
     setIsWordArtModalOpen,
     setIsAIImageModalOpen,
-    setIsRightPanelOpen,
-    setRightPanelTab,
     setIsLeftPanelOpen,
     setToolMode,
     studioPanelRequest,
@@ -242,18 +216,12 @@ export const DesignerToolRail: React.FC = () => {
     { id: 'pages', label: 'Pages', icon: <Files size={18} /> },
   ];
 
-  const pillToggle = (active: boolean) =>
-    `flex items-center justify-center gap-1 px-2 py-1.5 rounded-[8px] border text-[11px] font-medium transition cursor-pointer ${
-      active
-        ? 'bg-[#efeafd] border-[#d3c9f9] text-[#5c4bb8]'
-        : 'bg-[#f8fafb] border-[#e5e9ee] text-[#4a5661] hover:bg-[#f4f2ff]'
-    }`;
-
   // A nested panel is a touch surface: 40px swatches and 48px rows need the extra width, and
   // the drawer sits beside the bar, so it can afford it without crowding the canvas.
   const drawerWidthClass = sidePanel
     ? 'w-[336px]'
-    : activeDrawer === 'media' ||
+    : activeDrawer === 'edit' ||
+        activeDrawer === 'media' ||
         activeDrawer === 'brand' ||
         activeDrawer === 'visuals' ||
         activeDrawer === 'collage' ||
@@ -262,9 +230,12 @@ export const DesignerToolRail: React.FC = () => {
       ? 'w-[296px]'
       : 'w-[268px]';
 
+  // The Edit drawer follows the selection, so its title does too: page setup, one element, or a group.
+  const editMode =
+    selectedElementIds.length === 0 ? 'Page' : selectedElementIds.length === 1 ? 'Selection' : 'Arrange';
   const drawerTitle =
     pane === 'edit'
-      ? 'Page & Design'
+      ? editMode
       : pane === 'text'
       ? 'Text editing'
       : pane === 'media'
@@ -414,193 +385,7 @@ export const DesignerToolRail: React.FC = () => {
                 </div>
               ) : (
                 <div className="flex-1 overflow-y-auto p-3 space-y-4">
-                  {pane === 'edit' && (
-                    <>
-                      <div className="space-y-2">
-                        <p className="text-[11px] font-semibold text-[#4a5661]">Page &amp; Canvas</p>
-                        <div className="space-y-2 p-2.5 rounded-[10px] border border-[#e5e9ee] bg-[#f8fafb]">
-                          <div className="flex items-center gap-1.5">
-                            <select
-                              value={project.pageSizeName}
-                              onChange={(e) => setPageSize(e.target.value)}
-                              className="flex-1 min-w-0 h-7 px-2 rounded-[7px] border border-[#e5e9ee] bg-white text-[11px] font-medium text-[#161a22] outline-none cursor-pointer"
-                              title="Page Size"
-                            >
-                              {PAGE_SIZES.map((s) => (
-                                <option key={s.name} value={s.name}>
-                                  {s.name}
-                                </option>
-                              ))}
-                            </select>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPageOrientation(
-                                  activePage.orientation === 'portrait' ? 'landscape' : 'portrait'
-                                )
-                              }
-                              className="flex items-center gap-1 h-7 px-2 rounded-[7px] border border-[#e5e9ee] bg-white hover:bg-[#f4f2ff] text-[11px] font-medium text-[#4a5661] hover:text-[#5c4bb8] transition cursor-pointer"
-                              title="Toggle Orientation"
-                            >
-                              <RotateCw size={11} />
-                              <span>
-                                {activePage.orientation === 'portrait' ? 'Portrait' : 'Landscape'}
-                              </span>
-                            </button>
-                          </div>
-
-                          {/* Margins: the ribbon had these as a named dropdown; here they are a
-                              row of four, one click, no menu. */}
-                          <div className="pt-0.5">
-                            <span className="text-[11px] text-[#4a5661]">Margins</span>
-                            <div className="mt-1 grid grid-cols-4 gap-1">
-                              {(
-                                [
-                                  { label: 'Norm', value: 48, hint: 'Normal (0.5")' },
-                                  { label: 'Narrow', value: 24, hint: 'Narrow (0.25")' },
-                                  { label: 'Wide', value: 96, hint: 'Wide (1.0")' },
-                                  { label: 'None', value: 0, hint: 'No margins (0")' },
-                                ] as const
-                              ).map((option) => {
-                                const current = activePage.margins ?? { top: 48, right: 48, bottom: 48, left: 48 };
-                                const active =
-                                  current.top === option.value &&
-                                  current.right === option.value &&
-                                  current.bottom === option.value &&
-                                  current.left === option.value;
-                                return (
-                                  <button
-                                    key={option.label}
-                                    type="button"
-                                    onClick={() =>
-                                      setPageMargins({
-                                        top: option.value,
-                                        right: option.value,
-                                        bottom: option.value,
-                                        left: option.value,
-                                      })
-                                    }
-                                    title={option.hint}
-                                    className={`h-6 rounded-[6px] text-[9.5px] font-semibold transition cursor-pointer ${
-                                      active
-                                        ? 'bg-[#efeafd] text-[#5c4bb8] border border-[#d3c9f9]'
-                                        : 'bg-white text-[#4a5661] border border-[#e5e9ee] hover:bg-[#f4f2ff] hover:text-[#5c4bb8]'
-                                    }`}
-                                  >
-                                    {option.label}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between pt-0.5">
-                            <span className="text-[11px] text-[#4a5661]">Page Fill</span>
-                            <ColorInput
-                              value={activePage.backgroundColor || '#ffffff'}
-                              onChange={(e) => setPageBackgroundColor(e.target.value)}
-                              className="w-7 h-6 rounded border border-[#e5e9ee]"
-                            />
-                          </div>
-
-                          <div className="grid grid-cols-4 gap-1 pt-0.5">
-                            <button
-                              type="button"
-                              onClick={() => setViewMode('artboard')}
-                              className={pillToggle(viewMode === 'artboard')}
-                              title="Freeform — every paper on one pasteboard"
-                            >
-                              <LayoutDashboard size={12} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setViewMode('single')}
-                              className={pillToggle(viewMode === 'single')}
-                              title="Single Page View"
-                            >
-                              <File size={12} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setViewMode('continuous')}
-                              className={pillToggle(viewMode === 'continuous')}
-                              title="Continuous Scroll"
-                            >
-                              <Files size={12} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setViewMode('spread')}
-                              className={pillToggle(viewMode === 'spread')}
-                              title="2-Page Spread"
-                            >
-                              <BookOpen size={12} />
-                            </button>
-                          </div>
-
-                          <div className="grid grid-cols-3 gap-1 pt-0.5">
-                            <button
-                              type="button"
-                              onClick={() => setRulerVisible(!rulerVisible)}
-                              className={pillToggle(rulerVisible)}
-                              title="Toggle Rulers"
-                            >
-                              <Ruler size={11} />
-                              <span>Rulers</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setGridVisible(!gridVisible)}
-                              className={pillToggle(gridVisible)}
-                              title="Toggle Grid"
-                            >
-                              <Grid size={11} />
-                              <span>Grid</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const next = !(snapToGuides || snapToGrid);
-                                setSnapToGuides(next);
-                                setSnapToGrid(next);
-                              }}
-                              className={pillToggle(snapToGuides || snapToGrid)}
-                              title="Toggle Smart Snap"
-                            >
-                              <Magnet size={11} />
-                              <span>Snap</span>
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <p className="text-[11px] font-semibold text-[#4a5661]">Studio Panels</p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRightPanelTab('design-ideas');
-                            setIsRightPanelOpen(true);
-                          }}
-                          className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] border border-[#d3c9f9] bg-[#f4f2ff] hover:bg-[#efeafd] text-[#5c4bb8] text-xs font-semibold transition cursor-pointer"
-                        >
-                          <Sparkles size={14} />
-                          <span>Open Design Ideas</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRightPanelTab('inspector');
-                            setIsRightPanelOpen(true);
-                          }}
-                          className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] border border-[#e5e9ee] bg-[#f8fafb] hover:bg-[#f4f2ff] text-[#161a22] text-xs font-medium transition cursor-pointer"
-                        >
-                          <Wand2 size={14} className="text-[#6e56cf]" />
-                          <span>Open Full Inspector</span>
-                        </button>
-                      </div>
-                    </>
-                  )}
+                  {pane === 'edit' && <DesignerEditPanel />}
 
                   {pane === 'text' && (
                     <>

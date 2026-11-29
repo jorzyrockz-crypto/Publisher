@@ -361,17 +361,17 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
   {
     id: 'page-setup',
     label: 'Page size, orientation, background',
-    surface: 'Left rail drawer',
-    designer: { file: 'src/components/workspace/DesignerToolRail.tsx', symbol: 'setPageBackgroundColor' },
+    surface: 'Edit drawer (nothing selected)',
+    designer: { file: 'src/components/workspace/DesignerEditPanel.tsx', symbol: 'setPageBackgroundColor' },
     origin: 'PageDesignTab · setColorScheme',
   },
   {
     id: 'margins',
     label: 'Page margins (normal / narrow / wide / none)',
-    surface: 'Inspector',
-    designer: { file: 'src/components/sidebar/PropertiesPanel.tsx', symbol: 'setPageMargins' },
+    surface: 'Edit drawer (nothing selected)',
+    designer: { file: 'src/components/workspace/DesignerEditPanel.tsx', symbol: 'setPageMargins' },
     origin: 'PageDesignTab · setPageMargins',
-    note: 'An Inspector section, beside the page-size and orientation controls.',
+    note: 'Beside the page-size and orientation controls; the Inspector keeps its own four-number version for now — one of the cards still to move across.',
   },
   {
     id: 'brand',
@@ -429,8 +429,8 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
   {
     id: 'view-modes',
     label: 'Single page, continuous, spread, freeform',
-    surface: 'Left rail drawer',
-    designer: { file: 'src/components/workspace/DesignerToolRail.tsx', symbol: 'setViewMode' },
+    surface: 'Edit drawer (nothing selected)',
+    designer: { file: 'src/components/workspace/DesignerEditPanel.tsx', symbol: 'setViewMode' },
     origin: 'ViewTab · setViewMode',
   },
   {
@@ -452,8 +452,8 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
   {
     id: 'design-ideas',
     label: 'Design recommendations panel',
-    surface: 'Left rail drawer',
-    designer: { file: 'src/components/workspace/DesignerToolRail.tsx', symbol: 'design-ideas' },
+    surface: 'Edit drawer ▸ footer',
+    designer: { file: 'src/components/workspace/DesignerEditPanel.tsx', symbol: 'design-ideas' },
     origin: 'HomeTab · Design Ideas',
   },
   {
