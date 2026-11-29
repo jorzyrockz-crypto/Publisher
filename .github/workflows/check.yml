@@ -16,7 +16,10 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # 22, not 20: the geometry gates (`check:fit`, `check:scale`) run their TypeScript straight
+          # through `node --experimental-strip-types`, which arrived in 22.6. On 20 the step dies with
+          # "bad option" before a single check reports.
+          node-version: '22.x'
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
