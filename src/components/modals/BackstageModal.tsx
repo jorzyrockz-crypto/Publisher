@@ -82,6 +82,7 @@ export const BackstageModal: React.FC = () => {
   const [pdfColour, setPdfColour] = useState<'srgb' | 'cmyk'>('srgb');
   const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
   const [cmykProgress, setCmykProgress] = useState<{ done: number; total: number } | null>(null);
+  const [cmykResult, setCmykResult] = useState<{ pages: number; maxInk: number; dpi: number[] } | null>(null);
   const [tarpapelPreviewMode, setTarpapelPreviewMode] = useState<'map' | 'tile'>('map');
   const [tarpapelInspectTileIdx, setTarpapelInspectTileIdx] = useState<number>(0);
   const [tarpapelInfoOpen, setTarpapelInfoOpen] = useState<'overlap' | 'guides' | null>(null);
@@ -1703,18 +1704,28 @@ export const BackstageModal: React.FC = () => {
                     </div>
                   </div>
                 )}
+                {cmykResult && pdfColour === 'cmyk' && (
+                  <p className="mt-3 text-[10px] leading-snug text-emerald-700" role="status">
+                    Created {cmykResult.pages} page(s) · maximum stored ink {(cmykResult.maxInk * 100).toFixed(1)} % ·{' '}
+                    {Math.min(...cmykResult.dpi) === Math.max(...cmykResult.dpi)
+                      ? `${cmykResult.dpi[0]} dpi`
+                      : `${Math.min(...cmykResult.dpi)}–${Math.max(...cmykResult.dpi)} dpi across pages`}
+                  </p>
+                )}
                 <button
                   disabled={isPreparingPrint}
                   onClick={async () => {
+                    setCmykResult(null);
                     if (pdfColour === 'cmyk') setCmykProgress({ done: 0, total: project.pages.length });
                     try {
                       await runExportOrPrintTask(async () => {
                         if (pdfColour === 'cmyk') {
-                          await exportToCmykPdf(project, {
+                          const result = await exportToCmykPdf(project, {
                             bleedIn: pdfBleedIn,
                             cropMarks: pdfCropMarks,
                             onProgress: (done, total) => setCmykProgress({ done, total }),
                           });
+                          setCmykResult(result);
                         } else {
                           await exportToPdf(project, {
                             bleedIn: pdfBleedIn,
