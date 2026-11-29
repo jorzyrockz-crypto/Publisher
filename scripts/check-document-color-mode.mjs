@@ -29,23 +29,23 @@ assert.equal(countConvertibleDocumentColors(source), 5);
 const gray = convertDocumentColorMode(source, 'grayscale');
 assert.equal(gray.colorMode, 'grayscale');
 assert.equal(gray.pages[0].backgroundColor, '#5f5f5f');
-assert.equal((gray.pages[0].elements[0] as { color: string }).color, '#363636');
-assert.equal((gray.pages[0].elements[2] as { fillColor: string }).fillColor, 'transparent');
+assert.equal((gray.pages[0].elements[0]).color, '#363636');
+assert.equal((gray.pages[0].elements[2]).fillColor, 'transparent');
 assert.equal(source.colorMode, undefined, 'source project must remain immutable');
 
 const restored = convertDocumentColorMode(gray, 'rgb');
 assert.equal(restored.colorMode, undefined);
 assert.equal(restored.colorModeOriginals, undefined);
 assert.equal(restored.pages[0].backgroundColor, '#336699');
-assert.equal((restored.pages[0].elements[0] as { color: string }).color, '#ff0000');
-assert.equal((restored.pages[0].elements[1] as { fillColor: string }).fillColor, '#00aa66');
+assert.equal((restored.pages[0].elements[0]).color, '#ff0000');
+assert.equal((restored.pages[0].elements[1]).fillColor, '#00aa66');
 
 const cmyk = convertDocumentColorMode(source, 'cmyk');
 assert.equal(cmyk.colorMode, 'cmyk');
-assert.notEqual((cmyk.pages[0].elements[0] as { color: string }).color, '#ff0000');
+assert.notEqual((cmyk.pages[0].elements[0]).color, '#ff0000');
 const cmykToGray = convertDocumentColorMode(cmyk, 'grayscale');
 assert.equal(cmykToGray.colorMode, 'grayscale');
 const cmykToRgb = convertDocumentColorMode(cmykToGray, 'rgb');
-assert.equal((cmykToRgb.pages[0].elements[0] as { color: string }).color, '#ff0000');
+assert.equal((cmykToRgb.pages[0].elements[0]).color, '#ff0000');
 
 console.log('Document color mode checks passed: reversible RGB, CMYK approximation, Grayscale, immutable source, and unsupported CSS values.');
