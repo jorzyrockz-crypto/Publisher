@@ -74,6 +74,7 @@ export const BackstageModal: React.FC = () => {
   const [activeSheetIdx, setActiveSheetIdx] = useState<number>(0);
   const [showAllPrintSheets, setShowAllPrintSheets] = useState<boolean>(false);
   const [isPreparingPrint, setIsPreparingPrint] = useState<boolean>(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [transparentPng, setTransparentPng] = useState<boolean>(false);
   const [pdfBleedIn, setPdfBleedIn] = useState<number>(0);
   const [pdfCropMarks, setPdfCropMarks] = useState<boolean>(false);
@@ -108,8 +109,11 @@ export const BackstageModal: React.FC = () => {
 
   const runExportOrPrintTask = async (action: () => Promise<void>) => {
     setIsPreparingPrint(true);
+    setExportError(null);
     try {
       await action();
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'The export or print job could not be completed.');
     } finally {
       setIsPreparingPrint(false);
     }
@@ -226,6 +230,22 @@ export const BackstageModal: React.FC = () => {
 
       {/* Main Content Area */}
       <div className="flex-1 overflow-y-auto p-12 bg-slate-50">
+        {exportError && (
+          <div
+            className="mb-5 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800"
+            role="alert"
+          >
+            <span>{exportError}</span>
+            <button
+              type="button"
+              onClick={() => setExportError(null)}
+              aria-label="Dismiss export error"
+              className="shrink-0 rounded-md p-0.5 hover:bg-red-100"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        )}
         {/* SECTION: OPEN */}
         {activeSection === 'open' && (
           <div className="max-w-3xl mx-auto space-y-6">
