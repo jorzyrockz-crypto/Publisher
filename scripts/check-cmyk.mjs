@@ -277,9 +277,9 @@ const compressedRoundTrip = (() => {
   const pdfText = pdf.toString('latin1');
   const imageAt = pdfText.indexOf('/ColorSpace /DeviceCMYK');
   const dictStart = pdfText.lastIndexOf('<<', imageAt);
-  const dict = pdfText.slice(dictStart, imageAt);
-  const length = Number((dict.match(/\/Length (\d+)/) || [])[1]);
   const streamAt = pdfText.indexOf('stream\n', imageAt);
+  const dict = pdfText.slice(dictStart, streamAt);
+  const length = Number((dict.match(/\/Length (\d+)/) || [])[1]);
   const streamStart = streamAt + 7;
   if (!Number.isFinite(length) || imageAt < 0 || streamAt < 0) {
     return { ok: false, imageAt, streamAt, length, dict };
