@@ -394,7 +394,25 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     }
   };
 
+  /** Open the element's menu, anchored to the element's own rectangle. */
+  const openElementMenu = (element: PublisherElement, clientX: number, clientY: number) => {
+    if (!selectedElementIds.includes(element.id)) selectElement(element.id, false);
+    const node = document.getElementById(`element-${element.id}`);
+    const rect = node?.getBoundingClientRect();
+    setContextMenu({
+      x: clientX,
+      y: clientY,
+      elementId: element.id,
+      anchor: rect
+        ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
+        : { left: clientX, top: clientY, right: clientX, bottom: clientY },
+    });
+  };
+
   const handleElementMouseDown = (element: PublisherElement, e: React.MouseEvent) => {
+    // Only a left press starts a drag or a text edit. A right press is there to open the menu; letting it
+    // through here armed a drag that followed the pointer around after the menu was dismissed.
+    if (e.button !== 0) return;
     e.stopPropagation();
     setContextMenu(null);
     setPressedElementId(element.id);
@@ -1595,18 +1613,9 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
             onContextMenu={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              if (!selectedElementIds.includes(element.id)) {
-                selectElement(element.id, false);
-              }
               // The element's corner opens the menu, so it lands against the artwork even when the pointer
               // is inside a rotated or zoomed box. `getBoundingClientRect` already folds in the canvas zoom.
-              const rect = e.currentTarget.getBoundingClientRect();
-              setContextMenu({
-                x: e.clientX,
-                y: e.clientY,
-                elementId: element.id,
-                anchor: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
-              });
+              openElementMenu(element, e.clientX, e.clientY);
             }}
           >
             <ElementRenderer
@@ -1647,7 +1656,9 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                 zoom={zoom}
                 onInteractionStart={beginInteraction}
                 onInteractionEnd={endInteraction}
+                onContextMenu={(e) => openElementMenu(element, e.clientX, e.clientY)}
                 onMoveMouseDown={(e) => {
+                  if (e.button !== 0) return;
                   setEditingTextId(null);
                   handleElementMouseDown(element, e);
                 }}
