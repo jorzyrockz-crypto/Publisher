@@ -145,6 +145,21 @@ const translucent = canvasToCmyk(
   PAPER_TAC
 );
 check('a transparent pixel is paper, not black', translucent.data[3] === 0, [...translucent.data].join(','));
+const multiRowPixels = new Uint8ClampedArray([
+  255, 255, 255, 255, 0, 0, 0, 255,
+  255, 0, 0, 255, 0, 255, 0, 128,
+]);
+const wholeRows = canvasToCmyk({ width: 2, height: 2, data: multiRowPixels }, BANNER_TAC);
+const firstRow = canvasToCmyk({ width: 2, height: 1, data: multiRowPixels.slice(0, 8) }, BANNER_TAC);
+const secondRow = canvasToCmyk({ width: 2, height: 1, data: multiRowPixels.slice(8) }, BANNER_TAC);
+check(
+  'row-batched conversion matches whole-image conversion byte-for-byte',
+  [...firstRow.data, ...secondRow.data].every((value, index) => value === wholeRows.data[index])
+);
+check(
+  'row-batched conversion preserves the page maximum ink report',
+  near(Math.max(firstRow.maxInk, secondRow.maxInk), wholeRows.maxInk, 1e-9)
+);
 
 // ── The file ───────────────────────────────────────────────────────────────────────────────────────
 const page = PAGE_SIZES.find((s) => s.name === 'a4');
