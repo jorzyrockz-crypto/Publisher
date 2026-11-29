@@ -355,6 +355,18 @@ function enhanceText(el: TextElement, page: Page, category: TemplateCategory, ta
     result.styleTag = 1;
   }
 
+  // Recipient names are the most variable field on a certificate. Keep the authored
+  // type size as the starting point, but let the renderer reduce it when a long name
+  // would otherwise overflow its fixed box. Restrict this to prominent name fields;
+  // body copy and institutional headings retain their authored sizing.
+  if (
+    category === 'Certificate' &&
+    el.fontSize >= 24 &&
+    /(recipient|awardee|student|learner|honoree|name)/i.test(`${el.id} ${el.name ?? ''}`)
+  ) {
+    el.autoFit = 'shrink';
+  }
+
   // WordArt paints heavier than the weight the layout was measured with, so
   // every styled line is allowed to shrink back into its box.
   if (el.isWordArt) {
