@@ -105,7 +105,7 @@ export async function exportToCmykPdf(
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('Could not read the rendered page');
     let image: ImageData | null = context.getImageData(0, 0, pixelWidth, pixelHeight);
-    const { data, maxInk: pageInk } = canvasToCmyk(image, tacLimitFor(page));
+    const { data, maxInk: pageInk } = canvasToCmyk(image!, tacLimitFor(page));
     maxInk = Math.max(maxInk, pageInk);
 
     // Release both the canvas backing store and the temporary RGBA ImageData before compression.
