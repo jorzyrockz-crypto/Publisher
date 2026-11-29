@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Upload, FileSpreadsheet, FileDown, Layers, Check } from 'lucide-react';
+import { X, Upload, FileSpreadsheet, FileDown, Layers } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import type { Page, TextElement } from '../../types/publisher';
 import { renderPageModelToCanvas } from '../../utils/canvasRenderer';\nimport { resolveMasterElementsForPdf } from '../../utils/pdfExport';
@@ -82,8 +82,8 @@ export const BulkCertificateModal: React.FC = () => {
       const portrait = orientation === 'auto' ? preset !== 4 : orientation === 'portrait';
       const sheetWIn = portrait ? dims[0] : dims[1], sheetHIn = portrait ? dims[1] : dims[0];
       const ptW = sheetWIn * 72, ptH = sheetHIn * 72;
-      const colsN = preset === 1 ? 1 : preset === 2 ? 1 : preset === 4 ? 2 : (portrait ? 2 : 4);
-      const rowsN = preset / colsN;
+      const colsN = preset === 1 ? 1 : preset === 2 ? (portrait ? 1 : 2) : preset === 4 ? 2 : (portrait ? 2 : 4);
+      const rowsN = preset / colsN;\n      const exportCount = unique ? active.length : preset;
       const gapIn = margin / 96;
       const gapX = gapIn * 96, gapY = gapIn * 96;
       const sheetCanvas = document.createElement('canvas');
@@ -93,9 +93,9 @@ export const BulkCertificateModal: React.FC = () => {
       const pdf = new jsPDF({orientation:portrait?'p':'l',unit:'pt',format:[ptW,ptH]});
       const tileW = (sheetCanvas.width-gapX*(colsN+1))/colsN;
       const tileH = (sheetCanvas.height-gapY*(rowsN+1))/rowsN;
-      for(let i=0;i<active.length;i++){
+      for(let i=0;i<exportCount;i++){
         if(cancelRef.current) break;
-        const page = makePage(active[i],i);
+        const page = makePage(active[unique ? i : 0],i);
         const master = resolveMasterElementsForPdf(project,page);
         const tile = await renderPageModelToCanvas(page,1,false,master);
         const slot = i % preset;
@@ -111,7 +111,7 @@ export const BulkCertificateModal: React.FC = () => {
           if(i>=preset) pdf.addPage([ptW,ptH],portrait?'p':'l');
           pdf.addImage(sheetCanvas.toDataURL('image/jpeg',0.94),'JPEG',0,0,ptW,ptH);
         }
-        setProgress(Math.round(((i+1)/active.length)*100));
+        setProgress(Math.round(((i+1)/exportCount)*100));
         await new Promise(resolve=>setTimeout(resolve,0));
       }
       if(!cancelRef.current) pdf.save(`${project.name||'Certificates'}-bulk-${preset}up.pdf`);
