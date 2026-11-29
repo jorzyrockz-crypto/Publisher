@@ -1,4 +1,4 @@
-import { pxPerInchFor } from './printSize';
+import { printTargetDpi, pxPerInchFor } from './printSize';
 import { CMYK_MAX_PIXELS, tacLimitFor } from './cmyk';
 import type { Page } from '../types/publisher';
 
@@ -132,8 +132,9 @@ export function buildCmykPdf(
 /** How much the exporter may over-sample: the print target, inside a canvas budget. */
 export function cmykRenderScale(page: Page): number {
   const area = Math.max(1, page.width * page.height);
-  // CMYK export targets 300 dpi on paper; large-format presets carry their own 150/100 dpi print target.
-  const target = (page.printDpi ?? 300) / pxPerInchFor(page);
+  // CMYK export targets 300 dpi on paper; banners use the size-based 150/100 dpi print target.
+  const targetDpi = pxPerInchFor(page) < 96 ? printTargetDpi(page) : 300;
+  const target = targetDpi / pxPerInchFor(page);
   return Math.max(0.5, Math.min(target, Math.sqrt(CMYK_MAX_PIXELS / area)));
 }
 
