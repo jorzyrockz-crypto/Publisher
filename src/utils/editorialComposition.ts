@@ -420,6 +420,45 @@ function fitHeadline(
 }
 
 /**
+ * Estimates wrapped body-copy lines using word boundaries and approximate glyph advances.
+ * This is a conservative layout estimate, not browser font measurement.
+ */
+function measureBodyLines(text: string, width: number, fontSize: number): number {
+  const glyphWidth = (character: string) => {
+    if (/\s/.test(character)) return 0.29;
+    if (/[ilI1|.,'!:;]/.test(character)) return 0.3;
+    if (/[mwMW@%&]/.test(character)) return 0.88;
+    if (/[A-Z0-9]/.test(character)) return 0.66;
+    if (/[()\[\]{}]/.test(character)) return 0.38;
+    if (/[—–-]/.test(character)) return 0.58;
+    return 0.54;
+  };
+  const maxAdvance = Math.max(1, width / (fontSize * 1.06));
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return 0;
+  let lines = 1;
+  let lineAdvance = 0;
+  for (const word of words) {
+    const characters = [...word];
+    const wordAdvance = characters.reduce((sum, character) => sum + glyphWidth(character), 0);
+    const withSpace = lineAdvance > 0 ? glyphWidth(" ") : 0;
+    if (lineAdvance > 0 && lineAdvance + withSpace + wordAdvance <= maxAdvance) {
+      lineAdvance += withSpace + wordAdvance;
+      continue;
+    }
+    if (lineAdvance > 0) { lines += 1; lineAdvance = 0; }
+    if (wordAdvance > maxAdvance) {
+      for (const character of characters) {
+        const advance = glyphWidth(character);
+        if (lineAdvance > 0 && lineAdvance + advance > maxAdvance) { lines += 1; lineAdvance = 0; }
+        lineAdvance += advance;
+      }
+    } else lineAdvance = wordAdvance;
+  }
+  return lines;
+}
+
+/**
  * Fits short supporting labels on one line. They are allowed to become smaller, but never
  * to wrap into a box whose height was designed for a single line.
  */
@@ -645,12 +684,12 @@ export function composeEditorial(
 
   const buildTypeLayout = (headlineSize: number): PublisherElement[] | null => {
     const titleLines = fitted.measure(headlineSize);\n    const titleH = Math.round(titleLines * headlineSize * 1.12);
-    const bodyPerLine = Math.max(14, Math.floor(textW / (bodySize * 0.52)));
-    const bodyLines = copy.body
-      ? Math.max(1, Math.ceil(copy.body.length / bodyPerLine))
-      : 0;
+    const bodyTextWidth = textW * (centred ? 1 : 0.95);
+    const bodyLines = copy.body ? measureBodyLines(copy.body, bodyTextWidth, bodySize) : 0;
     const bodyH = Math.round(bodyLines * bodySize * 1.55);
-    const actualEyebrowSize = fittedEyebrow.size;\n    const actualFooterSize = fittedFooter.size;\n    const eyebrowH = copy.eyebrow ? Math.round(actualEyebrowSize * 1.8) : 0;
+    const actualEyebrowSize = fittedEyebrow.size;
+    const actualFooterSize = fittedFooter.size;
+    const eyebrowH = copy.eyebrow ? Math.round(actualEyebrowSize * 1.8) : 0;
     const contentH =
       (copy.eyebrow ? eyebrowH + gap : 0) +
       titleH +
@@ -753,8 +792,8 @@ export function composeEditorial(
       let bodyHeight = bodyH;
       while (bodyFontSize > 9 && y + bodyHeight > bodyLimit) {
         bodyFontSize -= 1;
-        const perLine = Math.max(12, Math.floor(textW / (bodyFontSize * 0.52)));
-        const lines = Math.max(1, Math.ceil(copy.body.length / perLine));
+        const bodyTextWidth = textW * (centred ? 1 : 0.95);
+        const lines = measureBodyLines(copy.body, bodyTextWidth, bodyFontSize);
         bodyHeight = Math.round(lines * bodyFontSize * 1.55);
       }
       // Shrinking is a readability compromise, not permission to collide with the footer
