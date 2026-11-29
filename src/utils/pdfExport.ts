@@ -2,7 +2,7 @@ import { DocumentProject, Page } from '../types/publisher';
 import { renderPageModelToCanvas } from './canvasRenderer';
 import { projectBaseName } from './projectFile';
 import { expandCanvasWithBleed } from './imageExport';
-import { pdfPageBox, pdfRenderScale, pxPerInchFor } from './printSize';
+import { MIN_CROP_MARK_MARGIN_IN, pdfPageBox, pdfRenderScale, pxPerInchFor } from './printSize';
 import {
   PrintSettings,
   buildBookletSheets,
@@ -85,7 +85,7 @@ export async function exportToPdf(
   const { jsPDF } = await loadJsPdf();
   const bleedIn = Math.max(0, options.bleedIn ?? 0);
   const cropMarks = Boolean(options.cropMarks);
-  const markMarginIn = cropMarks ? Math.max(0.15, options.cropMarkMarginIn ?? 0.25) : 0;
+  const markMarginIn = cropMarks ? Math.max(MIN_CROP_MARK_MARGIN_IN, options.cropMarkMarginIn ?? MIN_CROP_MARK_MARGIN_IN) : 0;
   const firstPage = project.pages[0];
   const orientation = firstPage.width > firstPage.height ? 'l' : 'p';
   // Physical size comes from the page's own pixels-per-inch, not from an assumption. A letter sheet is

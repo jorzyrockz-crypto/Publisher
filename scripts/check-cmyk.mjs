@@ -2,9 +2,8 @@
  * CMYK for print: the conversion, and the file it ends up in.
  *
  * Two separate promises to keep. The **conversion** has to be printable: neutrals on the black plate alone, no
- * colour made of four plates when three will do, and never more ink than the material holds — a banner takes
- * 280 %, a sheet 300 %. And it has to be *the same answer every time*, because the point of sending CMYK is that
- * nobody downstream converts it again.
+ * colour made of four plates when three will do, and never more ink than the software's configured ceiling — 280 % for a banner, 300 % for a sheet. The output is
+ * untagged DeviceCMYK, so the receiving RIP may still apply its own colour-management behaviour.
  *
  * The **file** has to be a real PDF. It is written by hand — jsPDF cannot emit a DeviceCMYK image — so the check
  * parses what comes out: the xref offsets must land on their objects, the stream lengths must match the bytes,
@@ -15,6 +14,7 @@
  */
 import {
   BANNER_TAC,
+  CMYK_MAX_PIXELS,
   PAPER_TAC,
   blackComponent,
   cmykBytes,
@@ -26,9 +26,10 @@ import {
   tacLimitFor,
   totalInk,
 } from '../src/utils/cmyk.ts';
-import { buildCmykPdf, cmykRenderScale } from '../src/utils/pdfCmyk.ts';
+import { buildCmykPdf, buildCmykPdfParts, cmykRenderScale } from '../src/utils/pdfCmyk.ts';
 import { pdfPageBox } from '../src/utils/printSize.ts';
 import { PAGE_SIZES } from '../src/constants/pageSizes.ts';
+import { deflateSync, inflateSync } from 'node:zlib';
 
 let failures = 0;
 let total = 0;
@@ -55,6 +56,10 @@ check('mid grey builds on K only — no four-plate grey', (() => {
   const v = ink('#808080');
   return near(v.k, 0.498, 0.01) && v.c === 0 && v.m === 0 && v.y === 0;
 })(), cmykLabel(ink('#808080')));
+check('near-neutral colors retain their subtle tint', (() => {
+  const v = ink('#808280');
+  return v.c > 0 && v.m > 0 && v.y > 0 && v.k > 0;
+})(), cmykLabel(ink('#808280')));
 check('a dark neutral is still K only', (() => {
   const v = ink('#1A1A1A');
   return v.c === 0 && v.m === 0 && v.y === 0 && v.k > 0.85;
@@ -73,6 +78,7 @@ for (const [name, limit] of [
 ]) {
   let worst = 0;
   let worstHex = '';
+  let worstByteTotal = 0;
   for (let r = 0; r <= 255; r += 15) {
     for (let g = 0; g <= 255; g += 15) {
       for (let b = 0; b <= 255; b += 15) {
@@ -82,10 +88,17 @@ for (const [name, limit] of [
           worst = sum;
           worstHex = `rgb(${r},${g},${b})`;
         }
+        const plateBytes = cmykBytes(value, limit);
+        worstByteTotal = Math.max(worstByteTotal, plateBytes.reduce((total, plate) => total + plate, 0));
       }
     }
   }
   check(`${name}: no colour exceeds ${Math.round(limit * 100)} % ink`, worst <= limit + 1e-6, `${worstHex} at ${(worst * 100).toFixed(1)} %`);
+  check(
+    `${name}: quantized PDF plates stay within the ${Math.round(limit * 100)} % ceiling`,
+    worstByteTotal <= Math.floor(limit * 255 + 1e-9),
+    `maximum stored plate sum: ${worstByteTotal}`
+  );
 }
 
 check('every plate is inside 0–1', (() => {
@@ -117,10 +130,16 @@ check('TAC reads like a shop says it', tacLabel({ c: 0.6, m: 0.4, y: 0, k: 0.9 }
 check('plates quantise to bytes', cmykBytes({ c: 1, m: 0.5, y: 0, k: 0.2 }).join(',') === '255,128,0,51');
 check('banners get the tighter limit', tacLimitFor({ pxPerInch: 48 }) === BANNER_TAC);
 check('paper gets the sheet limit', tacLimitFor({ pxPerInch: 96 }) === PAPER_TAC);
-check('a nonsense colour does not crash the converter', (() => {
+check(
+  'invalid page resolution uses the paper TAC default',
+  tacLimitFor({ pxPerInch: 0 }) === PAPER_TAC &&
+    tacLimitFor({ pxPerInch: -48 }) === PAPER_TAC &&
+    tacLimitFor({ pxPerInch: Number.NaN }) === PAPER_TAC
+);
+check('an invalid RGB colour becomes paper with no ink', (() => {
   const v = rgbToCmyk(Number.NaN, 0.5, 2, PAPER_TAC);
-  return Number.isFinite(v.c + v.m + v.y + v.k);
-})());
+  return v.c === 0 && v.m === 0 && v.y === 0 && v.k === 0;
+})(), cmykLabel(rgbToCmyk(Number.NaN, 0.5, 2, PAPER_TAC)));
 
 // ── Pixels ──────────────────────────────────────────────────────────────────────────────────────────
 const pixelBuffer = {
@@ -141,10 +160,37 @@ const translucent = canvasToCmyk(
   PAPER_TAC
 );
 check('a transparent pixel is paper, not black', translucent.data[3] === 0, [...translucent.data].join(','));
+const halfTransparent = canvasToCmyk(
+  { width: 1, height: 1, data: new Uint8ClampedArray([0, 0, 0, 128]) },
+  PAPER_TAC
+);
+check(
+  'partial alpha is composited onto white before CMYK conversion',
+  halfTransparent.data[0] === 0 &&
+    halfTransparent.data[1] === 0 &&
+    halfTransparent.data[2] === 0 &&
+    near(halfTransparent.data[3] / 255, 128 / 255)
+);
+const multiRowPixels = new Uint8ClampedArray([
+  255, 255, 255, 255, 0, 0, 0, 255,
+  255, 0, 0, 255, 0, 255, 0, 128,
+]);
+const wholeRows = canvasToCmyk({ width: 2, height: 2, data: multiRowPixels }, BANNER_TAC);
+const firstRow = canvasToCmyk({ width: 2, height: 1, data: multiRowPixels.slice(0, 8) }, BANNER_TAC);
+const secondRow = canvasToCmyk({ width: 2, height: 1, data: multiRowPixels.slice(8) }, BANNER_TAC);
+check(
+  'row-batched conversion matches whole-image conversion byte-for-byte',
+  [...firstRow.data, ...secondRow.data].every((value, index) => value === wholeRows.data[index])
+);
+check(
+  'row-batched conversion preserves the page maximum ink report',
+  near(Math.max(firstRow.maxInk, secondRow.maxInk), wholeRows.maxInk, 1e-9)
+);
 
 // ── The file ───────────────────────────────────────────────────────────────────────────────────────
 const page = PAGE_SIZES.find((s) => s.name === 'a4');
 const banner = PAGE_SIZES.find((s) => s.name === 'tarpaulin-4x8');
+const smallBanner = PAGE_SIZES.find((s) => s.name === 'tarpaulin-2x3');
 const a4Box = pdfPageBox({ width: page.width, height: page.height, pxPerInch: page.pxPerInch });
 const bannerBox = pdfPageBox({ width: banner.width, height: banner.height, pxPerInch: banner.pxPerInch });
 
@@ -162,11 +208,55 @@ const sheet = (box, extra = {}) => ({
   ...extra,
 });
 
+check('PDF writer rejects uncompressed image data with mismatched dimensions', (() => {
+  try {
+    buildCmykPdf([sheet(a4Box, { width: 3 })]);
+    return false;
+  } catch (error) {
+    return error instanceof Error && error.message.includes('does not match its dimensions');
+  }
+})());
+check('PDF writer rejects invalid page geometry', (() => {
+  try {
+    buildCmykPdf([sheet(a4Box, { drawWidth: Number.NaN })]);
+    return false;
+  } catch (error) {
+    return error instanceof Error && error.message.includes('invalid dimensions');
+  }
+})());
+check('PDF writer rejects non-finite crop-mark coordinates', (() => {
+  try {
+    buildCmykPdf([sheet(a4Box, { marks: [[0, 0, Number.NaN, 10]] })]);
+    return false;
+  } catch (error) {
+    return error instanceof Error && error.message.includes('invalid crop-mark coordinates');
+  }
+})());
+check('PDF writer rejects crop marks outside the media box', (() => {
+  try {
+    buildCmykPdf([sheet(a4Box, { marks: [[0, 0, a4Box.mediaWidthPt + 1, 10]] })]);
+    return false;
+  } catch (error) {
+    return error instanceof Error && error.message.includes('invalid crop-mark coordinates');
+  }
+})());
+check('PDF writer rejects malformed crop-mark arrays', (() => {
+  try {
+    buildCmykPdf([sheet(a4Box, { marks: [null] })]);
+    return false;
+  } catch (error) {
+    return error instanceof Error && error.message.includes('invalid crop-mark coordinates');
+  }
+})());
+
 const bytes = buildCmykPdf([sheet(a4Box)], { title: 'A4', creator: 'StudioPress (CMYK)' });
 const text = Buffer.from(bytes).toString('latin1');
 
 check('it is a PDF', text.startsWith('%PDF-1.4'));
 check('it ends properly', text.trimEnd().endsWith('%%EOF'));
+const parts = buildCmykPdfParts([sheet(a4Box)], { title: 'A4', creator: 'StudioPress (CMYK)' });
+const joinedParts = Buffer.concat(parts.map((part) => Buffer.from(part)));
+check('chunked PDF parts reproduce the contiguous PDF byte-for-byte', joinedParts.equals(Buffer.from(bytes)));
 check('it declares a DeviceCMYK image', text.includes('/ColorSpace /DeviceCMYK'));
 check('it declares 8 bits per component', text.includes('/BitsPerComponent 8'));
 check('it has one page', text.includes('/Count 1') && (text.match(/\/Type \/Page /g) || []).length === 1);
@@ -184,7 +274,14 @@ check(
 );
 check('the image stream length matches its bytes', text.includes(`/Length ${converted.data.length} >>`));
 check('no compression is claimed when there is none', !text.includes('/Filter /FlateDecode'));
-check('the title reaches the info dictionary', text.includes('/Title (A4)'));
+check('the title reaches the info dictionary as UTF-16BE metadata', text.includes('/Title <feff00410034>'));
+const unicodeMeta = Buffer.from(
+  buildCmykPdf([sheet(a4Box)], { title: 'Oquendo (Aklan)\n校' })
+).toString('latin1');
+check(
+  'Unicode and line breaks remain safely encoded in PDF metadata',
+  unicodeMeta.includes('/Title <feff') && unicodeMeta.includes('000a6821') && !unicodeMeta.includes('/Title (')
+);
 
 // The xref must point at its objects — the classic way a hand-written PDF breaks.
 const startxref = Number((text.match(/startxref\s+(\d+)/) || [])[1]);
@@ -206,6 +303,15 @@ check('the xref counts every object', size === 7, String(size));
 const twoPages = buildCmykPdf([sheet(a4Box), sheet(bannerBox)]);
 const twoText = Buffer.from(twoPages).toString('latin1');
 check('two sheets make two pages', twoText.includes('/Count 2') && (twoText.match(/\/Type \/Page /g) || []).length === 2);
+const twoStartxref = Number((twoText.match(/startxref\s+(\d+)/) || [])[1]);
+const twoXrefBody = twoText.slice(twoStartxref).split('\n');
+const twoSize = Number((twoXrefBody[1] || '').split(' ')[1]);
+const twoXrefOk = twoStartxref > 0 && Array.from({ length: twoSize - 1 }, (_, index) => {
+  const num = index + 1;
+  const offset = Number((twoXrefBody[2 + num] || '').slice(0, 10));
+  return twoText.startsWith(`${num} 0 obj`, offset);
+}).every(Boolean);
+check('every two-page xref entry lands on its object', twoXrefOk, `xref size ${twoSize}`);
 check(
   'the banner sheet is 48 × 96 in',
   twoText.includes('/MediaBox [0 0 3456.000 6912.000]'),
@@ -215,17 +321,50 @@ check('a compressed stream is labelled', (() => {
   const deflated = buildCmykPdf([sheet(a4Box, { data: new Uint8Array([120, 156, 3, 0, 0, 0, 0, 1]), deflated: true })]);
   return Buffer.from(deflated).toString('latin1').includes('/Filter /FlateDecode');
 })());
+const compressedRoundTrip = (() => {
+  const compressed = new Uint8Array(deflateSync(Buffer.from(converted.data)));
+  const pdf = Buffer.from(buildCmykPdf([sheet(a4Box, { data: compressed, deflated: true })]));
+  const pdfText = pdf.toString('latin1');
+  const imageAt = pdfText.indexOf('/ColorSpace /DeviceCMYK');
+  const dictStart = pdfText.lastIndexOf('<<', imageAt);
+  const streamAt = pdfText.indexOf('stream\n', imageAt);
+  const dict = pdfText.slice(dictStart, streamAt);
+  const length = Number((dict.match(/\/Length (\d+)/) || [])[1]);
+  const streamStart = streamAt + 7;
+  if (!Number.isFinite(length) || imageAt < 0 || streamAt < 0) {
+    return { ok: false, imageAt, streamAt, length, dict };
+  }
+  const inflated = inflateSync(pdf.subarray(streamStart, streamStart + length));
+  return {
+    ok: inflated.equals(Buffer.from(converted.data)),
+    compressedLength: length,
+    inflatedLength: inflated.length,
+    expectedLength: converted.data.length,
+  };
+})();
+check(
+  'FlateDecode image stream inflates to the original CMYK plate bytes',
+  compressedRoundTrip.ok,
+  JSON.stringify(compressedRoundTrip)
+);
 check('crop marks are vector, in the black plate', (() => {
   const marked = buildCmykPdf([sheet(a4Box, { marks: [[10, 10, 10, 20]] })]);
   const markedText = Buffer.from(marked).toString('latin1');
-  return markedText.includes('0 0 0 1 K') && markedText.includes('10.00 10.00 m 10.00 20.00 l S');
+  const imageAt = markedText.indexOf('/Im0 Do');
+  const marksAt = markedText.indexOf('0 0 0 1 K');
+  return imageAt >= 0 && marksAt > imageAt && markedText.includes('10.00 10.00 m 10.00 20.00 l S');
 })());
 
 // ── Resolution and budget ──────────────────────────────────────────────────────────────────────────
 check('paper is over-sampled toward 300 dpi', cmykRenderScale({ ...page }) > 3, String(cmykRenderScale({ ...page })));
 check(
-  'a banner is held to its print target',
-  Math.round(48 * cmykRenderScale({ ...banner })) >= 50,
+  'small banner resolution is accurately capped by the CMYK canvas budget',
+  Math.round(48 * cmykRenderScale({ ...smallBanner })) === Math.round(48 * Math.sqrt(CMYK_MAX_PIXELS / (smallBanner.width * smallBanner.height))),
+  String(Math.round(48 * cmykRenderScale({ ...smallBanner })))
+);
+check(
+  'large banner resolution is accurately capped by the CMYK canvas budget',
+  Math.round(48 * cmykRenderScale({ ...banner })) === Math.round(48 * Math.sqrt(CMYK_MAX_PIXELS / (banner.width * banner.height))),
   String(Math.round(48 * cmykRenderScale({ ...banner })))
 );
 check(
@@ -234,6 +373,50 @@ check(
     const scale = cmykRenderScale(preset);
     return preset.width * scale * preset.height * scale <= 16_000_000 * 1.01;
   })
+);
+
+
+check(
+  'bleed is included in the CMYK pixel budget',
+  [...PAGE_SIZES].every((preset) => {
+    const bleed = 0.25;
+    const scale = cmykRenderScale(preset, bleed);
+    const ppi = preset.pxPerInch ?? 96;
+    const bleedPixels = Math.round(bleed * ppi * scale);
+    const width = Math.round(preset.width * scale) + bleedPixels * 2;
+    const height = Math.round(preset.height * scale) + bleedPixels * 2;
+    return width * height <= CMYK_MAX_PIXELS;
+  })
+);
+check(
+  'rounded canvas dimensions stay within the exact CMYK pixel budget',
+  [...PAGE_SIZES, { width: 1237, height: 1943, pxPerInch: 96 }].every((preset) => {
+    for (const bleed of [0, 0.125, 0.25]) {
+      const scale = cmykRenderScale(preset, bleed);
+      const ppi = preset.pxPerInch ?? 96;
+      const bleedPixels = Math.round(bleed * ppi * scale);
+      const width = Math.round(preset.width * scale) + bleedPixels * 2;
+      const height = Math.round(preset.height * scale) + bleedPixels * 2;
+      if (width * height > CMYK_MAX_PIXELS) return false;
+    }
+    return true;
+  })
+);
+check(
+  'non-finite bleed does not corrupt the CMYK render scale',
+  cmykRenderScale({ ...banner }, Number.NaN) === cmykRenderScale({ ...banner })
+);
+check(
+  'bleed does not overstate the quoted output DPI',
+  cmykRenderScale({ ...banner }, 0.25) <= cmykRenderScale({ ...banner })
+);
+check(
+  'oversized custom pages still obey the pixel budget',
+  (() => {
+    const custom = { width: 100_000, height: 100_000, pxPerInch: 96 };
+    const scale = cmykRenderScale(custom);
+    return scale < 0.5 && custom.width * scale * custom.height * scale <= CMYK_MAX_PIXELS * 1.001;
+  })()
 );
 
 console.log(`cmyk print: ${total - failures}/${total} checks passed`);
