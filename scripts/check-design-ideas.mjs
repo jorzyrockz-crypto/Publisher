@@ -9,6 +9,7 @@ const server = await createServer({
 
 try {
   const { rankDesignCandidates, candidateVariants } = await server.ssrLoadModule('/src/utils/designCandidates.ts');
+  const { generateDesignRecommendations } = await server.ssrLoadModule('/src/utils/designRecommendations.ts');
   const makeText = (id, text, x, y, width, height, fontSize, extra = {}) => ({
     id, type: 'text', name: id, x, y, width, height, rotation: 0, zIndex: 5,
     text, fontFamily: 'Plus Jakarta Sans', fontSize, fontWeight: 'bold',
@@ -28,6 +29,21 @@ try {
   };
   const variants = candidateVariants(page);
   assert.ok(variants.length > 0, 'composition engine should produce at least one structural variant');
+  const recommendations = generateDesignRecommendations(page);
+  assert.ok(recommendations.some((item) => item.id === 'swiss-grid'), 'Swiss Grid direction should always be available');
+  assert.ok(!recommendations.some((item) => item.id === 'photo-collage'), 'photo collage should not appear without a photo');
+
+  const photoPage = {
+    ...page,
+    elements: [...page.elements, {
+      id: 'event-photo', type: 'image', name: 'Event Photo', x: 420, y: 340, width: 260, height: 220,
+      rotation: 0, zIndex: 2, src: 'data:image/png;base64,AA==', objectFit: 'cover',
+    }],
+  };
+  const photoRecommendations = generateDesignRecommendations(photoPage);
+  assert.ok(photoRecommendations.some((item) => item.id === 'photo-collage'), 'photo collage should appear when a photo is available');
+  assert.ok(photoRecommendations.every((item) => item.previewPage.elements.some((el) => el.id === 'event-photo')), 'photo-led suggestions must preserve the supplied photo');
+
   const ranked = rankDesignCandidates(page, null, { limit: 12, feedback: {} });
   assert.ok(ranked.some((item) => item.id === 'composition-editorial'), 'editorial reframe should appear in ranked suggestions');
   assert.ok(ranked.some((item) => item.id === 'composition-centered'), 'centered showcase should appear in ranked suggestions');
@@ -35,6 +51,7 @@ try {
   console.log('PASS structural composition variants are generated');
   console.log('PASS editorial and centered variants enter the ranked Design Ideas list');
   console.log('PASS ranked suggestions preserve original page content');
+  console.log('PASS Swiss Grid is available and photo collage is conditional on an existing photo');
 } finally {
   await server.close();
 }
