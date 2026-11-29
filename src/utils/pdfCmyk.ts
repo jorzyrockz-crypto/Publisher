@@ -58,6 +58,33 @@ export function buildCmykPdfParts(
 ): Uint8Array[] {
   if (pages.length === 0) throw new Error('A PDF needs at least one page');
 
+  pages.forEach((page, index) => {
+    const dimensionsAreValid =
+      Number.isInteger(page.width) &&
+      page.width > 0 &&
+      Number.isInteger(page.height) &&
+      page.height > 0 &&
+      Number.isFinite(page.widthPt) &&
+      page.widthPt > 0 &&
+      Number.isFinite(page.heightPt) &&
+      page.heightPt > 0 &&
+      Number.isFinite(page.drawX) &&
+      Number.isFinite(page.drawY) &&
+      Number.isFinite(page.drawWidth) &&
+      page.drawWidth > 0 &&
+      Number.isFinite(page.drawHeight) &&
+      page.drawHeight > 0;
+    if (!dimensionsAreValid) {
+      throw new Error(`CMYK PDF page ${index + 1} has invalid dimensions`);
+    }
+    if (!(page.data instanceof Uint8Array) || page.data.length === 0) {
+      throw new Error(`CMYK PDF page ${index + 1} has no image data`);
+    }
+    if (page.deflated === false && page.data.length !== page.width * page.height * 4) {
+      throw new Error(`CMYK PDF page ${index + 1} image data does not match its dimensions`);
+    }
+  });
+
   const chunks: Uint8Array[] = [];
   let length = 0;
   const offsets: number[] = [];
