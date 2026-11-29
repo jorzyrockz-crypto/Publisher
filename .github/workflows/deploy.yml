@@ -2,7 +2,9 @@ name: Deploy StudioPress to GitHub Pages
 
 on:
   push:
-    branches: ['feature/color-intelligence']
+    branches:
+      - main
+      - feature/color-intelligence
   workflow_dispatch:
 
 permissions:
