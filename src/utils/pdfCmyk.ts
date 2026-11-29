@@ -37,11 +37,11 @@ export interface CmykPdfPage {
 
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 
-/** Assemble the PDF. Pure: same input, same bytes, no browser APIs. */
+/** Assemble the PDF as reusable byte chunks. Pure: same input, same bytes, no browser APIs. */
 export function buildCmykPdfParts(
   pages: CmykPdfPage[],
   meta: { title?: string; creator?: string } = {}
-): Uint8Array {
+): Uint8Array[] {
   if (pages.length === 0) throw new Error('A PDF needs at least one page');
 
   const chunks: Uint8Array[] = [];
