@@ -104,13 +104,14 @@ export async function exportToCmykPdf(
     const pixelHeight = canvas.height;
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('Could not read the rendered page');
-    const image = context.getImageData(0, 0, pixelWidth, pixelHeight);
+    let image: ImageData | null = context.getImageData(0, 0, pixelWidth, pixelHeight);
     const { data, maxInk: pageInk } = canvasToCmyk(image, tacLimitFor(page));
     maxInk = Math.max(maxInk, pageInk);
 
-    // Release the large browser-side RGBA backing store before compression and the next page.
+    // Release both the canvas backing store and the temporary RGBA ImageData before compression.
     canvas.width = 0;
     canvas.height = 0;
+    image = null;
     const compressed = await deflate(data);
     sheets.push({
       widthPt: box.mediaWidthPt,
