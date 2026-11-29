@@ -261,7 +261,21 @@ check(
     const bleedPixels = Math.round(bleed * ppi * scale);
     const width = Math.round(preset.width * scale) + bleedPixels * 2;
     const height = Math.round(preset.height * scale) + bleedPixels * 2;
-    return width * height <= CMYK_MAX_PIXELS * 1.01;
+    return width * height <= CMYK_MAX_PIXELS;
+  })
+);
+check(
+  'rounded canvas dimensions stay within the exact CMYK pixel budget',
+  [...PAGE_SIZES, { width: 1237, height: 1943, pxPerInch: 96 }].every((preset) => {
+    for (const bleed of [0, 0.125, 0.25]) {
+      const scale = cmykRenderScale(preset, bleed);
+      const ppi = preset.pxPerInch ?? 96;
+      const bleedPixels = Math.round(bleed * ppi * scale);
+      const width = Math.round(preset.width * scale) + bleedPixels * 2;
+      const height = Math.round(preset.height * scale) + bleedPixels * 2;
+      if (width * height > CMYK_MAX_PIXELS) return false;
+    }
+    return true;
   })
 );
 check(
