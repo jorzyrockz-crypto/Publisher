@@ -3,7 +3,6 @@ import {
   convertDocumentColorMode,
   countConvertibleDocumentColors,
 } from '../src/utils/documentColorMode.ts';
-import type { DocumentProject } from '../src/types/publisher.ts';
 
 const source = {
   id: 'color-mode-test',
@@ -23,7 +22,7 @@ const source = {
   activePageIndex: 0,
   pageSizeName: 'Letter',
   colorScheme: 'default',
-} as unknown as DocumentProject;
+};
 
 assert.equal(countConvertibleDocumentColors(source), 5);
 
