@@ -131,6 +131,27 @@ check(
   ''
 );
 
+/* ── what the box says is what prints ──────────────────────────────────────────────── */
+// The recipient box used to only update `raw` on change and parse on blur. Paste thirty names, press Next, and
+// the modal exported the three demonstration names — no warning, no error, just the wrong certificates. That is
+// the worst kind of bug here because the result looks plausible on paper.
+check(
+  'the recipient box parses as you type, not on blur',
+  /onChange=\{\(event\) => ingest\(event\.target\.value\)\}/.test(bulkCode) &&
+    !/onChange=\{\(event\) => setRaw\(/.test(bulkCode),
+  'a stale row list behind a current textarea is how the demo names got exported'
+);
+check(
+  'the count in the header comes from the parsed rows',
+  /const active = rows\.filter/.test(bulkCode) && /\$\{active\.length\}/.test(bulk),
+  'the chip must report what will print, not what the default state held'
+);
+check(
+  're-parsing keeps a column mapping chosen by hand',
+  /setMapping\(\(previous\) => \{/.test(bulkCode) && /if \(!next\[key\]\) next\[key\] = column/.test(bulkCode),
+  'fixing a typo in the list must not silently unmap the name column'
+);
+
 /* ── the placeholder bug stays fixed ────────────────────────────────────────────────── */
 // `[^}]+` is greedy: it swallowed the padding, so `{{ name }}` produced the tag "name " and never matched the
 // mapping key "name". One pattern is used for both detection and substitution, and it starts and ends on a

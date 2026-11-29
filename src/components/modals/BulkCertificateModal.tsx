@@ -182,7 +182,13 @@ export const BulkCertificateModal: React.FC = () => {
         initial[el.id] = 'Column 1';
       }
     });
-    setMapping(initial);
+    // Fill in what is unmapped; never overwrite a choice the user made by hand. Pasting more names re-runs
+    // this, and losing a column mapping because someone fixed a typo would be its own small betrayal.
+    setMapping((previous) => {
+      const next = { ...previous };
+      for (const [key, column] of Object.entries(initial)) if (!next[key]) next[key] = column;
+      return next;
+    });
   }, [template]);
 
   useEffect(() => {
@@ -434,7 +440,7 @@ export const BulkCertificateModal: React.FC = () => {
                   >
                     <textarea
                       value={raw}
-                      onChange={(event) => setRaw(event.target.value)}
+                      onChange={(event) => ingest(event.target.value)}
                       onBlur={() => ingest(raw)}
                       rows={6}
                       placeholder={'Juan Dela Cruz\nMaria Santos\nPedro Reyes'}
