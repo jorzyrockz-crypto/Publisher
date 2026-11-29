@@ -27,7 +27,7 @@ and plain objects are already covered by the left drawer.
 | **Text**<br>`PropertiesPanel.tsx:1438–2941` | · Character / Paragraph / Effects switcher<br>· Quick styles bound to the brand kit<br>· Universal type (make every box like this one)<br>· Font weight & size<br>· Leading, tracking, word spacing, baseline shift<br>· Case & OpenType toggles, small caps, ordinals<br>· Underline / strikethrough, script position, highlight<br>· Text fill as gradient<br>· Horizontal & vertical frame alignment<br>· First-line indent, columns & gap<br>· Lists, tab stops with leaders<br>· Shrink to fit, fit box, hyphenation<br>· Drop cap<br>· Canva-style text effects<br>· Curved / circular text<br>· WordArt style picker<br>· Text drop shadow<br>· Frame inset, fill & border | · Font family (Text drawer)<br>· Text colour, highlight, stroke (Smart Colour panel) |
 | **Shape**<br>`PropertiesPanel.tsx:2944–3761` | · Geometry picker (swap the shape)<br>· Wavy side edge<br>· Diagram next step<br>· PowerPoint quick shape styles<br>· Fill mode: solid · gradient · pattern<br>· Pattern background mode<br>· Corner radius<br>· Stroke width, dash, cap<br>· Drop shadow<br>· Outer glow<br>· Shape label | · Fill and frame colour (Smart Colour panel)<br>· X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page |
 | **Sticker**<br>`PropertiesPanel.tsx:3763–4160` | · Die-cut contour border<br>· Double contour ring<br>· Sticker finish<br>· Peel / tilt & flip<br>· Recolour the SVG artwork<br>· Background removal for sticker art | · Fill colour (Smart Colour panel)<br>· Geometry, rotation, opacity, arrange |
-| **Picture**<br>`PropertiesPanel.tsx:4163–4944` | · Print resolution at the placed size<br>· Replace / detach / clear a placeholder<br>· Smart recolour (follows the brand and the surface)<br>· Background removal<br>· Outline (0 px = none)<br>· BorderArt frames<br>· Aspect-ratio crop<br>· Mask shape<br>· Frame fit, zoom & pan<br>· Filter & effect presets<br>· Image adjustments (brightness, contrast, saturation…)<br>· Image drop shadow | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Lock / hide |
+| **Picture**<br>`PropertiesPanel.tsx:4163–4944` | · Print resolution at the placed size<br>· Replace / detach / clear a placeholder<br>· Smart recolour (follows the brand and the surface)<br>· Outline (0 px = none)<br>· BorderArt frames<br>· Frame fit, zoom & pan | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Lock / hide<br>· Aspect-ratio crop<br>· Crop to shape (mask)<br>· Rotate inside the frame<br>· Background removal<br>· Filter & effect presets<br>· Colour & tone adjustments<br>· Image drop shadow |
 | **Table**<br>`PropertiesPanel.tsx:4946–5131` | · Table themes<br>· Header row & banded rows<br>· Add / remove rows<br>· Add / remove columns<br>· Custom colours & border | · X/Y/W/H, rotation, opacity<br>· Arrange |
 | **QR code**<br>`PropertiesPanel.tsx:5133–5221` | · Format presets (URL · Wi-Fi · email · phone)<br>· Content<br>· Foreground / background colour | · X/Y/W/H, rotation, opacity<br>· Arrange |
 | **Any selection**<br>`PropertiesPanel.tsx:5223–5370` | · Clip to shape<br>· Blend mode | · Opacity slider<br>· Rotation & flip<br>· Lock |
@@ -39,7 +39,7 @@ and plain objects are already covered by the left drawer.
 | Page | yes, for setup | gradients, patterns, brand kit card, per-side margins |
 | Text | no | weight/size, leading, tracking, lists, columns, effects, WordArt presets, frame |
 | Shape | colour only | geometry, gradient/pattern fill, corner radius, stroke, shadow, glow |
-| Picture | **no** | almost everything — crop, mask, fit, filters, adjustments, resolution |
+| Picture | crop, mask, style, tone, shadow | print resolution, BorderArt frames, fit/zoom/pan, placeholder swap |
 | Table | **no** | themes, header/banding, rows and columns, colours |
 | QR | **no** | content, presets, colours |
 | Sticker | colour only | contour border, finish, tilt, recolour, background removal |
@@ -47,8 +47,10 @@ and plain objects are already covered by the left drawer.
 
 ## A move order that does not leave holes
 
-1. **Picture panel** — the biggest gap and the only one that needs a *new* pane. Until it exists,
-   pictures are the thing the Inspector is unambiguously for.
+1. ~~**Picture panel**~~ — **done** (`src/components/workspace/PicturePanel.tsx`): crop to a ratio,
+   crop to a shape, rotate, remove the background, filter presets, the seven tone sliders and the
+   drop shadow now sit in the drawer, under the picture. The Inspector keeps print resolution,
+   BorderArt frames, fit/zoom/pan and the placeholder swap.
 2. **Table & QR** — small, self-contained, no cross-panel state: one pane each, or a shared
    “Inserted object” pane that reads the type.
 3. **Text, part two** — weight/size, leading, tracking and the paragraph switches, into the Text

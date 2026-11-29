@@ -22,6 +22,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const PANEL = readFileSync(new URL('../src/components/sidebar/PropertiesPanel.tsx', import.meta.url), 'utf8');
+const PICTURE_PANEL = readFileSync(
+  new URL('../src/components/workspace/PicturePanel.tsx', import.meta.url),
+  'utf8'
+);
+const EDIT_PANEL = readFileSync(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
 const PANEL_LINES = PANEL.split('\n');
 const DRAWER = readFileSync(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
 const DOC = new URL('../docs/inspector-map.md', import.meta.url);
@@ -178,19 +183,25 @@ const CASES = [
       'Print resolution at the placed size',
       'Replace / detach / clear a placeholder',
       'Smart recolour (follows the brand and the surface)',
-      'Background removal',
       'Outline (0 px = none)',
       'BorderArt frames',
-      'Aspect-ratio crop',
-      'Mask shape',
       'Frame fit, zoom & pan',
+    ],
+    // Step 1 of the move plan landed: `PicturePanel` is a picture's home on the left, and what is left in the
+    // Inspector is the sheet-scale work (print), the collage-scale work (frames) and the drag gestures.
+    moved: [
+      'X/Y/W/H, rotation, opacity',
+      'Arrange',
+      'Align to page',
+      'Lock / hide',
+      'Aspect-ratio crop',
+      'Crop to shape (mask)',
+      'Rotate inside the frame',
+      'Background removal',
       'Filter & effect presets',
-      'Image adjustments (brightness, contrast, saturation…)',
+      'Colour & tone adjustments',
       'Image drop shadow',
     ],
-    // A picture has no left-hand surface at all: the drawer's selection section gives it X/Y/W/H and
-    // nothing else, and the contextual bar only rotates it.
-    moved: ['X/Y/W/H, rotation, opacity', 'Arrange', 'Align to page', 'Lock / hide'],
   },
   {
     id: 'table',
@@ -281,6 +292,39 @@ for (const [label, pattern] of DRAWER_COVERAGE) {
   check(`the drawer covers ${label}`, pattern.test(DRAWER) || pattern.test(PANEL) === false, label);
 }
 
+/* ── the picture panel really is the picture's home ───────────────────────────────────── */
+
+const PICTURE_COVERAGE = [
+  ['crop to a ratio', /CROP_RATIO_PRESETS/],
+  ['crop to a shape', /MASK_SHAPES/],
+  ['rotate inside the frame', /imageRotation/],
+  ['filters and presets', /FILTER_EFFECT_PRESETS/],
+  ['colour and tone', /brightness.*contrast|TONES/s],
+  ['background removal', /removeImageBackground/],
+  ['drop shadow', /shadow: !shadowOn/],
+];
+for (const [label, pattern] of PICTURE_COVERAGE) {
+  check(`the picture panel covers ${label}`, pattern.test(PICTURE_PANEL), label);
+}
+check(
+  'the drawer mounts the picture panel for a picture',
+  EDIT_PANEL.includes('PicturePanel') && /mode === 'selection' && picture/.test(EDIT_PANEL),
+  'a picture with no panel is a picture with no home'
+);
+check(
+  'a sticker keeps its own Inspector card',
+  /!\(primary as ImageElement\)\.isSticker/.test(EDIT_PANEL),
+  'stickers are image elements and have a different set of controls'
+);
+// The panel writes through the same writer the Inspector uses, or a document edited from the left would not
+// match one edited from the right.
+check('the picture panel writes through updateElement', /updateElement\(/.test(PICTURE_PANEL), '');
+check(
+  'the drawer body establishes its own formatting context',
+  /flow-root/.test(EDIT_PANEL),
+  'without it the first group\'s margin collapses out and the top of the drawer can clip'
+);
+
 /* ── every element type has a row ─────────────────────────────────────────────────────── */
 
 const TYPES = ['text', 'shape', 'image', 'table', 'qr'];
@@ -345,7 +389,7 @@ const render = () => {
     ['Page', 'yes, for setup', 'gradients, patterns, brand kit card, per-side margins'],
     ['Text', 'no', 'weight/size, leading, tracking, lists, columns, effects, WordArt presets, frame'],
     ['Shape', 'colour only', 'geometry, gradient/pattern fill, corner radius, stroke, shadow, glow'],
-    ['Picture', '**no**', 'almost everything — crop, mask, fit, filters, adjustments, resolution'],
+    ['Picture', 'crop, mask, style, tone, shadow', 'print resolution, BorderArt frames, fit/zoom/pan, placeholder swap'],
     ['Table', '**no**', 'themes, header/banding, rows and columns, colours'],
     ['QR', '**no**', 'content, presets, colours'],
     ['Sticker', 'colour only', 'contour border, finish, tilt, recolour, background removal'],
@@ -356,8 +400,10 @@ const render = () => {
 
   lines.push('## A move order that does not leave holes');
   lines.push('');
-  lines.push('1. **Picture panel** — the biggest gap and the only one that needs a *new* pane. Until it exists,');
-  lines.push('   pictures are the thing the Inspector is unambiguously for.');
+  lines.push('1. ~~**Picture panel**~~ — **done** (`src/components/workspace/PicturePanel.tsx`): crop to a ratio,');
+  lines.push('   crop to a shape, rotate, remove the background, filter presets, the seven tone sliders and the');
+  lines.push('   drop shadow now sit in the drawer, under the picture. The Inspector keeps print resolution,');
+  lines.push('   BorderArt frames, fit/zoom/pan and the placeholder swap.');
   lines.push('2. **Table & QR** — small, self-contained, no cross-panel state: one pane each, or a shared');
   lines.push('   “Inserted object” pane that reads the type.');
   lines.push('3. **Text, part two** — weight/size, leading, tracking and the paragraph switches, into the Text');

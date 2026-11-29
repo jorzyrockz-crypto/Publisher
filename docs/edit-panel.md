@@ -9,7 +9,7 @@ It has a subject now: **the thing you have selected**, and it changes to match.
 | Selection | Drawer | What it holds |
 | --- | --- | --- |
 | nothing | **Page** | page size, orientation, margins, page fill; the master page (pick, edit, hide); rulers, grid, snap, select/pan; the four view modes |
-| one element | **Selection** | name, lock, hide; X / Y / W / H and rotation as numbers; opacity; arrange ×4; duplicate, delete; align to the page ×6; and the editing that fits the kind — typography and colour for text, the five WordArt sections for a headline |
+| one element | **Selection** | name, lock, hide; X / Y / W / H and rotation as numbers; opacity; arrange ×4; duplicate, delete; align to the page ×6; and the editing that fits the kind — typography and colour for text, the five WordArt sections for a headline, and for a picture the crop / mask / style / tone / finish cards (`PicturePanel.tsx`) |
 | several | **Arrange** | align ×6, distribute across/down (three or more), group, ungroup, boolean ops when they are all shapes, lock/unlock all, duplicate, delete |
 
 The title in the drawer header says which: *Page*, *Selection* or *Arrange*.
@@ -46,8 +46,8 @@ first, and every keystroke is an undo step. The arrows step and commit at once.
 
 ## The Inspector is now "Advanced"
 
-The legacy right-hand panel (5,376 lines) still holds the long tail: image filters and adjustments, text effects,
-precise padding, per-side margins, print checks, the page-cost readout. It is reachable from the drawer's footer
+The legacy right-hand panel (5,376 lines) still holds the long tail: text effects, precise padding, per-side
+margins, print checks, the page-cost readout. It is reachable from the drawer's footer
 (**Advanced**), and **Design ideas** sits beside it — both deliberate, neither automatic. Nothing in the Edit
 drawer opens the right panel on its own; a panel that follows the selection is a panel you have to close again
 before you can see the page.
@@ -58,11 +58,17 @@ Card by card, the Inspector's contents move into the drawer that owns them, and 
 Inspector once its replacement is in and used:
 
 1. **Done:** page geometry and master pages → Edit ▸ Page.
-2. **Next:** position/size/rotation and arrange — the Inspector's cards still exist and still work; the drawer is
-   the front door, the Inspector the long tail.
-3. **Then:** image adjustments and filters → Selection mode when an image is selected; text effects → the text
-   panel.
-4. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
+2. **Done:** position/size/rotation and arrange — the drawer is the front door, the Inspector the long tail.
+3. **Done:** pictures → `PicturePanel` in Selection mode: crop to a ratio, crop to a shape, rotate inside the
+   frame, remove the background, filter presets, the seven tone sliders and the drop shadow. What stays right is
+   deliberate — print resolution, BorderArt frames and fit/zoom/pan are sheet-scale, collage-scale and gesture
+   work, and duplicating the gesture sliders would let them disagree with the drag.
+4. **Next:** tables and QR codes (small, self-contained) → one pane that reads the type; then text effects →
+   the text panel; then shape geometry, fill mode, corner radius and stroke.
+5. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
+
+`docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`
+fails if a claim in it stops being true.
 
 `designerAffordances.ts` tracks the surfaces that already moved (`page-setup`, `view-modes`, `design-ideas`), so
 the registry and the code cannot drift apart silently.
@@ -75,3 +81,6 @@ the registry and the code cannot drift apart silently.
   two homes for one control is exactly what step 2 above is for.
 - No browser here: the mode split, the wiring and the arithmetic are checked; how the panel *looks* with a
   long layer name in it is not.
+- The picture panel is 296 px wide, so its seven tone sliders are stacked, and five cards is a long scroll in a
+  drawer. That is the honest cost of putting them on the left; if it feels long in use, the tone sliders are the
+  block to fold behind one disclosure.

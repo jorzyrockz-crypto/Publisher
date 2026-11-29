@@ -368,6 +368,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     origin: 'PageDesignTab · setColorScheme',
   },
   {
+    id: 'picture-panel',
+    label: 'Picture: crop, mask, style, tone and finish, in the drawer',
+    surface: 'Edit drawer (one picture selected)',
+    designer: { file: 'src/components/workspace/PicturePanel.tsx', symbol: 'PicturePanel' },
+    origin: 'Inspector · Case 4B (image properties)',
+    note: 'First move of docs/inspector-map.md: a picture used to have nothing on the left but X/Y/W/H, so the right-hand Inspector was mandatory while placing one. Crop to a ratio, crop to a shape, rotate inside the frame, remove the background, filter presets, the seven tone sliders and the drop shadow now write through the same updateElement the Inspector uses. Print resolution, BorderArt frames and fit/zoom/pan stay right on purpose — sheet-scale, collage-scale and gesture work.',
+  },
+  {
     id: 'margins',
     label: 'Page margins (normal / narrow / wide / none)',
     surface: 'Edit drawer (nothing selected)',
