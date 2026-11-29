@@ -1621,6 +1621,7 @@ export const BackstageModal: React.FC = () => {
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-semibold text-slate-700">Bleed</span>
                       <select
+                        disabled={isPreparingPrint}
                         value={pdfBleedIn}
                         onChange={(e) => setPdfBleedIn(Number(e.target.value))}
                         className="bg-white border border-[#e5e9ee] rounded-lg px-2 py-1 text-[11px] font-medium text-slate-700 outline-none focus:border-[#b3a4f2] cursor-pointer"
@@ -1633,6 +1634,7 @@ export const BackstageModal: React.FC = () => {
                     <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
                       <input
                         type="checkbox"
+                        disabled={isPreparingPrint}
                         checked={pdfCropMarks}
                         onChange={(e) => setPdfCropMarks(e.target.checked)}
                         className="accent-[#6e56cf] rounded"
@@ -1652,6 +1654,7 @@ export const BackstageModal: React.FC = () => {
                           <button
                             key={value}
                             type="button"
+                            disabled={isPreparingPrint}
                             onClick={() => {
                               setPdfColour(value);
                               setCmykResult(null);
