@@ -2,7 +2,7 @@
 
 **Status:** shipped · rev 1 · 2026-11-26
 **Code:** `src/utils/cmyk.ts` (conversion + ink limiting), `src/utils/pdfCmyk.ts` (PDF writer), `src/utils/cmykExport.ts` (render → convert → download), `Backstage ▸ Export ▸ Commercial PDF ▸ Colour`
-**Gate:** `npm run check:cmyk` (49 checks)
+**Gate:** `npm run check:cmyk` (50 checks)
 
 ---
 
@@ -70,7 +70,7 @@ xref … trailer … startxref … %%EOF
 
 ## Verification
 
-`npm run check:cmyk` — 49 checks, and the last group parses the produced file back:
+`npm run check:cmyk` — 50 checks, and the last group parses the produced file back:
 
 | Claim | Check |
 | --- | --- |
@@ -86,7 +86,7 @@ xref … trailer … startxref … %%EOF
 | Stream lengths match the bytes; filters only claimed when used | `the image stream length matches its bytes`, `no compression is claimed when there is none` |
 | The page box is the physical sheet | `the page is the physical sheet`, `and that sheet is A4 to within a rounding`, `the banner sheet is 48 × 96 in` |
 | Crop marks are vector in the black plate | `crop marks are vector, in the black plate` |
-| Resolution and canvas budget | `paper is over-sampled toward 300 dpi`, `no CMYK export allocates more than the budget` |
+| Resolution and canvas budget | `paper is over-sampled toward 300 dpi`, `rounded CMYK canvas dimensions stay within the exact pixel budget` |
 
 **Not proven here:** how a specific RIP treats an untagged DeviceCMYK image. A RIP may apply its configured DeviceCMYK handling or house settings; behaviour is vendor- and configuration-dependent. The only reliable proof is the receiving shop's own preflight and output test.
 
