@@ -80,20 +80,24 @@ export async function exportToCmykPdf(
 ): Promise<{ pages: number; maxInk: number; dpi: number[] }> {
   if (project.pages.length === 0) throw new Error('Nothing to export');
   const sheets: CmykPdfPage[] = [];
+  const bleedIn = Number.isFinite(options.bleedIn) ? Math.max(0, options.bleedIn ?? 0) : 0;
   let maxInk = 0;
   const dpi: number[] = [];
 
   for (let index = 0; index < project.pages.length; index += 1) {
     const page = project.pages[index];
+    if (!Number.isFinite(page.width) || page.width <= 0 || !Number.isFinite(page.height) || page.height <= 0) {
+      throw new Error(`Page ${index + 1} has invalid dimensions and cannot be exported`);
+    }
     const masters = resolveMasterElementsForPdf(project, page);
-    const scale = cmykRenderScale(page, options.bleedIn ?? 0);
+    const scale = cmykRenderScale(page, bleedIn);
     dpi.push(Math.round(pxPerInchFor(page) * scale));
 
     let canvas = await renderPageModelToCanvas(page, scale, false, masters);
-    const box = pdfPageBox(page, { bleedIn: options.bleedIn, cropMarks: options.cropMarks });
+    const box = pdfPageBox(page, { bleedIn, cropMarks: options.cropMarks });
 
-    if ((options.bleedIn ?? 0) > 0) {
-      const px = Math.round(options.bleedIn! * pxPerInchFor(page) * scale);
+    if (bleedIn > 0) {
+      const px = Math.round(bleedIn * pxPerInchFor(page) * scale);
       const bg =
         page.backgroundColor || (page.backgroundGradient ? page.backgroundGradient.color1 : '#ffffff');
       const unbledCanvas = canvas;
