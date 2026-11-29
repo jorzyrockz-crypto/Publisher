@@ -712,6 +712,24 @@ for (const template of CERTIFICATE_TEMPLATES) {
     );
   }
 
+  // Every kind of school/division mark is a user-owned placeholder. The artwork
+  // pass must not silently fill compact crests or oversized seals either.
+  const allLogoSlotIds = [
+    ...(spec?.logoSlots ?? []),
+    ...(spec?.compactSlots ?? []),
+    ...(spec?.sealSlots ?? []),
+  ];
+  const slotArtwork = placeArtwork(
+    { ...enhanced.pages[0], elements: enhanced.pages[0].elements },
+    'Certificate',
+    { artwork: 0, heroes: 0, masks: 0, rounded: 0, contrast: 0, lightened: 0, balanced: 0, snappedToMargins: 0, snappedToGrid: 0, rhythm: 0, tidied: 0, composed: 0, keptOriginal: 0 },
+    '',
+  );
+  for (const id of allLogoSlotIds) {
+    const slot = slotArtwork.find((el) => el.id === id);
+    check(`${label}:${id}: artwork pass preserves the empty logo slot`, slot?.src === '', String(slot?.src).slice(0, 32));
+  }
+
   // Ask the artwork pass directly: a page that keeps the authored candidate never shows what the
   // slot filler would have done, so "the slot was left alone" has to be measured on its own.
   const slotted = placeArtwork(
@@ -800,12 +818,19 @@ for (const template of CERTIFICATE_TEMPLATES) {
         );
       }
     }
-    for (const id of spec?.logoSlots ?? []) {
+    for (const id of allLogoSlotIds) {
       const next = afterById.get(id);
       check(
         `${label}:${stage}:${id}: still empty after artwork placement`,
         next?.src === '',
         String(next?.src).slice(0, 24),
+      );
+    }
+    for (const field of recipientFields) {
+      check(
+        `${label}:${stage}:${field.id}: long-name autofit survives`,
+        afterById.get(field.id)?.autoFit === 'shrink',
+        String(afterById.get(field.id)?.autoFit ?? 'unset'),
       );
     }
     for (const el of after) {
