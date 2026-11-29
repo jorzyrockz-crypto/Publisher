@@ -73,14 +73,15 @@ export function buildCmykPdf(
     const contentNum = pageNum + 1;
     const imageNum = pageNum + 2;
 
-    // Crop marks first (vector, in the black plate), then the image on top of the trim area.
+    // Artwork first, then crop marks: the image may include bleed beyond trim, so marks must sit on top.
     const markOps =
       page.marks && page.marks.length > 0
         ? `q 0 0 0 1 K 0.5 w ${page.marks
             .map(([x1, y1, x2, y2]) => `${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`)
             .join(' ')} Q\n`
         : '';
-    const content = `${markOps}q ${page.drawWidth.toFixed(3)} 0 0 ${page.drawHeight.toFixed(3)} ${page.drawX.toFixed(3)} ${page.drawY.toFixed(3)} cm /Im0 Do Q\n`;
+    const imageOps = `q ${page.drawWidth.toFixed(3)} 0 0 ${page.drawHeight.toFixed(3)} ${page.drawX.toFixed(3)} ${page.drawY.toFixed(3)} cm /Im0 Do Q\n`;
+    const content = `${imageOps}${markOps}`;
     const contentBytes = encode(content);
 
     object(
