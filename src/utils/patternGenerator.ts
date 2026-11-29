@@ -1,5 +1,5 @@
 import React from 'react';
-import { BackgroundPatternType, PageBackgroundPattern } from '../types/publisher';
+import type { BackgroundPatternType, PageBackgroundPattern } from '../types/publisher';
 
 export const PATTERN_CATALOG: { id: BackgroundPatternType; label: string }[] = [
   { id: 'dots', label: 'Polka Dots' },
