@@ -16,7 +16,7 @@
  *   npm run check:context-menu
  */
 import { createRequire } from 'node:module';
-import { readFileSync, rmSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const require = createRequire(import.meta.url);
@@ -120,13 +120,38 @@ await build({
   configFile: false,
   logLevel: 'error',
   build: {
-    lib: { entry: 'src/components/canvas/CanvasContextMenu.tsx', formats: ['es'], fileName: 'place' },
+    // The rule lives in its own module (see the note in placePopover.ts): a component file that also exports a
+    // plain function cannot be hot-swapped, and the full reload Vite falls back to lands on Home.
+    lib: { entry: 'src/components/canvas/placePopover.ts', formats: ['es'], fileName: 'place' },
     outDir: placeDir,
     emptyOutDir: true,
     rollupOptions: { external: ['react', 'react-dom', 'react/jsx-runtime', 'lucide-react'] },
   },
 });
 const { placePopover } = await import(`file://${join(placeDir, 'place.js')}`);
+
+/* ── the module boundary that keeps hot-reload from throwing you out ─────────────── */
+
+// This one is not about the menu at all. It is the check for the bug behind "I pick a certificate, the editor
+// flashes, and I am back on Home": a component file that also exports a plain function cannot be hot-swapped.
+// Vite says so — `Could not Fast Refresh ("placePopover" export is incompatible)` — and replaces it with a full
+// page reload, and `view` is deliberately not persisted, so a reload is always Home. Splitting the rule into
+// its own module is the fix; this is the check that it stays split.
+
+const menuSource = readFileSync('src/components/canvas/CanvasContextMenu.tsx', 'utf8');
+const menuExports = [...menuSource.matchAll(/^\s*export\s+(?:const|function|interface|type)\s+(\w+)/gm)].map((m) => m[1]);
+// Components, React components and the types they need are all fine. A lowerCamelCase export is not.
+const nonComponentExports = menuExports.filter((name) => /^[a-z]/.test(name));
+check(
+  'the menu module exports nothing but components and types, so it can be hot-swapped',
+  nonComponentExports.length === 0,
+  `not hot-swappable: ${nonComponentExports.join(', ')}`
+);
+check(
+  'the placement rule is its own module',
+  existsSync('src/components/canvas/placePopover.ts'),
+  'placePopover.ts is missing'
+);
 
 /* ── one fixture with every element type ──────────────────────────────────────────── */
 
