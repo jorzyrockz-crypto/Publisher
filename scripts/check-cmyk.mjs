@@ -224,7 +224,9 @@ check('a compressed stream is labelled', (() => {
 check('crop marks are vector, in the black plate', (() => {
   const marked = buildCmykPdf([sheet(a4Box, { marks: [[10, 10, 10, 20]] })]);
   const markedText = Buffer.from(marked).toString('latin1');
-  return markedText.includes('0 0 0 1 K') && markedText.includes('10.00 10.00 m 10.00 20.00 l S');
+  const imageAt = markedText.indexOf('/Im0 Do');
+  const marksAt = markedText.indexOf('0 0 0 1 K');
+  return imageAt >= 0 && marksAt > imageAt && markedText.includes('10.00 10.00 m 10.00 20.00 l S');
 })());
 
 // ── Resolution and budget ──────────────────────────────────────────────────────────────────────────
