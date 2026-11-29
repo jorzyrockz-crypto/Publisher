@@ -262,6 +262,15 @@ check('the xref counts every object', size === 7, String(size));
 const twoPages = buildCmykPdf([sheet(a4Box), sheet(bannerBox)]);
 const twoText = Buffer.from(twoPages).toString('latin1');
 check('two sheets make two pages', twoText.includes('/Count 2') && (twoText.match(/\/Type \/Page /g) || []).length === 2);
+const twoStartxref = Number((twoText.match(/startxref\s+(\d+)/) || [])[1]);
+const twoXrefBody = twoText.slice(twoStartxref).split('\n');
+const twoSize = Number((twoXrefBody[1] || '').split(' ')[1]);
+const twoXrefOk = twoStartxref > 0 && Array.from({ length: twoSize - 1 }, (_, index) => {
+  const num = index + 1;
+  const offset = Number((twoXrefBody[2 + num] || '').slice(0, 10));
+  return twoText.startsWith(`${num} 0 obj`, offset);
+}).every(Boolean);
+check('every two-page xref entry lands on its object', twoXrefOk, `xref size ${twoSize}`);
 check(
   'the banner sheet is 48 × 96 in',
   twoText.includes('/MediaBox [0 0 3456.000 6912.000]'),
