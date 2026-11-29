@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { caretRangeAt, takeCaretPoint } from '../../utils/textCaret';
 import QRCode from 'qrcode';
 import {
   PublisherElement,
@@ -205,12 +206,19 @@ const TextRenderer: React.FC<{
     editor.innerText = element.text;
     if (document.activeElement !== editor) {
       editor.focus({ preventScroll: true });
-      const range = document.createRange();
-      range.selectNodeContents(editor);
-      range.collapse(false);
+      // If a click opened this box, the caret belongs where the click was — the browser's own caret
+      // was thrown away when the editable node appeared. Otherwise: the end, as before.
+      const asked = takeCaretPoint(element.id);
+      const askedRange = asked ? caretRangeAt(asked.x, asked.y) : null;
+      const caret =
+        askedRange && editor.contains(askedRange.startContainer) ? askedRange : document.createRange();
+      if (caret !== askedRange) {
+        caret.selectNodeContents(editor);
+        caret.collapse(false);
+      }
       const selection = window.getSelection();
       selection?.removeAllRanges();
-      selection?.addRange(range);
+      selection?.addRange(caret);
     }
 
     return () => flushPendingText();

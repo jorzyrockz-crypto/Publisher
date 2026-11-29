@@ -6,6 +6,10 @@ import { calculateSnap } from '../../utils/snapping';
 import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
 import { computeTarpapelMetrics } from '../../utils/printUtils';
 import { resizeTextBox } from '../../utils/textResize';
+import { unionBounds } from '../../utils/selectionBounds';
+import { dragOrClick } from '../../utils/pointerIntent';
+import { rememberCaretPoint } from '../../utils/textCaret';
+import { CANVAS_CHROME, chrome, chromeScale, paperPx } from '../../constants/canvasChrome';
 import { imageFit, imageHasFrame, imageMaskClip, panFromDrag, panRoom } from '../../utils/imageFrame';
 import { useImageAspect } from '../../hooks/useImageAspect';
 import { PublisherElement, Page, ConnectorElement, ImageElement } from '../../types/publisher';
@@ -543,6 +547,13 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     };
   }, [displayedElements, selectedElementIds]);
 
+  /** Two or more selected: the frame around the lot, so a group reads as a group. */
+  const selectionBounds = useMemo(() => {
+    if (selectedElementIds.length < 2) return null;
+    const picked = displayedElements.filter((el) => selectedElementIds.includes(el.id));
+    return unionBounds(picked);
+  }, [displayedElements, selectedElementIds]);
+
   const photoEditingElement = editingPhotoId
     ? (displayedElements.find((el) => el.id === editingPhotoId) as ImageElement | undefined)
     : undefined;
@@ -647,6 +658,9 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
           boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
           transform: `scale(var(--sp-zoom, ${zoom}))`,
           transformOrigin: 'top left',
+          // Selection chrome is sized in screen pixels, not paper pixels, so a 2 px ring stays 2 px on
+          // a 30 % poster. This scalar is 1 / zoom; index.css multiplies every chrome figure by it.
+          ['--sp-chrome' as string]: String(chromeScale(zoom)),
           // No `will-change` here, on purpose. A promoted layer is a texture, and the compositor stretches
           // that texture as the scale changes instead of re-painting the page at the new size — which is
           // cheap during a gesture and *blurred* the moment you stop at 240 %. The raster was captured at
@@ -996,6 +1010,9 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
           <div
             key={element.id}
             id={`element-${element.id}`}
+            data-page-element="true"
+            data-selected={isSelected && isActivePage ? 'true' : undefined}
+            data-locked={element.locked ? 'true' : undefined}
             className={`absolute ${
               element.locked
                 ? 'cursor-not-allowed'
@@ -1131,15 +1148,28 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
               const fromTouch = Boolean(
                 (e.nativeEvent as MouseEvent & { __spTouch?: boolean }).__spTouch
               );
-              if (
-                element.type === 'text' &&
-                !element.locked &&
-                (editingTextId === element.id ||
-                  (!fromTouch && isSelected && isActivePage && e.button === 0))
-              ) {
-                setEditingTextId(element.id);
-                e.stopPropagation();
-                return;
+              if (element.type === 'text' && !element.locked) {
+                // Already open for typing: leave the press alone, so the caret and text selection
+                // behave exactly as the browser wants.
+                if (editingTextId === element.id) {
+                  e.stopPropagation();
+                  return;
+                }
+                // A press that stays put opens the box for typing; one that travels moves it. The
+                // old rule decided on mousedown, which left the border as the only place a selected
+                // headline could be grabbed — and at fit-zoom that border is a few pixels wide.
+                if (!fromTouch && isSelected && isActivePage && e.button === 0) {
+                  const press = { clientX: e.clientX, clientY: e.clientY };
+                  e.stopPropagation();
+                  dragOrClick(press, {
+                    onDrag: () => handleElementMouseDown(element, e),
+                    onClick: () => {
+                      rememberCaretPoint(element.id, press.clientX, press.clientY);
+                      setEditingTextId(element.id);
+                    },
+                  });
+                  return;
+                }
               }
               setEditingTextId(null);
               handleElementMouseDown(element, e);
@@ -1232,15 +1262,45 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
 
             {/* Locked Badge when Selected */}
             {isSelected && element.locked && (
-              <div className="absolute inset-0 border-2 border-amber-500/80 pointer-events-none flex items-start justify-end p-1">
-                <span className="bg-amber-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-0.5 shadow">
-                  <Lock size={9} /> Locked
+              <div
+                className="absolute inset-0 pointer-events-none flex items-start justify-end"
+                style={{
+                  border: `${chrome(CANVAS_CHROME.lockRing, zoom)} dashed #f59e0b`,
+                  padding: chrome(4, zoom),
+                }}
+              >
+                <span
+                  className="text-white font-bold flex items-center shadow"
+                  style={{
+                    background: '#f59e0b',
+                    fontSize: chrome(10, zoom),
+                    gap: chrome(2, zoom),
+                    padding: `${chrome(1, zoom)} ${chrome(6, zoom)}`,
+                    borderRadius: chrome(999, zoom),
+                  }}
+                >
+                  <Lock style={{ width: chrome(9, zoom), height: chrome(9, zoom) }} /> Locked
                 </span>
               </div>
             )}
           </div>
         );
       })}
+      {/* Several selected: one frame around them all. Emerald still marks each box; this only says
+          "these move together", so it is thin, white-haloed and never in the way. */}
+      {isActivePage && selectionBounds && (
+        <div
+          data-group-bounds="true"
+          className="absolute pointer-events-none"
+          style={{
+            left: selectionBounds.x - paperPx(CANVAS_CHROME.groupInset, zoom),
+            top: selectionBounds.y - paperPx(CANVAS_CHROME.groupInset, zoom),
+            width: selectionBounds.width + paperPx(CANVAS_CHROME.groupInset, zoom) * 2,
+            height: selectionBounds.height + paperPx(CANVAS_CHROME.groupInset, zoom) * 2,
+            zIndex: 5000,
+          }}
+        />
+      )}
     </div>
 
     {/* Right-Click Context Menu */}

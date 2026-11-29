@@ -23,6 +23,7 @@
     "check:whatsnew": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-whats-new.mjs",
     "check:wordart-config": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-wordart-config.mjs",
     "check:edit-panel": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-edit-panel.mjs",
+    "check:selection-chrome": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-selection-chrome.mjs",
     "check:fonts": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-font-schemes.mjs",
     "check:zoom-crisp": "node scripts/check-zoom-crispness.mjs",
     "check:tarpaulin": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-tarpaulin.mjs",
@@ -41,7 +42,7 @@
     "pack:eco": "node scripts/build-asset-pack.mjs eco-fiesta-v1",
     "pack:all": "node scripts/build-asset-pack.mjs",
     "check:perf": "node scripts/check-performance.mjs",
-    "check": "npm run check:home && npm run check:certs && npm run check:clipart && npm run check:cache && npm run check:affordances && npm run check:artboard && npm run check:fit && npm run check:scale && npm run check:fonts && npm run check:zoom-crisp && npm run check:tarpaulin && npm run check:cmyk && npm run check:identity && npm run check:whatsnew && npm run check:wordart-config && npm run check:edit-panel && npm run check:floor && npm run check:perf"
+    "check": "npm run check:home && npm run check:certs && npm run check:clipart && npm run check:cache && npm run check:affordances && npm run check:artboard && npm run check:fit && npm run check:scale && npm run check:fonts && npm run check:zoom-crisp && npm run check:tarpaulin && npm run check:cmyk && npm run check:identity && npm run check:whatsnew && npm run check:wordart-config && npm run check:edit-panel && npm run check:selection-chrome && npm run check:floor && npm run check:perf"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
