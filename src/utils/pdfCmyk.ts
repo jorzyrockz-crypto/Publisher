@@ -141,16 +141,31 @@ export function buildCmykPdf(
 
 /** How much the exporter may over-sample: the print target, inside a canvas budget. */
 export function cmykRenderScale(page: Page, bleedIn = 0): number {
-  const bleedPx = Math.max(0, bleedIn) * pxPerInchFor(page);
-  // Include the bleed expansion in the budget. Otherwise a page that fits exactly before bleed
-  // can exceed the allocation cap as soon as the exporter adds pixels around all four edges.
-  const width = page.width + bleedPx * 2;
-  const height = page.height + bleedPx * 2;
-  const area = Math.max(1, width * height);
+  const ppi = pxPerInchFor(page);
+  const safeBleedIn = Number.isFinite(bleedIn) ? Math.max(0, bleedIn) : 0;
+  const bleedDesignPx = safeBleedIn * ppi;
   // CMYK export targets 300 dpi on paper; banners use the size-based 150/100 dpi print target.
-  const targetDpi = pxPerInchFor(page) < 96 ? printTargetDpi(page) : 300;
-  const target = targetDpi / pxPerInchFor(page);
-  return Math.max(Number.EPSILON, Math.min(target, Math.sqrt(CMYK_MAX_PIXELS / area)));
+  const targetDpi = ppi < 96 ? printTargetDpi(page) : 300;
+  const target = targetDpi / ppi;
+
+  // The renderer rounds the page dimensions, then bleed adds separately rounded pixels on each edge.
+  // Fit against those exact integer dimensions; a continuous-area estimate can exceed the cap by
+  // a few pixels after rounding, especially on wide-format pages.
+  const fits = (scale: number): boolean => {
+    const width = Math.round(page.width * scale) + Math.round(bleedDesignPx * scale) * 2;
+    const height = Math.round(page.height * scale) + Math.round(bleedDesignPx * scale) * 2;
+    return Number.isFinite(width * height) && width * height <= CMYK_MAX_PIXELS;
+  };
+
+  if (fits(target)) return target;
+  let low = 0;
+  let high = target;
+  for (let iteration = 0; iteration < 52; iteration += 1) {
+    const mid = (low + high) / 2;
+    if (fits(mid)) low = mid;
+    else high = mid;
+  }
+  return Math.max(Number.EPSILON, low);
 }
 
 /** The DPI a CMYK export will actually land at, for the card to quote before the click. */
