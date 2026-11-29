@@ -27,9 +27,9 @@ export interface CmykPdfPage {
   drawY: number;
   drawWidth: number;
   drawHeight: number;
-  /** CMYK plates, 4 bytes per pixel, row-major. */
+  /** Row-major CMYK plate bytes; raw only when `deflated` is false, otherwise zlib-compressed. */
   data: Uint8Array;
-  /** True when `data` is already zlib-compressed (PDF FlateDecode). */
+  /** False for raw plate bytes; true or omitted for zlib-compressed data (PDF FlateDecode). */
   deflated?: boolean;
   /** Vector crop marks, in points: `[x1, y1, x2, y2]` pairs. */
   marks?: number[][];
