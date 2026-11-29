@@ -161,11 +161,54 @@ function isText(el: PublisherElement): el is TextElement {
   return el.type === 'text';
 }
 
-/** The headline of a page: the largest type, ignoring curved/label noise. */
+/**
+ * Pick the page's display headline without mistaking a long recipient name, oversized
+ * quotation, or decorative label for the actual title. Explicit title-like identifiers
+ * win; otherwise use a conservative score across size, brevity, hierarchy, and placement.
+ */
 function findHeadline(elements: PublisherElement[]): TextElement | undefined {
-  const texts = elements.filter(isText).filter((el) => el.visible !== false && el.text.trim().length > 0);
-  if (!texts.length) return undefined;
-  return [...texts].sort((a, b) => b.fontSize - a.fontSize || a.y - b.y)[0];
+  const visible = elements.filter(
+    (el): el is TextElement => isText(el) && el.visible !== false && el.text.trim().length > 0,
+  );
+  if (!visible.length) return undefined;
+
+  const titleHint = /(?:^|[-_\\s])(title|headline|heading|hero|banner|masthead|display)(?:$|[-_\\s])/i;
+  const excludedHint = /(?:recipient|awardee|student|learner|honoree|signature|caption|footer|date|address|phone|email|school-year|subtitle|description|body|paragraph|quote|label|tagline)/i;
+  const cleanText = (el: TextElement) =>
+    el.text.replace(/\\{\\{[^}]+\\}\\}/g, '').replace(/\\s+/g, ' ').trim();
+  const score = (el: TextElement) => {
+    const copy = cleanText(el);
+    const identity = `${el.id} ${el.name ?? ''}`;
+    const hinted = titleHint.test(identity);
+    const excluded = excludedHint.test(identity);
+    const words = copy.split(/\\s+/).filter(Boolean).length;
+    const concise = copy.length >= 3 && copy.length <= 64 && words <= 10;
+    const size = Math.min(el.fontSize, 72) * 1.35;
+    const weight = el.fontWeight === 'bold' || Number(el.fontWeight) >= 700 ? 5 : 0;
+    const authoredDisplay = el.fontRole === 'display' || el.fontRole === 'script' ? 9 : 0;
+    const art = el.isWordArt || (el.wordArtStyle && el.wordArtStyle !== 'none') ? 12 : 0;
+    const top = Math.max(0, 1 - el.y / Math.max(1, ...elements.map((item) => item.y + item.height))) * 5;
+    const sentencePenalty = /[.!?]$/.test(copy) && copy.length > 24 ? 18 : 0;
+    return size + weight + authoredDisplay + art + top + (hinted ? 100 : 0) -
+      (excluded ? 45 : 0) - (!concise ? 35 : 0) - sentencePenalty;
+  };
+
+  // A clear, explicitly named title is stronger evidence than typography alone.
+  const explicitlyNamed = visible
+    .filter((el) => titleHint.test(`${el.id} ${el.name ?? ''}`) && !excludedHint.test(`${el.id} ${el.name ?? ''}`))
+    .sort((a, b) => score(b) - score(a));
+  if (explicitlyNamed.length) return explicitlyNamed[0];
+
+  const candidates = visible.filter((el) => {
+    const identity = `${el.id} ${el.name ?? ''}`;
+    const copy = cleanText(el);
+    return !excludedHint.test(identity) && el.fontSize >= 14 &&
+      copy.length >= 3 && copy.length <= 64 &&
+      copy.split(/\\s+/).filter(Boolean).length <= 10 &&
+      !(/[.!?]$/.test(copy) && copy.length > 24);
+  });
+  const pool = candidates.length ? candidates : visible;
+  return [...pool].sort((a, b) => score(b) - score(a) || a.y - b.y)[0];
 }
 
 /** True when a photo sits behind this box, so the type must stay plain. */
