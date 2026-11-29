@@ -1,3 +1,5 @@
+import { publicAsset } from '../utils/publicAsset';
+
 /**
  * The application's identity, in one place.
  *
@@ -39,8 +41,8 @@ export const BRAND = {
   tagline: 'Freedom to Paint',
   /** The mark, at the sizes the app actually paints it. One square, scaled — never stretched. */
   mark: {
-    src: '/brand/studiopress-icon-192.png',
-    srcSet: '/brand/studiopress-icon-192.png 192w, /brand/studiopress-icon-512.png 512w',
+    src: publicAsset('brand/studiopress-icon-192.png'),
+    srcSet: `${publicAsset('brand/studiopress-icon-192.png')} 192w, ${publicAsset('brand/studiopress-icon-512.png')} 512w`,
     /** Square by definition; the components assert this rather than trusting a class name. */
     aspect: 1,
     /** The artwork's own corner radius, as a fraction of its width. */
