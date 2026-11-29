@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Upload, FileSpreadsheet, FileDown, Layers, Check } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import type { Page, TextElement } from '../../types/publisher';
@@ -14,7 +14,7 @@ const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, c => c.toUpper
 
 export const BulkCertificateModal: React.FC = () => {
   const { project, activePage, setProject } = usePublisher();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);\n  useEffect(() => { const show = () => { setOpen(true); setStep(0); }; window.addEventListener('publisher:open-bulk-certificates', show); return () => window.removeEventListener('publisher:open-bulk-certificates', show); }, []);
   const [step, setStep] = useState(0);
   const [raw, setRaw] = useState('Juan Dela Cruz\nMaria Santos\nPedro Reyes');
   const [rows, setRows] = useState<Row[]>([]);
