@@ -25,6 +25,7 @@ untagged DeviceCMYK before using it for a production run.
 2. **Colours keep their own plates**, with black coming in only in the last third of the density range
    (`BLACK_START = 0.3`), so mid-tones stay chromatic instead of turning into flat shadows.
 3. **Total ink is clamped** to configurable software defaults: **280 %** for banner exports and **300 %** for paper exports. These numeric ceilings are not validated press or material specifications. Black survives the clamp where possible; chromatic plates give way.
+4. **The stored 8-bit plates are checked again after rounding**, so independent byte quantization cannot push the PDF samples above the configured TAC ceiling.
 
 Worked examples (banner limit):
 
