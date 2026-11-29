@@ -17,7 +17,7 @@ export const BulkCertificateModal: React.FC = () => {
   const { project, activePage, setProject } = usePublisher();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
-  const [raw, setRaw] = useState('Juan Dela Cruz\\nMaria Santos\\nPedro Reyes');
+  const [raw, setRaw] = useState('Juan Dela Cruz\nMaria Santos\nPedro Reyes');
   const [rows, setRows] = useState<Row[]>([{id:'0',values:['Juan Dela Cruz'],selected:true},{id:'1',values:['Maria Santos'],selected:true},{id:'2',values:['Pedro Reyes'],selected:true}]);
   const cancelRef = useRef(false);
   const [preset, setPreset] = useState<Preset>(2);
@@ -40,7 +40,7 @@ export const BulkCertificateModal: React.FC = () => {
     const show = () => {
       const initial: Record<string,string> = {};
       fields.tags.forEach(tag => { if (/name|recipient/i.test(tag)) initial[tag] = 'Column 1'; });
-      fields.text.forEach(el => { if (/script|name|recipient/i.test(el.fontRole || '') || /{{\\s*(name|recipient)/i.test(el.text)) initial[el.id] = 'Column 1'; });
+      fields.text.forEach(el => { if (/script|name|recipient/i.test(el.fontRole || '') || /{{\s*(name|recipient)/i.test(el.text)) initial[el.id] = 'Column 1'; });
       setMapping(initial); setOpen(true); setStep(0);
     };
     window.addEventListener('publisher:open-bulk-certificates', show);
