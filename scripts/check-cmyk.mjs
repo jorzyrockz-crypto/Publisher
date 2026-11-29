@@ -167,6 +167,23 @@ const sheet = (box, extra = {}) => ({
   ...extra,
 });
 
+check('PDF writer rejects uncompressed image data with mismatched dimensions', (() => {
+  try {
+    buildCmykPdf([sheet(a4Box, { width: 3 })]);
+    return false;
+  } catch (error) {
+    return error instanceof Error && error.message.includes('does not match its dimensions');
+  }
+})());
+check('PDF writer rejects invalid page geometry', (() => {
+  try {
+    buildCmykPdf([sheet(a4Box, { drawWidth: Number.NaN })]);
+    return false;
+  } catch (error) {
+    return error instanceof Error && error.message.includes('invalid dimensions');
+  }
+})());
+
 const bytes = buildCmykPdf([sheet(a4Box)], { title: 'A4', creator: 'StudioPress (CMYK)' });
 const text = Buffer.from(bytes).toString('latin1');
 
