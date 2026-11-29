@@ -80,6 +80,12 @@ export function buildCmykPdfParts(
     if (!(page.data instanceof Uint8Array) || page.data.length === 0) {
       throw new Error(`CMYK PDF page ${index + 1} has no image data`);
     }
+    if (
+      page.marks &&
+      page.marks.some((mark) => mark.length !== 4 || mark.some((coordinate) => !Number.isFinite(coordinate)))
+    ) {
+      throw new Error(`CMYK PDF page ${index + 1} has invalid crop-mark coordinates`);
+    }
     if (page.deflated === false && page.data.length !== page.width * page.height * 4) {
       throw new Error(`CMYK PDF page ${index + 1} image data does not match its dimensions`);
     }
