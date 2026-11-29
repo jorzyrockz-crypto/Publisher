@@ -1,4 +1,4 @@
-import { PageSizeDefinition } from '../types/publisher';
+import type { PageSizeDefinition } from '../types/publisher';
 
 export const PAGE_SIZES: PageSizeDefinition[] = [
   {
@@ -134,5 +134,99 @@ export const PAGE_SIZES: PageSizeDefinition[] = [
     width: 1584,
     height: 396,
     category: 'Card & Social',
+  },
+  /*
+   * Tarpaulin — the sizes a Philippine print shop actually cuts, in feet, because that is how they are
+   * priced (per square foot) and how they are ordered ("four by eight, two eyelets a foot").
+   *
+   * These are the only presets that do not use the paper resolution. A 4 × 8 ft banner is 384 × 768
+   * design inches; at 96 px/in that is a 36 864 px wide page, which no browser will paint and no laptop
+   * will scroll. At 48 px/in it is 2 304 × 4 608 — the same order of magnitude as a big tarpapel — and
+   * the page still carries its own `pxPerInch`, so the physical size in the PDF, the size readout and the
+   * placed-image DPI all stay truthful. `docs/tarpaulin.md`.
+   *
+   * `printDpi` follows the trade: 150 up to four feet (read from a few steps away), 100 beyond it (read
+   * from across a room). Nothing is gained by printing a 4 × 8 ft banner at 300.
+   */
+  {
+    name: 'tarpaulin-2x3',
+    displayName: 'Tarpaulin 2 × 3 ft',
+    width: 1152,
+    height: 1728,
+    category: 'Tarpaulin',
+    pxPerInch: 48,
+    printDpi: 150,
+  },
+  {
+    name: 'tarpaulin-2x4',
+    displayName: 'Tarpaulin 2 × 4 ft',
+    width: 1152,
+    height: 2304,
+    category: 'Tarpaulin',
+    pxPerInch: 48,
+    printDpi: 150,
+  },
+  {
+    name: 'tarpaulin-3x4',
+    displayName: 'Tarpaulin 3 × 4 ft',
+    width: 1728,
+    height: 2304,
+    category: 'Tarpaulin',
+    pxPerInch: 48,
+    printDpi: 150,
+  },
+  {
+    name: 'tarpaulin-4x6',
+    displayName: 'Tarpaulin 4 × 6 ft',
+    width: 2304,
+    height: 3456,
+    category: 'Tarpaulin',
+    pxPerInch: 48,
+    printDpi: 100,
+  },
+  {
+    name: 'tarpaulin-2x8',
+    displayName: 'Tarpaulin 2 × 8 ft',
+    width: 1152,
+    height: 4608,
+    category: 'Tarpaulin',
+    pxPerInch: 48,
+    printDpi: 100,
+  },
+  {
+    name: 'tarpaulin-3x8',
+    displayName: 'Tarpaulin 3 × 8 ft',
+    width: 1728,
+    height: 4608,
+    category: 'Tarpaulin',
+    pxPerInch: 48,
+    printDpi: 100,
+  },
+  {
+    name: 'tarpaulin-4x8',
+    displayName: 'Tarpaulin 4 × 8 ft',
+    width: 2304,
+    height: 4608,
+    category: 'Tarpaulin',
+    pxPerInch: 48,
+    printDpi: 100,
+  },
+  {
+    name: 'tarpaulin-4x10',
+    displayName: 'Tarpaulin 4 × 10 ft',
+    width: 2304,
+    height: 5760,
+    category: 'Tarpaulin',
+    pxPerInch: 48,
+    printDpi: 100,
+  },
+  {
+    name: 'tarpaulin-6x8',
+    displayName: 'Tarpaulin 6 × 8 ft',
+    width: 3456,
+    height: 4608,
+    category: 'Tarpaulin',
+    pxPerInch: 48,
+    printDpi: 100,
   },
 ];

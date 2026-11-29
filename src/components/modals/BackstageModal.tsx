@@ -11,6 +11,10 @@ import {
   exportAllPagesToPngZip,
 } from '../../utils/imageExport';
 import { exportToPdf, exportBookletPdf, exportTarpapelPdf } from '../../utils/pdfExport';
+import { exportToCmykPdf } from '../../utils/cmykExport';
+import { cmykExportDpi } from '../../utils/pdfCmyk';
+import { tacLimitFor } from '../../utils/cmyk';
+import { pngExportDpi } from '../../utils/printSize';
 import { PROJECT_FILE_ACCEPT } from '../../utils/projectFile';
 import {
   PrintLayoutMode,
@@ -73,6 +77,9 @@ export const BackstageModal: React.FC = () => {
   const [transparentPng, setTransparentPng] = useState<boolean>(false);
   const [pdfBleedIn, setPdfBleedIn] = useState<number>(0);
   const [pdfCropMarks, setPdfCropMarks] = useState<boolean>(false);
+  // sRGB hands the conversion to the RIP (its profile, its guess). CMYK does it here, in the open, with the
+  // material's ink limit — the "PDF Print · CMYK" that Canva offers, and what a tarp shop wants to receive.
+  const [pdfColour, setPdfColour] = useState<'srgb' | 'cmyk'>('srgb');
   const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
   const [tarpapelPreviewMode, setTarpapelPreviewMode] = useState<'map' | 'tile'>('map');
   const [tarpapelInspectTileIdx, setTarpapelInspectTileIdx] = useState<number>(0);
@@ -1630,8 +1637,47 @@ export const BackstageModal: React.FC = () => {
                       />
                       <span>Crop marks &amp; trim guides</span>
                     </label>
+
+                    <div className="pt-1">
+                      <span className="block text-[11px] font-semibold text-slate-700 mb-1">Colour</span>
+                      <div className="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-white border border-[#e5e9ee]">
+                        {(
+                          [
+                            ['srgb', 'sRGB'],
+                            ['cmyk', 'CMYK'],
+                          ] as const
+                        ).map(([value, label]) => (
+                          <button
+                            key={value}
+                            type="button"
+                            onClick={() => setPdfColour(value)}
+                            aria-pressed={pdfColour === value}
+                            className={`py-1 rounded-[6px] text-[11px] font-semibold transition cursor-pointer ${
+                              pdfColour === value
+                                ? 'bg-[#efeafd] text-[#5c4bb8] shadow-xs'
+                                : 'text-slate-500 hover:text-slate-700'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
                     <p className="text-[10px] leading-snug text-slate-400">
-                      Bleed extends artwork past the trim edge and adds a 0.25&quot; margin for printer marks.
+                      {pdfColour === 'cmyk' ? (
+                        <>
+                          Converted here — black generation, greys on the black plate alone, total ink held to{' '}
+                          {Math.round(tacLimitFor(activePage) * 100)} %. {cmykExportDpi(activePage)} dpi at this
+                          size. A tarp shop prints the numbers as written instead of converting again. This is
+                          not an ICC profile transform.
+                        </>
+                      ) : (
+                        <>
+                          Bleed extends artwork past the trim edge and adds a 0.25&quot; margin for printer marks.
+                          sRGB leaves the CMYK conversion to the shop&apos;s RIP, and to its default profile.
+                        </>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -1639,16 +1685,23 @@ export const BackstageModal: React.FC = () => {
                   disabled={isPreparingPrint}
                   onClick={() =>
                     runExportOrPrintTask(async () => {
-                      await exportToPdf(project, {
-                        bleedIn: pdfBleedIn,
-                        cropMarks: pdfCropMarks,
-                      });
+                      if (pdfColour === 'cmyk') {
+                        await exportToCmykPdf(project, {
+                          bleedIn: pdfBleedIn,
+                          cropMarks: pdfCropMarks,
+                        });
+                      } else {
+                        await exportToPdf(project, {
+                          bleedIn: pdfBleedIn,
+                          cropMarks: pdfCropMarks,
+                        });
+                      }
                       confetti({ particleCount: 35 });
                     })
                   }
                   className="mt-6 w-full py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 active:scale-95 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
                 >
-                  {isPreparingPrint ? 'Exporting...' : 'Create PDF'}
+                  {isPreparingPrint ? 'Exporting...' : pdfColour === 'cmyk' ? 'Create CMYK PDF' : 'Create PDF'}
                 </button>
               </div>
 
@@ -1658,9 +1711,12 @@ export const BackstageModal: React.FC = () => {
                   <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
                     <ImageIcon size={24} />
                   </div>
-                  <h3 className="font-bold text-sm text-slate-800">PNG Image (300 DPI)</h3>
+                  <h3 className="font-bold text-sm text-slate-800">
+                    PNG Image ({pngExportDpi(activePage)} DPI)
+                  </h3>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Lossless high-definition raster image of the currently selected page.
+                    Lossless high-definition raster image of the currently selected page — 300 DPI of the
+                    printed size where the canvas can afford it, and the real figure when it cannot.
                   </p>
                   <label className="mt-3 flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                     <input
@@ -1733,7 +1789,9 @@ export const BackstageModal: React.FC = () => {
                 <div>
                   <h3 className="font-bold text-sm text-slate-800">All Pages as PNG (ZIP)</h3>
                   <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                    Every page rendered at 300 DPI and packaged into one downloadable ZIP
+                    Every page rendered at{' '}
+                    {Math.min(...project.pages.map((pg) => pngExportDpi(pg)))} DPI and packaged into one
+                    downloadable ZIP
                     {zipProgress ? ` — ${zipProgress.done}/${zipProgress.total} pages…` : '.'}
                   </p>
                 </div>
@@ -1745,7 +1803,6 @@ export const BackstageModal: React.FC = () => {
                     setZipProgress({ done: 0, total: project.pages.length });
                     try {
                       await exportAllPagesToPngZip(project, {
-                        scale: 2,
                         onProgress: (done, total) => setZipProgress({ done, total }),
                       });
                       confetti({ particleCount: 35 });

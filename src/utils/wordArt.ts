@@ -1,4 +1,4 @@
-import type { WordArtStyle } from '../types/publisher';
+import type { TextElement, WordArtCustomConfig, WordArtCurveType, WordArtStyle } from '../types/publisher';
 
 /**
  * The WordArt catalogue — one list for the gallery, the inspector and the
@@ -1559,8 +1559,15 @@ export interface WordArtSpec {
   fontFamily?: string;
 }
 
-export function wordArtSpec(style?: WordArtStyle): WordArtSpec | undefined {
-  const paint = wordArtPaint(style);
+/**
+ * The same spec, for a paint that has already been resolved — the element's overrides folded into its
+ * preset. Passing nothing is the old behaviour, byte for byte, so every existing caller is unaffected.
+ */
+export function wordArtSpec(
+  style?: WordArtStyle,
+  resolved?: WordArtPaint
+): WordArtSpec | undefined {
+  const paint = resolved ?? wordArtPaint(style);
   if (!paint) return undefined;
   return {
     id: style,
@@ -1862,8 +1869,11 @@ export function outlineStrokeCss(paint?: WordArtPaint): string {
  * reaching into `wordArtPaint` there to do the arithmetic a second time is how the silhouette ended
  * up half a ring wide once already. Same 72 px reference as `strokeCss` and the canvas painter.
  */
-export function wordArtOutlineStrokeCss(style?: WordArtStyle): string | undefined {
-  const stroke = outlineStrokeCss(wordArtPaint(style));
+export function wordArtOutlineStrokeCss(
+  style?: WordArtStyle,
+  resolved?: WordArtPaint
+): string | undefined {
+  const stroke = outlineStrokeCss(resolved ?? wordArtPaint(style));
   return stroke || undefined;
 }
 
@@ -2041,8 +2051,8 @@ export function rimNeedsOwnLayer(paint?: WordArtPaint): boolean {
   return fat && Boolean(paint.gradient);
 }
 
-export function wordArtCss(style?: WordArtStyle): WordArtCss {
-  const paint = wordArtPaint(style);
+export function wordArtCss(style?: WordArtStyle, resolved?: WordArtPaint): WordArtCss {
+  const paint = resolved ?? wordArtPaint(style);
   if (!paint) return {};
   const css: WordArtCss = { fontWeight: paint.weight };
   if (paint.italic) css.fontStyle = 'italic';
@@ -2073,4 +2083,294 @@ export function wordArtCss(style?: WordArtStyle): WordArtCss {
   const chain = wordArtShadowChain(paint);
   if (chain.length) css.filter = chain.map((s) => `drop-shadow(${shadowCss(s)})`).join(' ');
   return css;
+}
+
+/* ================================================================== *
+ * Customisation — the preset as a seed, the element as the override.
+ *
+ * A WordArt style is 15 numbers (a gradient, a rim, a keyline, an
+ * extrusion, a few shadows, an arc) and until now they were welded
+ * together: liking the clay of "Award Trophy Gold" but wanting it in
+ * teal meant not having it. `TextElement.wordArtConfig` is the layer in
+ * between. It holds *only what the user changed*, so:
+ *
+ *   · no config → the preset paints exactly as authored (byte for byte,
+ *     which is why every field below is a delta rather than a full
+ *     value — a 7-stop chrome gradient must not collapse to 2 stops
+ *     because somebody moved the angle);
+ *   · `resolveWordArtConfig` answers "what do the controls show", seeded
+ *     from the preset and overwritten by whatever is set;
+ *   · `resolveWordArtPaint` folds the set fields back into a `WordArtPaint`,
+ *     so the DOM painter, the canvas painter, the PNG and the PDF all read
+ *     one resolved paint and cannot disagree.
+ * ================================================================== */
+
+/** The config every WordArt box can show a value for, even when it sets none of them. */
+export type ResolvedWordArtConfig = Required<WordArtCustomConfig>;
+
+const FALLBACK_FILL = '#111827';
+
+/** Every key `WordArtCustomConfig` may carry — used to know whether a box has been customised. */
+export const WORD_ART_CONFIG_KEYS = [
+  'fillMode',
+  'fillColor1',
+  'fillColor2',
+  'fillAngle',
+  'strokeColor',
+  'strokeWidth',
+  'outerStrokeColor',
+  'outerStrokeWidth',
+  'extrusionDepth',
+  'extrusionColor',
+  'shadowColor',
+  'shadowBlur',
+  'shadowOffsetY',
+  'curveType',
+  'curveAmount',
+] as const satisfies readonly (keyof WordArtCustomConfig)[];
+
+/** True when the box carries at least one override — which is what makes `Reset` worth showing. */
+export function wordArtHasOverrides(config?: WordArtCustomConfig): boolean {
+  if (!config) return false;
+  return WORD_ART_CONFIG_KEYS.some((key) => config[key] !== undefined);
+}
+
+/**
+ * Where a preset's shadow lives, because "the shadow" can mean three different things.
+ *
+ *  · `cast`   — the long shadow the style paints after the letters (`castShadow`);
+ *  · `single` — the one entry in `shadows`, which most presets use for their only shadow;
+ *  · `add`    — the style's light is a *stack* (neon has three glows, retro two blocks). Overwriting
+ *               one entry would silently change the look, so the configured shadow is added on top.
+ */
+type ShadowSource = { kind: 'cast' | 'single' | 'add'; dx: number; dy: number; blur: number; color: string };
+
+function seedShadowSource(paint?: WordArtPaint): ShadowSource {
+  if (paint?.castShadow) {
+    const { dx, dy, blur, color } = paint.castShadow;
+    return { kind: 'cast', dx, dy, blur, color };
+  }
+  if (paint?.shadows.length === 1) {
+    const { dx, dy, blur, color } = paint.shadows[0];
+    return { kind: 'single', dx, dy, blur, color };
+  }
+  // A style whose light is a *stack*, or which casts no shadow at all, is not described by these three
+  // controls: the stack is the preset's own light and the shadow control adds to it. So the seed is
+  // neutral — blur 0 is "no added shadow", which is the truth and paints nothing.
+  return { kind: 'add', dx: 0, dy: 0, blur: 0, color: paint?.shadows[0]?.color ?? 'rgba(15,23,42,0.35)' };
+}
+
+/** The arc a preset authors, on the Curve control's 0–100 scale, and its shape. */
+function seedCurve(paint?: WordArtPaint): { curveType: WordArtCurveType; curveAmount: number } {
+  const arc = Math.round((paint?.arc ?? 0) * 100);
+  if (arc === 0) return { curveType: 'none', curveAmount: 0 };
+  return { curveType: arc > 0 ? 'arch-up' : 'arch-down', curveAmount: Math.min(100, Math.abs(arc)) };
+}
+
+/** The depth a preset's extrusion actually reaches, in pixels. */
+function extrusionDepthOf(paint?: WordArtPaint): number {
+  const ex = paint?.extrusion;
+  if (!ex) return 0;
+  // To a tenth, because writing the seeded number back must land on the same depth: a rounded seed was
+  // a slider that changed a 9.2 px block to 9 px the first time it was touched.
+  return Math.min(16, Math.round(Math.hypot(ex.dx, ex.dy) * ex.steps * 10) / 10);
+}
+
+/**
+ * The values the controls show for an element: the preset's own numbers, then its overrides.
+ *
+ * Element-level legacy fields are folded in where they are the same decision — a `textCurve` set by the
+ * old slider *is* the curve control's value, and showing "None" while the canvas is arched would be a
+ * control that lies.
+ */
+export function resolveWordArtConfig(el: TextElement): ResolvedWordArtConfig {
+  const paint = el.isWordArt ? wordArtPaint(el.wordArtStyle) : undefined;
+  const overrides = el.wordArtConfig ?? {};
+  const gradient = paint?.gradient;
+  const stops = gradient?.stops ?? [];
+  const firstStop = stops[0]?.color ?? paint?.fill ?? FALLBACK_FILL;
+  const lastStop = stops.length > 1 ? stops[stops.length - 1].color : lerpHex(firstStop, '#ffffff', 0.45);
+  const shadow = seedShadowSource(paint);
+  const curve = seedCurve(paint);
+  const legacyCurve = el.isWordArt && el.textCurve ? el.textCurve : 0;
+
+  const seeded: ResolvedWordArtConfig = {
+    fillMode: gradient ? 'gradient' : 'solid',
+    fillColor1: firstStop,
+    fillColor2: lastStop,
+    fillAngle: gradient?.angle ?? 180,
+    strokeColor: paint?.stroke?.color ?? '#ffffff',
+    strokeWidth: paint ? wordArtRimWidth(paint) : 0,
+    outerStrokeColor: paint?.outline?.color ?? '#0f172a',
+    outerStrokeWidth: paint?.outline?.width ?? 0,
+    extrusionDepth: extrusionDepthOf(paint),
+    extrusionColor: paint?.extrusion?.endColor ?? '#475569',
+    shadowColor: shadow.color,
+    shadowBlur: shadow.blur,
+    shadowOffsetY: shadow.dy,
+    curveType:
+      legacyCurve !== 0
+        ? legacyCurve > 0
+          ? 'arch-up'
+          : 'arch-down'
+        : curve.curveType,
+    curveAmount:
+      legacyCurve !== 0 ? Math.min(100, Math.abs(legacyCurve)) : curve.curveAmount,
+  };
+
+  const resolved = { ...seeded } as ResolvedWordArtConfig;
+  for (const key of WORD_ART_CONFIG_KEYS) {
+    const value = overrides[key];
+    if (value !== undefined) (resolved as Record<string, unknown>)[key] = value;
+  }
+  return resolved;
+}
+
+/** A gradient stop list with its ends recoloured, middle stops left exactly where they were. */
+function recolourStops(
+  stops: { offset: number; color: string }[],
+  first?: string,
+  last?: string
+): { offset: number; color: string }[] {
+  const next = stops.map((stop) => ({ ...stop }));
+  if (first) next[0] = { ...next[0], color: first };
+  if (last) next[next.length - 1] = { ...next[next.length - 1], color: last };
+  return next;
+}
+
+const DEFAULT_EXTRUSION_DIR: [number, number] = [1, 1];
+
+/**
+ * The paint for an element: its preset, with the overrides that are actually set folded in.
+ *
+ * Returns the *preset's own object* when nothing is overridden — not a copy — so the common case costs
+ * nothing and stays identical to `wordArtPaint` for every caller that then reads it.
+ */
+export function resolveWordArtPaint(el: TextElement): WordArtPaint | undefined {
+  const base = el.isWordArt ? wordArtPaint(el.wordArtStyle) : undefined;
+  if (!base) return undefined;
+  const cfg = el.wordArtConfig;
+  if (!cfg || !wordArtHasOverrides(cfg)) return base;
+
+  const next: WordArtPaint = { ...base };
+  const resolved = resolveWordArtConfig(el);
+
+  // ── Face: solid, or the preset's gradient with its ends recoloured ────────────────────────────
+  if (cfg.fillMode === 'solid' || (cfg.fillMode !== 'gradient' && !base.gradient && cfg.fillColor1)) {
+    next.fill = resolved.fillColor1;
+    next.gradient = undefined;
+  } else if (base.gradient || cfg.fillMode === 'gradient') {
+    const stops =
+      base.gradient?.stops?.length
+        ? recolourStops(base.gradient.stops, cfg.fillColor1, cfg.fillColor2)
+        : [
+            { offset: 0, color: resolved.fillColor1 },
+            { offset: 1, color: resolved.fillColor2 },
+          ];
+    next.gradient = { angle: cfg.fillAngle ?? base.gradient?.angle ?? 180, stops };
+    next.fill = undefined;
+  } else if (cfg.fillColor1) {
+    next.fill = cfg.fillColor1;
+  }
+
+  // ── Rim and keyline: the width in the config is the width you see ─────────────────────────────
+  if (cfg.strokeWidth !== undefined || cfg.strokeColor !== undefined) {
+    const width = cfg.strokeWidth ?? resolved.strokeWidth;
+    next.stroke = width > 0 ? { width, color: cfg.strokeColor ?? resolved.strokeColor } : undefined;
+    // A heavy rim is authored at half the width it shows; the control speaks in visible pixels, so the
+    // doubling has already happened by the time it reaches here.
+    next.heavyStroke = false;
+  }
+  if (cfg.outerStrokeWidth !== undefined || cfg.outerStrokeColor !== undefined) {
+    const width = cfg.outerStrokeWidth ?? resolved.outerStrokeWidth;
+    next.outline =
+      width > 0 ? { width, color: cfg.outerStrokeColor ?? resolved.outerStrokeColor } : undefined;
+  }
+
+  // ── 3D block ─────────────────────────────────────────────────────────────────────────────────
+  if (cfg.extrusionDepth !== undefined || cfg.extrusionColor !== undefined) {
+    const depth = Math.max(0, Math.min(16, cfg.extrusionDepth ?? resolved.extrusionDepth));
+    if (depth <= 0) {
+      next.extrusion = undefined;
+    } else {
+      const steps = Math.max(1, Math.round(depth));
+      const [dirX, dirY] = base.extrusion
+        ? ([base.extrusion.dx, base.extrusion.dy] as [number, number])
+        : DEFAULT_EXTRUSION_DIR;
+      const len = Math.hypot(dirX, dirY) || 1;
+      const per = depth / steps;
+      const end = cfg.extrusionColor ?? base.extrusion?.endColor ?? resolved.extrusionColor;
+      next.extrusion = {
+        steps,
+        dx: round2((dirX / len) * per),
+        dy: round2((dirY / len) * per),
+        // Depth alone keeps the preset's own two ends (the block's ramp is part of its look); a colour
+        // override is one colour, so its near end is that colour in shadow — still a block, not a slab.
+        startColor:
+          cfg.extrusionColor !== undefined
+            ? lerpHex(end, '#000000', 0.35)
+            : (base.extrusion?.startColor ?? lerpHex(end, '#000000', 0.35)),
+        endColor: end,
+      };
+    }
+  }
+
+  // ── Shadow ───────────────────────────────────────────────────────────────────────────────────
+  if (
+    cfg.shadowColor !== undefined ||
+    cfg.shadowBlur !== undefined ||
+    cfg.shadowOffsetY !== undefined
+  ) {
+    const source = seedShadowSource(base);
+    const shadow: WordArtShadow = {
+      // The horizontal offset is the preset's own: the control owns blur, vertical offset and colour, and
+      // silently flattening a 4 px sideways shadow to 0 would be a change nobody asked for.
+      dx: source.dx,
+      dy: cfg.shadowOffsetY ?? resolved.shadowOffsetY,
+      blur: Math.max(0, Math.min(24, cfg.shadowBlur ?? resolved.shadowBlur)),
+      color: cfg.shadowColor ?? resolved.shadowColor,
+    };
+    if (source.kind === 'cast') {
+      next.castShadow = shadow;
+    } else if (source.kind === 'single') {
+      // The style has exactly one shadow, so the control *is* that shadow rather than a second one.
+      next.shadows = [shadow];
+    } else if (shadow.blur > 0 || shadow.dy !== 0 || shadow.dx !== 0) {
+      next.castShadow = shadow;
+    } else {
+      // A shadow with no blur and no offset paints nothing, so adding it would only make the paint
+      // object differ from the preset it is supposed to be describing.
+      delete (next as { castShadow?: WordArtShadow }).castShadow;
+    }
+  }
+
+  return next;
+}
+
+/**
+ * The curve an element paints, when the box states one: a shape plus the signed bend the arc layout
+ * understands. Returns `null` when the config says nothing about the curve, which leaves the old
+ * `textCurve` / preset-arc behaviour exactly as it was — that fallback lives in `textLayout`, next to the
+ * measurement it needs.
+ *
+ * `wave` is not a bend at all — it is a different placement — so it is carried separately and the layout
+ * picks the wave builder.
+ */
+export function resolveWordArtCurve(el: TextElement): {
+  type: WordArtCurveType;
+  amount: number;
+  bend: number;
+  wave: boolean;
+} | null {
+  const cfg = el.isWordArt ? el.wordArtConfig : undefined;
+  if (!cfg || cfg.curveType === undefined) return null;
+  const amount = Math.max(0, Math.min(100, cfg.curveAmount ?? resolveWordArtConfig(el).curveAmount));
+  if (cfg.curveType === 'none') return { type: 'none', amount: 0, bend: 0, wave: false };
+  if (cfg.curveType === 'wave') return { type: 'wave', amount, bend: 0, wave: true };
+  return {
+    type: cfg.curveType,
+    amount,
+    bend: cfg.curveType === 'arch-up' ? amount : -amount,
+    wave: false,
+  };
 }

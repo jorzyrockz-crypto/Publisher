@@ -1,4 +1,4 @@
-import { wordArtItalic, wordArtStyleArc, wordArtWeight } from './wordArt';
+import { resolveWordArtCurve, wordArtItalic, wordArtStyleArc, wordArtWeight } from './wordArt';
 import type { TextElement } from '../types/publisher';
 
 /**
@@ -497,7 +497,26 @@ export function resolveTextCurve(el: TextElement): number {
 }
 
 /**
- * Lays a text element out into absolute lines and runs, in document pixels.
+ * The curve the layout actually builds: a shape named in the box's own WordArt config, or the legacy
+ * bend (`textCurve`, else the preset's arc while the type is one line).
+ *
+ * Two sources, one answer — the renderers never ask "is it curved?" twice and in two ways. A wave is not
+ * a bend: it is a placement along a sine, so it is a plan of its own rather than a sign on a circle.
+ */
+export function resolveCurvePlan(el: TextElement): {
+  bend: number;
+  wave: boolean;
+  amount: number;
+} {
+  if (el.isWordArt) {
+    const stated = resolveWordArtCurve(el);
+    if (stated) return { bend: stated.bend, wave: stated.wave, amount: stated.amount };
+  }
+  return { bend: resolveTextCurve(el), wave: false, amount: 0 };
+}
+
+/**
+ * Lays a text element into absolute lines and runs, in document pixels.
  */
 export function layoutText(el: TextElement, options: TextLayoutOptions = {}): TextLayoutResult {
   const padding = el.padding || 0;
@@ -524,25 +543,39 @@ export function layoutText(el: TextElement, options: TextLayoutOptions = {}): Te
   const textWidth = Math.max(20, columnWidth - listIndent - hanging);
 
   const rawText = applyTextTransform(el.text || '', el);
-  const curveBend = options.ignoreCurve ? 0 : resolveTextCurve(el);
+  const curvePlan = options.ignoreCurve ? { bend: 0, wave: false, amount: 0 } : resolveCurvePlan(el);
+  const curveBend = curvePlan.bend;
+  const curveWave = curvePlan.wave;
 
   // Curved text bypasses line layout: glyphs are placed on an arc instead. Line breaks and wrapping
   // survive — `buildCurveLayout` puts each line on its own arc.
-  if (curveBend !== 0) {
+  if (curveBend !== 0 || curveWave) {
     const build = (size: number) =>
-      buildCurveLayout(
-        el,
-        rawText,
-        size,
-        scriptScale,
-        baselineShift,
-        letterSpacing,
-        wordSpacing,
-        padding,
-        boxW,
-        curveBend,
-        size * lineHeightFactor
-      );
+      curveWave
+        ? buildWaveLayout(
+            el,
+            rawText,
+            size,
+            letterSpacing,
+            wordSpacing,
+            padding,
+            boxW,
+            curvePlan.amount,
+            size * lineHeightFactor
+          )
+        : buildCurveLayout(
+            el,
+            rawText,
+            size,
+            scriptScale,
+            baselineShift,
+            letterSpacing,
+            wordSpacing,
+            padding,
+            boxW,
+            curveBend,
+            size * lineHeightFactor
+          );
 
     let size = baseSize;
     let curve = build(size);
@@ -912,6 +945,80 @@ function buildCurveLayout(
   void el;
   const contentHeight = drop + Math.max(0, rows.length - 1) * rowGap + baseSize * 1.35;
   return { chars, contentHeight };
+}
+
+/**
+ * Places each glyph on a sine along the line — the one curve shape an arc cannot express.
+ *
+ * The arc bends the whole word round a circle; a wave ripples it, so a slogan keeps its left and right
+ * ends where a flat word would have them and the letters ride up and down in between. `amount` is on the
+ * Curve control's 0–100 scale and sets the amplitude as a fraction of the type size (100 → ±1.6em), so a
+ * wave stays a wave at 12 px and at 140 px instead of turning into a hairline or a canyon.
+ *
+ * Each row is centred in the box and carries its own wave, exactly as the arc gives every row its own
+ * arc — a two-line slogan ripples on both lines rather than stacking the second one on the first one's
+ * crest. Glyph rotation comes from the tangent, so the letters lean with the wave.
+ */
+function buildWaveLayout(
+  el: TextElement,
+  text: string,
+  baseSize: number,
+  letterSpacing: number,
+  wordSpacing: number,
+  padding: number,
+  boxW: number,
+  amount: number,
+  lineHeight: number
+): { chars: CurveChar[]; contentHeight: number } {
+  const font = buildFontString(el, baseSize);
+  const chars: CurveChar[] = [];
+  const strength = Math.max(0, Math.min(100, amount)) / 100;
+  if (strength === 0) return { chars, contentHeight: baseSize * 1.35 };
+
+  const amplitude = baseSize * 1.6 * strength;
+  const lineTexts = wrapCurveLines(
+    text.trim(),
+    font,
+    letterSpacing,
+    wordSpacing,
+    Math.max(baseSize * 2, boxW - padding * 2)
+  );
+  const rows = lineTexts.map((line) => Array.from(line));
+  if (rows.every((row) => row.length === 0)) return { chars, contentHeight: baseSize * 1.35 };
+
+  const widths = rows.map((row) => row.map((ch) => measureRun(ch, font, letterSpacing, wordSpacing)));
+  const lineWidths = widths.map((row) => Math.max(1, row.reduce((a, b) => a + b, 0)));
+  const rowGap = Math.max(1, lineHeight);
+  const centre = padding + baseSize * 0.6 + amplitude;
+
+  rows.forEach((row, lineIndex) => {
+    const lineWidth = lineWidths[lineIndex];
+    const left = padding + Math.max(0, (boxW - padding * 2 - lineWidth) / 2);
+    const rowTop = centre + lineIndex * rowGap;
+    let cursor = 0;
+    row.forEach((ch, index) => {
+      const width = widths[lineIndex][index];
+      const u = (cursor + width / 2) / lineWidth; // 0 … 1 along the row
+      const phase = Math.PI * 2 * u;
+      const y = rowTop + amplitude * Math.sin(phase);
+      // dy/dx of the sine, in degrees: the tangent the glyph leans along.
+      const slope = (amplitude * Math.PI * 2 * Math.cos(phase)) / lineWidth;
+      chars.push({
+        text: ch,
+        x: left + cursor + width / 2,
+        y,
+        angle: (Math.atan(slope) * 180) / Math.PI,
+        fontSize: baseSize,
+        width,
+      });
+      cursor += width;
+    });
+  });
+
+  return {
+    chars,
+    contentHeight: amplitude * 2 + Math.max(0, rows.length - 1) * rowGap + baseSize * 1.35,
+  };
 }
 
 /** Vertical offset that aligns the block inside its frame. */

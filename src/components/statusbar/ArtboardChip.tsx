@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronUp, Monitor, Smartphone } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { PAGE_SIZES } from '../../constants/pageSizes';
+import { formatFeet, formatPhysical, isBannerPage, pageInches, printTargetDpi } from '../../utils/printSize';
 
 const INCH = 96;
 
@@ -17,6 +18,18 @@ function formatDims(width: number, height: number): string {
   return `${width} × ${height} px`;
 }
 
+/** Paper reads in inches, a banner reads in feet — the units you order it in. */
+function dimsFor(page: { width: number; height: number; pxPerInch?: number }): string {
+  if (isBannerPage(page)) {
+    const { widthIn, heightIn } = pageInches(page);
+    return formatFeet(widthIn, heightIn);
+  }
+  return formatDims(page.width, page.height);
+}
+
+/** Groups in the order a person looks for them; banners last, because they are the special case. */
+const SIZE_GROUPS = ['Standard', 'Marketing', 'Card & Social', 'Tarpaulin'] as const;
+
 /**
  * The artboard's identity, in the status bar.
  *
@@ -31,7 +44,7 @@ function formatDims(width: number, height: number): string {
  * touch-first door to the same settings, and both call the same context commands.
  */
 export const ArtboardChip: React.FC = () => {
-  const { activePage, setPageSize, setPageOrientation } = usePublisher();
+  const { activePage, project, setPageSize, setPageOrientation } = usePublisher();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -52,9 +65,11 @@ export const ArtboardChip: React.FC = () => {
   }, [open]);
 
   const { width, height, orientation } = activePage;
-  const currentName = PAGE_SIZES.find(
-    (size) => size.width === width && size.height === height
-  )?.name;
+  // The name first, dimensions second: a 2 × 3 ft tarpaulin and a 12 × 18 in poster are the same pixels
+  // (1152 × 1728) at different resolutions, and a dimension-only match would tick the poster.
+  const currentName =
+    PAGE_SIZES.find((size) => size.name === project.pageSizeName)?.name ??
+    PAGE_SIZES.find((size) => size.width === width && size.height === height)?.name;
 
   return (
     <div ref={rootRef} className="relative flex-shrink-0">
@@ -63,7 +78,11 @@ export const ArtboardChip: React.FC = () => {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        title="Page size and orientation — open the artboard menu"
+        title={
+          isBannerPage(activePage)
+            ? `${formatPhysical(activePage)} · prints at ${printTargetDpi(activePage)} dpi — open the artboard menu`
+            : 'Page size and orientation — open the artboard menu'
+        }
         className={`flex items-center gap-1 rounded-[6px] px-1 -mx-0.5 transition cursor-pointer ${
           open
             ? 'bg-[#efeafd] text-[#5c4bb8]'
@@ -75,7 +94,7 @@ export const ArtboardChip: React.FC = () => {
         ) : (
           <Smartphone size={11} className="text-[#6e56cf]" />
         )}
-        <span className="whitespace-nowrap tabular-nums">{formatDims(width, height)}</span>
+        <span className="whitespace-nowrap tabular-nums">{dimsFor(activePage)}</span>
         {/* The orientation word costs ~60 px; it is the first thing to drop when the bar tightens. */}
         <span className="hidden xl:inline whitespace-nowrap capitalize text-[#8a8fa3]">
           · {orientation}
@@ -115,31 +134,50 @@ export const ArtboardChip: React.FC = () => {
           </div>
 
           <div className="max-h-[300px] overflow-y-auto pt-1">
-            {PAGE_SIZES.map((size) => {
-              const active = size.name === currentName;
+            {SIZE_GROUPS.map((group) => {
+              const sizes = PAGE_SIZES.filter((size) => size.category === group);
+              if (sizes.length === 0) return null;
               return (
-                <button
-                  key={size.name}
-                  type="button"
-                  onClick={() => {
-                    setPageSize(size.name);
-                    setOpen(false);
-                  }}
-                  className={`flex min-h-[36px] w-full touch-manipulation cursor-pointer items-center justify-between gap-2 rounded-[7px] px-1.5 text-left transition ${
-                    active ? 'bg-[#efeafd]' : 'hover:bg-[#f8fafb]'
-                  }`}
-                >
-                  <span
-                    className={`min-w-0 truncate text-[11px] ${
-                      active ? 'font-semibold text-[#5c4bb8]' : 'text-[#3d4854]'
-                    }`}
-                  >
-                    {size.displayName}
-                  </span>
-                  <span className="flex-shrink-0 text-[10px] tabular-nums text-[#8a8fa3]">
-                    {formatDims(size.width, size.height)}
-                  </span>
-                </button>
+                <div key={group}>
+                  {/* The heading is what makes 28 rows navigable; the banner one also says the unit out loud. */}
+                  <p className="px-1.5 pb-0.5 pt-1.5 text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#8a8fa3]">
+                    {group === 'Tarpaulin' ? 'Tarpaulin · feet · per sq ft' : group}
+                  </p>
+                  {sizes.map((size) => {
+                    const active = size.name === currentName;
+                    const banner = size.category === 'Tarpaulin';
+                    const { widthIn, heightIn } = pageInches(size);
+                    return (
+                      <button
+                        key={size.name}
+                        type="button"
+                        title={
+                          banner
+                            ? `${Math.round(widthIn)} × ${Math.round(heightIn)} in · printed at ${printTargetDpi(size)} dpi`
+                            : undefined
+                        }
+                        onClick={() => {
+                          setPageSize(size.name);
+                          setOpen(false);
+                        }}
+                        className={`flex min-h-[36px] w-full touch-manipulation cursor-pointer items-center justify-between gap-2 rounded-[7px] px-1.5 text-left transition ${
+                          active ? 'bg-[#efeafd]' : 'hover:bg-[#f8fafb]'
+                        }`}
+                      >
+                        <span
+                          className={`min-w-0 truncate text-[11px] ${
+                            active ? 'font-semibold text-[#5c4bb8]' : 'text-[#3d4854]'
+                          }`}
+                        >
+                          {banner ? size.displayName.replace('Tarpaulin ', '') : size.displayName}
+                        </span>
+                        <span className="flex-shrink-0 text-[10px] tabular-nums text-[#8a8fa3]">
+                          {banner ? formatFeet(widthIn, heightIn) : formatDims(size.width, size.height)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               );
             })}
           </div>

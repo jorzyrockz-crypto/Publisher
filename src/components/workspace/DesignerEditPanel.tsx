@@ -1,0 +1,845 @@
+import React, { useState } from 'react';
+import {
+  AlignCenter,
+  AlignHorizontalDistributeCenter,
+  AlignHorizontalJustifyCenter,
+  AlignLeft,
+  AlignRight,
+  AlignVerticalDistributeCenter,
+  AlignVerticalJustifyCenter,
+  ArrowDown,
+  ArrowDownToLine,
+  ArrowUp,
+  ArrowUpToLine,
+  Blend,
+  BookOpen,
+  BringToFront,
+  ChevronRight,
+  Combine,
+  Copy,
+  Eye,
+  EyeOff,
+  File,
+  Files,
+  Grid,
+  Group as GroupIcon,
+  LayoutDashboard,
+  Lock,
+  Magnet,
+  Palette,
+  RotateCw,
+  Ruler,
+  SendToBack,
+  SlidersHorizontal,
+  Spline,
+  SquareDashed,
+  Trash2,
+  Type,
+  Ungroup,
+  Unlock,
+} from 'lucide-react';
+import { usePublisher } from '../../context/PublisherContext';
+import { PAGE_SIZES } from '../../constants/pageSizes';
+import { ColorInput } from '../common/ColorInput';
+import { resizeTextBox } from '../../utils/textResize';
+import type { PublisherElement, TextElement } from '../../types/publisher';
+
+const GROUP_LABEL = 'text-[10.5px] font-bold uppercase tracking-[0.09em] text-[#6a7682]';
+const CARD = 'space-y-2 p-2.5 rounded-[10px] border border-[#e5e9ee] bg-[#f8fafb]';
+const pill = (active: boolean) =>
+  `h-7 px-2 rounded-[7px] border text-[11px] font-semibold transition cursor-pointer ${
+    active
+      ? 'bg-[#efeafd] border-[#d3c9f9] text-[#5c4bb8]'
+      : 'bg-white border-[#e5e9ee] text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8]'
+  }`;
+const iconBtn =
+  'w-8 h-8 rounded-[8px] flex items-center justify-center text-[#4a5661] hover:text-[#5c4bb8] hover:bg-white border border-transparent hover:border-[#e5e9ee] transition cursor-pointer active:scale-95';
+
+/**
+ * A number you can see, type and nudge.
+ *
+ * Committed on Enter or blur rather than on every keystroke: typing "12" would otherwise move the
+ * element to 1 first, and every document edit is an undo step. The arrows step the value and commit at
+ * once, which is the whole point of having them on a numeric field.
+ */
+const NumberField: React.FC<{
+  label: string;
+  value: number;
+  min?: number;
+  max?: number;
+  suffix?: string;
+  title?: string;
+  onCommit: (value: number) => void;
+}> = ({ label, value, min = -100000, max = 100000, suffix, title, onCommit }) => {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = (raw: string) => {
+    const parsed = Number.parseFloat(raw);
+    if (Number.isFinite(parsed)) {
+      onCommit(Math.max(min, Math.min(max, Math.round(parsed * 10) / 10)));
+    }
+    setDraft(null);
+  };
+  return (
+    <label className="flex items-center gap-1 min-w-0" title={title ?? label}>
+      <span className="text-[10px] font-semibold uppercase tracking-wide text-[#9aa4af] w-3 flex-shrink-0">
+        {label}
+      </span>
+      <input
+        type="text"
+        inputMode="decimal"
+        value={draft ?? String(Math.round(value * 10) / 10)}
+        onChange={(e) => setDraft(e.target.value)}
+        onFocus={(e) => e.currentTarget.select()}
+        onBlur={(e) => commit(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit(e.currentTarget.value);
+            e.currentTarget.blur();
+          } else if (e.key === 'Escape') {
+            setDraft(null);
+            e.currentTarget.blur();
+          } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            const next = value + (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1);
+            onCommit(Math.max(min, Math.min(max, next)));
+            setDraft(null);
+          }
+        }}
+        aria-label={label}
+        className="w-full min-w-0 h-7 px-1.5 rounded-[7px] border border-[#e5e9ee] bg-white text-[11.5px] font-semibold text-[#161a22] text-center outline-none focus:ring-2 focus:ring-[#6e56cf]/25 tabular-nums"
+      />
+      {suffix && <span className="text-[9.5px] text-[#9aa4af] flex-shrink-0">{suffix}</span>}
+    </label>
+  );
+};
+
+const Group: React.FC<{ title: string; children: React.ReactNode; hint?: string }> = ({
+  title,
+  children,
+  hint,
+}) => (
+  <div className="space-y-1.5">
+    <p className={GROUP_LABEL}>{title}</p>
+    <div className={CARD}>{children}</div>
+    {hint && <p className="text-[10px] leading-snug text-[#9aa4af]">{hint}</p>}
+  </div>
+);
+
+/**
+ * Edit — the drawer that follows the selection.
+ *
+ * Every other tab on the rail is about a *source*: Text, My media, Stock, Visuals, Tools, Collage, Brand,
+ * Pages. This one is about the thing you are working on, and it changes to match, the way the contextual
+ * bar does:
+ *
+ *   · **nothing selected → Page** — geometry, master page, guides and grid, the view;
+ *   · **one thing selected → Selection** — position and size as numbers, arrange, align to the page,
+ *     lock and hide, plus the editing that belongs to that kind of thing;
+ *   · **several → Arrange** — align, distribute, group, and boolean ops when they are all shapes.
+ *
+ * The old drawer was called "Page & Design" and held page geometry, a view switch and two buttons that
+ * were really links across the screen to the Inspector: nothing in it was about editing. The nested panels
+ * (typography, word-art fill, collage layouts) already open *here*, through `textControlSection` and its
+ * collage twin, so this is where editing was already happening.
+ *
+ * `docs/edit-panel.md`.
+ */
+export const DesignerEditPanel: React.FC = () => {
+  const {
+    project,
+    activePage,
+    selectedElementIds,
+    toolMode,
+    setToolMode,
+    viewMode,
+    setViewMode,
+    rulerVisible,
+    setRulerVisible,
+    gridVisible,
+    setGridVisible,
+    snapToGuides,
+    setSnapToGuides,
+    snapToGrid,
+    setSnapToGrid,
+    setPageSize,
+    setPageOrientation,
+    setPageMargins,
+    setPageBackgroundColor,
+    updateElement,
+    updateElementsBatch,
+    alignSelected,
+    distributeSelected,
+    bringToFront,
+    bringForward,
+    sendBackward,
+    sendToBack,
+    toggleElementLock,
+    toggleElementVisibility,
+    duplicateSelectedElements,
+    deleteSelectedElements,
+    groupSelected,
+    ungroupSelected,
+    mergeSelectedShapes,
+    setRightPanelTab,
+    setIsRightPanelOpen,
+    masterPages,
+    activeMasterId,
+    selectMasterPage,
+    isEditingMaster,
+    setIsEditingMaster,
+    toggleMasterPageVisibility,
+    openTextControl,
+    textControlSection,
+  } = usePublisher();
+
+  const selected: PublisherElement[] = activePage.elements.filter((el) =>
+    selectedElementIds.includes(el.id)
+  );
+  const mode: 'page' | 'selection' | 'arrange' =
+    selected.length === 0 ? 'page' : selected.length === 1 ? 'selection' : 'arrange';
+
+  const openAdvanced = () => {
+    setRightPanelTab('inspector');
+    setIsRightPanelOpen(true);
+  };
+
+  const margins = activePage.margins ?? { top: 48, right: 48, bottom: 48, left: 48 };
+
+  /* ── Page ─────────────────────────────────────────────────────────────────────────────── */
+  const pageSection = (
+    <>
+      <Group title="Page">
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5">
+            <select
+              value={project.pageSizeName}
+              onChange={(e) => setPageSize(e.target.value)}
+              className="flex-1 min-w-0 h-7 px-2 rounded-[7px] border border-[#e5e9ee] bg-white text-[11px] font-medium text-[#161a22] outline-none cursor-pointer"
+              title="Page size"
+            >
+              {PAGE_SIZES.map((size) => (
+                <option key={size.name} value={size.name}>
+                  {size.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() =>
+                setPageOrientation(activePage.orientation === 'portrait' ? 'landscape' : 'portrait')
+              }
+              className="flex items-center gap-1 h-7 px-2 rounded-[7px] border border-[#e5e9ee] bg-white hover:bg-[#f4f2ff] text-[11px] font-medium text-[#4a5661] hover:text-[#5c4bb8] transition cursor-pointer"
+              title="Toggle orientation"
+            >
+              <RotateCw size={11} />
+              {activePage.orientation === 'portrait' ? 'Portrait' : 'Landscape'}
+            </button>
+          </div>
+
+          <div>
+            <span className="text-[11px] text-[#4a5661]">Margins</span>
+            <div className="mt-1 grid grid-cols-4 gap-1">
+              {(
+                [
+                  { label: 'Norm', value: 48, hint: 'Normal (0.5")' },
+                  { label: 'Narrow', value: 24, hint: 'Narrow (0.25")' },
+                  { label: 'Wide', value: 96, hint: 'Wide (1.0")' },
+                  { label: 'None', value: 0, hint: 'No margins (0")' },
+                ] as const
+              ).map((option) => {
+                const active =
+                  margins.top === option.value &&
+                  margins.right === option.value &&
+                  margins.bottom === option.value &&
+                  margins.left === option.value;
+                return (
+                  <button
+                    key={option.label}
+                    type="button"
+                    onClick={() =>
+                      setPageMargins({
+                        top: option.value,
+                        right: option.value,
+                        bottom: option.value,
+                        left: option.value,
+                      })
+                    }
+                    title={option.hint}
+                    className={`h-6 rounded-[6px] text-[9.5px] font-semibold transition cursor-pointer ${pill(active)}`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] text-[#4a5661]">Page fill</span>
+            <ColorInput
+              value={activePage.backgroundColor || '#ffffff'}
+              onChange={(e) => setPageBackgroundColor(e.target.value)}
+              className="w-7 h-6 rounded border border-[#e5e9ee] cursor-pointer"
+            />
+          </div>
+        </div>
+      </Group>
+
+      <Group
+        title="Master page"
+        hint="Master elements sit behind every page that uses them; select the master to edit it on the canvas."
+      >
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5">
+            <select
+              value={activeMasterId}
+              onChange={(e) => selectMasterPage(e.target.value)}
+              className="flex-1 min-w-0 h-7 px-2 rounded-[7px] border border-[#e5e9ee] bg-white text-[11px] font-medium text-[#161a22] outline-none cursor-pointer"
+              title="Master page"
+            >
+              {masterPages.map((master) => (
+                <option key={master.id} value={master.id}>
+                  {master.name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setIsEditingMaster(!isEditingMaster)}
+              aria-pressed={isEditingMaster}
+              className={`h-7 px-2 rounded-[7px] border text-[11px] font-semibold transition cursor-pointer ${
+                isEditingMaster
+                  ? 'bg-[#efeafd] border-[#d3c9f9] text-[#5c4bb8]'
+                  : 'bg-white border-[#e5e9ee] text-[#4a5661] hover:text-[#5c4bb8]'
+              }`}
+              title={isEditingMaster ? 'Back to the page' : 'Edit the master on the canvas'}
+            >
+              {isEditingMaster ? 'Editing' : 'Edit'}
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={toggleMasterPageVisibility}
+            className="w-full h-7 rounded-[7px] border border-[#e5e9ee] bg-white hover:bg-[#f4f2ff] text-[11px] font-medium text-[#4a5661] hover:text-[#5c4bb8] transition cursor-pointer"
+            title="Show or hide the master on every page"
+          >
+            {project.masterPage?.showOnAllPages === false ? 'Show on every page' : 'Hide from every page'}
+          </button>
+        </div>
+      </Group>
+
+      <Group title="Guides & grid">
+        <div className="grid grid-cols-3 gap-1">
+          <button
+            type="button"
+            onClick={() => setRulerVisible(!rulerVisible)}
+            className={`${pill(rulerVisible)} flex items-center justify-center gap-1`}
+            title="Rulers"
+          >
+            <Ruler size={11} /> Rulers
+          </button>
+          <button
+            type="button"
+            onClick={() => setGridVisible(!gridVisible)}
+            className={`${pill(gridVisible)} flex items-center justify-center gap-1`}
+            title="Grid"
+          >
+            <Grid size={11} /> Grid
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !(snapToGuides || snapToGrid);
+              setSnapToGuides(next);
+              setSnapToGrid(next);
+            }}
+            className={`${pill(snapToGuides || snapToGrid)} flex items-center justify-center gap-1`}
+            title="Smart snap to guides and grid"
+          >
+            <Magnet size={11} /> Snap
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={() => setToolMode('select')}
+            className={`${pill(toolMode === 'select')} flex items-center justify-center gap-1`}
+            title="Select tool (V)"
+          >
+            <SquareDashed size={11} /> Select
+          </button>
+          <button
+            type="button"
+            onClick={() => setToolMode('pan')}
+            className={`${pill(toolMode === 'pan')} flex items-center justify-center gap-1`}
+            title="Hand tool (H, or hold Space)"
+          >
+            <LayoutDashboard size={11} /> Pan
+          </button>
+        </div>
+      </Group>
+
+      <Group title="View">
+        <div className="grid grid-cols-4 gap-1">
+          {(
+            [
+              { mode: 'artboard' as const, label: 'Freeform — every page on one pasteboard', Icon: LayoutDashboard },
+              { mode: 'single' as const, label: 'Single page', Icon: File },
+              { mode: 'continuous' as const, label: 'Continuous scroll', Icon: Files },
+              { mode: 'spread' as const, label: 'Two-page spread', Icon: BookOpen },
+            ] as const
+          ).map(({ mode: view, label, Icon }) => (
+            <button
+              key={view}
+              type="button"
+              onClick={() => setViewMode(view)}
+              className={`${pill(viewMode === view)} flex items-center justify-center h-7`}
+              title={label}
+              aria-label={label}
+            >
+              <Icon size={12} />
+            </button>
+          ))}
+        </div>
+      </Group>
+    </>
+  );
+
+  /* ── One element ──────────────────────────────────────────────────────────────────────── */
+  const primary = selected[0];
+  const isText = primary?.type === 'text';
+  const isWordArt = isText && Boolean((primary as TextElement).isWordArt);
+  const locked = Boolean(primary?.locked);
+  const hidden = primary?.visible === false;
+
+  const patchPrimary = (patch: Partial<PublisherElement>) => {
+    if (!primary) return;
+    updateElement(primary.id, patch);
+  };
+
+  /**
+   * Moving and sizing are different verbs.
+   *
+   * A move is two numbers and nothing else. A *width* on a text box is not a number either — it is a new
+   * measure, so the words rewarp and the frame follows where they land (`resizeTextBox`, the same
+   * arithmetic the side handles use). Setting a height stays literal: the user is choosing the frame, and
+   * the document's growth pass will still refuse to clip the words inside it.
+   */
+  const move = (patch: { x?: number; y?: number }) => {
+    if (!primary) return;
+    patchPrimary(patch);
+  };
+  const setWidth = (width: number) => {
+    if (!primary) return;
+    const next = Math.max(8, width);
+    if (primary.type === 'text') {
+      updateElement(primary.id, resizeTextBox(primary as TextElement, {
+        x: primary.x,
+        y: primary.y,
+        width: next,
+        height: primary.height,
+      }) as Partial<PublisherElement>);
+      return;
+    }
+    patchPrimary({ width: next });
+  };
+  const setHeight = (height: number) => {
+    if (!primary) return;
+    patchPrimary({ height: Math.max(8, height) });
+  };
+
+  const selectionSection = primary && (
+    <>
+      <Group title="Selection">
+        <div className="flex items-center justify-between gap-1.5">
+          <span className="text-[11.5px] font-semibold text-[#161a22] truncate">
+            {primary.type === 'text'
+              ? (primary as TextElement).text.trim().slice(0, 22) || 'Text box'
+              : primary.type.charAt(0).toUpperCase() + primary.type.slice(1)}
+          </span>
+          <div className="flex items-center gap-0.5 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => toggleElementLock(primary.id)}
+              className={iconBtn}
+              title={locked ? 'Unlock' : 'Lock — stop it moving by accident'}
+              aria-pressed={locked}
+            >
+              {locked ? <Lock size={13} className="text-[#5c4bb8]" /> : <Unlock size={13} />}
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleElementVisibility(primary.id)}
+              className={iconBtn}
+              title={hidden ? 'Show' : 'Hide'}
+              aria-pressed={hidden}
+            >
+              {hidden ? <EyeOff size={13} className="text-[#5c4bb8]" /> : <Eye size={13} />}
+            </button>
+          </div>
+        </div>
+      </Group>
+
+      <Group title="Position & size">
+        <div className="grid grid-cols-2 gap-1.5">
+          <NumberField label="X" value={primary.x} suffix="px" onCommit={(x) => move({ x })} />
+          <NumberField label="Y" value={primary.y} suffix="px" onCommit={(y) => move({ y })} />
+          <NumberField
+            label="W"
+            value={primary.width}
+            min={8}
+            suffix="px"
+            onCommit={(width) => setWidth(width)}
+          />
+          <NumberField
+            label="H"
+            value={primary.height}
+            min={8}
+            suffix="px"
+            onCommit={(height) => setHeight(height)}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <NumberField
+            label="∠"
+            value={primary.rotation || 0}
+            min={-360}
+            max={360}
+            suffix="°"
+            title="Rotation"
+            onCommit={(rotation) => patchPrimary({ rotation })}
+          />
+          <label className="flex items-center gap-1 min-w-0" title="Opacity">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#9aa4af] w-3 flex-shrink-0">
+              %
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round((primary.opacity ?? 1) * 100)}
+              onChange={(e) => patchPrimary({ opacity: Number(e.target.value) / 100 })}
+              aria-label="Opacity"
+              className="w-full accent-[#6e56cf] cursor-pointer"
+            />
+          </label>
+        </div>
+      </Group>
+
+      <Group title="Arrange">
+        <div className="grid grid-cols-4 gap-1">
+          {(
+            [
+              { label: 'Bring to front', Icon: BringToFront, run: bringToFront },
+              { label: 'Bring forward', Icon: ArrowUp, run: bringForward },
+              { label: 'Send backward', Icon: ArrowDown, run: sendBackward },
+              { label: 'Send to back', Icon: SendToBack, run: sendToBack },
+            ] as const
+          ).map(({ label, Icon, run }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={run}
+              className={`${pill(false)} flex items-center justify-center h-7`}
+              title={label}
+              aria-label={label}
+            >
+              <Icon size={12} />
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={duplicateSelectedElements}
+            className={`${pill(false)} flex items-center justify-center gap-1`}
+            title="Duplicate (Ctrl+D)"
+          >
+            <Copy size={11} /> Duplicate
+          </button>
+          <button
+            type="button"
+            onClick={deleteSelectedElements}
+            className="h-7 px-2 rounded-[7px] border border-[#f3c6c6] bg-white text-[11px] font-semibold text-[#b42318] hover:bg-[#ffe4e7] transition cursor-pointer flex items-center justify-center gap-1"
+            title="Delete"
+          >
+            <Trash2 size={11} /> Delete
+          </button>
+        </div>
+      </Group>
+
+      <Group title="Align to page" hint="Left and right use the margins; centre uses the page.">
+        <div className="grid grid-cols-3 gap-1">
+          {(
+            [
+              { label: 'Align left', Icon: AlignLeft, run: () => alignSelected('left') },
+              { label: 'Centre horizontally', Icon: AlignCenter, run: () => alignSelected('center') },
+              { label: 'Align right', Icon: AlignRight, run: () => alignSelected('right') },
+              { label: 'Align top', Icon: ArrowUpToLine, run: () => alignSelected('top') },
+              { label: 'Centre vertically', Icon: AlignVerticalJustifyCenter, run: () => alignSelected('middle') },
+              { label: 'Align bottom', Icon: ArrowDownToLine, run: () => alignSelected('bottom') },
+            ] as const
+          ).map(({ label, Icon, run }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={run}
+              className={`${pill(false)} flex items-center justify-center h-7`}
+              title={label}
+              aria-label={label}
+            >
+              <Icon size={12} />
+            </button>
+          ))}
+        </div>
+      </Group>
+
+      {(isText || isWordArt) && (
+        <Group title={isWordArt ? 'WordArt' : 'Typography'}>
+          <div className="grid grid-cols-2 gap-1">
+            <button
+              type="button"
+              onClick={() => openTextControl('type')}
+              className={`${pill(textControlSection === 'type')} flex items-center justify-center gap-1`}
+              title="Fonts for this box"
+            >
+              <Type size={11} /> Font
+            </button>
+            <button
+              type="button"
+              onClick={() => openTextControl('colour')}
+              className={`${pill(textControlSection === 'colour')} flex items-center justify-center gap-1`}
+              title="Text colour"
+            >
+              <Palette size={11} /> Colour
+            </button>
+            {isWordArt && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openTextControl('wordart-fill')}
+                  className={`${pill(textControlSection === 'wordart-fill')} flex items-center justify-center gap-1`}
+                  title="Fill & stroke"
+                >
+                  <Palette size={11} /> Fill &amp; stroke
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openTextControl('wordart-effects')}
+                  className={`${pill(textControlSection === 'wordart-effects')} flex items-center justify-center gap-1`}
+                  title="3D & shadow"
+                >
+                  <SquareDashed size={11} /> 3D
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openTextControl('wordart-curve')}
+                  className={`${pill(textControlSection === 'wordart-curve')} flex items-center justify-center gap-1`}
+                  title="Curve"
+                >
+                  <Spline size={11} /> Curve
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openTextControl('wordart-presets')}
+                  className={`${pill(textControlSection === 'wordart-presets')} flex items-center justify-center gap-1`}
+                  title="WordArt presets"
+                >
+                  <Combine size={11} /> Presets
+                </button>
+              </>
+            )}
+          </div>
+        </Group>
+      )}
+    </>
+  );
+
+  /* ── Several ──────────────────────────────────────────────────────────────────────────── */
+  const allShapes = selected.length >= 2 && selected.every((el) => el.type === 'shape');
+  const hasGroup = selected.some((el) => Boolean(el.groupId));
+
+  const arrangeSection = (
+    <>
+      <Group title={`${selected.length} selected`} hint="Align and distribute work inside the selection.">
+        <div className="grid grid-cols-3 gap-1">
+          {(
+            [
+              { label: 'Align left', Icon: AlignLeft, run: () => alignSelected('left') },
+              { label: 'Align centre', Icon: AlignHorizontalJustifyCenter, run: () => alignSelected('center') },
+              { label: 'Align right', Icon: AlignRight, run: () => alignSelected('right') },
+              { label: 'Align top', Icon: ArrowUpToLine, run: () => alignSelected('top') },
+              { label: 'Align middle', Icon: AlignVerticalJustifyCenter, run: () => alignSelected('middle') },
+              { label: 'Align bottom', Icon: ArrowDownToLine, run: () => alignSelected('bottom') },
+            ] as const
+          ).map(({ label, Icon, run }) => (
+            <button
+              key={label}
+              type="button"
+              onClick={run}
+              className={`${pill(false)} flex items-center justify-center h-7`}
+              title={label}
+              aria-label={label}
+            >
+              <Icon size={12} />
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={() => distributeSelected('horizontal')}
+            disabled={selected.length < 3}
+            className={`${pill(false)} flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed`}
+            title="Distribute evenly across (needs three or more)"
+          >
+            <AlignHorizontalDistributeCenter size={11} /> Across
+          </button>
+          <button
+            type="button"
+            onClick={() => distributeSelected('vertical')}
+            disabled={selected.length < 3}
+            className={`${pill(false)} flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed`}
+            title="Distribute evenly down (needs three or more)"
+          >
+            <AlignVerticalDistributeCenter size={11} /> Down
+          </button>
+        </div>
+      </Group>
+
+      <Group title="Group">
+        <div className="grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={groupSelected}
+            className={`${pill(false)} flex items-center justify-center gap-1`}
+            title="Group (Ctrl+G)"
+          >
+            <GroupIcon size={11} /> Group
+          </button>
+          <button
+            type="button"
+            onClick={ungroupSelected}
+            disabled={!hasGroup}
+            className={`${pill(false)} flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed`}
+            title="Ungroup"
+          >
+            <Ungroup size={11} /> Ungroup
+          </button>
+        </div>
+        {allShapes && (
+          <div className="grid grid-cols-4 gap-1">
+            {(
+              [
+                { op: 'union' as const, label: 'Union' },
+                { op: 'combine' as const, label: 'Combine' },
+                { op: 'subtract' as const, label: 'Subtract' },
+                { op: 'intersect' as const, label: 'Intersect' },
+              ] as const
+            ).map(({ op, label }) => (
+              <button
+                key={op}
+                type="button"
+                onClick={() => mergeSelectedShapes(op)}
+                className={`${pill(false)} h-7 text-[10px]`}
+                title={`${label} the selected shapes`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </Group>
+
+      <Group title="Selection">
+        <div className="grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={duplicateSelectedElements}
+            className={`${pill(false)} flex items-center justify-center gap-1`}
+            title="Duplicate (Ctrl+D)"
+          >
+            <Copy size={11} /> Duplicate
+          </button>
+          <button
+            type="button"
+            onClick={deleteSelectedElements}
+            className="h-7 px-2 rounded-[7px] border border-[#f3c6c6] bg-white text-[11px] font-semibold text-[#b42318] hover:bg-[#ffe4e7] transition cursor-pointer flex items-center justify-center gap-1"
+            title="Delete"
+          >
+            <Trash2 size={11} /> Delete
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={() => updateElementsBatch(Object.fromEntries(selected.map((el) => [el.id, { locked: true }])))}
+            className={`${pill(false)} flex items-center justify-center gap-1`}
+            title="Lock everything selected"
+          >
+            <Lock size={11} /> Lock
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              updateElementsBatch(Object.fromEntries(selected.map((el) => [el.id, { locked: false }])))
+            }
+            className={`${pill(false)} flex items-center justify-center gap-1`}
+            title="Unlock everything selected"
+          >
+            <Unlock size={11} /> Unlock
+          </button>
+        </div>
+      </Group>
+    </>
+  );
+
+  return (
+    <div className="space-y-3.5 pb-6" data-edit-panel={mode}>
+      <div className="flex items-center justify-between">
+        <p className="text-[11px] font-semibold text-[#4a5661]">
+          {mode === 'page' ? 'Page setup' : mode === 'selection' ? 'This selection' : 'Arrange'}
+        </p>
+        <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9aa4af]">
+          {mode === 'page' ? 'No selection' : mode === 'selection' ? '1 item' : `${selected.length} items`}
+        </span>
+      </div>
+
+      {mode === 'page' && pageSection}
+      {mode === 'selection' && selectionSection}
+      {mode === 'arrange' && arrangeSection}
+
+      {/*
+        The two surfaces this panel is not: the Inspector for the long tail, and Design Ideas for a
+        suggestion. Both live on the right, both are opened deliberately — the drawer does not reach
+        across the screen on its own.
+      */}
+      <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+        <button
+          type="button"
+          onClick={openAdvanced}
+          className="h-8 rounded-[9px] border border-[#e5e9ee] bg-white hover:bg-[#f4f2ff] text-[11px] font-semibold text-[#4a5661] hover:text-[#5c4bb8] transition cursor-pointer flex items-center justify-center gap-1"
+          title="Everything else — filters, effects, exact values"
+        >
+          <SlidersHorizontal size={12} />
+          Advanced
+          <ChevronRight size={11} className="opacity-50" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setRightPanelTab('design-ideas');
+            setIsRightPanelOpen(true);
+          }}
+          className="h-8 rounded-[9px] border border-[#d3c9f9] bg-[#f4f2ff] hover:bg-[#efeafd] text-[11px] font-semibold text-[#5c4bb8] transition cursor-pointer flex items-center justify-center gap-1"
+          title="Design ideas for this page"
+        >
+          <Blend size={12} />
+          Design ideas
+        </button>
+      </div>
+    </div>
+  );
+};

@@ -12,6 +12,8 @@ import {
   BackgroundPatternType,
   BorderArtStyle,
   ShapeType,
+  Page,
+  PublisherElement,
 } from '../../types/publisher';
 import { PAGE_SIZES } from '../../constants/pageSizes';
 import { TABLE_THEMES } from '../../constants/tableThemes';
@@ -24,7 +26,18 @@ import { wordArtPaint, wordArtPickerOptions } from '../../utils/wordArt';
 import { resolveTextCurve } from '../../utils/textLayout';
 import { wordArtFacePatch } from '../../constants/wordArtFonts';
 import { isBoldWeight, toggleBoldWeight } from '../../utils/textWeight';
-import { useImageAspect } from '../../hooks/useImageAspect';
+import { useImageAspect, useImageSizes } from '../../hooks/useImageAspect';
+import {
+  DPI_VERDICT_LABEL,
+  dpiVerdict,
+  formatFeet,
+  imagePrintDpi,
+  isBannerPage,
+  pageInches,
+  printTargetDpi,
+  pxPerInchFor,
+  requiredPixels,
+} from '../../utils/printSize';
 import {
   PATTERN_CATALOG,
   DEFAULT_BACKGROUND_PATTERN,
@@ -32,6 +45,7 @@ import {
   buildShapePatternDataUri,
 } from '../../utils/patternGenerator';
 import { COLOR_SCHEMES } from '../../constants/colorSchemes';
+import { inferFontRole, ROLE_HINT, ROLE_LABEL } from '../../utils/fontCustomization';
 import { GRADIENT_SWATCHES, buildLinearGradientCss } from '../../constants/gradientSwatches';
 import {
   CROP_RATIO_PRESETS,
@@ -111,6 +125,105 @@ import { textBoxContentHeight } from '../../utils/textBoxGrowth';
  * would claim `0` over visibly arched type; reading the style alone would claim an arch over a
  * headline that is correctly wrapped flat.
  */
+
+/**
+ * "Will this picture survive the print size?"
+ *
+ * The number people need is not megapixels, it is DPI *at the size it is printed*, which depends on the page's
+ * pixels-per-inch, the frame, the fit and any zoom inside the frame. Six megabytes of phone photo is 400 DPI on
+ * a certificate and 12 DPI across a banner; the inspector says which, and how many pixels wide it would need to
+ * be at the target. `docs/tarpaulin.md`.
+ */
+const PrintResolution: React.FC<{ element: ImageElement; page: Page }> = ({ element, page }) => {
+  const natural = useImageAspect(element.src);
+  if (!natural) return null;
+
+  const pxPerIn = pxPerInchFor(page);
+  const target = printTargetDpi(page);
+  const dpi = imagePrintDpi({
+    naturalWidth: natural.width,
+    naturalHeight: natural.height,
+    boxWidth: element.width,
+    boxHeight: element.height,
+    pxPerInch: pxPerIn,
+    imageScale: element.imageScale,
+    objectFit: element.objectFit,
+  });
+  const verdict = dpiVerdict(dpi, target);
+  const tone =
+    verdict === 'ok'
+      ? 'text-emerald-700 bg-emerald-50 border-emerald-200/70'
+      : verdict === 'soft'
+        ? 'text-amber-700 bg-amber-50 border-amber-200/70'
+        : 'text-rose-700 bg-rose-50 border-rose-200/70';
+
+  return (
+    <div
+      data-print-dpi={Math.round(dpi)}
+      data-print-target={target}
+      className={`rounded-xl border px-2.5 py-1.5 text-[10.5px] leading-snug ${tone}`}
+    >
+      <span className="font-semibold tabular-nums">
+        {natural.width.toLocaleString()} × {natural.height.toLocaleString()} px · {Math.round(dpi)} dpi at this size
+      </span>
+      <span className="block">
+        {DPI_VERDICT_LABEL[verdict]}
+        {verdict !== 'ok' && (
+          <>
+            {' — '}
+            {target} dpi needs about {requiredPixels(element.width / pxPerIn, target).toLocaleString()} px wide
+          </>
+        )}
+      </span>
+    </div>
+  );
+};
+
+/** The size, what it prints at, and how many pictures on the page fall short of it. */
+const PagePrintCheck: React.FC<{ page: Page; elements: PublisherElement[] }> = ({ page, elements }) => {
+  const images = elements.filter(
+    (el): el is ImageElement => el.type === 'image' && !el.collageMeta && Boolean(el.src)
+  );
+  const sizes = useImageSizes(images.map((el) => el.src));
+  const target = printTargetDpi(page);
+  const pxPerIn = pxPerInchFor(page);
+  const { widthIn, heightIn } = pageInches(page);
+
+  const short = images.filter((el) => {
+    const natural = sizes.get(el.src);
+    if (!natural) return false;
+    const dpi = imagePrintDpi({
+      naturalWidth: natural.width,
+      naturalHeight: natural.height,
+      boxWidth: el.width,
+      boxHeight: el.height,
+      pxPerInch: pxPerIn,
+      imageScale: el.imageScale,
+      objectFit: el.objectFit,
+    });
+    return dpiVerdict(dpi, target) !== 'ok';
+  });
+
+  return (
+    <div
+      data-page-print-check={short.length}
+      className="rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-[10.5px] leading-snug text-slate-500"
+    >
+      <span className="font-semibold text-slate-600">
+        {isBannerPage(page) ? formatFeet(widthIn, heightIn) : `${Math.round(widthIn)} × ${Math.round(heightIn)} in`}
+        {' · prints at '}
+        {target} dpi
+      </span>
+      {images.length > 0 && (
+        <span className="block">
+          {short.length === 0
+            ? `${images.length === 1 ? 'The picture' : `All ${images.length} pictures`} clear${images.length === 1 ? 's' : ''} ${target} dpi.`
+            : `${short.length} of ${images.length} picture${images.length === 1 ? '' : 's'} below ${target} dpi — soft in print.`}
+        </span>
+      )}
+    </div>
+  );
+};
 
 const PanAxes: React.FC<{
   element: ImageElement;
@@ -217,9 +330,12 @@ export const PropertiesPanel: React.FC = () => {
     activeBrandKit,
     applyBrandKit,
     detachImageFromPlaceholder,
+    applyTypographyUniversally,
   } = usePublisher();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const typeScopeBtnRef = useRef<HTMLButtonElement>(null);
+  const [isTypeScopeOpen, setIsTypeScopeOpen] = useState(false);
   const [bgMode, setBgMode] = useState<'flood' | 'color-key'>('flood');
   const [bgTarget, setBgTarget] = useState<'auto' | 'white' | 'black'>('auto');
   const [bgTolerance, setBgTolerance] = useState<number>(28);
@@ -920,9 +1036,12 @@ export const PropertiesPanel: React.FC = () => {
                 <select
                   className="w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:bg-white focus:ring-2 focus:ring-[#6e56cf]/20 focus:border-[#b3a4f2] font-medium transition cursor-pointer"
                   value={
+                    // Name first: a 2 × 3 ft banner and a 12 × 18 in poster share 1152 × 1728 px.
+                    PAGE_SIZES.find((s) => s.name === project.pageSizeName)?.name ||
                     PAGE_SIZES.find(
                       (s) => s.width === activePage.width && s.height === activePage.height
-                    )?.name || 'custom'
+                    )?.name ||
+                    'custom'
                   }
                   onChange={(e) => setPageSize(e.target.value)}
                 >
@@ -932,6 +1051,9 @@ export const PropertiesPanel: React.FC = () => {
                     </option>
                   ))}
                 </select>
+                <div className="mt-1.5">
+                  <PagePrintCheck page={activePage} elements={activePage.elements} />
+                </div>
                 <button
                   type="button"
                   onClick={() => setIsBrandBoardModalOpen(true)}
@@ -1317,7 +1439,14 @@ export const PropertiesPanel: React.FC = () => {
         {selectedElement && selectedElement.type === 'text' && (() => {
           const textEl = selectedElement as TextElement;
           // One resolution per render: it lays the text out to see whether it fits on one line.
-          const paintedCurve = resolveTextCurve(textEl);
+          // A WordArt box that names its shape in `wordArtConfig` overrides that arc, and a wave has no
+          // bend at all — so the control shows the bend only when the config leaves it alone, and its
+          // bubble says which of the two it is describing.
+          const wordArtShape = textEl.isWordArt ? textEl.wordArtConfig?.curveType : undefined;
+          const paintedCurve =
+            wordArtShape && wordArtShape !== 'wave'
+              ? (textEl.wordArtConfig?.curveAmount ?? 0) * (wordArtShape === 'arch-down' ? -1 : 1)
+              : resolveTextCurve(textEl);
           return (
             <InspectorCard className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3.5 shadow-2xs">
               <div className="font-bold text-slate-800 flex items-center justify-between pb-2 border-b border-slate-100">
@@ -1463,6 +1592,91 @@ export const PropertiesPanel: React.FC = () => {
                       className="w-full rounded-xl px-2.5 py-1.5"
                     />
                   </div>
+
+                  {/* Universal type — "make every box doing this job look like this one" */}
+                  {(() => {
+                    const role = inferFontRole(textEl);
+                    const roleWord = ROLE_LABEL[role].toLowerCase();
+                    const canSpread = role !== 'fixed' && !textEl.locked;
+                    return (
+                      <div className="relative">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-slate-500">
+                            Universal
+                          </span>
+                          <span
+                            className="text-[10px] font-medium text-slate-400"
+                            title={ROLE_HINT[role]}
+                            data-font-role={role}
+                          >
+                            Role: {ROLE_LABEL[role]}
+                          </span>
+                        </div>
+                        <button
+                          ref={typeScopeBtnRef}
+                          type="button"
+                          disabled={!canSpread}
+                          aria-expanded={isTypeScopeOpen}
+                          onClick={() => setIsTypeScopeOpen((open) => !open)}
+                          className="mt-1 w-full flex items-center justify-between bg-slate-50 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:bg-white focus:ring-2 focus:ring-[#6e56cf]/20 focus:border-[#b3a4f2] font-medium transition cursor-pointer"
+                        >
+                          <span>Apply to All…</span>
+                          <ChevronDown size={12} className="text-slate-400" />
+                        </button>
+                        <FloatingDropdown
+                          isOpen={isTypeScopeOpen && canSpread}
+                          onClose={() => setIsTypeScopeOpen(false)}
+                          anchorRef={typeScopeBtnRef}
+                          className="p-1.5 w-64"
+                        >
+                          {[
+                            {
+                              key: 'font-all',
+                              label: `Use this font for all ${roleWord} text`,
+                              hint: 'Keeps each box\u2019s weight, colour and spacing',
+                              mode: 'font-only' as const,
+                              scope: 'all' as const,
+                            },
+                            {
+                              key: 'font-page',
+                              label: `Use this font for ${roleWord} text on this page`,
+                              hint: 'This page only — other pages stay as they are',
+                              mode: 'font-only' as const,
+                              scope: 'active' as const,
+                            },
+                            {
+                              key: 'full-all',
+                              label: `Copy this full style to all ${roleWord} text`,
+                              hint: 'Font, weight, colour and spacing',
+                              mode: 'full-style' as const,
+                              scope: 'all' as const,
+                            },
+                          ].map((action) => (
+                            <button
+                              key={action.key}
+                              type="button"
+                              data-font-action={action.key}
+                              onClick={() => {
+                                applyTypographyUniversally(textEl.id, {
+                                  mode: action.mode,
+                                  scope: action.scope,
+                                });
+                                setIsTypeScopeOpen(false);
+                              }}
+                              className="w-full text-left px-2 py-1.5 rounded-[8px] hover:bg-[#f4f2ff] transition cursor-pointer"
+                            >
+                              <span className="block text-[11px] font-medium text-[#161a22]">
+                                {action.label}
+                              </span>
+                              <span className="block text-[10px] text-slate-400">
+                                {action.hint}
+                              </span>
+                            </button>
+                          ))}
+                        </FloatingDropdown>
+                      </div>
+                    );
+                  })()}
 
                   {/* Font Weight & Size */}
                   <div className="grid grid-cols-5 gap-2">
@@ -2362,7 +2576,12 @@ export const PropertiesPanel: React.FC = () => {
                       // which then wins over the style.
                       value={paintedCurve}
                       onChange={(e) =>
-                        updateElement(textEl.id, { textCurve: Number(e.target.value) })
+                        updateElement(textEl.id, {
+                          textCurve: Number(e.target.value),
+                          // This slider is the *arc*; a named WordArt shape (including a wave) would outrank
+                          // it and make the control look broken, so touching it hands the curve back.
+                          ...(wordArtShape ? { wordArtConfig: textEl.wordArtConfig && { ...textEl.wordArtConfig, curveType: undefined, curveAmount: undefined } } : {}),
+                        })
                       }
                       className="w-full accent-[#6e56cf] cursor-pointer"
                     />
@@ -2371,7 +2590,20 @@ export const PropertiesPanel: React.FC = () => {
                         <button
                           key={preset.id}
                           type="button"
-                          onClick={() => updateElement(textEl.id, { textCurve: preset.value })}
+                          onClick={() =>
+                            updateElement(textEl.id, {
+                              textCurve: preset.value,
+                              ...(wordArtShape
+                                ? {
+                                    wordArtConfig: textEl.wordArtConfig && {
+                                      ...textEl.wordArtConfig,
+                                      curveType: undefined,
+                                      curveAmount: undefined,
+                                    },
+                                  }
+                                : {}),
+                            })
+                          }
                           className={`py-1 rounded-lg text-[9.5px] font-bold border transition ${
                             paintedCurve === preset.value
                               ? 'bg-white border-[#b4a4f4] text-[#5c4bb8] shadow-xs'
@@ -3961,6 +4193,9 @@ export const PropertiesPanel: React.FC = () => {
                 </button>
               )}
             </div>
+
+            {/* Will it survive this print size? Resolution at *this* size, not in the abstract. */}
+            <PrintResolution element={selectedElement as ImageElement} page={activePage} />
 
             {/* Replace, Detach, or Clear Picture Placeholder */}
             <div className="space-y-1.5">

@@ -1,9 +1,10 @@
-const CACHE_NAME = 'studiopress-pwa-v2';
+const CACHE_NAME = 'studiopress-pwa-v3';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './favicon.svg',
+  './brand/studiopress-icon-192.png',
+  './brand/studiopress-icon-512.png',
 ];
 
 self.addEventListener('install', (event) => {

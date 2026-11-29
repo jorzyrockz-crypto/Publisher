@@ -1,0 +1,133 @@
+import { renderPageModelToCanvas } from './canvasRenderer';
+import { resolveMasterElementsForPdf } from './pdfExport';
+import { projectBaseName } from './projectFile';
+import { expandCanvasWithBleed } from './imageExport';
+import { pdfPageBox, pxPerInchFor } from './printSize';
+import { canvasToCmyk, tacLimitFor } from './cmyk';
+import { buildCmykPdf, cmykRenderScale } from './pdfCmyk';
+import type { CmykPdfPage } from './pdfCmyk';
+import type { DocumentProject } from '../types/publisher';
+
+/**
+ * The browser half of the CMYK export: render each page, convert its pixels, write the file, hand it over.
+ *
+ * Kept apart from `pdfCmyk` so the writer — the part that can be wrong silently, in a way only a print shop
+ * discovers — stays importable by a test with no canvas, no DOM and no renderer behind it.
+ */
+
+/** Flate (zlib) compression, using the platform stream when available. */
+async function deflate(bytes: Uint8Array): Promise<Uint8Array | null> {
+  const Stream = (globalThis as { CompressionStream?: typeof CompressionStream }).CompressionStream;
+  if (!Stream) return null;
+  const stream = new Stream('deflate');
+  const writer = stream.writable.getWriter();
+  const done = new Response(stream.readable).arrayBuffer();
+  await writer.write(bytes as unknown as BufferSource);
+  await writer.close();
+  return new Uint8Array(await done);
+}
+
+/** Crop-mark segments around the trim box, in points. */
+function cropMarkSegments(
+  trimX: number,
+  trimY: number,
+  trimW: number,
+  trimH: number,
+  gap = 4,
+  len = 12
+): number[][] {
+  const left = trimX;
+  const right = trimX + trimW;
+  const bottom = trimY;
+  const top = trimY + trimH;
+  return [
+    [left, top + gap, left, top + gap + len],
+    [right, top + gap, right, top + gap + len],
+    [left, bottom - gap, left, bottom - gap - len],
+    [right, bottom - gap, right, bottom - gap - len],
+    [left - gap, top, left - gap - len, top],
+    [left - gap, bottom, left - gap - len, bottom],
+    [right + gap, top, right + gap + len, top],
+    [right + gap, bottom, right + gap + len, bottom],
+  ];
+}
+
+export interface CmykExportOptions {
+  bleedIn?: number;
+  cropMarks?: boolean;
+  onProgress?: (done: number, total: number) => void;
+}
+
+/**
+ * Render, convert and download a CMYK PDF.
+ *
+ * Each page is flattened at the print target (capped by the canvas budget), converted plate by plate with the
+ * material's ink ceiling, then written as a DeviceCMYK image. Crop marks and bleed are real objects in the file,
+ * drawn in the black plate, not pixels in the artwork.
+ */
+export async function exportToCmykPdf(
+  project: DocumentProject,
+  options: CmykExportOptions = {}
+): Promise<{ pages: number; maxInk: number; dpi: number[] }> {
+  if (project.pages.length === 0) throw new Error('Nothing to export');
+  const sheets: CmykPdfPage[] = [];
+  let maxInk = 0;
+  const dpi: number[] = [];
+
+  for (let index = 0; index < project.pages.length; index += 1) {
+    const page = project.pages[index];
+    const masters = resolveMasterElementsForPdf(project, page);
+    const scale = cmykRenderScale(page);
+    dpi.push(Math.round(pxPerInchFor(page) * scale));
+
+    let canvas = await renderPageModelToCanvas(page, scale, false, masters);
+    const box = pdfPageBox(page, { bleedIn: options.bleedIn, cropMarks: options.cropMarks });
+
+    if ((options.bleedIn ?? 0) > 0) {
+      const px = Math.round(options.bleedIn! * pxPerInchFor(page) * scale);
+      const bg =
+        page.backgroundColor || (page.backgroundGradient ? page.backgroundGradient.color1 : '#ffffff');
+      canvas = expandCanvasWithBleed(canvas, px, bg);
+    }
+
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) throw new Error('Could not read the rendered page');
+    const image = context.getImageData(0, 0, canvas.width, canvas.height);
+    const { data, maxInk: pageInk } = canvasToCmyk(image, tacLimitFor(page));
+    maxInk = Math.max(maxInk, pageInk);
+
+    const compressed = await deflate(data);
+    sheets.push({
+      widthPt: box.mediaWidthPt,
+      heightPt: box.mediaHeightPt,
+      width: canvas.width,
+      height: canvas.height,
+      drawX: box.trimXPt - box.bleedPt,
+      drawY: box.trimYPt - box.bleedPt,
+      drawWidth: box.trimWidthPt + box.bleedPt * 2,
+      drawHeight: box.trimHeightPt + box.bleedPt * 2,
+      data: compressed ?? data,
+      deflated: Boolean(compressed),
+      marks: options.cropMarks
+        ? cropMarkSegments(box.trimXPt, box.trimYPt, box.trimWidthPt, box.trimHeightPt)
+        : undefined,
+    });
+    options.onProgress?.(index + 1, project.pages.length);
+  }
+
+  const bytes = buildCmykPdf(sheets, {
+    title: projectBaseName(project.name || 'studiopress'),
+    creator: 'StudioPress (CMYK)',
+  });
+  const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${projectBaseName(project.name || 'studiopress')}-cmyk.pdf`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+  return { pages: sheets.length, maxInk, dpi };
+}

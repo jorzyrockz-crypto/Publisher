@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { CollageActionBar } from '../canvas/CollageActionBar';
 import { TextActionBar } from '../canvas/TextActionBar';
+import { WordArtActionBar } from '../canvas/WordArtActionBar';
 import { useCollageSelection } from '../../hooks/useCollageSelection';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import { ColorInput } from '../common/ColorInput';
@@ -64,6 +65,19 @@ export const DesignerContextBar: React.FC = () => {
   if (collageSelection) return <CollageActionBar />;
 
   const primary = selectedElements[0];
+
+  /**
+   * One WordArt box, one bar.
+   *
+   * It replaces the generic text bar rather than sitting beside it: a headline wearing a 3D gold
+   * extrusion does not need Bold and Underline, and the two rows of pills would say the same thing in
+   * two vocabularies. The bar it swaps in owns the direct actions and hands the rest to the rail — and
+   * it never opens the rail by itself (`docs/wordart-custom.md`).
+   */
+  if (selectedElements.length === 1 && primary?.type === 'text' && primary.isWordArt) {
+    return <WordArtActionBar element={primary} />;
+  }
+
   const isSingleShape = selectedElements.length === 1 && primary?.type === 'shape';
   const isSingleImage = selectedElements.length === 1 && primary?.type === 'image';
   const hasMulti = selectedElements.length >= 2;

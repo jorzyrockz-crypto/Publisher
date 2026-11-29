@@ -141,6 +141,57 @@ export interface BaseElement {
   collageMeta?: CollageMeta;
 }
 
+/**
+ * A WordArt curve shape.
+ *
+ * `textCurve` is the underlying geometry — a signed percentage of a full turn — and it stays the thing
+ * the layout and the exporter read. `curveType` is the *word* for it, because "arch up" is a decision
+ * and "-35" is a number. `wave` is the one shape the arc cannot express: a sine along the line instead
+ * of a circle under it, which `layoutText` builds separately.
+ */
+export type WordArtCurveType = 'none' | 'arch-up' | 'arch-down' | 'wave';
+
+/**
+ * Universal WordArt overrides.
+ *
+ * A preset is a *seed*: it decides the fill, the rim, the depth, the light. This is the layer that lets
+ * one headline keep the preset's clay and change its colour — the same 50-odd styles, editable, instead
+ * of 50 styles you must choose between. Every field is optional and `undefined` means "whatever the
+ * preset says", so a box with no `wordArtConfig` paints exactly as it did before this existed, and
+ * deleting the object is the reset.
+ *
+ * `resolveWordArtConfig` seeds it from the preset; `resolveWordArtPaint` folds the overrides that *are*
+ * set back into the paint the DOM and the exporter both use. See `docs/wordart-custom.md`.
+ */
+export interface WordArtCustomConfig {
+  /** Solid face, or the preset's own gradient (recoloured). */
+  fillMode?: 'solid' | 'gradient';
+  /** First stop of the face — the whole face when `fillMode` is solid. */
+  fillColor1?: string;
+  /** Last stop of the gradient. */
+  fillColor2?: string;
+  /** Gradient angle in CSS degrees: 180 runs top→bottom. */
+  fillAngle?: number;
+  /** The rim: the border that sits on the letters. Width is the width you see. */
+  strokeColor?: string;
+  strokeWidth?: number;
+  /** The keyline outside the rim — a sticker's dark edge. */
+  outerStrokeColor?: string;
+  outerStrokeWidth?: number;
+  /** Marching 3D block depth in pixels. 0 removes the extrusion. */
+  extrusionDepth?: number;
+  /** Colour of the 3D block's far end; its near end is derived from it. */
+  extrusionColor?: string;
+  /** The cast shadow (or glow), added on top of the preset's own light. */
+  shadowColor?: string;
+  shadowBlur?: number;
+  shadowOffsetY?: number;
+  /** Arc up, arc down, a wave, or flat. Unset means "whatever the preset wants". */
+  curveType?: WordArtCurveType;
+  /** Curve strength on the same 0–100 scale as the Curve control. */
+  curveAmount?: number;
+}
+
 export interface TextElement extends BaseElement {
   type: 'text';
   text: string;
@@ -205,11 +256,19 @@ export interface TextElement extends BaseElement {
   textGradientAngle?: number;
   /** Quick style tag, used by "restyle all with this style". */
   textStyleId?: string;
+  /**
+   * What job this text does in the document, so a font scheme can restyle it by role instead of by
+   * guesswork. Unset means "infer it" — `inferFontRole` reads the style tag, the size and the font.
+   * See `docs/font-schemes-plan.md`.
+   */
+  fontRole?: FontRole;
   /** Canva-style text effect (shadow, lift, hollow, neon, fire, glitch...). */
   textEffect?: 'none' | 'shadow' | 'lift' | 'outline' | 'hollow' | 'echo' | 'splice' | 'neon' | 'fire' | 'glitch';
   textEffectColor?: string;
   /** Curved text: -100 (trough) .. 100 (full ring). */
   textCurve?: number;
+  /** WordArt overrides. Undefined means "paint exactly as the preset says". */
+  wordArtConfig?: WordArtCustomConfig;
 }
 
 export interface ShapeElement extends BaseElement {
@@ -431,6 +490,8 @@ export interface Page {
   y?: number; // artboard y on freeform canvas
   width: number; // pixels
   height: number; // pixels
+  /** Design pixels per printed inch for this page. Absent means 96 — see `pxPerInchFor`. */
+  pxPerInch?: number;
   orientation: 'portrait' | 'landscape';
   backgroundColor: string;
   backgroundGradient?: PageBackgroundGradient;
@@ -496,6 +557,9 @@ export interface DocumentProject {
   activePageIndex: number;
   pageSizeName: string;
   colorScheme: string;
+  /** The font scheme last applied, and the custom one if `fontScheme === 'custom'`. */
+  fontScheme?: string;
+  customFontScheme?: FontScheme;
   activeBrandKitId?: string;
   masterPage?: {
     elements: PublisherElement[];
@@ -505,6 +569,24 @@ export interface DocumentProject {
   activeMasterId?: string;
   /** Named, coloured folders — one per `PublisherElement.groupId` that has been given one. */
   elementGroups?: ElementGroupDef[];
+}
+
+/**
+ * The five jobs type does in a document.
+ *
+ * `fixed` is the one that means "leave this alone": Old English DepEd headers, anything locked. A scheme
+ * never touches it unless the person asks for it by name.
+ */
+export type FontRole = 'display' | 'script' | 'body' | 'meta' | 'fixed';
+
+/** A whole typographic voice: one family per job. */
+export interface FontScheme {
+  id: string;
+  name: string;
+  display: string;
+  script: string;
+  body: string;
+  meta: string;
 }
 
 export interface ColorScheme {
@@ -523,7 +605,15 @@ export interface PageSizeDefinition {
   width: number;
   height: number;
   displayName: string;
-  category: 'Standard' | 'Marketing' | 'Card & Social' | 'Custom';
+  category: 'Standard' | 'Marketing' | 'Card & Social' | 'Tarpaulin' | 'Custom';
+  /**
+   * Design pixels per printed inch. Absent means 96, the paper default — one CSS pixel to one print pixel.
+   * A tarpaulin preset sets 48, because a 4 × 8 ft banner at 96 px/in is 46 000 px wide and no browser will
+   * paint that; at 48 it is 2 304 × 4 608, which it will, and that is still 96 DPI at 2× export.
+   */
+  pxPerInch?: number;
+  /** The output resolution this size is normally printed at. Drives the placed-image warning. */
+  printDpi?: number;
 }
 
 export interface HistoryState {

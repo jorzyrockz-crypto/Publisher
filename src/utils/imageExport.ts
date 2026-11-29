@@ -2,6 +2,7 @@ import { DocumentProject, Page, PublisherElement } from '../types/publisher';
 import { renderPageModelToCanvas } from './canvasRenderer';
 import { resolveMasterElementsForProject } from './printUtils';
 import { projectBaseName, projectFileName } from './projectFile';
+import { pngRenderScale } from './printSize';
 import { recordRecentDesign } from './recentDesigns';
 
 export async function exportToImage(
@@ -12,7 +13,8 @@ export async function exportToImage(
   masterElements: PublisherElement[] = []
 ): Promise<void> {
   const useAlpha = format === 'png' && transparent;
-  const canvas = await renderPageModelToCanvas(page, 2, useAlpha, masterElements);
+  // 300 DPI of the printed size — which is 3.125× on paper and less on a banner, because a canvas has a budget.
+  const canvas = await renderPageModelToCanvas(page, pngRenderScale(page), useAlpha, masterElements);
 
   const blob: Blob = await new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -147,7 +149,6 @@ export async function exportAllPagesToPngZip(
   options: BatchPngOptions = {}
 ): Promise<void> {
   const { default: JSZip } = await import('jszip');
-  const scale = options.scale ?? 2;
   const zip = new JSZip();
   const safeBase = projectBaseName(project.name || 'publication').replace(/[^\w\-. ]+/g, '_');
   const folder = zip.folder(safeBase) || zip;
@@ -156,6 +157,8 @@ export async function exportAllPagesToPngZip(
   for (let i = 0; i < total; i++) {
     const page = project.pages[i];
     const masters = resolveMasterElementsForProject(project, page);
+    // Per page, not per project: a 300 DPI flyer and a 4 × 8 ft banner need different over-sampling.
+    const scale = options.scale ?? pngRenderScale(page);
     const canvas = await renderPageModelToCanvas(page, scale, Boolean(options.transparent), masters);
     const dataUrl = canvas.toDataURL('image/png');
     const base64 = dataUrl.split(',')[1] || '';

@@ -52,6 +52,7 @@ export const TEXT_GROWTH_KEYS = [
   'curve',
   'isWordArt',
   'wordArtStyle',
+  'wordArtConfig',
   'effectInset',
 ] as const;
 

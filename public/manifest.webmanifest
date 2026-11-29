@@ -6,15 +6,36 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#edf0f3",
-  "theme_color": "#6e56cf",
-  "categories": ["design", "productivity", "graphics"],
+  "background_color": "#0E0730",
+  "theme_color": "#180C80",
+  "categories": [
+    "design",
+    "productivity",
+    "graphics"
+  ],
   "icons": [
     {
-      "src": "./favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "./brand/studiopress-favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "./brand/studiopress-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./brand/studiopress-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./brand/studiopress-icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

@@ -1,0 +1,137 @@
+# WordArt customisation
+
+A WordArt preset used to be all-or-nothing: 56 looks, each a welded bundle of a gradient, a rim, a keyline, a
+3D block, a light and an arc. If you wanted the clay of *Award Trophy Gold* in teal, you had to give up the clay.
+Now a preset is a **seed** and the box carries the differences.
+
+- **Types:** `WordArtCustomConfig` in [`src/types/publisher.ts`](../src/types/publisher.ts).
+- **Resolver:** `resolveWordArtConfig` / `resolveWordArtPaint` / `resolveWordArtCurve` in
+  [`src/utils/wordArt.ts`](../src/utils/wordArt.ts).
+- **The bar:** [`WordArtActionBar.tsx`](../src/components/canvas/WordArtActionBar.tsx).
+- **The panel:** [`WordArtRailPanel.tsx`](../src/components/canvas/WordArtRailPanel.tsx).
+- **The gate:** `npm run check:wordart-config` (487 checks).
+
+## The data, and why it is deltas
+
+`TextElement.wordArtConfig` holds **only what was changed**. That is the whole design, and it is what keeps a
+7-stop chrome gradient a 7-stop chrome gradient when somebody moves its angle: an override carries a decision,
+not a snapshot of the preset.
+
+| Field | Meaning |
+| --- | --- |
+| `fillMode` | solid face, or the preset's gradient |
+| `fillColor1` / `fillColor2` | first and last gradient stop — Colour 1 is the whole face when solid |
+| `fillAngle` | gradient angle, CSS degrees (180 = top→bottom) |
+| `strokeColor` / `strokeWidth` | the rim **on** the letters; the width is the width you see |
+| `outerStrokeColor` / `outerStrokeWidth` | the keyline outside the rim (a sticker's dark edge) |
+| `extrusionDepth` / `extrusionColor` | the 3D block: depth in px, and the colour of its far end |
+| `shadowColor` / `shadowBlur` / `shadowOffsetY` | the cast shadow / glow |
+| `curveType` / `curveAmount` | `none`, `arch-up`, `arch-down`, `wave`; amount on the Curve control's 0–100 scale |
+
+A box with no `wordArtConfig` paints from the preset object itself — not a copy — so every existing document
+looks exactly as it did. `Reset` and *Reset to preset* delete the object, which is the whole undo.
+
+## Seeding: what the controls show
+
+`resolveWordArtConfig(el)` returns `Required<WordArtCustomConfig>`: the preset's numbers first, the overrides on
+top. Two consequences worth knowing:
+
+1. **A control that has been moved must be able to be moved *back*.** Every seeded value is checked to be a
+   no-op: writing the seed for `fillAngle`, `strokeWidth`, `outerStrokeWidth`, `extrusionDepth`, `shadowBlur`,
+   `shadowOffsetY` or `curveAmount` changes nothing visible for any of the 56 styles. If that ever stops being
+   true, moving an unrelated slider would shift the headline — so `check:wordart-config` asserts it per style,
+   per key.
+2. **The shadow control edits the preset's shadow where there is one shadow, and adds one where the preset's
+   light is a stack.** Neon has three glows and Retro has two flat blocks; overwriting one of them would be a
+   change nobody asked for, so the configured shadow is painted *beside* the stack. Styles with no shadow seed a
+   neutral one (blur 0, offset 0), which paints nothing.
+
+The rim width is seeded as the **visible** width (`wordArtRimWidth`, which doubles `heavyStroke` presets), and an
+override writes it with `heavyStroke: false` — so `12` means 12 px of white die-cut, not 24. The depth is seeded
+to a tenth of a pixel for the same reason: a rounded seed made the first touch of the slider change a 9.2 px block
+to 9 px.
+
+## Painting: one resolved paint, three painters
+
+```
+PAINT[style]  ──resolveWordArtPaint(el)──▶  WordArtPaint  ──┬─▶ wordArtCss  → DOM (ElementRenderer)
+                  (preset + deltas)                         ├─▶ wordArtSpec → canvas (canvasRenderer → PNG/PDF)
+                                                            └─▶ textEffectBleed → the box grows to hold it
+```
+
+`wordArtCss(style, paint)` and `wordArtSpec(style, paint)` take an optional resolved paint; called without one
+they behave exactly as before. That is the only API change the painters needed, and it means the editor, the PNG
+export and the PDF export cannot disagree — they are reading the same object.
+
+Because a WordArt rim is authored in `em` (a fraction of the letter), the CSS side expresses the configured pixel
+width at the artwork reference size: 6 px → `0.083em`. The canvas uses the same 6 px against the same reference.
+A fat rim over a gradient is still painted as a silhouette layer under the glyphs, which is why the override shows
+up in `wordArtCss().rimStroke` rather than `webkitTextStroke` for those styles.
+
+The box follows: `wordArtConfig` is in `TEXT_EFFECT_KEYS`, so a thicker rim or a deeper block grows the frame and
+insets the text instead of being clipped by it, and it is in `TEXT_GROWTH_KEYS` because a curve changes the height
+the words need.
+
+## Curve, including the one shape the arc could not do
+
+`textCurve` is still the geometry: a signed percentage of a full turn. `curveType` is the word for it, and it is
+resolved by `resolveCurvePlan` in `textLayout`, in this order:
+
+1. `wordArtConfig.curveType` — `arch-up` is `+amount`, `arch-down` is `-amount`, `none` is flat;
+2. otherwise the old behaviour: `textCurve`, else the preset's arc while the type fits on one line.
+
+`wave` is not a bend. It is a sine placement — every glyph on `y = A·sin(2πu)` along the row, rotated to the
+tangent, amplitude `1.6em × amount/100` — built by `buildWaveLayout` and consumed by both painters through the
+same `layout.curve.chars` the arc uses. So a wave survives the PNG and the PDF, and a wrapped headline ripples per
+line rather than stacking its rows on one crest.
+
+The legacy inspector's arc slider still works: touching it clears `curveType`/`curveAmount`, because a named shape
+would outrank it and a control that does nothing is a control that lies.
+
+## The bar: nested vs direct
+
+Selecting one WordArt box shows the WordArt bar and nothing else — no generic Bold/Underline row, and no panel
+opening by itself. The split is deliberate:
+
+- **nested** (preset pill, Font, Fill & Stroke with its colour dot, 3D & Shadow, Curve) *navigate*: they open the
+  Designer Rail on that section, and close it again if it is already open there. They change nothing themselves.
+- **direct** (size −/+, align left/centre/right, Reset, Remove WordArt) *act*: one click, one consequence, and the
+  rail is never opened.
+
+Reset appears only when there is something to reset. Remove WordArt sets `isWordArt: false` and leaves the words
+and the config alone, so turning the treatment back on brings the customisation back with it.
+
+The size control stops at **600 px**, not the text bar's old 200: a certificate title or a tarpaulin headline is
+set at 300–400 px, and a bar showing "356" while its own `+` refused to pass 200 could not describe the thing it
+was editing. Both bars now use the same ceiling.
+
+The chrome is the toolbar's own, deliberately: 40 px chips on a `#f8fafb` ground with a hairline border, the
+accent border when the section is open, 36 px inner buttons for the stepper and the alignment group, hairline
+separators, a bare icon button for Reset and the red one for Remove — the same measurements as `TextActionBar`,
+so a WordArt headline's bar reads as the same toolbar with different contents. It leads with the preset chip
+rather than a "WordArt" label, and it is **one row, always**: it neither wraps onto a second line (which covers the
+page) nor scrolls (which is how the remove button ended up half off-screen with the rail open). When space runs
+out the two *labels* that can afford it — the preset name and the font family — ellipsize, while the stepper,
+the alignment group and the destructive buttons are `flex-shrink-0` and stay whole.
+
+## The panel
+
+Four sections in the rail, one at a time, reading the resolved config and writing one key each:
+`Presets` · `Fill & Stroke` · `3D & Shadow` · `Curve`, plus *Reset to preset* at the bottom.
+
+Picking a preset replaces `wordArtStyle`, applies the typeface that style was drawn for, and **clears the
+overrides** — a new seed, not the old seed's paint on a new style.
+
+Undo is per gesture, not per tick: a slider calls `beginInteraction()` on pointer-down, writes `transient` states
+while it moves, and `endInteraction()` on release, which closes exactly one history step. The panel also computes
+`fitTextBoxToEffects` into the transient patch, because a transient write skips the document's geometry pass — a
+16 px block would otherwise be clipped by its box until the pointer came up.
+
+## Honest limits
+
+- The three shadow controls describe **one** shadow. A style built from a stack keeps the stack and gains this one;
+  it is not a light editor.
+- `extrusionColor` is one colour: the block's near end is derived from it (the same colour in shadow). Writing the
+  colour therefore re-derives the ramp — writing the depth alone does not.
+- `wave` is a sine on one period per row; it is not a free-form path.
+- No browser here: the gate checks markup, arithmetic, paint objects and layout, not pixels on screen.

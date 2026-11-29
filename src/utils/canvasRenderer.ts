@@ -24,7 +24,7 @@ import {
 import { buildTextEffectPainter } from './textEffects';
 import { elementClipPath } from './shapeClip';
 import { imageContentRect, imageFit } from './imageFrame';
-import { wordArtPaint, wordArtShadowChain, wordArtSpec } from './wordArt';
+import { resolveWordArtPaint, wordArtShadowChain, wordArtSpec } from './wordArt';
 import { renderWordArtCanvas } from './wordArtCanvas';
 import type { WordArtPass } from './wordArtCanvas';
 
@@ -145,7 +145,9 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
   const paint = buildTextEffectPainter(el);
   // WordArt styles carry their own fill, stroke, shadow stack and weight, so
   // the exported text looks like the canvas instead of falling back to el.color.
-  const wa = el.isWordArt ? wordArtPaint(el.wordArtStyle) : undefined;
+  // Resolved, not raw: the preset with the element's own `wordArtConfig` folded in, so the export
+  // carries the same fill, rim, depth, shadow and curve the canvas is showing.
+  const wa = resolveWordArtPaint(el);
   const top = verticalOffset(layout, el);
   const letterSpacing = el.letterSpacing || 0;
   const wordSpacing = el.wordSpacing || 0;
@@ -288,7 +290,7 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
   // WordArt goes through the dedicated painter: one call per line, each with
   // its own glyph box, so the gradient spans the letters exactly like the CSS
   // `background-clip: text` box and the paint order matches the stylesheet.
-  const spec = wa ? wordArtSpec(el.wordArtStyle) : undefined;
+  const spec = wa ? wordArtSpec(el.wordArtStyle, wa) : undefined;
   if (spec) {
     const boxes = layout.curve
       ? [curveGlyphBox(layout.curve, top) ?? { x: 0, y: top, width, height }]

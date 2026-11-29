@@ -1,0 +1,77 @@
+# Edit — the drawer that follows the selection
+
+Every other tab on the rail is about a **source**: Text, My media, Stock, Visuals, Tools, Collage, Brand,
+Pages. "Edit" was the leftover — and you could tell, because it held page size, a view switch, and two buttons
+that were really links across the screen to the Inspector. Nothing in it was about *editing*.
+
+It has a subject now: **the thing you have selected**, and it changes to match.
+
+| Selection | Drawer | What it holds |
+| --- | --- | --- |
+| nothing | **Page** | page size, orientation, margins, page fill; the master page (pick, edit, hide); rulers, grid, snap, select/pan; the four view modes |
+| one element | **Selection** | name, lock, hide; X / Y / W / H and rotation as numbers; opacity; arrange ×4; duplicate, delete; align to the page ×6; and the editing that fits the kind — typography and colour for text, the five WordArt sections for a headline |
+| several | **Arrange** | align ×6, distribute across/down (three or more), group, ungroup, boolean ops when they are all shapes, lock/unlock all, duplicate, delete |
+
+The title in the drawer header says which: *Page*, *Selection* or *Arrange*.
+
+- **Panel:** [`DesignerEditPanel.tsx`](../src/components/workspace/DesignerEditPanel.tsx)
+- **Host:** [`DesignerToolRail.tsx`](../src/components/workspace/DesignerToolRail.tsx) — `pane === 'edit'`
+- **Gate:** `npm run check:edit-panel` (59 checks)
+
+## Why this shape
+
+1. **It is the only tab that can be contextual.** The others are sources; this one is "where I am working", so
+   it can be Page when there is nothing to edit and a property sheet when there is. The contextual bar at the top
+   of the canvas already works this way, and so do the WordArt sections.
+2. **Editing was already happening here.** `textControlSection` and `collageControlSection` make the rail show a
+   nested panel *in the Edit pane* (`pane = sidePanel ? 'edit' : activeDrawer`). Typography, word-art fill and
+   collage layouts already open inside this drawer; it was just pretending to be a page-settings card the rest of
+   the time.
+3. **It ends the reach across the screen.** Aligning one element to the page used to mean opening the right-hand
+   Inspector, finding the right card, and aiming at the canvas past it. Now it is one click in the drawer your
+   hand is already in.
+
+## Moving and sizing are different verbs
+
+A **move** is two numbers: `{ x }` / `{ y }` patched straight onto the element. A **width** on a text box is not a
+number — it is a new measure, so it goes through `resizeTextBox`, the same arithmetic the side handles use: the
+words rewarp, the frame follows, `autoFit` becomes `shrink`. Setting **height** stays literal, because there the
+user is choosing the frame; the document's growth pass still refuses to clip the words inside it.
+
+The gate holds the distinction, because the obvious shortcut —"just call the resize helper for everything"— would
+silently re-measure (and sometimes grow) a box that was only being nudged.
+
+Numbers commit on Enter or blur, not on each keystroke: typing `120` would otherwise park the element at `1`
+first, and every keystroke is an undo step. The arrows step and commit at once.
+
+## The Inspector is now "Advanced"
+
+The legacy right-hand panel (5,376 lines) still holds the long tail: image filters and adjustments, text effects,
+precise padding, per-side margins, print checks, the page-cost readout. It is reachable from the drawer's footer
+(**Advanced**), and **Design ideas** sits beside it — both deliberate, neither automatic. Nothing in the Edit
+drawer opens the right panel on its own; a panel that follows the selection is a panel you have to close again
+before you can see the page.
+
+### The migration, as a plan rather than a promise
+
+Card by card, the Inspector's contents move into the drawer that owns them, and a card is deleted from the
+Inspector once its replacement is in and used:
+
+1. **Done:** page geometry and master pages → Edit ▸ Page.
+2. **Next:** position/size/rotation and arrange — the Inspector's cards still exist and still work; the drawer is
+   the front door, the Inspector the long tail.
+3. **Then:** image adjustments and filters → Selection mode when an image is selected; text effects → the text
+   panel.
+4. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
+
+`designerAffordances.ts` tracks the surfaces that already moved (`page-setup`, `view-modes`, `design-ideas`), so
+the registry and the code cannot drift apart silently.
+
+## Honest limits
+
+- The drawer is 296 px wide: it fits two numeric fields across, not four. A per-side margin editor lands here when
+  there is room for it.
+- The Inspector still duplicates page margins and view; both write the same state, so they cannot disagree, but
+  two homes for one control is exactly what step 2 above is for.
+- No browser here: the mode split, the wiring and the arithmetic are checked; how the panel *looks* with a
+  long layer name in it is not.
