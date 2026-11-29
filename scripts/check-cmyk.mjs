@@ -145,6 +145,7 @@ check('a transparent pixel is paper, not black', translucent.data[3] === 0, [...
 // ── The file ───────────────────────────────────────────────────────────────────────────────────────
 const page = PAGE_SIZES.find((s) => s.name === 'a4');
 const banner = PAGE_SIZES.find((s) => s.name === 'tarpaulin-4x8');
+const smallBanner = PAGE_SIZES.find((s) => s.name === 'tarpaulin-2x3');
 const a4Box = pdfPageBox({ width: page.width, height: page.height, pxPerInch: page.pxPerInch });
 const bannerBox = pdfPageBox({ width: banner.width, height: banner.height, pxPerInch: banner.pxPerInch });
 
@@ -224,8 +225,13 @@ check('crop marks are vector, in the black plate', (() => {
 // ── Resolution and budget ──────────────────────────────────────────────────────────────────────────
 check('paper is over-sampled toward 300 dpi', cmykRenderScale({ ...page }) > 3, String(cmykRenderScale({ ...page })));
 check(
-  'a banner is held to its print target',
-  Math.round(48 * cmykRenderScale({ ...banner })) >= 50,
+  'small banners honour their declared 150 dpi target',
+  Math.round(48 * cmykRenderScale({ ...smallBanner })) === 150,
+  String(Math.round(48 * cmykRenderScale({ ...smallBanner })))
+);
+check(
+  'large banners honour their declared 100 dpi target',
+  Math.round(48 * cmykRenderScale({ ...banner })) === 100,
   String(Math.round(48 * cmykRenderScale({ ...banner })))
 );
 check(
