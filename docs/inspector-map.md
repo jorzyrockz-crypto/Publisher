@@ -29,9 +29,9 @@ colour. The page and plain objects are covered by the left drawer already.
 | **Shape**<br>`PropertiesPanel.tsx:2944–3761` | · Diagram next step<br>· Drop shadow<br>· Outer glow<br>· Stroke cap | · Fill and frame colour (Smart Colour panel)<br>· X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Geometry picker (swap the shape)<br>· Wavy side edge<br>· PowerPoint quick shape styles<br>· Fill mode: solid · gradient · pattern<br>· Pattern background mode, ink and ground<br>· Corner radius<br>· Stroke width and dash<br>· Shape label |
 | **Sticker**<br>`PropertiesPanel.tsx:3763–4160` | · Die-cut contour border<br>· Double contour ring<br>· Sticker finish<br>· Peel / tilt & flip<br>· Recolour the SVG artwork<br>· Background removal for sticker art | · Fill colour (Smart Colour panel)<br>· Geometry, rotation, opacity, arrange |
 | **Picture**<br>`PropertiesPanel.tsx:4163–4944` | · Print resolution at the placed size<br>· Replace / detach / clear a placeholder<br>· Smart recolour (follows the brand and the surface)<br>· Outline (0 px = none)<br>· BorderArt frames<br>· Frame fit, zoom & pan | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Lock / hide<br>· Aspect-ratio crop<br>· Crop to shape (mask)<br>· Rotate inside the frame<br>· Background removal<br>· Filter & effect presets<br>· Colour & tone adjustments<br>· Image drop shadow |
-| **Table**<br>`PropertiesPanel.tsx:4946–5131` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Table themes<br>· Header row & banded rows<br>· Add / remove rows<br>· Add / remove columns<br>· Header, alt-row and border colours<br>· Border width |
-| **QR code**<br>`PropertiesPanel.tsx:5133–5221` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Format presets (URL · Wi-Fi · email · phone)<br>· Content<br>· Ink and paper colour |
-| **Any selection**<br>`PropertiesPanel.tsx:5223–5370` | · Clip to shape<br>· Blend mode | · Opacity slider<br>· Rotation & flip<br>· Lock |
+| **Table**<br>`card retired` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Table themes<br>· Header row & banded rows<br>· Add / remove rows<br>· Add / remove columns<br>· Header, alt-row and border colours<br>· Border width |
+| **QR code**<br>`card retired` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Format presets (URL · Wi-Fi · email · phone)<br>· Content<br>· Ink and paper colour |
+| **Any selection**<br>`PropertiesPanel.tsx:4880–5106` | · Clip to shape<br>· Blend mode | · Opacity slider<br>· Rotation & flip<br>· Lock |
 
 ## The reach matrix
 
@@ -41,8 +41,8 @@ colour. The page and plain objects are covered by the left drawer already.
 | Text | half — typography is here | case/OpenType, script, drop cap, text effects, curved text, WordArt presets, frame |
 | Shape | geometry, paint, outline, label | shadow, glow, stroke cap, diagram steps |
 | Picture | crop, mask, style, tone, shadow | print resolution, BorderArt frames, fit/zoom/pan, placeholder swap |
-| Table | yes | nothing — the table card is now a duplicate to retire |
-| QR | yes | nothing — size and position are the drawer’s too |
+| Table | yes | nothing — the Inspector card is retired |
+| QR | yes | nothing — the Inspector card is retired, size and position are the drawer’s too |
 | Sticker | colour only | contour border, finish, tilt, recolour, background removal |
 | Several | arrange only | batch crop, batch BorderArt, batch filters, layer list, blend |
 

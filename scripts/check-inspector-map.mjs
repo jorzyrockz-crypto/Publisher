@@ -228,7 +228,10 @@ const CASES = [
   {
     id: 'table',
     element: 'Table',
-    range: [4946, 5131],
+    // The card is retired, not merely emptied: TablePanel covers every control it had and there is no reason
+    // for a second live copy. `retired` turns the usual "the probe is still there" check into "it stayed gone".
+    retired: 'Table Design & Themes',
+    range: null,
     probe: 'Table Themes',
     // Step 2: a table had no home on the left at all; `TablePanel` is it now.
     owns: [],
@@ -246,7 +249,8 @@ const CASES = [
   {
     id: 'qr',
     element: 'QR code',
-    range: [5133, 5221],
+    retired: 'QR Code Generator',
+    range: null,
     probe: 'QR Code Generator',
     // Step 2, same panel plan: content, presets and the ink/paper pair.
     owns: [],
@@ -261,7 +265,7 @@ const CASES = [
   {
     id: 'common',
     element: 'Any selection',
-    range: [5223, 5370],
+    range: [4880, 5106],
     probe: 'Blend Mode',
     owns: ['Clip to shape', 'Blend mode'],
     moved: ['Opacity slider', 'Rotation & flip', 'Lock'],
@@ -299,7 +303,18 @@ const check = (name, condition, detail = '') => {
 
 /* ── the ranges still point at the sections ───────────────────────────────────────────── */
 
-for (const entry of CASES) {
+// A retired card is checked the other way round: the whole panel must no longer contain its heading. That is a
+// stronger claim than a range check, and it is the one that matters — a copy left behind is the bug this map
+// exists to prevent, not a shrinking line number.
+for (const entry of CASES.filter((c) => c.retired)) {
+  check(
+    `${entry.id}: the retired card stayed retired`,
+    !PANEL.includes(entry.retired),
+    `"${entry.retired}" is still in PropertiesPanel.tsx`
+  );
+}
+
+for (const entry of CASES.filter((c) => !c.retired)) {
   const [from, to] = entry.range;
   const slice = PANEL_LINES.slice(from - 1, to).join('\n');
   check(
@@ -558,7 +573,7 @@ const render = () => {
   for (const entry of CASES) {
     lines.push(
       row(
-        `**${entry.element}**<br>\`PropertiesPanel.tsx:${entry.range[0]}–${entry.range[1]}\``,
+        `**${entry.element}**<br>\`${entry.retired ? 'card retired' : `PropertiesPanel.tsx:${entry.range[0]}–${entry.range[1]}`}\``,
         entry.owns.length === 0
           ? '**moved — nothing left**'
           : entry.owns.map((item) => `· ${item}`).join('<br>'),
@@ -577,8 +592,8 @@ const render = () => {
     ['Text', 'half — typography is here', 'case/OpenType, script, drop cap, text effects, curved text, WordArt presets, frame'],
     ['Shape', 'geometry, paint, outline, label', 'shadow, glow, stroke cap, diagram steps'],
     ['Picture', 'crop, mask, style, tone, shadow', 'print resolution, BorderArt frames, fit/zoom/pan, placeholder swap'],
-    ['Table', 'yes', 'nothing — the table card is now a duplicate to retire'],
-    ['QR', 'yes', 'nothing — size and position are the drawer’s too'],
+    ['Table', 'yes', 'nothing — the Inspector card is retired'],
+    ['QR', 'yes', 'nothing — the Inspector card is retired, size and position are the drawer’s too'],
     ['Sticker', 'colour only', 'contour border, finish, tilt, recolour, background removal'],
     ['Several', 'arrange only', 'batch crop, batch BorderArt, batch filters, layer list, blend'],
   ];

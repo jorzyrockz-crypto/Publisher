@@ -80,7 +80,12 @@ Inspector once its replacement is in and used:
    label. Five of its colour buttons needed five colour *roles* — `patternInk`, `patternGround`, `patternGround2`
    and `label` are now real `ShapeColourRole`s, because the panel writes one named field per role and pointing
    "pattern ink" at `fill` would have written `fillColor` and changed nothing visible. Shadow, glow and the
-   diagram tools stay where they are. **Next:** multi-selection — batch crop, BorderArt and filters.
+   diagram tools stay where they are.
+7. **Done — retired:** the Inspector's table and QR cards are deleted, not disabled. `TablePanel` and `QrPanel`
+   cover every control those cards had, and two live copies of "Banded Rows" was the exact problem the
+   migration exists to fix. `check:inspector-map` now asserts the headings are *gone* rather than merely
+   present in a range, so a copy left behind fails the build. That is 270 lines off the Inspector.
+   **Next:** multi-selection — batch colour and size first, filters second, BorderArt last.
 5. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 `docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`
