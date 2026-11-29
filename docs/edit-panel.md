@@ -9,7 +9,7 @@ It has a subject now: **the thing you have selected**, and it changes to match.
 | Selection | Drawer | What it holds |
 | --- | --- | --- |
 | nothing | **Page** | page size, orientation, margins, page fill; the master page (pick, edit, hide); rulers, grid, snap, select/pan; the four view modes |
-| one element | **Selection** | name, lock, hide; X / Y / W / H and rotation as numbers; opacity; arrange ×4; duplicate, delete; align to the page ×6; and the editing that fits the kind — typography and colour for text, the five WordArt sections for a headline, the crop / mask / style / tone / finish cards for a picture (`PicturePanel.tsx`), a table's themes and rows (`TablePanel.tsx`), a QR's content and colours (`QrPanel.tsx`) |
+| one element | **Selection** | name, lock, hide; X / Y / W / H and rotation as numbers; opacity; arrange ×4; duplicate, delete; align to the page ×6; and the editing that fits the kind — typography and colour for text, the five WordArt sections for a headline, the crop / mask / style / tone / finish cards for a picture (`PicturePanel.tsx`), a table's themes and rows (`TablePanel.tsx`), a QR's content and colours (`QrPanel.tsx`), and for ordinary text the typography block (`TypographyPanel.tsx`) |
 | several | **Arrange** | align ×6, distribute across/down (three or more), group, ungroup, boolean ops when they are all shapes, lock/unlock all, duplicate, delete |
 
 The title in the drawer header says which: *Page*, *Selection* or *Arrange*.
@@ -66,7 +66,32 @@ Inspector once its replacement is in and used:
 4. **Done:** tables and QR codes → `TablePanel` (themes, header/banding, rows and columns, border width) and
    `QrPanel` (content, four presets, ink and paper). Both colour through the Smart Colour panel, which is what
    `check:colour-panel` requires of anything in a drawer — the Inspector cards for them are now duplicates to
-   retire. **Next:** text effects → the text panel; then shape geometry, fill mode, corner radius and stroke.
+   retire.
+5. **Done:** typography → `TypographyPanel`: weight, size, leading, tracking, word space, baseline, alignment,
+   lists, first-line indent, columns and gap, hyphenation, shrink-to-fit. It is in the Edit drawer for a
+   selected text box and as a **Letters** section in the Text pane. Three deliberate splits: bold / italic /
+   underline and the size stepper stay on the contextual bar (visible at the same time, so a second control
+   would be two things to reconcile); a WordArt headline keeps the five WordArt sections; and any change that
+   moves the measure — columns, gap, indent, size — goes through `resizeTextBox`, so the frame is re-measured
+   with the handles' own arithmetic rather than grown by a guess. **Next:** text effects → the text panel; then
+   shape geometry, fill mode, corner radius and stroke.
+6. **Done:** shapes → `ShapePanel`: the eighteen catalogue glyphs in one grid, the six quick styles, solid /
+   gradient / pattern paint, outline width and dash, corner radius, the wavy edge for rectangles and the centre
+   label. Five of its colour buttons needed five colour *roles* — `patternInk`, `patternGround`, `patternGround2`
+   and `label` are now real `ShapeColourRole`s, because the panel writes one named field per role and pointing
+   "pattern ink" at `fill` would have written `fillColor` and changed nothing visible. Shadow, glow and the
+   diagram tools stay where they are.
+7. **Done — retired:** the Inspector's table and QR cards are deleted, not disabled. `TablePanel` and `QrPanel`
+   cover every control those cards had, and two live copies of "Banded Rows" was the exact problem the
+   migration exists to fix. `check:inspector-map` now asserts the headings are *gone* rather than merely
+   present in a range, so a copy left behind fails the build. That is 270 lines off the Inspector.
+8. **Done:** multi-selection — two panels. `BatchPicturePanel` (two or more pictures): crop to one ratio, one
+   filter, one BorderArt, export as a single PNG, match them to one size. `BatchArrangePanel` (any selection):
+   group opacity, layer order, clip to a shape. Every press is one `updateElementsBatch` map, so a batch is one
+   undo step. Per-kind colour stays per-kind. **And the migration paid its own bill:** moving these in pushed
+   the entry chunk past its budget, so `PropertiesPanel` is now lazy — 5.1k lines that render nothing while the
+   panel is closed. Entry went from 690 kB raw / 174 gzipped to 505 / 135, and the Inspector arrives when it is
+   opened.
 5. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 `docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`

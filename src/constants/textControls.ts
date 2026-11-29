@@ -13,6 +13,7 @@ export const TEXT_PANEL_SECTIONS_ENABLED = true;
 
 export type TextControlSection =
   | 'type'
+  | 'letters'
   | 'colour'
   | 'wordart-presets'
   | 'wordart-fill'
@@ -21,6 +22,7 @@ export type TextControlSection =
 
 export const TEXT_CONTROL_TITLES: Record<TextControlSection, string> = {
   type: 'Fonts',
+  letters: 'Letters & spacing',
   colour: 'Text color',
   'wordart-presets': 'WordArt presets',
   'wordart-fill': 'Fill & Stroke',
