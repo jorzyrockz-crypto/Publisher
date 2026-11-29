@@ -245,11 +245,25 @@ export function canvasToCmyk(
   let maxInk = 0;
   const ink: CmykTuple = [0, 0, 0, 0];
   for (let i = 0, o = 0; i < rgba.length; i += 4, o += 4) {
-    const alpha = rgba[i + 3] / 255;
-    // Composite on white: a PDF image has no alpha, and paper is what shows through.
-    const r = (rgba[i] * alpha + 255 * (1 - alpha)) / 255;
-    const g = (rgba[i + 1] * alpha + 255 * (1 - alpha)) / 255;
-    const b = (rgba[i + 2] * alpha + 255 * (1 - alpha)) / 255;
+    const alphaByte = rgba[i + 3];
+    let r: number;
+    let g: number;
+    let b: number;
+    // Fast paths for the common opaque and fully transparent pixels; partial alpha is composited on paper.
+    if (alphaByte === 255) {
+      r = rgba[i] / 255;
+      g = rgba[i + 1] / 255;
+      b = rgba[i + 2] / 255;
+    } else if (alphaByte === 0) {
+      r = 1;
+      g = 1;
+      b = 1;
+    } else {
+      const alpha = alphaByte / 255;
+      r = (rgba[i] * alpha + 255 * (1 - alpha)) / 255;
+      g = (rgba[i + 1] * alpha + 255 * (1 - alpha)) / 255;
+      b = (rgba[i + 2] * alpha + 255 * (1 - alpha)) / 255;
+    }
     rgbToCmykInto(r, g, b, tacLimit, ink);
     const total = writeCmykBytes(ink[0], ink[1], ink[2], ink[3], tacLimit, out, o);
     if (total > maxInk) maxInk = total;
