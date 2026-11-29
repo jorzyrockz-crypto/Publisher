@@ -84,7 +84,8 @@ xref … trailer … startxref … %%EOF
 | Plates quantise correctly, labels read like a ticket | `plates quantise to bytes`, `labels read like a print ticket` |
 | Pixels become four plates in order; transparency is paper | `a pixel becomes four plates in order`, `a transparent pixel is paper, not black` |
 | The PDF is a PDF: catalogue, DeviceCMYK, 8 bpc, one page | `it is a PDF`, `it declares a DeviceCMYK image`, `it has one page` |
-| **The xref points at its objects** | `every xref entry lands on its object` |
+| **The xref points at its objects** | `every xref entry lands on its object`, `every two-page xref entry lands on its object` |
+| Malformed PDF dimensions and crop marks are rejected | `PDF writer rejects invalid page geometry`, `PDF writer rejects crop marks outside the media box` |
 | Stream lengths match the bytes; filters only claimed when used | `the image stream length matches its bytes`, `no compression is claimed when there is none` |
 | FlateDecode preserves the original plate bytes | `FlateDecode image stream inflates to the original CMYK plate bytes` |
 | The page box is the physical sheet | `the page is the physical sheet`, `and that sheet is A4 to within a rounding`, `the banner sheet is 48 × 96 in` |
