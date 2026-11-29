@@ -105,13 +105,16 @@ const CASES = [
   {
     id: 'page',
     element: 'Page (nothing selected)',
-    range: [1017, 1435],
+    range: [1007, 1213],
     probe: 'Seamless Background Pattern Generator',
+    // Only what the drawer should not own: the print pre-flight, brand kit management, and the gradient and
+    // pattern libraries. Size, orientation, margin presets and fill are the drawer's now — this card used to
+    // repeat all four beside it, which is what the screenshot that prompted this change showed.
     owns: [
       'Background gradient swatches',
       'Seamless background pattern generator',
-      'Per-side margins as four numbers',
       'Active brand kit card (apply / detach)',
+      'Print resolution check',
     ],
     moved: [
       'Page size',
@@ -125,7 +128,7 @@ const CASES = [
   {
     id: 'text',
     element: 'Text',
-    range: [1438, 2941],
+    range: [1214, 2719],
     probe: 'Tab stops with leaders',
     owns: [
       'Character / Paragraph / Effects switcher',
@@ -160,7 +163,7 @@ const CASES = [
   {
     id: 'shape',
     element: 'Shape',
-    range: [2944, 3761],
+    range: [2720, 3538],
     probe: 'Wavy Side Edge',
     owns: [
       'Diagram next step',
@@ -187,7 +190,7 @@ const CASES = [
   {
     id: 'sticker',
     element: 'Sticker',
-    range: [3763, 4160],
+    range: [3539, 3938],
     probe: 'Double Contour Ring',
     owns: [
       'Die-cut contour border',
@@ -202,7 +205,7 @@ const CASES = [
   {
     id: 'image',
     element: 'Picture',
-    range: [4163, 4944],
+    range: [3939, 4728],
     probe: 'Frame Fit, Zoom & Pan',
     owns: [
       'Print resolution at the placed size',
@@ -268,7 +271,7 @@ const CASES = [
   {
     id: 'common',
     element: 'Any selection',
-    range: [4880, 5106],
+    range: [4729, 4882],
     probe: 'Blend Mode',
     // Step 5: opacity and layer order are here now; blend mode and rotation stay.
     owns: ['Blend mode'],
@@ -482,6 +485,30 @@ check(
   'the panel does not duplicate the text bar\'s bold, italic and underline',
   !/fontWeight.*toggle|toggleBold|fontStyle.*toggle|textDecoration.*toggle/.test(TYPO_PANEL),
   'those are on TextActionBar, which is on screen at the same time'
+);
+
+/* ── page setup is the drawer's, once ───────────────────────────────────────────────── */
+
+// The screenshot that prompted this: with nothing selected, the drawer and the Inspector were both showing
+// Page size, Orientation, Margins and the canvas fill — four settings, twice, side by side. Two live copies of
+// one control is precisely what this map exists to remove, so the Inspector must not grow them back.
+const duplicated = [
+  ['page size', /setPageSize|PAGE_SIZES/],
+  ['orientation', /setPageOrientation/],
+  ['margin presets', /setPageMargins/],
+  ['canvas fill', /setPageBackgroundColor/],
+];
+for (const [label, pattern] of duplicated) {
+  check(
+    `the Inspector does not repeat the page's ${label}`,
+    !pattern.test(PANEL),
+    'it lives in the Edit drawer now — see the page row in this map'
+  );
+}
+check(
+  'the page card says where those four went',
+  /are in the[\s\S]{0,80}Page[\s\S]{0,60}panel on the left/.test(PANEL),
+  'removing a control without saying so reads as a missing feature'
 );
 
 /* ── step 5: several at once ────────────────────────────────────────────────────────── */
