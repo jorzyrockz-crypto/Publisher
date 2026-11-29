@@ -394,19 +394,10 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     }
   };
 
-  /** Open the element's menu, anchored to the element's own rectangle. */
+  /** Open the element's menu at the pointer — the one place you are already looking. */
   const openElementMenu = (element: PublisherElement, clientX: number, clientY: number) => {
     if (!selectedElementIds.includes(element.id)) selectElement(element.id, false);
-    const node = document.getElementById(`element-${element.id}`);
-    const rect = node?.getBoundingClientRect();
-    setContextMenu({
-      x: clientX,
-      y: clientY,
-      elementId: element.id,
-      anchor: rect
-        ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }
-        : { left: clientX, top: clientY, right: clientX, bottom: clientY },
-    });
+    setContextMenu({ x: clientX, y: clientY, elementId: element.id });
   };
 
   const handleElementMouseDown = (element: PublisherElement, e: React.MouseEvent) => {
@@ -1092,10 +1083,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
           if (!isActivePage && !isEditingMaster) {
             setActivePageIndex(targetPageIndex);
           }
-          // Anchored to the paper, not the pointer: a right-click in the middle of a sheet should open
-          // beside the sheet rather than under the cursor.
-          const paper = e.currentTarget.getBoundingClientRect();
-          setContextMenu({ x: e.clientX, y: e.clientY, anchor: { left: paper.left, top: paper.top, right: paper.right, bottom: paper.bottom } });
+          setContextMenu({ x: e.clientX, y: e.clientY });
         }}
       >
         {/* Master Page Mode Banner */}
@@ -1390,13 +1378,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                   e.preventDefault();
                   e.stopPropagation();
                   if (!selectedElementIds.includes(conn.id)) selectElement(conn.id, false);
-                  const rect = (e.currentTarget as SVGGElement).getBoundingClientRect();
-                  setContextMenu({
-                    x: e.clientX,
-                    y: e.clientY,
-                    elementId: conn.id,
-                    anchor: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
-                  });
+                  setContextMenu({ x: e.clientX, y: e.clientY, elementId: conn.id });
                 }}
               >
                 {/* Invisible wider hit target */}
