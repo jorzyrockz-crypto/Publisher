@@ -33,6 +33,31 @@ try {
   assert.ok(recommendations.some((item) => item.id === 'swiss-grid'), 'Swiss Grid direction should always be available');
   assert.ok(!recommendations.some((item) => item.id === 'photo-collage'), 'photo collage should not appear without a photo');
 
+  // The Swiss recipe currently reserves its lower band for editorial copy. A
+  // table needs its own measured slot, so the recipe must be withheld rather than
+  // offered in a state where the table can collide with the copy.
+  const tablePage = {
+    ...page,
+    elements: [...page.elements, {
+      id: 'attendance-table', type: 'table', name: 'Attendance',
+      x: 70, y: 600, width: 650, height: 180, rotation: 0, zIndex: 3,
+      rows: 4, cols: 3, data: [['Name', 'Grade', 'Status'], ['A', '1', 'Present']],
+      headerBg: '#172033', headerColor: '#ffffff', cellBg: '#ffffff',
+      cellColor: '#172033', borderColor: '#cbd5e1', borderWidth: 1, fontSize: 13,
+    }],
+  };
+  assert.ok(!generateDesignRecommendations(tablePage).some((item) => item.id === 'swiss-grid'),
+    'Swiss Grid should be withheld until it has a dedicated table layout');
+
+  // Recommendations should still be generated on common print and social aspect ratios.
+  for (const [width, height] of [[816, 1056], [1080, 1080], [1200, 628], [1920, 1080]]) {
+    const sizedPage = { ...page, width, height, orientation: width > height ? 'landscape' : 'portrait' };
+    const sized = generateDesignRecommendations(sizedPage);
+    assert.ok(sized.length >= 6, `design directions should remain available at ${width}x${height}`);
+    assert.ok(sized.every((item) => item.previewPage.width === width && item.previewPage.height === height),
+      'each preview must preserve the target page dimensions');
+  }
+
   const photoPage = {
     ...page,
     elements: [...page.elements, {
