@@ -9,18 +9,18 @@
 ## Why this exists
 
 A tarp shop receives an sRGB file whose colour intent is "whatever the design app put in it" — which, from a
-canvas, is nothing. Its RIP then converts to CMYK with whatever profile is loaded, on the assumption that the file
-is sRGB. That is where "my vibrant colour came out dull" comes from: a *second* conversion, run blind, on top of
-the gamut loss that was already unavoidable.
+canvas, is usually untagged browser RGB. Its RIP normally converts that input using the shop's selected profile.
 
-Send CMYK and there is nothing left to convert. The numbers are printed as written. That is exactly what Canva's
-**PDF Print → CMYK** does, and it is worth having here for the same reason.
+This export instead writes DeviceCMYK plate values directly. That avoids asking the RIP to perform an RGB-to-CMYK
+conversion, but DeviceCMYK is device-dependent: without an embedded output intent or ICCBased colour space, the
+same numbers can print differently on different RIPs, inks, and materials. Confirm the receiving shop accepts
+untagged DeviceCMYK before using it for a production run.
 
 ## What the conversion does
 
 `rgbToCmyk(r, g, b, tacLimit)` — black generation with a total-ink ceiling:
 
-1. **Greys go to the black plate alone.** A neutral (max − min ≤ 0.06) is built from K only. Four-plate greys
+1. **Greys go to the black plate alone.** A neutral (max − min ≤ 1/255) is built from K only. Four-plate greys
    fringe on small type and drink ink for no gain — the classic first CMYK mistake.
 2. **Colours keep their own plates**, with black coming in only in the last third of the density range
    (`BLACK_START = 0.3`), so mid-tones stay chromatic instead of turning into flat shadows.
@@ -45,7 +45,7 @@ ink is inside the material's ceiling. A shop that wants profile-exact colour sti
 that just hits Print gets predictable colour instead of a guess.
 
 The export is also flattened — text becomes pixels, at the page's print target (capped by a 16 M-pixel canvas
-budget, because four plates per pixel is twice the memory of an RGB canvas). `cmykExportDpi(page)` reports the
+budget). Alpha is composited onto white, so transparent artwork is not preserved. `cmykExportDpi(page)` reports the
 figure, and the card shows it before the click.
 
 ## The file
@@ -88,8 +88,7 @@ xref … trailer … startxref … %%EOF
 | Crop marks are vector in the black plate | `crop marks are vector, in the black plate` |
 | Resolution and canvas budget | `paper is over-sampled toward 300 dpi`, `no CMYK export allocates more than the budget` |
 
-**Not proven here:** how a specific RIP treats an untagged DeviceCMYK image. Most printers assume their house
-profile for exactly this case, which is the point — but the only proof is the shop's own output.
+**Not proven here:** how a specific RIP treats an untagged DeviceCMYK image. A RIP may apply its configured DeviceCMYK handling or house settings; behaviour is vendor- and configuration-dependent. The only reliable proof is the receiving shop's own preflight and output test.
 
 ## Using it
 
@@ -99,7 +98,7 @@ sRGB, because a shop that *does* want to run its own conversion should keep the 
 
 ## Not done, on purpose
 
-- **ICC profiles and output intents.** Real colour management needs a CMYK profile (megabytes, and per-shop).
+- **ICC profiles and output intents.** The PDF has no `/OutputIntents` or ICCBased colour space. Real colour management needs an agreed CMYK profile (often shop- and material-specific).
   That is a desktop RIP's job, and pretending otherwise would be the dishonest version of this feature.
 - **Vector text in the CMYK PDF.** The renderer is a canvas; there is no vector path to CMYK operators. Flattened
   colour, like Canva's own CMYK print export.
