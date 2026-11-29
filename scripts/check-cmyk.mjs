@@ -249,6 +249,24 @@ check(
   })
 );
 
+
+check(
+  'bleed is included in the CMYK pixel budget',
+  [...PAGE_SIZES].every((preset) => {
+    const bleed = 0.25;
+    const scale = cmykRenderScale(preset, bleed);
+    const ppi = preset.pxPerInch ?? 96;
+    const bleedPixels = Math.round(bleed * ppi * scale);
+    const width = Math.round(preset.width * scale) + bleedPixels * 2;
+    const height = Math.round(preset.height * scale) + bleedPixels * 2;
+    return width * height <= CMYK_MAX_PIXELS * 1.01;
+  })
+);
+check(
+  'bleed does not overstate the quoted output DPI',
+  cmykRenderScale({ ...banner }, 0.25) <= cmykRenderScale({ ...banner })
+);
+
 console.log(`cmyk print: ${total - failures}/${total} checks passed`);
 if (failures > 0) {
   console.log(`${failures} cmyk checks failed`);
