@@ -8,8 +8,8 @@ import type { Page } from '../types/publisher';
  * jsPDF composes PDFs out of RGB images and RGB operators, and "convert to CMYK" is not one of its options. But
  * PDF itself has carried CMYK since 1.0 — an image XObject with `/ColorSpace /DeviceCMYK` is four 8-bit plates
  * per pixel — so the honest way to produce one is to convert the pixels and write the file, which is what this
- * module does. The result is a flattened, ink-limited CMYK PDF: exactly the semantics of Canva's "PDF Print"
- * with the CMYK box ticked, and exactly what the shop's RIP should never have to guess about.
+ * module does. The result is a flattened PDF containing untagged DeviceCMYK image data. It is not ICC-managed, does not carry
+ * an output intent, and requires the receiving shop to confirm its RIP's DeviceCMYK interpretation.
  *
  * The file is deliberately small in structure (catalogue, pages, one image per page, one content stream) and
  * every byte offset is computed, never guessed — `npm run check:cmyk` re-parses the xref and fails if an offset
