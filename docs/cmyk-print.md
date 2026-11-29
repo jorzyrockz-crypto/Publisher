@@ -86,6 +86,7 @@ xref … trailer … startxref … %%EOF
 | The PDF is a PDF: catalogue, DeviceCMYK, 8 bpc, one page | `it is a PDF`, `it declares a DeviceCMYK image`, `it has one page` |
 | **The xref points at its objects** | `every xref entry lands on its object` |
 | Stream lengths match the bytes; filters only claimed when used | `the image stream length matches its bytes`, `no compression is claimed when there is none` |
+| FlateDecode preserves the original plate bytes | `FlateDecode image stream inflates to the original CMYK plate bytes` |
 | The page box is the physical sheet | `the page is the physical sheet`, `and that sheet is A4 to within a rounding`, `the banner sheet is 48 × 96 in` |
 | Crop marks are vector in the black plate | `crop marks are vector, in the black plate` |
 | Resolution and canvas budget | `paper is over-sampled toward 300 dpi`, `rounded CMYK canvas dimensions stay within the exact pixel budget` |
