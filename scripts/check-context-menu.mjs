@@ -114,7 +114,7 @@ await build({
 const { PageCanvas } = await import(`file://${join(outDir, 'canvas.js')}`);
 
 // The placement rule on its own. jsdom has no layout, so the browser-level checks below can only prove the menu
-// lands beside the element; *which side* it should choose is arithmetic, and arithmetic can be asked directly.
+// lands at the pointer; *which side* it should choose is arithmetic, and arithmetic can be asked directly.
 const placeDir = join(process.cwd(), 'node_modules', '.cache', 'ctx-place');
 await build({
   configFile: false,
@@ -311,53 +311,61 @@ if (!connectorHit) {
 }
 
 /* ── where it goes: the rule itself ───────────────────────────────────────────────── */
+//
+// At the pointer, not at the element. That is the whole rule now, and it is worth stating twice: the menu used
+// to open against the element's rectangle, so a right-click on the far side of a full-width headline put the
+// menu at the element's bottom-right corner — up to a few hundred pixels from the cursor. The pointer is where
+// you are looking; it wins.
 
 const V = { width: 1440, height: 900 };
 const M = { width: 232, height: 380 };
-const rectAt = (left, top, width = 300, height = 150) => ({
-  left, top, right: left + width, bottom: top + height,
-});
 const fits = (p, v, size) =>
   p.left >= 0 && p.top >= 0 && p.left + size.width <= v.width && p.top + Math.min(size.height, p.maxHeight) <= v.height;
-const covers = (p, r, size) =>
-  p.left < r.right && p.left + size.width > r.left && p.top < r.bottom && p.top + Math.min(size.height, p.maxHeight) > r.top;
+/** Is the menu's near corner at the press, give or take the gap? */
+const atPointer = (p, point) =>
+  Math.abs(p.left - (point.x + 6)) <= 1 && Math.abs(p.top - (point.y + 6)) <= 1;
 
-for (const [label, anchor, viewport] of [
-  ['middle of the window', rectAt(600, 300), V],
-  ['flush to the right edge', rectAt(1240, 300, 200), V],
-  ['flush to the bottom edge', rectAt(600, 800), V],
-  ['the bottom-right corner', rectAt(1250, 800, 190), V],
-  ['the top-left corner', rectAt(0, 0), V],
-  // Wider than the window minus a menu on either side: no side has room, so the only correct answer is to stay
-  // on screen and overlap. `innerWidth - 200` puts this menu at -138 and it disappears off the left edge.
-  ['a full-width element', { left: 20, right: 1432, top: 300, bottom: 450 }, V],
+for (const [label, point, viewport] of [
+  ['middle of the window', { x: 600, y: 300 }, V],
+  ['flush to the right edge', { x: 1240, y: 300 }, V],
+  ['flush to the bottom edge', { x: 600, y: 800 }, V],
+  ['the bottom-right corner', { x: 1250, y: 800 }, V],
+  ['the top-left corner', { x: 0, y: 0 }, V],
+  ['the far right of a wide window', { x: 1430, y: 450 }, V],
 ]) {
-  const p = placePopover(anchor, M, viewport);
+  const p = placePopover(point, M, viewport);
   check(`placement · ${label}: stays on screen`, fits(p, viewport, M), `${p.left},${p.top}`);
-  check(`placement · ${label}: does not cover the element`, !covers(p, anchor, M), `${p.left},${p.top}`);
 }
 check(
-  'placement · a full-width element still gets an on-screen menu',
+  'placement · opens at the pointer',
   (() => {
-    const p = placePopover({ left: 20, right: 1432, top: 300, bottom: 450 }, M, V);
-    return p.left >= 0 && p.left + M.width <= V.width;
+    const point = { x: 600, y: 300 };
+    return atPointer(placePopover(point, M, V), point);
+  })(),
+  JSON.stringify(placePopover({ x: 600, y: 300 }, M, V))
+);
+check(
+  'placement · a press near an edge still opens as close to it as the screen allows',
+  (() => {
+    // 1240 is too close to the right edge for a 232 px menu, so it flips left — and its right edge must land
+    // within a gap of the pointer, not somewhere back at the element.
+    const point = { x: 1240, y: 300 };
+    const p = placePopover(point, M, V);
+    return p.side === 'left' && Math.abs(p.left + M.width - (point.x - 6)) <= 1;
   })()
 );
 check(
-  'placement · flips left when there is no room right',
+  'placement · flips above when there is no room below',
   (() => {
-    const p = placePopover(rectAt(1240, 300, 200), M, V);
-    // The old clamp put it at innerWidth - 200 = 1240, exactly on the element. Measuring puts it left of it.
-    return p.side === 'left' && p.left + M.width <= 1240;
-  })(),
-  // The old clamp put it at innerWidth - 200 = 1240, which is exactly on top of the element.
-  'innerWidth - 200 lands on the element'
+    const point = { x: 600, y: 800 };
+    const p = placePopover(point, M, V);
+    return p.flip === 'above' && Math.abs(p.top + M.height - (point.y - 6)) <= 1;
+  })()
 );
-check('placement · flips above when there is no room below', placePopover(rectAt(600, 800), M, V).flip === 'above');
 check(
   'placement · stays right and below in open space',
   (() => {
-    const p = placePopover(rectAt(400, 200), M, V);
+    const p = placePopover({ x: 400, y: 200 }, M, V);
     return p.side === 'right' && p.flip === 'below';
   })()
 );
@@ -365,56 +373,46 @@ check(
   'placement · caps its height instead of hanging off a short window',
   (() => {
     const short = { width: 800, height: 300 };
-    const p = placePopover(rectAt(300, 100), M, short);
+    const p = placePopover({ x: 300, y: 100 }, M, short);
     return p.maxHeight <= short.height && fits(p, short, M);
   })()
 );
 
-/* ── the menu opens beside the element ────────────────────────────────────────────── */
+/* ── and the rendered menu does open at the pointer ──────────────────────────────── */
 
-const opensBeside = async (id, label) => {
-  await openOn(`#element-${id}`);
+// Every path that opens the menu: an element, its selection chrome, a connector, the blank canvas.
+const opensAtPointer = async (select, label, point) => {
+  const target = host.querySelector(select);
+  if (!target) {
+    check(`${label}: found`, false, `no ${select}`);
+    return;
+  }
+  await act(async () => {
+    target.dispatchEvent(
+      new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: point.x, clientY: point.y })
+    );
+  });
+  await settle(120);
   const box = menu();
-  if (!box) return check(`${label}: menu opens`, false);
+  if (!box) {
+    check(`${label}: menu opens`, false);
+    return;
+  }
   const left = parseFloat(box.style.left);
   const top = parseFloat(box.style.top);
-  const target = host.querySelector(`#element-${id}`);
-  const rect = target.getBoundingClientRect();
-  const width = 232;
-  const height = 380; // a deliberate over-estimate; the real one is measured in the browser
-  const clearRight = left >= rect.right + 4;
-  const clearLeft = left + width <= rect.left - 4;
-  const clearBelow = top >= rect.bottom + 4;
-  const clearAbove = top + height <= rect.top - 4;
-  const offscreen = left < 0 || top < 0 || left + width > win.innerWidth || top + height > win.innerHeight;
-  // The element must not be under the menu: that is what "opens next to it" means when there is no room beside.
-  const covered =
-    left < rect.right && left + width > rect.left && top < rect.bottom && top + height > rect.top;
+  // jsdom has no layout, so the menu measures 0 tall and the vertical flip cannot be exercised here; the
+  // horizontal side is enough to prove the pointer decided, and the pure rule above covers the rest.
   check(
-    `${label}: menu sits beside the element`,
-    !offscreen && (clearRight || clearLeft || clearBelow || clearAbove) && !covered,
-    `menu ${left},${top} · element ${rect.left},${rect.top}→${rect.right},${rect.bottom}`
+    `${label}: menu opens at the pointer`,
+    Math.abs(left - (point.x + 6)) <= 1 && Math.abs(top - (point.y + 6)) <= 1,
+    `menu ${left},${top} · pointer ${point.x},${point.y}`
   );
-  return { left, top };
 };
 
-await opensBeside('text-1', 'a text box in the top-left');
-
-// Now move an element to the bottom-right corner and right-click it there — the case the old clamp broke.
-page.elements = page.elements.map((el) =>
-  el.id === 'shape-1' ? { ...el, x: 1180, y: 820 } : el
-);
-globalThis.__ctx.activePage = page;
-await act(async () => { root.render(React.createElement(PageCanvas, { page, pageIndex: 0 })); });
-await settle(200);
-await opensBeside('shape-1', 'a shape in the bottom-right corner');
-
-const flipped = menu();
-check(
-  'a menu near the right edge flips to the left of the element',
-  parseFloat(flipped.style.left) < 1180,
-  `left=${flipped.style.left}`
-);
+await opensAtPointer('#element-text-1', 'a text box', { x: 520, y: 300 });
+await opensAtPointer('#element-shape-1', 'a shape', { x: 940, y: 260 });
+await opensAtPointer('[data-selection-box="true"] [data-handle]', "a selected box's handle", { x: 700, y: 410 });
+await opensAtPointer('[data-paper-canvas="true"]', 'the blank canvas', { x: 220, y: 640 });
 
 /* ── the selection chrome is not a dead zone ─────────────────────────────────────── */
 //
@@ -629,4 +627,4 @@ if (failures.length) {
   console.log(`\n${passed} passed, ${failures.length} failed\n`);
   process.exit(1);
 }
-console.log(`Context menus: ${passed} checks passed — every element type opens its own menu, beside itself.`);
+console.log(`Context menus: ${passed} checks passed — every element type opens its own menu, at the pointer.`);

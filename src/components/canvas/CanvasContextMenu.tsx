@@ -17,8 +17,9 @@ import { ChevronRight } from 'lucide-react';
  *   3. **Nested choices were flat.** "Edit collage" opened a builder for a group of twenty elements with no way
  *      to say which part. Items that have somewhere to go open a submenu instead of acting immediately.
  *
- * The position it opens from is the element's corner nearest the pointer, not the pointer itself: on a rotated
- * or zoomed page the pointer is not reliably on the element, but the corner always is.
+ * It opens at the pointer. The first version of this file opened it at the element's own rectangle instead, on
+ * the theory that the corner of a rotated box is more predictable than the pixel under the cursor. It is — and
+ * it is also nowhere near where you clicked, which is a worse failure: a menu you have to go looking for.
  */
 
 export type MenuItem =
@@ -42,24 +43,30 @@ export type MenuItem =
   | { kind: 'heading'; id: string; label: string };
 
 export interface ContextMenuState {
-  /** Pointer position, in client coordinates — where the menu should point. */
+  /** Pointer position, in client coordinates — the menu opens at the cursor. */
   x: number;
   y: number;
   /** The element that was clicked, if the press landed on one. */
   elementId?: string;
-  /** The element's rectangle in client coordinates, so the menu can open against its corner. */
-  anchor?: { left: number; top: number; right: number; bottom: number };
 }
 
 const WIDTH = 232;
 const GAP = 6;
 
 /**
- * Where to put a popup of `size` near `anchor`, preferring the given sides and flipping when there is no room.
- * Kept as a plain function so the rule can be read — and tested — without a browser.
+ * Where to put a popup of `size` for a press at `point`.
+ *
+ * A right-click menu belongs under the cursor — that is the only place you are looking, and the only place you
+ * can flick to with one small movement. This used to be anchored to the element's rectangle instead: right-click
+ * near the far corner of a full-width headline and the menu opened at the element's bottom-right, hundreds of
+ * pixels from the pointer, which reads as a menu that opened somewhere else entirely.
+ *
+ * So the pointer decides, and the element rectangle is only a fallback for a press with no point. The menu opens
+ * down-right of the cursor by default, and flips to the other side when that edge has no room, so it never runs
+ * off screen. Kept as a plain function so the rule can be read — and tested — without a browser.
  */
 export function placePopover(
-  anchor: { left: number; top: number; right: number; bottom: number },
+  point: { x: number; y: number },
   size: { width: number; height: number },
   viewport: { width: number; height: number },
   prefer: { x?: 'right' | 'left'; y?: 'below' | 'above' } = {}
@@ -67,8 +74,8 @@ export function placePopover(
   const preferX = prefer.x ?? 'right';
   const preferY = prefer.y ?? 'below';
 
-  const roomRight = viewport.width - anchor.right;
-  const roomLeft = anchor.left;
+  const roomRight = viewport.width - point.x;
+  const roomLeft = point.x;
   const side: 'right' | 'left' =
     preferX === 'right'
       ? roomRight >= size.width + GAP || roomRight >= roomLeft
@@ -78,8 +85,8 @@ export function placePopover(
         ? 'left'
         : 'right';
 
-  const roomBelow = viewport.height - anchor.bottom;
-  const roomAbove = anchor.top;
+  const roomBelow = viewport.height - point.y;
+  const roomAbove = point.y;
   const flip: 'below' | 'above' =
     preferY === 'below'
       ? roomBelow >= size.height + GAP || roomBelow >= roomAbove
@@ -89,13 +96,16 @@ export function placePopover(
         ? 'above'
         : 'below';
 
-  const wanted = side === 'right' ? anchor.right + GAP : anchor.left - GAP - size.width;
-  const wantedTop = flip === 'below' ? anchor.bottom + GAP : anchor.top - GAP - size.height;
-
   // A window smaller than the menu cannot hold it — a 380 px menu in a 300 px window has nowhere to go. Cap the
   // height to the viewport and let it scroll; hanging off the bottom would hide items with no way to reach them.
   const maxHeight = Math.max(120, viewport.height - GAP * 2);
   const effectiveHeight = Math.min(size.height, maxHeight);
+
+  const wanted =
+    side === 'right'
+      ? point.x + GAP
+      : point.x - GAP - Math.min(size.width, viewport.width - GAP * 2);
+  const wantedTop = flip === 'below' ? point.y + GAP : point.y - GAP - effectiveHeight;
 
   const left = Math.max(GAP, Math.min(wanted, viewport.width - size.width - GAP));
   const top = Math.max(GAP, Math.min(wantedTop, viewport.height - effectiveHeight - GAP));
@@ -209,9 +219,8 @@ export const ContextMenu: React.FC<{
     const node = ref.current;
     if (!node) return;
     const box = node.getBoundingClientRect();
-    const anchor = state.anchor ?? { left: state.x, top: state.y, right: state.x, bottom: state.y };
     const next = placePopover(
-      anchor,
+      { x: state.x, y: state.y },
       { width: Math.max(box.width, WIDTH), height: box.height },
       { width: window.innerWidth, height: window.innerHeight }
     );
