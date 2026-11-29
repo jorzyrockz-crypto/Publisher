@@ -1668,7 +1668,7 @@ export const BackstageModal: React.FC = () => {
                       {pdfColour === 'cmyk' ? (
                         <>
                           Converted here — black generation, greys on the black plate alone, total ink held to{' '}
-                          {Math.round(tacLimitFor(activePage) * 100)} %. {cmykExportDpi(activePage)} dpi at this
+                          {Math.round(tacLimitFor(activePage) * 100)} %. {cmykExportDpi(activePage, pdfBleedIn)} dpi at this
                           size. This is untagged DeviceCMYK, not an ICC-managed proof; confirm your print shop accepts it and test output.
                         </>
                       ) : (
