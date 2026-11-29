@@ -72,7 +72,7 @@ const ToolBanner: React.FC<ToolBannerProps> = ({
 }) => {
   const t = TONES[tone];
   const artWidth = compact ? 58 : 84;
-  const src = art === 'bulk-certificates' ? './assets/tools/tool-bulk-certificates.webp' : `./tool-art/${art}-clay${theme === 'dark' ? '-dark' : ''}.webp`;
+  const src = art === 'bulk-certificates' ? './assets/tools/tool-bulk-certificates.svg' : `./tool-art/${art}-clay${theme === 'dark' ? '-dark' : ''}.webp`;
   return (
     <button
       type="button"
