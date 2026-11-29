@@ -130,6 +130,12 @@ check('TAC reads like a shop says it', tacLabel({ c: 0.6, m: 0.4, y: 0, k: 0.9 }
 check('plates quantise to bytes', cmykBytes({ c: 1, m: 0.5, y: 0, k: 0.2 }).join(',') === '255,128,0,51');
 check('banners get the tighter limit', tacLimitFor({ pxPerInch: 48 }) === BANNER_TAC);
 check('paper gets the sheet limit', tacLimitFor({ pxPerInch: 96 }) === PAPER_TAC);
+check(
+  'invalid page resolution uses the paper TAC default',
+  tacLimitFor({ pxPerInch: 0 }) === PAPER_TAC &&
+    tacLimitFor({ pxPerInch: -48 }) === PAPER_TAC &&
+    tacLimitFor({ pxPerInch: Number.NaN }) === PAPER_TAC
+);
 check('an invalid RGB colour becomes paper with no ink', (() => {
   const v = rgbToCmyk(Number.NaN, 0.5, 2, PAPER_TAC);
   return v.c === 0 && v.m === 0 && v.y === 0 && v.k === 0;
