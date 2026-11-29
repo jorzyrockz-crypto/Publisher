@@ -14,7 +14,8 @@ const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, c => c.toUpper
 
 export const BulkCertificateModal: React.FC = () => {
   const { project, activePage, setProject } = usePublisher();
-  const [open, setOpen] = useState(false);\n  useEffect(() => { const show = () => { setOpen(true); setStep(0); }; window.addEventListener('publisher:open-bulk-certificates', show); return () => window.removeEventListener('publisher:open-bulk-certificates', show); }, []);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { const show = () => { setOpen(true); setStep(0); }; window.addEventListener('publisher:open-bulk-certificates', show); return () => window.removeEventListener('publisher:open-bulk-certificates', show); }, []);
   const [step, setStep] = useState(0);
   const [raw, setRaw] = useState('Juan Dela Cruz\nMaria Santos\nPedro Reyes');
   const [rows, setRows] = useState<Row[]>([{id:'0',values:['Juan Dela Cruz'],selected:true},{id:'1',values:['Maria Santos'],selected:true},{id:'2',values:['Pedro Reyes'],selected:true}]);\n  const cancelRef = useRef(false);
@@ -83,7 +84,8 @@ export const BulkCertificateModal: React.FC = () => {
       const sheetWIn = portrait ? dims[0] : dims[1], sheetHIn = portrait ? dims[1] : dims[0];
       const ptW = sheetWIn * 72, ptH = sheetHIn * 72;
       const colsN = preset === 1 ? 1 : preset === 2 ? (portrait ? 1 : 2) : preset === 4 ? 2 : (portrait ? 2 : 4);
-      const rowsN = preset / colsN;\n      const exportCount = unique ? active.length : preset;
+      const rowsN = preset / colsN;
+      const exportCount = unique ? active.length : preset;
       const gapIn = margin / 96;
       const gapX = gapIn * 96, gapY = gapIn * 96;
       const sheetCanvas = document.createElement('canvas');
