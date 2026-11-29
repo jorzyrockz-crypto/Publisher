@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { projectBaseName } from '../../utils/projectFile';
+import { LayersPopover } from './LayersPopover';
 import {
   ChevronLeft,
   ChevronRight,
@@ -239,6 +240,13 @@ export const DocumentTabsBar: React.FC = () => {
             <Plus size={12} />
           </button>
         </div>
+      </div>
+
+      {/* Right: the pinned Layers panel, then Templates.
+          Layers sits here because this bar is already where you look when changing document or page,
+          and the panel it opens is clamped to the canvas workspace — it never covers the Inspector. */}
+      <div className="mr-1 flex items-center flex-shrink-0">
+        <LayersPopover />
       </div>
 
       {/* Right: Templates Shortcut */}

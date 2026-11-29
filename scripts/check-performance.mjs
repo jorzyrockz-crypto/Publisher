@@ -1,0 +1,388 @@
+/**
+ * The app still opens fast with a big catalogue behind it.
+ *
+ * The social contract of the gallery is that adding a template is cheap: the Home screen renders
+ * the catalogue at startup, so a template costs bytes in the entry bundle, elements in the DOM on
+ * every card that scrolls near the viewport, and artwork on the wire the first time a card is
+ * drawn. Two of those three are easy to break by accident — a new plate is a megabyte, and a card
+ * that paints the plate at 252px is 1-2 MB of network for a postage stamp.
+ *
+ * So this gate holds the numbers that make the catalogue feel weightless:
+ *
+ *   · the entry bundle (what Home parses before it can paint at all)
+ *   · the catalogue's own data (how much of that bundle is template projects)
+ *   · the DOM a card costs (elements per template)
+ *   · the art on the wire per card (thumbnails, not plates)
+ *
+ *   npm run check:perf
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { createServer } from 'vite';
+
+let passed = 0;
+const failures = [];
+const check = (name, condition, detail = '') => {
+  if (condition) {
+    passed += 1;
+    return;
+  }
+  failures.push(detail ? `${name} — ${detail}` : name);
+};
+const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
+
+/* ── budgets ───────────────────────────────────────────────────────────────────────────── */
+
+const BUDGET = {
+  templates: 110,
+  projectDataRaw: 560 * 1024,
+  projectDataGzip: 64 * 1024,
+  elements: 2000,
+  elementsPerTemplate: 260,
+  /** Eight cards are roughly what a phone shows while scrolling a group. */
+  viewportThumbs: 1.2 * 1024 * 1024,
+  thumbsTotal: 1.6 * 1024 * 1024,
+  artTotal: 26 * 1024 * 1024,
+  jsGzip: 760 * 1024,
+  startupGzip: 520 * 1024,
+  entryGzip: 170 * 1024,
+  catalogueChunkGzip: 170 * 1024,
+};
+
+/* ── the catalogue ─────────────────────────────────────────────────────────────────────── */
+
+const createQuietServer = () =>
+  createServer({
+    // This gate only needs the module graph. A dev server on this machine may already own the HMR
+    // port, in which case vite logs a websocket note it cannot use — harmless, and silent in CI.
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    logLevel: 'error',
+  });
+const server = await createQuietServer();
+const { TEMPLATES } = await server.ssrLoadModule('/src/constants/templates.ts');
+
+check(
+  'the catalogue is still inside its size budget',
+  TEMPLATES.length <= BUDGET.templates,
+  `${TEMPLATES.length} templates`,
+);
+
+let elements = 0;
+let heaviest = { id: '—', n: 0 };
+const referenced = new Set();
+for (const template of TEMPLATES) {
+  let n = 0;
+  for (const page of template.project.pages) {
+    for (const el of page.elements) {
+      n += 1;
+      elements += 1;
+      if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./assets/')) {
+        referenced.add(el.src);
+      }
+    }
+  }
+  check(
+    `${template.id}: stays inside the per-card element budget`,
+    n <= BUDGET.elementsPerTemplate,
+    `${n} elements`,
+  );
+  if (n > heaviest.n) heaviest = { id: template.id, n };
+}
+check(
+  'the whole catalogue stays inside its element budget',
+  elements <= BUDGET.elements,
+  `${elements} elements`,
+);
+
+const projectData = JSON.stringify(TEMPLATES.map((t) => t.project));
+check(
+  'template projects fit in the entry bundle',
+  projectData.length <= BUDGET.projectDataRaw,
+  `${kb(projectData.length)} raw`,
+);
+check(
+  'template projects stay cheap to parse',
+  gzipSync(Buffer.from(projectData), { level: 9 }).length <= BUDGET.projectDataGzip,
+  `${kb(gzipSync(Buffer.from(projectData), { level: 9 }).length)} gzipped`,
+);
+
+/* ── the thumbnail resolver ───────────────────────────────────────────────────────────── */
+
+const resolverServer = await createQuietServer();
+const { assetFor, thumbSrc } = await resolverServer.ssrLoadModule('/src/utils/assetThumb.ts');
+await resolverServer.close();
+
+check(
+  'a template plate resolves to its thumb',
+  thumbSrc('./assets/certificates/cert-frame-swoosh-maroon.png') ===
+    '/assets/certificates/thumbs/cert-frame-swoosh-maroon.webp',
+  thumbSrc('./assets/certificates/cert-frame-swoosh-maroon.png'),
+);
+check(
+  'a photo the user dropped in is left alone',
+  thumbSrc('data:image/png;base64,AAAA') === 'data:image/png;base64,AAAA' &&
+    thumbSrc('blob:http://localhost/123') === 'blob:http://localhost/123',
+);
+check(
+  'the canvas keeps the original, the preview takes the thumb',
+  assetFor('./assets/certificates/x.png', 'full') === './assets/certificates/x.png' &&
+    assetFor('./assets/certificates/x.png', 'thumb') === '/assets/certificates/thumbs/x.webp',
+);
+
+/* ── the art on the wire ──────────────────────────────────────────────────────────────── */
+
+const thumbFor = (src) => src.replace(/^\.\//, '').replace(/\/([^/]+)\.[a-z0-9]+$/i, '/thumbs/$1.webp');
+const walk = (dir) => {
+  let bytes = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = `${dir}/${entry.name}`;
+    bytes += entry.isDirectory() ? walk(full) : statSync(full).size;
+  }
+  return bytes;
+};
+
+// Every bitmap on the shelf, not only the referenced ones: a card can draw stock art a template
+// does not use yet, and a missing thumb there is a broken picture in the gallery.
+const onDisk = [];
+const collectBitmaps = (dir) => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) {
+      if (entry.name !== 'thumbs') collectBitmaps(full);
+    } else if (/\.(png|jpe?g|webp)$/i.test(entry.name)) {
+      onDisk.push(`./${full.replace(/^public\//, '')}`);
+    }
+  }
+};
+if (existsSync('public/assets')) collectBitmaps('public/assets');
+for (const src of onDisk) referenced.add(src);
+
+// Freshness, not just presence: `--check` compares every plate's byte size against the manifest the
+// generator wrote, so art re-cut without re-running `npm run assets:thumbs` fails here by name.
+let thumbsFresh = true;
+try {
+  execFileSync('node', ['scripts/build-asset-thumbs.mjs', '--check'], { stdio: 'pipe' });
+} catch (error) {
+  thumbsFresh = false;
+  failures.push(
+    `the gallery thumbs are out of date — run \`npm run assets:thumbs\`\n     ${
+      String(error.stdout ?? '').split('\n').filter((line) => line.includes('✗')).slice(0, 4).join('\n     ') ||
+      String(error.message).slice(0, 200)
+    }`,
+  );
+}
+check('the thumbnail manifest matches the art on disk', thumbsFresh);
+
+let thumbsTotal = 0;
+let missingThumbs = 0;
+for (const src of referenced) {
+  const thumb = `public/${thumbFor(src)}`;
+  if (!existsSync(thumb)) {
+    missingThumbs += 1;
+    continue;
+  }
+  thumbsTotal += statSync(thumb).size;
+}
+check(
+  'every bitmap the catalogue draws has a gallery thumb',
+  missingThumbs === 0,
+  `${missingThumbs} missing`,
+);
+check('the thumbnail shelf stays small', thumbsTotal <= BUDGET.thumbsTotal, kb(thumbsTotal));
+
+// The eight cards that would be on screen together, worst case.
+const perCard = TEMPLATES.map((t) => {
+  const srcs = new Set();
+  for (const page of t.project.pages) {
+    for (const el of page.elements) {
+      if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./assets/')) {
+        srcs.add(el.src);
+      }
+    }
+  }
+  let bytes = 0;
+  for (const src of srcs) {
+    const thumb = `public/${thumbFor(src)}`;
+    if (existsSync(thumb)) bytes += statSync(thumb).size;
+  }
+  return { id: t.id, bytes };
+});
+perCard.sort((a, b) => b.bytes - a.bytes);
+const viewport = perCard.slice(0, 8).reduce((n, c) => n + c.bytes, 0);
+check(
+  'eight cards in view cost less than a photo',
+  viewport <= BUDGET.viewportThumbs,
+  `${kb(viewport)} (heaviest card ${perCard[0].id} ${kb(perCard[0].bytes)})`,
+);
+
+const artTotal = existsSync('public/assets') ? walk('public/assets') : 0;
+check('the shipped art stays inside its shelf', artTotal <= BUDGET.artTotal, `${kb(artTotal)}`);
+
+/* ── the listing surfaces ────────────────────────────────────────────────────────────── */
+//
+// A tile that is only being *listed* never decodes the full-size art, and never decodes anything that
+// is offscreen. Both are one attribute away from being wrong, so they are checked in the source: this
+// is what lets the clipart kit grow from 24 pieces to 500 without the panel warming up.
+
+const LISTING_SURFACES = [
+  'src/components/sidebar/SchoolClipartPanel.tsx',
+  'src/components/sidebar/StockArtPanel.tsx',
+  'src/components/common/StickerLibrary.tsx',
+  'src/components/workspace/DesignerVisualsPanel.tsx',
+  'src/components/home/TemplateCard.tsx',
+  'src/components/templates/TemplatePagePreview.tsx',
+];
+
+for (const file of LISTING_SURFACES) {
+  const source = readFileSync(file, 'utf8');
+  const tags = source.match(/<img[\s\S]*?\/>/g) ?? [];
+  const asyncMissing = tags.filter((tag) => !/decoding="async"/.test(tag));
+  const lazyMissing = tags.filter((tag) => !/loading=/.test(tag) && !/src=\{[^}]*dataUrl/.test(tag));
+  check(`${file}: every image decodes async`, asyncMissing.length === 0, `${asyncMissing.length} of ${tags.length}`);
+  check(`${file}: every file-backed image is lazy`, lazyMissing.length === 0, `${lazyMissing.length} of ${tags.length}`);
+}
+
+const listingServer = await createQuietServer();
+const { SAMPLE_GRAPHICS } = await listingServer.ssrLoadModule('/src/constants/sampleGraphics.ts');
+const { STICKER_CATALOG } = await listingServer.ssrLoadModule('/src/constants/stickerLibrary.ts');
+await listingServer.close();
+
+const fileGraphics = SAMPLE_GRAPHICS.filter((g) => g.src.startsWith('./assets/') || g.src.startsWith('/assets/'));
+const graphicsMissingThumb = fileGraphics.filter((g) => !g.thumbSrc || !existsSync(`public/${g.thumbSrc.replace(/^\//, '')}`));
+check(
+  'every built-in graphic lists with its thumb',
+  graphicsMissingThumb.length === 0,
+  graphicsMissingThumb.map((g) => g.id).join(', '),
+);
+
+const rasterStickers = STICKER_CATALOG.filter((s) => s.dataUri.startsWith('/assets/') || s.dataUri.startsWith('./assets/'));
+const stickersMissingThumb = rasterStickers.filter((s) => !s.thumbSrc || !existsSync(`public/${s.thumbSrc.replace(/^\//, '')}`));
+check(
+  'every raster sticker lists with its thumb',
+  stickersMissingThumb.length === 0,
+  stickersMissingThumb.map((s) => s.id).slice(0, 4).join(', '),
+);
+
+const cvSources = [
+  'src/components/home/TemplateCard.tsx',
+  'src/components/sidebar/SchoolClipartPanel.tsx',
+  'src/components/common/StickerLibrary.tsx',
+];
+const cvMissing = cvSources.filter((file) => !/cv-(card|tile)/.test(readFileSync(file, 'utf8')));
+check('grids skip painting what is offscreen', cvMissing.length === 0, cvMissing.join(', '));
+
+// And the class that does it must exist, or the tiles above are decoration.
+const indexCss = readFileSync('src/index.css', 'utf8');
+check(
+  'content-visibility is defined once, with an intrinsic size',
+  /\.cv-card\s*\{[^}]*content-visibility:\s*auto[^}]*contain-intrinsic-size/.test(indexCss) &&
+    /\.cv-tile\s*\{[^}]*content-visibility:\s*auto[^}]*contain-intrinsic-size/.test(indexCss),
+);
+
+/* ── opening one ──────────────────────────────────────────────────────────────────────── */
+//
+// Picking a template clones its project and runs it through the design pipeline before the sheet
+// appears. Both are in the click path, so both get a budget. The numbers are generous on purpose:
+// a gate that fails on a busy CI box teaches people to ignore it.
+
+const { enhanceProject } = await server.ssrLoadModule('/src/utils/templateEnhance.ts');
+const { polishProject } = await server.ssrLoadModule('/src/utils/templatePolish.ts');
+
+const heaviestTemplate = TEMPLATES.find((t) => t.id === heaviest.id);
+const heaviestCert = [...TEMPLATES]
+  .filter((t) => t.category === 'Certificate')
+  .sort((a, b) => b.project.pages[0].elements.length - a.project.pages[0].elements.length)[0];
+
+const median = (runs, fn) => {
+  const samples = [];
+  for (let i = 0; i < runs; i += 1) {
+    const t0 = performance.now();
+    fn();
+    samples.push(performance.now() - t0);
+  }
+  samples.sort((a, b) => a - b);
+  return samples[Math.floor(samples.length / 2)];
+};
+
+const cloneMs = median(9, () => structuredClone(heaviestTemplate.project));
+check('opening the heaviest template is not a stall', cloneMs < 12, `${cloneMs.toFixed(1)} ms to clone`);
+
+const certMs = median(9, () =>
+  polishProject(enhanceProject(heaviestCert.project, heaviestCert.category).project, heaviestCert.category),
+);
+check(
+  `building ${heaviestCert.id} is a single frame of work`,
+  certMs < 20,
+  `${certMs.toFixed(1)} ms`,
+);
+
+const allCertsMs = median(3, () => {
+  for (const t of TEMPLATES) {
+    if (t.category !== 'Certificate') continue;
+    polishProject(enhanceProject(t.project, t.category).project, t.category);
+  }
+});
+check(
+  'the whole certificate catalogue builds in well under a second',
+  allCertsMs < 400,
+  `${(allCertsMs / 1000).toFixed(2)} s for ${TEMPLATES.filter((t) => t.category === 'Certificate').length} sheets`,
+);
+
+await server.close();
+
+/* ── the bundle ───────────────────────────────────────────────────────────────────────── */
+
+// `npm run build` is the build that ships; pin the child to the same mode so this gate measures
+// production chunks and not a dev-mode React copy that a nested npx would otherwise hand it.
+execFileSync('npx', ['vite', 'build', '--mode', 'production'], {
+  stdio: 'pipe',
+  env: { ...process.env, NODE_ENV: 'production' },
+});
+const assets = 'dist/assets';
+const js = readdirSync(assets).filter((f) => f.endsWith('.js'));
+const sizes = js.map((file) => {
+  const raw = readFileSync(`${assets}/${file}`);
+  return { file, raw: raw.length, gzip: gzipSync(raw, { level: 9 }).length };
+});
+const totalGzip = sizes.reduce((n, s) => n + s.gzip, 0);
+// jsPDF, html2canvas and JSZip only ever load when something is exported; what a reader pays for
+// opening the app is everything else.
+const LAZY = /^(jspdf|html2canvas|jszip)/;
+const startup = sizes.filter((s) => !LAZY.test(s.file)).reduce((n, s) => n + s.gzip, 0);
+const entry = sizes.find((s) => s.file.startsWith('index-')) ?? { gzip: 0, file: 'index-*' };
+// The catalogue travels with the editor context; the two chunks are one download in practice.
+const catalogue = sizes.find((s) => s.file.startsWith('PublisherContext-')) ?? { gzip: 0, file: '—' };
+
+check('the whole app stays under a budget on the wire', totalGzip <= BUDGET.jsGzip, kb(totalGzip));
+check(
+  'opening the app does not download the export machinery',
+  startup <= BUDGET.startupGzip,
+  `${kb(startup)} of ${kb(totalGzip)}`,
+);
+check('the entry module is small enough to paint Home', entry.gzip <= BUDGET.entryGzip, `${entry.file} ${kb(entry.gzip)}`);
+check(
+  'the catalogue chunk (every template project) fits in one budget',
+  catalogue.gzip <= BUDGET.catalogueChunkGzip,
+  `${catalogue.file} ${kb(catalogue.gzip)}`,
+);
+
+if (failures.length > 0) {
+  console.error(`\n${failures.length} performance check(s) failed:\n`);
+  for (const failure of failures) console.error(`  ✗ ${failure}`);
+  console.error(`\n${passed} passed, ${failures.length} failed\n`);
+  process.exit(1);
+}
+
+console.log(`\nAll ${passed} performance checks passed.\n`);
+console.log(
+  `  ${TEMPLATES.length} templates · ${elements} elements (heaviest ${heaviest.id} ${heaviest.n}) · ` +
+    `projects ${kb(projectData.length)} raw / ${kb(gzipSync(Buffer.from(projectData), { level: 9 }).length)} gz`,
+);
+console.log(
+  `  8 cards of art ${kb(viewport)} · ${referenced.size} bitmaps + thumbs ${kb(thumbsTotal)} · shipped art ${kb(artTotal)}`,
+);
+console.log(
+  `  js ${kb(startup)} gz to open (+${kb(totalGzip - startup)} on first export) · entry ${kb(entry.gzip)} · catalogue ${kb(catalogue.gzip)}\n`,
+);

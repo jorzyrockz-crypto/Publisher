@@ -10,6 +10,15 @@ import {
 } from '../../utils/apiEndpoints';
 import { clearWorkspaceStorage } from '../../utils/workspaceStorage';
 import {
+  readUiScalePreference,
+  resolveUiScale,
+  writeUiScalePreference,
+  UI_SCALE_STEPS,
+  type UiScalePreference,
+} from '../../utils/uiScale';
+import { requestUiScaleChange } from '../../utils/uiEvents';
+import { useUiScale } from '../../hooks/useUiScale';
+import {
   Sun,
   Moon,
   Grid,
@@ -24,16 +33,8 @@ import {
 
 export const DesignerSettingsPanel: React.FC = () => {
   const {
-    workspaceMode,
-    setWorkspaceMode,
     theme,
     setTheme,
-    rulerVisible,
-    setRulerVisible,
-    guidesVisible,
-    setGuidesVisible,
-    gridVisible,
-    setGridVisible,
     snapToGuides,
     setSnapToGuides,
     snapToGrid,
@@ -41,6 +42,17 @@ export const DesignerSettingsPanel: React.FC = () => {
     setIsLeftPanelOpen,
     setIsRightPanelOpen,
   } = usePublisher();
+
+  // Display scale: one number for the whole shell (docs/display-scale.md). Auto stamps the detected window
+  // next to it, because "125 %" means nothing without knowing what it decided from.
+  const appliedScale = useUiScale();
+  const [scalePreference, setScalePreference] = useState<UiScalePreference>(() => readUiScalePreference());
+  const detected = `${Math.round(window.innerWidth)} × ${Math.round(window.innerHeight)}`;
+  const applyScale = (preference: UiScalePreference) => {
+    writeUiScalePreference(preference);
+    setScalePreference(preference);
+    requestUiScaleChange();
+  };
 
   const [cfKey, setCfKey] = useState(() => getSavedClipartFreeKey());
   const [geminiKey, setGeminiKey] = useState(() => {
@@ -141,72 +153,68 @@ export const DesignerSettingsPanel: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 bg-[#f3f5f7] p-1 rounded-[9px] border border-[#e5e9ee]">
-          <button
-            type="button"
-            onClick={() => setWorkspaceMode('publisher')}
-            className={`py-1.5 rounded-[7px] text-[11px] font-semibold transition cursor-pointer ${
-              workspaceMode === 'publisher'
-                ? 'bg-white text-[#5c4bb8] shadow-2xs'
-                : 'text-[#4a5661] hover:text-[#161a22]'
-            }`}
-          >
-            Publisher
-          </button>
-          <button
-            type="button"
-            onClick={() => setWorkspaceMode('designer')}
-            className={`py-1.5 rounded-[7px] text-[11px] font-semibold transition cursor-pointer ${
-              workspaceMode === 'designer'
-                ? 'bg-white text-[#5c4bb8] shadow-2xs'
-                : 'text-[#4a5661] hover:text-[#161a22]'
-            }`}
-          >
-            Designer
-          </button>
+        <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between">
+            <p className="text-[10.5px] font-semibold text-[#4a5661]">Display scale</p>
+            <p className="text-[10px] tabular-nums text-[#8a8fa3]">
+              {detected} · {Math.round(appliedScale * 100)}%
+            </p>
+          </div>
+          <div className="grid grid-cols-4 gap-1 bg-[#f3f5f7] p-1 rounded-[9px] border border-[#e5e9ee]">
+            {(['auto', ...UI_SCALE_STEPS] as UiScalePreference[]).map((option) => {
+              const active = scalePreference === option;
+              return (
+                <button
+                  key={String(option)}
+                  type="button"
+                  onClick={() => applyScale(option)}
+                  title={
+                    option === 'auto'
+                      ? `Match the window — ${Math.round(resolveUiScale('auto', { width: window.innerWidth, height: window.innerHeight }) * 100)}% here`
+                      : `Always ${Math.round(option * 100)}%`
+                  }
+                  className={`py-1 rounded-[7px] text-[10.5px] font-semibold transition cursor-pointer ${
+                    active ? 'bg-white text-[#5c4bb8] shadow-2xs' : 'text-[#4a5661] hover:text-[#161a22]'
+                  }`}
+                >
+                  {option === 'auto' ? 'Auto' : `${Math.round(option * 100)}%`}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[9.5px] leading-snug text-[#8a8fa3]">
+            Grows the chrome on a large screen; the artwork keeps its size.
+          </p>
         </div>
       </div>
 
-      {/* 2. Canvas Defaults */}
+      {/* 2. Snapping. The overlays themselves (rulers, guides, grid, tarpaulin tiles) live in the
+             status bar's Display popover — this panel used to repeat them as four more switches,
+             which made one piece of state look like two independent settings. */}
       <div className="space-y-2">
-        <p className="text-[11px] font-semibold text-[#4a5661]">Canvas Defaults</p>
+        <p className="text-[11px] font-semibold text-[#4a5661]">Snapping</p>
         <div className="grid grid-cols-2 gap-1.5">
           <button
             type="button"
-            onClick={() => setRulerVisible(!rulerVisible)}
-            className={toggleBtn(rulerVisible)}
-          >
-            <Ruler size={12} />
-            <span>Rulers</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setGuidesVisible(!guidesVisible)}
-            className={toggleBtn(guidesVisible)}
-          >
-            <span>Guides</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setGridVisible(!gridVisible)}
-            className={toggleBtn(gridVisible)}
-          >
-            <Grid size={12} />
-            <span>Grid</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const next = !(snapToGuides || snapToGrid);
-              setSnapToGuides(next);
-              setSnapToGrid(next);
-            }}
-            className={toggleBtn(snapToGuides || snapToGrid)}
+            onClick={() => setSnapToGuides(!snapToGuides)}
+            className={toggleBtn(snapToGuides)}
           >
             <Magnet size={12} />
-            <span>Snap</span>
+            <span>Snap guides</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSnapToGrid(!snapToGrid)}
+            className={toggleBtn(snapToGrid)}
+          >
+            <Grid size={12} />
+            <span>Snap grid</span>
           </button>
         </div>
+        <p className="flex items-center gap-1 text-[10.5px] text-[#6a7682]">
+          <Ruler size={11} />
+          <span>Rulers, guides and grid: status bar ▸ Display</span>
+        </p>
       </div>
 
       {/* 3. Local API Keys */}

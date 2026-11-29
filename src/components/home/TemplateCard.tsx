@@ -28,7 +28,7 @@ export const TemplateCard: React.FC<{
   const [ref, inView] = useInView<HTMLDivElement>();
 
   return (
-    <article className="group relative flex flex-col" ref={ref}>
+    <article className="cv-card group relative flex flex-col" ref={ref}>
       <button
         type="button"
         onClick={() => onUse(template)}

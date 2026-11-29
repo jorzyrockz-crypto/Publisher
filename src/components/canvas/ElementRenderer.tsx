@@ -36,6 +36,7 @@ import { useImageAspect } from '../../hooks/useImageAspect';
 import { useFontsReady } from '../../hooks/useFontsReady';
 import { cssFontFamily } from '../../utils/textLayout';
 import { elementClipPath } from '../../utils/shapeClip';
+import { assetFor, type AssetVariant } from '../../utils/assetThumb';
 
 interface ElementRendererProps {
   element: PublisherElement;
@@ -49,6 +50,9 @@ interface ElementRendererProps {
   onTextChange?: (newText: string) => void;
   onTableCellChange?: (row: number, col: number, value: string) => void;
   onImageReplace?: (src: string, name?: string) => void;
+  /** Which rendition of a template's artwork to paint. Previews draw pages at a few hundred
+   *  pixels and take the small WebP; the canvas and the PDF exporter take the original. */
+  assetVariant?: AssetVariant;
 }
 
 export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
@@ -63,6 +67,7 @@ export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
     onTextChange,
     onTableCellChange,
     onImageReplace,
+    assetVariant = 'full',
   }) => {
   const renderInner = () => {
     switch (element.type) {
@@ -86,6 +91,7 @@ export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
             isPhotoEditing={isPhotoEditing}
             isDropTarget={isDropTarget}
             onImageReplace={onImageReplace}
+            assetVariant={assetVariant}
           />
         );
       case 'table':
@@ -1443,7 +1449,12 @@ const ImageRenderer: React.FC<{
   isDropTarget?: boolean;
   isPhotoEditing?: boolean;
   onImageReplace?: (src: string, name?: string) => void;
-}> = ({ element, isDropTarget = false, isPhotoEditing = false, onImageReplace }) => {
+  assetVariant?: AssetVariant;
+}> = ({ element, isDropTarget = false, isPhotoEditing = false, onImageReplace, assetVariant = 'full' }) => {
+  // If a thumb is missing (art added after the last regeneration), fall straight back to the
+  // original plate rather than showing a broken picture in the gallery.
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const imageSrc = assetVariant === 'thumb' && !thumbFailed ? assetFor(element.src, 'thumb') : element.src;
   const placeholderInputRef = useRef<HTMLInputElement>(null);
   const getFilterStyle = () => {
     const filters: string[] = [];
@@ -1851,9 +1862,13 @@ const ImageRenderer: React.FC<{
         {element.src ? (
           <>
             <img
-              src={element.src}
+              src={imageSrc}
+              onError={assetVariant === 'thumb' ? () => setThumbFailed(true) : undefined}
               alt={element.alt || 'Publication image'}
               decoding="async"
+              // Gallery and sidebar previews are often offscreen; the canvas itself is not, and a
+              // lazy full-res image would flash in on first paint of the sheet being edited.
+              loading={assetVariant === 'thumb' ? 'lazy' : undefined}
               style={{
                 // Known intrinsic size: place the picture exactly (this is what
                 // lets a zoomed picture be panned). Until it loads, fall back

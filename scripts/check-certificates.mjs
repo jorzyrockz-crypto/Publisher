@@ -1,5 +1,5 @@
 /**
- * The twelve certificates, held to the rules the templates promise.
+ * The twenty certificates, held to the rules the templates promise.
  *
  * A certificate is the one template a school prints and signs, so the failures that matter are the
  * quiet ones: a signature line typed as `'______\nPrincipal'`, a font that is not loaded (so the
@@ -123,14 +123,14 @@ const isBackground = (el, page) =>
   el.width * el.height >= page.width * page.height * 0.85;
 
 /** The DepEd letterhead's prefix (`dp-ac`, `dp-k3m`, …), read from the page it belongs to. */
-const prefixOf = (elements, spec) =>
+const prefixOf = (elements, _spec) =>
   (elements.find((el) => el.type === 'text' && /-region$/.test(el.id))?.id ?? '-region').replace(/-region$/, '');
 
 const signatureIds = (elements) =>
   [
     ...new Set(
       elements
-        .filter((el) => el.type === 'text' && /-sig(?:-[lr])?-(name|role)$/.test(el.id))
+        .filter((el) => el.type === 'text' && /-sig(?:-[lrc])?-(name|role)$/.test(el.id))
         .map((el) => el.id.replace(/-(name|role)$/, '')),
     ),
   ];
@@ -255,6 +255,86 @@ const SPECS = {
     qr: {},
     signatures: ['ap-sig-l', 'ap-sig-r'],
   },
+
+  /* ── the drawn-frame set: eight sheets of white paper under a cut frame ───────────────── */
+
+  'cert-deped-swoosh-maroon': {
+    frame: 'cert-frame-swoosh-maroon',
+    wordArt: { 'dp-sm-title': ['gold3d', 'Playfair Display'] },
+    logoSlots: ['dp-sm-crest-left', 'dp-sm-crest-right'],
+    script: { 'dp-sm-name': ['Kaushan Script', 56] },
+    signatures: ['dp-sm-sig-l', 'dp-sm-sig-r', 'dp-sm-sig-c'],
+    citation: { id: 'dp-sm-citation', clear: 16 },
+    schoolYear: '2026–2027',
+  },
+  'cert-deped-swoosh-emerald': {
+    frame: 'cert-frame-swoosh-emerald',
+    wordArt: { 'dp-se-title': ['gold3d', 'Playfair Display'] },
+    logoSlots: ['dp-se-crest-left', 'dp-se-crest-right'],
+    script: { 'dp-se-name': ['Kaushan Script', 56] },
+    signatures: ['dp-se-sig-l', 'dp-se-sig-r', 'dp-se-sig-c'],
+    citation: { id: 'dp-se-citation', clear: 16 },
+    schoolYear: '2026–2027',
+  },
+  'cert-deped-swoosh-navy': {
+    frame: 'cert-frame-swoosh-navy',
+    wordArt: { 'dp-sn-title': ['gold3d', 'Playfair Display'] },
+    logoSlots: ['dp-sn-crest-left', 'dp-sn-crest-right'],
+    script: { 'dp-sn-name': ['Kaushan Script', 56] },
+    signatures: ['dp-sn-sig-l', 'dp-sn-sig-r', 'dp-sn-sig-c'],
+    citation: { id: 'dp-sn-citation', clear: 16 },
+    schoolYear: '2026–2027',
+    // The one sheet in the set that carries a drawn seal as well as its crests.
+    seal: { id: 'dp-sn-seal', size: 72 },
+  },
+  'cert-deped-k3-teamwork': {
+    frame: 'cert-frame-k3-green-laurel',
+    wordArt: { 'dp-k3t-title': ['eco-champion', 'Fredoka'] },
+    logoSlots: ['dp-k3t-seal'],
+    signatures: ['dp-k3t-sig-l', 'dp-k3t-sig-r'],
+    citation: { id: 'dp-k3t-citation', clear: 8 },
+    schoolYear: '2026–2027',
+    stickers: { 'dp-k3t-kids-left': 216, 'dp-k3t-kids-right': 216, 'dp-k3t-badge': 72 },
+  },
+  'cert-deped-k3-conduct': {
+    frame: 'cert-frame-k3-blue-stars',
+    wordArt: { 'dp-k3c-title': ['trophy-gold', 'Fredoka'] },
+    logoSlots: ['dp-k3c-seal'],
+    signatures: ['dp-k3c-sig-l', 'dp-k3c-sig-r'],
+    citation: { id: 'dp-k3c-citation', clear: 8 },
+    schoolYear: '2026–2027',
+    stickers: { 'dp-k3c-kids-left': 216, 'dp-k3c-kids-right': 216, 'dp-k3c-badge': 72 },
+  },
+  'cert-deped-k3-participation': {
+    frame: 'cert-frame-k3-rainbow-wavy',
+    wordArt: { 'dp-k3p-title': ['champs-basa-blue', 'Fredoka'] },
+    logoSlots: ['dp-k3p-seal'],
+    signatures: ['dp-k3p-sig-l', 'dp-k3p-sig-r'],
+    citation: { id: 'dp-k3p-citation', clear: 8 },
+    schoolYear: '2026–2027',
+    stickers: { 'dp-k3p-kids-left': 216, 'dp-k3p-kids-right': 216, 'dp-k3p-badge': 72 },
+  },
+  'cert-deped-k3-cleanliness': {
+    frame: 'cert-frame-k3-aqua-sparkle',
+    wordArt: { 'dp-k3cl-title': ['portfolio-indigo', 'Montserrat'] },
+    logoSlots: ['dp-k3cl-seal'],
+    signatures: ['dp-k3cl-sig-l', 'dp-k3cl-sig-r'],
+    citation: { id: 'dp-k3cl-citation', clear: 8 },
+    schoolYear: '2026–2027',
+    stickers: { 'dp-k3cl-kids-left': 216, 'dp-k3cl-kids-right': 216, 'dp-k3cl-badge': 72 },
+  },
+  'cert-deped-stakeholders-asymmetric': {
+    frame: 'cert-frame-asymmetric-coral',
+    wordArt: { 'dp-sh-title': ['gold3d', 'Kaushan Script'] },
+    // Two 48px crests on the coral letterhead and one 112px division seal: the sizes below are the
+    // three families the slots check knows, and each one is asserted at its own size, not "a slot".
+    compactSlots: ['dp-sh-crest-left', 'dp-sh-crest-right'],
+    sealSlots: ['dp-sh-division-seal'],
+    script: { 'dp-sh-title': ['Kaushan Script', 56] },
+    signatures: ['dp-sh-sig'],
+    citation: { id: 'dp-sh-citation', clear: 16 },
+    pill: { text: 'dp-sh-name', shape: 'dp-sh-name-pill' },
+  },
 };
 
 const loadedFamilies = new Set(
@@ -262,8 +342,8 @@ const loadedFamilies = new Set(
 );
 
 check(
-  'twelve certificates are exported',
-  CERTIFICATE_TEMPLATES.length === 12,
+  'twenty certificates are exported',
+  CERTIFICATE_TEMPLATES.length === 20,
   `got ${CERTIFICATE_TEMPLATES.length}`,
 );
 
@@ -389,6 +469,71 @@ for (const template of CERTIFICATE_TEMPLATES) {
       `${el?.width}×${el?.height} ${el?.maskShape}`,
     );
     check(`${label}:${id}: is marked as a logo slot`, el?.slotKind === 'logo' && el?.isPlaceholder === true);
+  }
+
+  /* compact crests and the large seal: same promise as a logo slot, at their own sizes */
+  for (const id of spec?.compactSlots ?? []) {
+    const el = byId.get(id);
+    check(
+      `${label}:${id}: is a 48px round crest`,
+      Boolean(el) && el.type === 'image' && el.width === el.height && el.width >= 40 && el.width <= 56 && el.maskShape === 'circle',
+      `${el?.width}×${el?.height} ${el?.maskShape}`,
+    );
+    check(`${label}:${id}: is empty`, el?.src === '', String(el?.src).slice(0, 24));
+    check(`${label}:${id}: is marked as a logo slot`, el?.slotKind === 'logo' && el?.isPlaceholder === true);
+  }
+  for (const id of spec?.sealSlots ?? []) {
+    const el = byId.get(id);
+    check(
+      `${label}:${id}: is a large round seal`,
+      Boolean(el) && el.type === 'image' && el.width === el.height && el.width >= 96 && el.width <= 128 && el.maskShape === 'circle',
+      `${el?.width}×${el?.height} ${el?.maskShape}`,
+    );
+    check(`${label}:${id}: is empty`, el?.src === '', String(el?.src).slice(0, 24));
+    check(`${label}:${id}: is marked as a logo slot`, el?.slotKind === 'logo' && el?.isPlaceholder === true);
+  }
+
+  /* the drawn frame, and the stickers cut for it */
+  if (spec?.frame) {
+    const frame = elements.find(
+      (el) => el.type === 'image' && String(el.src).endsWith(`${spec.frame}.png`),
+    );
+    check(`${label}: draws ${spec.frame}`, Boolean(frame));
+    check(`${label}: the frame is pinned`, frame?.locked === true);
+    check(
+      `${label}: the frame is the sheet`,
+      frame?.x === 0 && frame?.y === 0 && frame?.width === 1056 && frame?.height === 816,
+      frame ? `${frame.x},${frame.y} ${frame.width}×${frame.height}` : 'missing',
+    );
+    check(`${label}: the frame sits over the paper`, frame?.zIndex === 2 && frame?.objectFit === 'fill');
+    check(
+      `${label}: one drawn frame, not a stack of them`,
+      elements.filter((el) => el.type === 'image' && /^dp-/.test(el.id) && /-(frame|ground|border)$/.test(el.id)).length === 1,
+    );
+  }
+  for (const [id, size] of Object.entries(spec?.stickers ?? {})) {
+    const el = byId.get(id);
+    check(
+      `${label}:${id}: is a ${size}px die-cut`,
+      Boolean(el) && el.type === 'image' && el.width === size && el.height === size,
+      `${el?.width}×${el?.height}`,
+    );
+    const file = String(el?.src ?? '').replace(/^\.\//, '');
+    check(`${label}:${id}: points at a drawn sticker`, /^assets\/certificates\/cert-stk-/.test(file), file.slice(0, 48));
+    check(
+      `${label}:${id}: is a registered sticker`,
+      STICKER_CATALOG.some((s) => String(s.dataUri).replace(/^\.\//, '') === file),
+      file.slice(0, 48),
+    );
+  }
+  if (spec?.seal) {
+    const el = byId.get(spec.seal.id);
+    check(
+      `${label}:${spec.seal.id}: is a ${spec.seal.size}px drawn seal`,
+      Boolean(el) && el.type === 'image' && el.width === spec.seal.size && el.height === spec.seal.size,
+      `${el?.width}×${el?.height}`,
+    );
+    check(`${label}:${spec.seal.id}: points at a drawn seal`, /cert-seal-/.test(String(el?.src)));
   }
 
   /* signatures: a real rule, a bold name, a muted small-caps role */
@@ -760,16 +905,24 @@ const checkCutout = (label, file, kind) => {
   let partial = 0;
   let hard = 0;
   let paper = 0;
+  // A highlight is not a sheet. The gold on a frame's scrollwork has flecks of (255, 255, 242) — a
+  // step off paper to a colour test, and nothing like a sheet of it to the eye. So the white-paper
+  // rule is asked of the largest *connected* patch of near-white, not the summed pixels: paper left
+  // behind is a rectangle, and 1,400 two-pixel sparkles are a gilded flourish.
+  const nearWhite = kind === 'frame' ? new Uint8Array(width * height) : null;
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const i = (y * width + x) * 4;
       const alpha = data[i + 3];
       if (alpha > 0 && alpha < 255) partial += 1;
-      if (kind === 'frame' && alpha > 200) {
+      if (nearWhite && alpha > 200) {
         const r = data[i];
         const g = data[i + 1];
         const b = data[i + 2];
-        if (Math.min(r, g, b) > 230 && Math.max(r, g, b) - Math.min(r, g, b) < 26) paper += 1;
+        if (Math.min(r, g, b) > 230 && Math.max(r, g, b) - Math.min(r, g, b) < 26) {
+          paper += 1;
+          nearWhite[y * width + x] = 1;
+        }
       }
       // a silhouette that goes 255 → 0 with nothing between is a jagged edge
       if (alpha === 255) {
@@ -794,7 +947,34 @@ const checkCutout = (label, file, kind) => {
       }
     }
     check(`${label}: the middle is hollow so the paper shows through`, interiorMax === 0, `max alpha ${interiorMax}`);
-    check(`${label}: no sheet of white paper is left behind`, paper <= area * 0.001, `${paper} px`);
+    let sheet = 0;
+    if (nearWhite) {
+      const seen = new Uint8Array(width * height);
+      const stack = new Int32Array(width * height);
+      for (let start = 0; start < nearWhite.length; start += 1) {
+        if (!nearWhite[start] || seen[start]) continue;
+        let top = 0;
+        let size = 0;
+        stack[top++] = start;
+        seen[start] = 1;
+        while (top > 0) {
+          const index = stack[--top];
+          size += 1;
+          const x = index % width;
+          for (const next of [index - width, index + width, x > 0 ? index - 1 : -1, x < width - 1 ? index + 1 : -1]) {
+            if (next < 0 || next >= nearWhite.length || !nearWhite[next] || seen[next]) continue;
+            seen[next] = 1;
+            stack[top++] = next;
+          }
+        }
+        if (size > sheet) sheet = size;
+      }
+    }
+    check(
+      `${label}: no sheet of white paper is left behind`,
+      sheet <= area * 0.0002,
+      `${sheet} px in the largest patch, ${paper} px in total`,
+    );
   }
 
   if (kind === 'sticker') {
@@ -845,7 +1025,10 @@ for (const asset of certificateAssets) {
   if (relative.endsWith('.png')) {
     check(`${label}: PNG carries an alpha channel`, info.hasAlpha === true);
     check(`${label}: transparent art is page-sized`, asset.insertAs !== 'page' || info.width === 1600);
-    checkCutout(label, file, label.startsWith('cert-border-') ? 'frame' : 'rule');
+    // A frame is a frame: `cert-border-*` and `cert-frame-*` both owe a hollow middle and no
+    // sheet of white paper left inside it.
+    const kind = label.startsWith('cert-border-') || label.startsWith('cert-frame-') ? 'frame' : 'rule';
+    checkCutout(label, file, kind);
   } else {
     check(`${label}: WebP ground is page-sized`, info.width === 1600 && info.height === 1200);
     check(`${label}: ground inserts as the page`, asset.insertAs === 'page');
@@ -857,7 +1040,7 @@ for (const asset of certificateAssets) {
 const certificateStickers = STICKER_CATALOG.filter((s) => s.category === 'certificates');
 check(
   'certificate seals and stickers are registered',
-  certificateStickers.length === 5,
+  certificateStickers.length === 17,
   `${certificateStickers.length}`,
 );
 check(
@@ -880,12 +1063,25 @@ for (const sticker of certificateStickers) {
   const info = pngInfo(bytes);
   check(`${label}: PNG header parses`, Boolean(info), relative);
   if (!info) continue;
-  check(`${label}: is a 512×512 seal`, info.width === 512 && info.height === 512, `${info.width}×${info.height}`);
+  // The declared size is the sticker's own viewBox, not a constant: the seals are 512 and the
+  // classroom pairs are 768, and a file that disagrees with its wrapper is a blurry sticker.
+  const declared = /viewBox="0 0 (\d+) (\d+)"/.exec(sticker.svg);
+  const declaredW = Number(declared?.[1] ?? 512);
+  const declaredH = Number(declared?.[2] ?? 512);
+  check(
+    `${label}: is ${declaredW}×${declaredH} as its wrapper declares`,
+    info.width === declaredW && info.height === declaredH,
+    `file ${info.width}×${info.height}`,
+  );
+  check(`${label}: declared square`, declaredW === declaredH, `${declaredW}×${declaredH}`);
   check(`${label}: PNG carries an alpha channel`, info.hasAlpha === true);
+  // 1.6 bytes per pixel: the seals sit at 1.53 at 400 kB / 512², so a 768² die-cut gets its own
+  // honest ceiling rather than a number tuned for a different size.
+  const budget = Math.round(declaredW * declaredH * 1.6);
   check(
     `${label}: under the weight budget`,
-    statSync(file).size <= 400_000,
-    `${Math.round(statSync(file).size / 1024)} kB`,
+    statSync(file).size <= budget,
+    `${Math.round(statSync(file).size / 1024)} kB of ${Math.round(budget / 1024)} kB`,
   );
   checkCutout(label, file, 'sticker');
   check(`${label}: svg wrapper embeds the drawn file`, sticker.svg.includes(relative));
@@ -897,6 +1093,76 @@ for (const sticker of certificateStickers) {
   );
 }
 
+/* ── the gallery's weight ───────────────────────────────────────────────────────────────── */
+//
+// A template card draws its whole page at 252×162 CSS px, so the artwork under it is a full-plate
+// PNG squeezed into a postage stamp. Each one has a ≤400px WebP beside it in `thumbs/`, and the card
+// budget below is what stops the next heavy plate from being added without one.
+
+const THUMB_BUDGET = 64 * 1024;
+const CARD_BUDGET = 260 * 1024;
+const thumbPathFor = (src) =>
+  `${src.replace(/^\.\//, '').replace(/\/([^/]+)\.[a-z0-9]+$/i, '/thumbs/$1.webp')}`;
+
+const referenced = new Map();
+for (const template of CERTIFICATE_TEMPLATES) {
+  const set = new Set();
+  for (const page of template.project.pages) {
+    for (const el of page.elements) {
+      if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./assets/')) {
+        set.add(el.src);
+      }
+    }
+  }
+  referenced.set(template.id, set);
+}
+
+const thumbBytes = new Map();
+for (const [label, set] of referenced) {
+  let card = 0;
+  let stretched = 0;
+  for (const src of set) {
+    const thumb = thumbPathFor(src);
+    const full = `public/${src.replace(/^\.\//, '')}`;
+    const small = `public/${thumb}`;
+    check(`${label}:${src.split('/').pop()}: has a gallery thumb`, existsSync(small), thumb);
+    if (!existsSync(small)) continue;
+    const size = statSync(small).size;
+    const source = existsSync(full) ? statSync(full).size : 0;
+    thumbBytes.set(thumb, size);
+    card += size;
+    check(
+      `${label}:${src.split('/').pop()}: thumb is under ${THUMB_BUDGET / 1024} kB`,
+      size <= THUMB_BUDGET,
+      `${(size / 1024).toFixed(1)} kB`,
+    );
+    check(
+      `${label}:${src.split('/').pop()}: thumb actually saves bytes`,
+      size < source,
+      `${(size / 1024).toFixed(1)} kB vs ${(source / 1024).toFixed(0)} kB`,
+    );
+    if (size > THUMB_BUDGET) stretched += 1;
+  }
+  check(
+    `${label}: a gallery card costs under ${CARD_BUDGET / 1024} kB of art`,
+    card <= CARD_BUDGET,
+    `${(card / 1024).toFixed(0)} kB`,
+  );
+}
+
+const biggestCard = [...referenced].reduce(
+  (worst, [label, set]) => {
+    const bytes = [...set].reduce((n, src) => n + (thumbBytes.get(thumbPathFor(src)) ?? 0), 0);
+    return bytes > worst.bytes ? { label, bytes } : worst;
+  },
+  { label: '—', bytes: 0 },
+);
+check(
+  'the whole gallery of thumbnails fits in one video frame',
+  [...thumbBytes.values()].reduce((n, b) => n + b, 0) <= 4 * 1024 * 1024,
+  `${([...thumbBytes.values()].reduce((n, b) => n + b, 0) / 1024).toFixed(0)} kB`,
+);
+
 await server.close();
 
 if (failures.length > 0) {
@@ -906,3 +1172,7 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(`\nAll ${passed} certificate checks passed.\n`);
+console.log(
+  `  gallery weight: ${thumbBytes.size} thumbs, ${([...thumbBytes.values()].reduce((n, b) => n + b, 0) / 1024).toFixed(0)} kB total · ` +
+    `heaviest card ${biggestCard.label} ${(biggestCard.bytes / 1024).toFixed(0)} kB`,
+);

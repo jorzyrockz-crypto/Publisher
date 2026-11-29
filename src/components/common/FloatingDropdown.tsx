@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { liveUiScale, toLayoutPx } from '../../utils/uiScale';
+
+/** The widest menu this shell hangs off an anchor. Layout pixels — compared with the window after scaling. */
+const MENU_WIDTH = 260;
 
 interface FloatingDropdownProps {
   isOpen: boolean;
@@ -25,10 +29,13 @@ export const FloatingDropdown: React.FC<FloatingDropdownProps> = ({
     const updatePosition = () => {
       if (!anchorRef.current) return;
       const rect = anchorRef.current.getBoundingClientRect();
-      const left = Math.min(rect.left, window.innerWidth - 260);
+      // The anchor rect is visual pixels and the menu is positioned in layout pixels: clamp in visual,
+      // then convert. Its own width is layout, so it has to be scaled up to compare with the window.
+      const scale = liveUiScale();
+      const left = Math.min(rect.left, window.innerWidth - MENU_WIDTH * scale - 8 * scale);
       setCoords({
-        top: rect.bottom + 6,
-        left: Math.max(8, left),
+        top: toLayoutPx(rect.bottom + 6 * scale),
+        left: toLayoutPx(Math.max(8 * scale, left)),
       });
     };
 

@@ -99,6 +99,39 @@
   --shadow-elevated: 0 8px 28px #1c2c3a12;
 }
 
+/* ============================================================
+   Display scale — docs/display-scale.md
+   The shell is drawn in CSS pixels tuned for ~1440 × 900. On a wider window those numbers stay the same
+   physical size while the window grows around them, so the chrome looks shrunken. `zoom` on the root is the
+   only unit that scales *and* re-lays out: the shell sees a smaller CSS viewport and lays itself out for it.
+   The media-query defaults below match what `Auto` resolves to, so the first paint is already right; the
+   runner overrides the variable from JS once it has the preference.
+   ============================================================ */
+:root {
+  --sp-ui-scale: 1;
+}
+@media (min-width: 1600px) and (min-height: 760px) {
+  :root {
+    --sp-ui-scale: 1.1;
+  }
+}
+@media (min-width: 1920px) and (min-height: 760px) {
+  :root {
+    --sp-ui-scale: 1.25;
+  }
+}
+
+html {
+  zoom: var(--sp-ui-scale);
+}
+
+/* `100vw`/`100vh` are not scaled by zoom, so the shell divides by the scale to fill exactly the window. */
+#root {
+  width: calc(100vw / var(--sp-ui-scale));
+  height: calc(100vh / var(--sp-ui-scale));
+  overflow: hidden;
+}
+
 @layer base {
   * {
     box-sizing: border-box;
@@ -1316,6 +1349,14 @@
   @page {
     margin: 8mm;
   }
+  /* A print is laid out in real millimetres; a scaled root would print the chrome at 125 % of its size. */
+  html {
+    zoom: 1 !important;
+  }
+  #root {
+    width: auto;
+    height: auto;
+  }
   body {
     background: transparent !important;
     overflow: visible !important;
@@ -1812,6 +1853,19 @@ a[href] {
 }
 
 /* A page on a sunken ground needs a hint of edge or it floats. */
+/* Browsers keep the layout of an offscreen card but skip painting (and skip decoding the images it
+   would need) until it scrolls close. `contain-intrinsic-size` reserves the space up front, so the
+   grid does not jump when a card wakes up — the same trade the `useInView` gates make for live page
+   previews, applied to the cheap ones: a Home card is ~240×220, a clipart tile ~72×92. */
+.cv-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 240px 220px;
+}
+.cv-tile {
+  content-visibility: auto;
+  contain-intrinsic-size: 72px 92px;
+}
+
 .home-paper-shadow {
   box-shadow:
     0 1px 2px #161a2214,

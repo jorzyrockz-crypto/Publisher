@@ -268,8 +268,9 @@ const QUICK_SEARCH_CHIPS = [
 ];
 
 export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
-  const { isStockArtPanelOpen, setIsStockArtPanelOpen, addImage, activePage } = usePublisher();
-  const isActive = embedded || isStockArtPanelOpen;
+  const { addImage, activePage } = usePublisher();
+  // Always live: the panel only exists inside a drawer now (Designer ▸ Stock Art).
+  const isActive = true;
 
   // Opens neutral. A hardcoded starter query greeted every design with the same results
   // (and fired a nine-source search) no matter what the page was about.
@@ -725,7 +726,8 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           source: 'builtin',
           sourceLabel: 'Built-in',
           title: g.name,
-          thumbUrl: g.src,
+          // The tile paints ~96 px; `thumbSrc` is the ≤400 px rendition, `src` stays for placement.
+          thumbUrl: g.thumbSrc ?? g.src,
           isSvg: g.src.startsWith('data:image/svg+xml'),
           // Built-ins are drawn at their own size (or 200×200 for the inline SVGs, which carry
           // no natural size); the certificate assets are 1600×1200 grounds and 10:1 dividers,
@@ -801,7 +803,7 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       source: 'builtin' as const,
       sourceLabel: 'Built-in',
       title: g.name,
-      thumbUrl: g.src,
+      thumbUrl: g.thumbSrc ?? g.src,
       isSvg: g.src.startsWith('data:image/svg+xml'),
       width: 200,
       height: 200,
@@ -1337,16 +1339,7 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           >
             <KeyRound size={13} />
           </button>
-          {!embedded && (
-            <button
-              type="button"
-              onClick={() => setIsStockArtPanelOpen(false)}
-              title="Close Stock Art Panel"
-              className="p-1.5 rounded-tile text-ink-muted hover:text-ink hover:bg-accent-soft-hover transition cursor-pointer"
-            >
-              <X size={14} />
-            </button>
-          )}
+
         </div>
       </div>
 

@@ -3,6 +3,7 @@ import { usePublisher } from '../../context/PublisherContext';
 import { SHAPE_CATALOG } from '../../utils/shapePaths';
 import { ShapePreviewIcon } from '../common/ShapePreviewIcon';
 import { DesignerPhotoSection } from './DesignerPhotoSection';
+import { StickerLibrary } from '../common/StickerLibrary';
 import { SAMPLE_GRAPHICS } from '../../constants/sampleGraphics';
 import type { ShapeType } from '../../types/publisher';
 import {
@@ -15,6 +16,10 @@ import {
   QrCode,
   Images,
   X,
+  Tag,
+  Quote,
+  Newspaper,
+  ChevronLeft,
 } from 'lucide-react';
 
 const SHAPE_FILLS: Record<string, { fill: string; stroke: string }> = {
@@ -40,6 +45,7 @@ export const DesignerVisualsPanel: React.FC<{
     addLine,
     addTable,
     addQRCode,
+    addAccent,
     addImage,
     setIsAIImageModalOpen,
     setToolMode,
@@ -48,6 +54,9 @@ export const DesignerVisualsPanel: React.FC<{
   const [query, setQuery] = useState('');
   const [showAllShapes, setShowAllShapes] = useState(false);
   const [showAllGraphics, setShowAllGraphics] = useState(false);
+  // The sticker catalogue is a library, not a generator: it replaces the drawer's browse view
+  // rather than opening a modal, so the page stays visible while you pick.
+  const [showStickers, setShowStickers] = useState(false);
 
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -94,6 +103,23 @@ export const DesignerVisualsPanel: React.FC<{
     );
     setToolMode('select');
   };
+
+  if (showStickers) {
+    return (
+      <div className="flex flex-col flex-1 min-h-0 px-3 py-3">
+        <button
+          type="button"
+          onClick={() => setShowStickers(false)}
+          className="mb-2 flex w-fit items-center gap-1 rounded-[7px] px-1.5 py-1 text-[11px] font-semibold text-[#5c4bb8] hover:bg-[#f4f2ff] cursor-pointer"
+          title="Back to Visuals"
+        >
+          <ChevronLeft size={13} />
+          Visuals
+        </button>
+        <StickerLibrary variant="pane" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
@@ -154,8 +180,12 @@ export const DesignerVisualsPanel: React.FC<{
 
               <button
                 type="button"
-                onClick={() => setIsAIImageModalOpen(true)}
+                onClick={() => {
+                  setQuery('');
+                  setShowStickers(true);
+                }}
                 className="group flex flex-col items-center gap-1 cursor-pointer"
+                title="Browse the sticker catalogue — vibe packs, seals and the School Kit"
               >
                 <div className="w-full aspect-square rounded-[12px] bg-gradient-to-br from-[#fb923c] to-[#9a3412] flex items-center justify-center text-white shadow-xs group-hover:scale-[1.03] transition-transform">
                   <Sticker size={24} />
@@ -293,6 +323,38 @@ export const DesignerVisualsPanel: React.FC<{
           </section>
         )}
 
+        {/* 3b. Editorial blocks — the ribbon's three “accent” presets, same calls, same results */}
+        {!normalizedQuery && (
+          <section className="space-y-2">
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-xs font-semibold text-[#161a22]">Editorial blocks</h3>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: 'coupon' as const, label: 'Coupon', hint: 'A tear-off coupon with a dashed perforation', icon: <Tag size={16} /> },
+                  { id: 'pull-quote' as const, label: 'Pull quote', hint: 'A large quotation with an oversized mark', icon: <Quote size={16} /> },
+                  { id: 'masthead' as const, label: 'Masthead', hint: 'A newspaper-style nameplate for the top of the sheet', icon: <Newspaper size={16} /> },
+                ]
+              ).map((block) => (
+                <button
+                  key={block.id}
+                  type="button"
+                  onClick={() => {
+                    addAccent(block.id);
+                    setToolMode('select');
+                  }}
+                  title={block.hint}
+                  className="h-14 rounded-[10px] bg-[#f6f7f9] hover:bg-[#efeafd] flex flex-col items-center justify-center gap-1 text-[#4a5661] hover:text-[#5c4bb8] transition cursor-pointer"
+                >
+                  {block.icon}
+                  <span className="text-[10.5px] font-medium">{block.label}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* 4. Vector Illustrations & Badges */}
         {illustrationItems.length > 0 && (
           <section className="space-y-2">
@@ -330,8 +392,10 @@ export const DesignerVisualsPanel: React.FC<{
                   title={item.name}
                 >
                   <img
-                    src={item.src}
+                    src={item.thumbSrc ?? item.src}
                     alt={item.name}
+                    loading="lazy"
+                    decoding="async"
                     className="max-w-full max-h-full object-contain"
                   />
                 </button>
@@ -369,8 +433,10 @@ export const DesignerVisualsPanel: React.FC<{
                   title={item.name}
                 >
                   <img
-                    src={item.src}
+                    src={item.thumbSrc ?? item.src}
                     alt={item.name}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </button>

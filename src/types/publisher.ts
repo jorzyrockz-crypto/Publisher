@@ -472,6 +472,23 @@ export interface BrandKit {
   };
 }
 
+/**
+ * A named, coloured folder for a group of elements.
+ *
+ * `PublisherElement.groupId` is the membership; this is everything the *list* needs to draw the
+ * folder — because a group id it can read is not a group a person can recognise. Stored on the
+ * project rather than on a page so that a group that spans master elements and page elements (and a
+ * duplicated page that carries the same `groupId`) keeps one name and one colour.
+ *
+ * Optional: a document saved before folders existed simply has no metadata, and those groups fall
+ * back to "Group" in the default colour.
+ */
+export interface ElementGroupDef {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export interface DocumentProject {
   id: string;
   name: string;
@@ -486,6 +503,8 @@ export interface DocumentProject {
   };
   masterPages?: MasterPageDef[];
   activeMasterId?: string;
+  /** Named, coloured folders — one per `PublisherElement.groupId` that has been given one. */
+  elementGroups?: ElementGroupDef[];
 }
 
 export interface ColorScheme {

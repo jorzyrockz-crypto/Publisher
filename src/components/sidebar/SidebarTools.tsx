@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { AssetPackPanel } from './AssetPackPanel';
+import { SchoolClipartPanel } from './SchoolClipartPanel';
 
 /**
  * Tools — the jobs that begin with material, not with a blank page.
@@ -123,11 +124,27 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
   onImmersiveChange,
 }) => {
   const { setIsCollageModalOpen, setIsTarpapelModalOpen, theme } = usePublisher();
-  const [view, setView] = useState<'tools' | 'storykit'>('tools');
+  const [view, setView] = useState<'tools' | 'storykit' | 'clipart'>('tools');
 
   useEffect(() => {
-    onImmersiveChange?.(view === 'storykit');
+    onImmersiveChange?.(view !== 'tools');
   }, [view, onImmersiveChange]);
+
+  if (view === 'clipart') {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <button
+          type="button"
+          onClick={() => setView('tools')}
+          className="group flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border-b border-[#eef1f5] px-3 text-[11px] font-bold text-[#5c4bb8] transition hover:bg-[#f8f6ff]"
+        >
+          <ArrowLeft size={13} className="transition-transform group-hover:-translate-x-0.5" />
+          Tools
+        </button>
+        <SchoolClipartPanel embedded />
+      </div>
+    );
+  }
 
   if (view === 'storykit') {
     return (
@@ -181,6 +198,15 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
           tone="teal"
           compact={compact}
           onClick={() => setView('storykit')}
+        />
+        <ToolBanner
+          title="School Clipart"
+          hint={compact ? '24 pieces' : 'Corners, ribbons, seals, props'}
+          art="storykit"
+          theme={theme}
+          tone="violet"
+          compact={compact}
+          onClick={() => setView('clipart')}
         />
       </div>
     </div>

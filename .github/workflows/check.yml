@@ -1,0 +1,26 @@
+name: Template checks
+
+# Every push and every pull request runs the gates that keep the catalogue honest: the template
+# rules (check:home, check:certs) and the weight budgets (check:perf, which also fails when art was
+# re-cut without regenerating its gallery thumbs). See docs/asset-weight.md.
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Template and asset checks
+        run: npm run check
+      - name: Typecheck and build
+        run: npm run build

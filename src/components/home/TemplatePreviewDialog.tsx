@@ -71,7 +71,7 @@ export const TemplatePreviewDialog: React.FC<{
           <div className="flex flex-wrap items-start justify-center gap-6">
             {template.project.pages.map((page, index) => (
               <div key={page.id} className="flex flex-col items-center gap-2">
-                <TemplatePagePreview page={page} maxWidth={430} maxHeight={510} />
+                <TemplatePagePreview page={page} maxWidth={430} maxHeight={510} assetVariant="full" />
                 <span className="text-meta font-medium text-ink-muted">
                   Page {index + 1}
                   {page.name ? ` · ${page.name}` : ''} ({Math.round(page.width)}×{Math.round(page.height)}px)

@@ -1,3 +1,10 @@
+import { thumbSrc as thumbFor } from '../utils/assetThumb';
+import {
+  SCHOOL_CLIPART,
+  schoolClipartSrc,
+  type SchoolClipartGroup,
+} from './schoolClipart';
+
 export type StickerCategory =
   | 'celebration'
   | 'love'
@@ -11,15 +18,28 @@ export type StickerCategory =
   | 'plants'
   | 'objects'
   | 'school-office'
-  | 'certificates';
+  | 'certificates'
+  /** The School & Classroom Clipart Kit — 24 pieces, filtered by `subcategory` in the panel. */
+  | 'school-kit';
 
 export interface StickerDef {
   id: string;
   name: string;
   category: StickerCategory;
+  /** Within `school-kit`: corners, side borders, ribbons, dividers, seals, props. */
+  subcategory?: SchoolClipartGroup;
+  /** The kit's one-line purpose, used as the tile's tooltip. */
+  hint?: string;
   vibePackIds?: string[];
   svg: string;
   dataUri: string;
+  /**
+   * The small rendition of `dataUri`, when the sticker is a raster file rather than inline SVG. A
+   * sidebar tile paints ~48-56 px; the file behind it is often 512-640 px. Tiles ask for this and
+   * the canvas asks for `dataUri`, so listing two hundred stickers never decodes two hundred
+   * full-size bitmaps. Absent for vector stickers, whose data URI *is* the light copy.
+   */
+  thumbSrc?: string;
 }
 
 const toSvgUri = (svg: string): string =>
@@ -56,7 +76,7 @@ const makeRasterSticker = (
   size = 512
 ): StickerDef => {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><image href="${src}" x="0" y="0" width="${size}" height="${size}"/></svg>`;
-  return { id, name, category, svg, dataUri: src };
+  return { id, name, category, svg, dataUri: src, thumbSrc: thumbFor(src) };
 };
 
 export const STICKER_CATALOG: StickerDef[] = [
@@ -536,12 +556,109 @@ export const STICKER_CATALOG: StickerDef[] = [
     'certificates',
     './assets/certificates/cert-stk-perfect-attendance.png'
   ),
+  // The flanking classroom pairs: one sticker per side of a K-3 sheet, drawn on white and die-cut
+  // with a grown foreground mask (uniform white rim, one anti-aliased pixel at the edge). 768 is the
+  // size these are authored at — the seals above are 512 and stay 512.
+  makeRasterSticker(
+    'cert-stk-kids-teamwork-left',
+    'Teamwork Kids (Left)',
+    'certificates',
+    './assets/certificates/cert-stk-kids-teamwork-left.png',
+    768
+  ),
+  makeRasterSticker(
+    'cert-stk-kids-teamwork-right',
+    'Teamwork Kids (Right)',
+    'certificates',
+    './assets/certificates/cert-stk-kids-teamwork-right.png',
+    768
+  ),
+  makeRasterSticker(
+    'cert-stk-kids-conduct-left',
+    'Good Conduct Kids (Left)',
+    'certificates',
+    './assets/certificates/cert-stk-kids-conduct-left.png',
+    768
+  ),
+  makeRasterSticker(
+    'cert-stk-kids-conduct-right',
+    'Good Conduct Kids (Right)',
+    'certificates',
+    './assets/certificates/cert-stk-kids-conduct-right.png',
+    768
+  ),
+  makeRasterSticker(
+    'cert-stk-kids-participation-left',
+    'Participation Kids (Left)',
+    'certificates',
+    './assets/certificates/cert-stk-kids-participation-left.png',
+    768
+  ),
+  makeRasterSticker(
+    'cert-stk-kids-participation-right',
+    'Participation Kids (Right)',
+    'certificates',
+    './assets/certificates/cert-stk-kids-participation-right.png',
+    768
+  ),
+  makeRasterSticker(
+    'cert-stk-kids-cleanliness-left',
+    'Cleanliness Kids (Left)',
+    'certificates',
+    './assets/certificates/cert-stk-kids-cleanliness-left.png',
+    768
+  ),
+  makeRasterSticker(
+    'cert-stk-kids-cleanliness-right',
+    'Cleanliness Kids (Right)',
+    'certificates',
+    './assets/certificates/cert-stk-kids-cleanliness-right.png',
+    768
+  ),
+  // Corner badges: the reward subjects in prop form (puzzle, shield, palette, bucket), die-cut the
+  // same way and drawn at 512 so they sit at the weight of the seals above rather than the pairs.
+  makeRasterSticker(
+    'cert-stk-badge-teamwork',
+    'Teamwork Badge',
+    'certificates',
+    './assets/certificates/cert-stk-badge-teamwork.png',
+    512
+  ),
+  makeRasterSticker(
+    'cert-stk-badge-conduct',
+    'Good Conduct Badge',
+    'certificates',
+    './assets/certificates/cert-stk-badge-conduct.png',
+    512
+  ),
+  makeRasterSticker(
+    'cert-stk-badge-participation',
+    'Participation Badge',
+    'certificates',
+    './assets/certificates/cert-stk-badge-participation.png',
+    512
+  ),
+  makeRasterSticker(
+    'cert-stk-badge-cleanliness',
+    'Cleanliness Badge',
+    'certificates',
+    './assets/certificates/cert-stk-badge-cleanliness.png',
+    512
+  ),
   makeRasterSticker(
     'cert-stk-values-heart',
     'Values Heart',
     'certificates',
     './assets/certificates/cert-stk-values-heart.png'
   ),
+
+  // School & Classroom Clipart Kit — 24 text-free pieces cut in `schoolClipart.ts`, registered here
+  // so the one Sticker panel (and the sidebar's own kit panel) share a single catalogue.
+  ...SCHOOL_CLIPART.map((item) => ({
+    ...makeRasterSticker(item.id, item.name, 'school-kit', schoolClipartSrc(item), item.width),
+    subcategory: item.group,
+    hint: item.hint,
+  })),
 ];
 
 export function getStickerById(id: string): StickerDef | undefined {

@@ -1393,10 +1393,12 @@ export const BackstageModal: React.FC = () => {
                                       height: `${artH}px`,
                                     }}
                                   >
+                                    {/* Print inspection: the one place a 512px rendition is not enough. */}
                                     <TemplatePagePreview
                                       page={targetPg}
                                       maxWidth={artW}
                                       maxHeight={artH}
+                                      assetVariant="full"
                                       showMargins={printSettings.showMarginBox}
                                       showCropMarks={false}
                                       grayscale={printSettings.colorMode === 'grayscale'}
@@ -1481,6 +1483,7 @@ export const BackstageModal: React.FC = () => {
                                       page={targetPg}
                                       maxWidth={artW * zoomRatio}
                                       maxHeight={artH * zoomRatio}
+                                      assetVariant="full"
                                       showMargins={printSettings.showMarginBox}
                                       showCropMarks={false}
                                       grayscale={printSettings.colorMode === 'grayscale'}

@@ -7,7 +7,19 @@
   useMemo,
   useRef,
 } from 'react';
+import {
+  DEFAULT_GROUP_COLOR,
+  nextGroupColor,
+  nextGroupName,
+} from '../constants/elementGroups';
 import { projectBaseName } from '../utils/projectFile';
+import { requestDrawerClose } from '../utils/uiEvents';
+import { ARTBOARD_GAP } from '../constants/artboard';
+import { tidyArtboards } from '../utils/artboardLayout';
+import type { Insets } from '../utils/canvasInsets';
+import { fillScaleFor, fitScaleFor, measureUsableViewport, FIT_CAP, FIT_PAD } from '../utils/canvasFit';
+import { liveUiScale } from '../utils/uiScale';
+import { pageBudget } from '../utils/documentBudget';
 import { projectTextGeometry } from '../utils/textBoxGrowth';
 import {
   DocumentProject,
@@ -31,11 +43,13 @@ import {
   BackstageSection,
   AppView,
   HomeSection,
+  ElementGroupDef,
 } from '../types/publisher';
 import type { TextControlSection } from '../constants/textControls';
 import { buildCollageElements } from '../utils/collageBuild';
 import { adoptCollageIds, freshCollageIds } from '../utils/collageIdentity';
 import type { CollageControlSection } from '../constants/collageControls';
+import type { DesignerDrawerTab } from '../constants/studioDrawers';
 import { buildMergedPartFromShape } from '../utils/shapePaths';
 import { mergeShapeGeometry } from '../utils/shapeBoolean';
 import { pageRingsToLocal, ringsToPath, shapeOutlineRings } from '../utils/shapeClip';
@@ -70,8 +84,6 @@ interface PublisherContextType {
   selectedElementIds: string[];
   zoom: number;
   pan: { x: number; y: number };
-  activeTab: 'home' | 'insert' | 'page-design' | 'mailings' | 'view' | 'settings';
-  workspaceMode: 'publisher' | 'designer';
   theme: 'light' | 'dark';
   /**
    * Home or the document editor. The app opens on `home`; the document stays in memory either way,
@@ -89,9 +101,15 @@ interface PublisherContextType {
   isWordArtModalOpen: boolean;
   isBuildingBlocksModalOpen: boolean;
   isAIImageModalOpen: boolean;
-  isStockArtPanelOpen: boolean;
   /** The storybook asset-pack picker (built-in kit + imported .zip packs). */
-  isAssetPackPanelOpen: boolean;
+  /**
+   * A request to show a Designer drawer — the shell's replacement for the old docked columns.
+   * `serial` lets a second identical request re-open a drawer the user has closed.
+   */
+  studioPanelRequest: { drawer: DesignerDrawerTab; serial: number } | null;
+  requestStudioPanel: (drawer: DesignerDrawerTab) => void;
+  /** Called by the rail once it has honoured a request, so the drawer does not re-open next time. */
+  clearStudioPanelRequest: () => void;
   isCollageModalOpen: boolean;
   /**
    * The "print as tarpaulin" door: any design in the workspace, on A4 sheets. Deliberately separate
@@ -126,6 +144,9 @@ interface PublisherContextType {
   isLeftPanelOpen: boolean;
   isRightPanelOpen: boolean;
   rightPanelTab: 'inspector' | 'design-ideas';
+  /** The pinned Layers panel — open until the user closes it, not until the next click. */
+  isLayersPanelOpen: boolean;
+  isLayersPanelCollapsed: boolean;
 
   // Setters & UI controls
   setViewMode: (mode: 'artboard' | 'single' | 'continuous' | 'spread') => void;
@@ -133,6 +154,14 @@ interface PublisherContextType {
   setIsLeftPanelOpen: (open: boolean) => void;
   setIsRightPanelOpen: (open: boolean) => void;
   setRightPanelTab: (tab: 'inspector' | 'design-ideas') => void;
+  setIsLayersPanelOpen: (open: boolean) => void;
+  setIsLayersPanelCollapsed: (collapsed: boolean) => void;
+  /**
+   * "Give me the page." Closes the drawer (and any nested panel in it), the Inspector and the pinned
+   * Layers panel in one gesture. Called from the canvas when you click *empty* canvas — the one
+   * surface that belongs to nobody, where a click means "I am done with the chrome".
+   */
+  closeWorkspacePanels: () => void;
   applyDesignRecommendation: (recommendedPage: Page) => void;
   setIsEditingMaster: (editing: boolean) => void;
   toggleMasterPageVisibility: () => void;
@@ -149,9 +178,6 @@ interface PublisherContextType {
   renamePage: (pageId: string, name: string) => void;
   addBookletSpread: () => void;
   padToBookletMultiple: () => void;
-  setActiveTab: (tab: 'home' | 'insert' | 'page-design' | 'mailings' | 'view' | 'settings') => void;
-  setWorkspaceMode: (mode: 'publisher' | 'designer') => void;
-  toggleWorkspaceMode: () => void;
   setTheme: (theme: 'light' | 'dark') => void;
   toggleTheme: () => void;
   setView: (view: AppView) => void;
@@ -171,8 +197,6 @@ interface PublisherContextType {
   setIsWordArtModalOpen: (open: boolean) => void;
   setIsBuildingBlocksModalOpen: (open: boolean) => void;
   setIsAIImageModalOpen: (open: boolean) => void;
-  setIsStockArtPanelOpen: (open: boolean) => void;
-  setIsAssetPackPanelOpen: (open: boolean) => void;
   setIsCollageModalOpen: (open: boolean) => void;
   setIsTarpapelModalOpen: (open: boolean) => void;
   openCollageEditor: (opts: {
@@ -248,6 +272,14 @@ interface PublisherContextType {
   setProject: (newProject: DocumentProject) => void;
   setActivePageIndex: (index: number) => void;
   addPage: () => void;
+  /** Blank page, same size as its parent, inserted after THAT page and placed to its right. */
+  insertPageAfter: (pageId: string) => void;
+  /** Clone THAT page (not the active one) and insert it after itself. */
+  duplicatePageById: (pageId: string) => void;
+  /** False once the document is at its page or element cap — the artboard buttons grey out. */
+  canAddPage: boolean;
+  /** Why the document cannot grow, for a tooltip. Undefined while it has room. */
+  pageLimitReason?: string;
   duplicateActivePage: () => void;
   deleteActivePage: () => void;
   deletePageById: (pageId: string) => void;
@@ -308,6 +340,16 @@ interface PublisherContextType {
   distributeSelected: (axis: 'horizontal' | 'vertical') => void;
   groupSelected: () => void;
   ungroupSelected: () => void;
+  /** Named, coloured folders — one per element group that has been given one. */
+  elementGroups: ElementGroupDef[];
+  /**
+   * Put elements into a folder. Omit `groupId` to create a new folder (named and coloured for you);
+   * pass one to add them to an existing folder. Elements already in a folder are expanded to their
+   * whole group, so a drag never tears a group in half.
+   */
+  addElementsToGroup: (elementIds: string[], groupId?: string) => void;
+  /** Rename or recolour a folder. Creates the metadata if the group predates folders. */
+  setGroupMeta: (groupId: string, patch: { name?: string; color?: string }) => void;
   mergeSelectedShapes: (op: 'union' | 'combine' | 'subtract' | 'intersect') => void;
   clipToShape: () => void;
   autoConnectSelectedShapes: (style?: 'straight' | 'elbow' | 'curved') => void;
@@ -332,6 +374,8 @@ interface PublisherContextType {
   setPan: (pan: { x: number; y: number }) => void;
   zoomIn: () => void;
   zoomOut: () => void;
+  /** Cover the free canvas area with the page — the overflow is what gets cropped. */
+  zoomFill: () => void;
   zoomFit: () => void;
   zoom100: () => void;
 }
@@ -513,8 +557,14 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const found = initialWorkspaceRef.current!.tabs.find(
       (t) => t.id === initialWorkspaceRef.current!.activeTabId
     );
-    return found ? found.project : initialWorkspaceRef.current!.tabs[0].project;
+    return tidyArtboards(
+      found ? found.project : initialWorkspaceRef.current!.tabs[0].project
+    );
   });
+
+  // The document's weight against its caps — 150 pages, 4,000 elements. One number, computed once per
+  // project change, shared by every place that can add a page.
+  const budget = useMemo(() => pageBudget(project), [project]);
 
   const tabHistoriesRef = useRef<
     Record<string, { past: DocumentProject[]; future: DocumentProject[] }>
@@ -599,11 +649,17 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           )
         );
         if (validTabs.length === 0) return;
-        const activeExists = validTabs.some((tab) => tab.id === stored.activeTabId);
-        const nextActiveId = activeExists ? stored.activeTabId : validTabs[0].id;
-        const nextProject = validTabs.find((tab) => tab.id === nextActiveId)!.project;
+        // Documents saved before the artboard chrome had a gutter get re-spaced once, here, because
+        // this is the earliest point where the authoritative document is known.
+        const spacedTabs = validTabs.map((tab) => ({
+          ...tab,
+          project: tidyArtboards(tab.project),
+        }));
+        const activeExists = spacedTabs.some((tab) => tab.id === stored.activeTabId);
+        const nextActiveId = activeExists ? stored.activeTabId : spacedTabs[0].id;
+        const nextProject = spacedTabs.find((tab) => tab.id === nextActiveId)!.project;
         tabHistoriesRef.current = {};
-        setWorkspaceTabs(validTabs);
+        setWorkspaceTabs(spacedTabs);
         setActiveTabId(nextActiveId);
         setProjectState(nextProject);
         setHistoryPast([]);
@@ -647,37 +703,28 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [toolMode, setToolMode] = useState<'select' | 'pan'>('select');
   const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(true);
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
+  // Pinned by design: the Layers panel is a surface you work in, so whether it is open is a
+  // preference, not a transient. It survives a reload; it does not survive being clicked past.
+  const [isLayersPanelOpen, setIsLayersPanelOpenState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('studiopress_layers_open') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [isLayersPanelCollapsed, setIsLayersPanelCollapsed] = useState(false);
+  const setIsLayersPanelOpen = (open: boolean) => {
+    setIsLayersPanelOpenState(open);
+    try {
+      localStorage.setItem('studiopress_layers_open', open ? 'true' : 'false');
+    } catch {
+      // ignore
+    }
+  };
   const [rightPanelTab, setRightPanelTab] = useState<'inspector' | 'design-ideas'>('inspector');
   const [zoom, setZoomState] = useState<number>(0.8);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  const [activeTab, setActiveTab] = useState<
-    'home' | 'insert' | 'page-design' | 'mailings' | 'view' | 'settings'
-  >('home');
-  const [workspaceMode, setWorkspaceModeState] = useState<'publisher' | 'designer'>(() => {
-    try {
-      const saved = localStorage.getItem('studiopress_workspace_mode');
-      if (saved === 'designer' || saved === 'publisher') return saved;
-    } catch {
-      // ignore
-    }
-    return 'publisher';
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('studiopress_workspace_mode', workspaceMode);
-    } catch {
-      // ignore
-    }
-  }, [workspaceMode]);
-
-  const setWorkspaceMode = useCallback((next: 'publisher' | 'designer') => {
-    setWorkspaceModeState(next);
-  }, []);
-  const toggleWorkspaceMode = useCallback(() => {
-    setWorkspaceModeState((prev) => (prev === 'publisher' ? 'designer' : 'publisher'));
-  }, []);
   const [theme, setThemeState] = useState<'light' | 'dark'>(() => {
     try {
       const saved = localStorage.getItem('studiopress_theme');
@@ -764,8 +811,17 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isBuildingBlocksModalOpen, setIsBuildingBlocksModalOpen] = useState(false);
   const [isAIImageModalOpen, setIsAIImageModalOpen] = useState(false);
   const [isTarpapelModalOpen, setIsTarpapelModalOpen] = useState(false);
-  const [isStockArtPanelOpen, setIsStockArtPanelOpen] = useState(false);
-  const [isAssetPackPanelOpen, setIsAssetPackPanelOpen] = useState(false);
+  // The Designer shell is the only shell, so a panel can no longer be "opened" by toggling a docked
+  // column — it is asked for as a drawer. The request carries a serial number so asking for the same
+  // drawer twice still re-opens it.
+  const [studioPanelRequest, setStudioPanelRequest] = useState<{
+    drawer: DesignerDrawerTab;
+    serial: number;
+  } | null>(null);
+  const requestStudioPanel = useCallback((drawer: DesignerDrawerTab) => {
+    setStudioPanelRequest((prev) => ({ drawer, serial: (prev?.serial ?? 0) + 1 }));
+  }, []);
+  const clearStudioPanelRequest = useCallback(() => setStudioPanelRequest(null), []);
   const [isCollageModalOpen, setIsCollageModalOpenState] = useState(false);
   const [collageControlSection, setCollageControlSection] = useState<CollageControlSection | null>(
     null
@@ -795,34 +851,33 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     },
     []
   );
-  const openCollageControl = useCallback(
-    (section: CollageControlSection) => {
-      setCollageControlSection(section);
-      setTextControlSection(null);
-      // Same destination rule as text: the drawer beside the bar in Designer, the inspector
-      // in Publisher, which has no drawer.
-      if (workspaceMode !== 'designer') {
-        setIsRightPanelOpen(true);
-        setRightPanelTab('inspector');
-      }
-    },
-    [workspaceMode]
-  );
-  const openTextControl = useCallback(
-    (section: TextControlSection) => {
-      setTextControlSection(section);
-      setCollageControlSection(null);
-      // Designer has an edit sidebar beside the toolbar, and that is where a font list
-      // belongs; Publisher has no drawer, so there the inspector is the destination.
-      if (workspaceMode !== 'designer') {
-        setIsRightPanelOpen(true);
-        setRightPanelTab('inspector');
-      }
-    },
-    [workspaceMode]
-  );
+  const openCollageControl = useCallback((section: CollageControlSection) => {
+    setCollageControlSection(section);
+    setTextControlSection(null);
+    // The rail watches these sections and opens the drawer beside the contextual bar.
+  }, []);
+  const openTextControl = useCallback((section: TextControlSection) => {
+    setTextControlSection(section);
+    setCollageControlSection(null);
+    // The rail watches these sections and opens the drawer beside the contextual bar.
+  }, []);
   const closeTextControl = useCallback(() => setTextControlSection(null), []);
   const closeCollageControl = useCallback(() => setCollageControlSection(null), []);
+
+  const closeWorkspacePanels = useCallback(() => {
+    setIsLeftPanelOpen(false);
+    setIsRightPanelOpen(false);
+    setIsLayersPanelOpenState(false);
+    try {
+      localStorage.setItem('studiopress_layers_open', 'false');
+    } catch {
+      // ignore
+    }
+    closeTextControl();
+    closeCollageControl();
+    requestDrawerClose();
+  }, [closeTextControl, closeCollageControl]);
+
 
   const [isBrandBoardModalOpen, setIsBrandBoardModalOpen] = useState(false);
   const [isBrandKitModalOpen, setIsBrandKitModalOpen] = useState(false);
@@ -962,6 +1017,8 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       // in means a template named `Honor Roll.pub` and a file opened from an old `.pub` both show a
       // clean title in the tab strip, and neither saves as `Honor Roll.pub.spress`.
       nextProj.name = projectBaseName(nextProj.name) || 'Untitled';
+      // Templates and opened files come from the same era; same one-time re-spacing.
+      const spacedProj = tidyArtboards(nextProj);
       const newTabId = `tab-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
       tabHistoriesRef.current[activeTabId] = {
@@ -971,10 +1028,10 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       setWorkspaceTabs((prev) => [
         ...prev.map((t) => (t.id === activeTabId ? { ...t, project } : t)),
-        { id: newTabId, project: nextProj, updatedAt: Date.now() },
+        { id: newTabId, project: spacedProj, updatedAt: Date.now() },
       ]);
       setActiveTabId(newTabId);
-      setProjectState(nextProj);
+      setProjectState(spacedProj);
       setHistoryPast([]);
       setHistoryFuture([]);
       setSelectedElementIds([]);
@@ -1104,27 +1161,61 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setSelectedElementIds([]);
   }, []);
 
-  const addPage = useCallback(() => {
-    const pageNum = project.pages.length + 1;
-    // Place new artboard to the right of the rightmost existing page
-    let nextX = 80;
-    project.pages.forEach((pg, idx) => {
-      const px = pg.x ?? 80 + idx * (pg.width + 80);
-      nextX = Math.max(nextX, px + pg.width + 80);
-    });
+  /**
+   * Every way of adding a page goes through `insertPageAt`, so the artboard chrome, the Pages drawer,
+   * the sheet bar and the `+` menu cannot disagree about where a new paper lands or what it inherits.
+   */
+  const insertPageAt = useCallback(
+    (index: number, newPage: Page) => {
+      // Every add path goes through here, so the document's caps are enforced in one place: 150 pages,
+      // or 4,000 elements across them. Past that the pasteboard stops being comfortable.
+      if (!pageBudget(project).canAddPage) return;
+      const pages = [...project.pages];
+      pages.splice(index, 0, newPage);
+      // Explicit artboard positions to the right of the insertion have to move over by one slot, or
+      // the new paper lands on top of them. Papers without an explicit x are derived from the page
+      // order, so the other artboards re-flow on their own.
+      const shift = newPage.width + ARTBOARD_GAP;
+      const shifted = pages.map((pg, idx) => {
+        if (idx <= index) return pg;
+        if (pg.x === undefined) return pg;
+        if (newPage.x !== undefined && pg.x < newPage.x) return pg;
+        return { ...pg, x: pg.x + shift };
+      });
+      commitProject({ ...project, pages: shifted, activePageIndex: index });
+      setSelectedElementIds([]);
+    },
+    [project, commitProject],
+  );
 
-    const newPage: Page = {
-      id: `page-${Date.now()}`,
-      name: `Page ${pageNum}`,
-      x: nextX,
-      y: activePage.y ?? 80,
-      width: activePage.width,
-      height: activePage.height,
-      orientation: activePage.orientation,
+  const buildBlankPage = useCallback(
+    (base: Page, name: string): Page => ({
+      id: `page-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      name,
+      width: base.width,
+      height: base.height,
+      orientation: base.orientation,
       backgroundColor: '#ffffff',
-      margins: { ...activePage.margins },
+      margins: { ...base.margins },
       guides: [],
       elements: [],
+    }),
+    [],
+  );
+
+  const addPage = useCallback(() => {
+    if (!pageBudget(project).canAddPage) return;
+    const last = project.pages[project.pages.length - 1] ?? activePage;
+    // Same behaviour as before: append at the right of the rightmost paper, and go there.
+    let nextX = 80;
+    project.pages.forEach((pg, idx) => {
+      const px = pg.x ?? 80 + idx * (pg.width + ARTBOARD_GAP);
+      nextX = Math.max(nextX, px + pg.width + ARTBOARD_GAP);
+    });
+    const newPage = {
+      ...buildBlankPage(activePage, `Page ${project.pages.length + 1}`),
+      x: nextX,
+      y: last.y ?? activePage.y ?? 80,
     };
     commitProject({
       ...project,
@@ -1132,30 +1223,51 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       activePageIndex: project.pages.length,
     });
     setSelectedElementIds([]);
-  }, [project, activePage, commitProject]);
+  }, [project, activePage, buildBlankPage, commitProject]);
+
+  /**
+   * `+` on a particular artboard means "another one, here" — so the blank page is inserted after that
+   * paper and placed beside it, not appended at the far right of the whole document.
+   */
+  const insertPageAfter = useCallback(
+    (pageId: string) => {
+      const index = project.pages.findIndex((pg) => pg.id === pageId);
+      if (index === -1) return;
+      const parent = project.pages[index];
+      const newPage: Page = {
+        ...buildBlankPage(parent, `Page ${project.pages.length + 1}`),
+        x: (parent.x ?? 80 + index * (parent.width + ARTBOARD_GAP)) + parent.width + ARTBOARD_GAP,
+        y: parent.y ?? 80,
+      };
+      insertPageAt(index + 1, newPage);
+    },
+    [project.pages, buildBlankPage, insertPageAt],
+  );
+
+  /** Clone a specific page — the artboard's own duplicate button works on the paper you pressed. */
+  const duplicatePageById = useCallback(
+    (pageId: string) => {
+      const index = project.pages.findIndex((pg) => pg.id === pageId);
+      if (index === -1) return;
+      const source = project.pages[index];
+      const clone: Page = JSON.parse(JSON.stringify(source));
+      clone.id = `page-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+      clone.name = `${source.name} (Copy)`;
+      clone.x = (source.x ?? 80 + index * (source.width + ARTBOARD_GAP)) + source.width + ARTBOARD_GAP;
+      clone.y = source.y ?? 80;
+      // Fresh ids for the elements, so the copy and the original are separate objects.
+      clone.elements = clone.elements.map((el) => ({
+        ...el,
+        id: `el-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+      }));
+      insertPageAt(index + 1, clone);
+    },
+    [project.pages, insertPageAt],
+  );
 
   const duplicateActivePage = useCallback(() => {
-    const clonedPage: Page = JSON.parse(JSON.stringify(activePage));
-    clonedPage.id = `page-${Date.now()}`;
-    clonedPage.name = `${activePage.name} (Copy)`;
-    clonedPage.x = (activePage.x ?? 80) + activePage.width + 80;
-    clonedPage.y = activePage.y ?? 80;
-    // assign new IDs to elements
-    clonedPage.elements = clonedPage.elements.map((el) => ({
-      ...el,
-      id: `el-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-    }));
-
-    const newPages = [...project.pages];
-    newPages.splice(project.activePageIndex + 1, 0, clonedPage);
-
-    commitProject({
-      ...project,
-      pages: newPages,
-      activePageIndex: project.activePageIndex + 1,
-    });
-    setSelectedElementIds([]);
-  }, [project, activePage, commitProject]);
+    duplicatePageById(activePage.id);
+  }, [activePage.id, duplicatePageById]);
 
   const deleteActivePage = useCallback(() => {
     if (project.pages.length <= 1) return; // Keep at least one page
@@ -1235,8 +1347,8 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const baseCount = project.pages.length;
     let nextX = 80;
     project.pages.forEach((pg, idx) => {
-      const px = pg.x ?? 80 + idx * (pg.width + 80);
-      nextX = Math.max(nextX, px + pg.width + 80);
+      const px = pg.x ?? 80 + idx * (pg.width + ARTBOARD_GAP);
+      nextX = Math.max(nextX, px + pg.width + ARTBOARD_GAP);
     });
     const ts = Date.now();
     const leftPg: Page = {
@@ -1255,7 +1367,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const rightPg: Page = {
       id: `page-${ts}-r`,
       name: `Page ${baseCount + 2}`,
-      x: nextX + activePage.width + 80,
+      x: nextX + activePage.width + ARTBOARD_GAP,
       y: activePage.y ?? 80,
       width: activePage.width,
       height: activePage.height,
@@ -1281,15 +1393,15 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     let nextX = 80;
     project.pages.forEach((pg, idx) => {
-      const px = pg.x ?? 80 + idx * (pg.width + 80);
-      nextX = Math.max(nextX, px + pg.width + 80);
+      const px = pg.x ?? 80 + idx * (pg.width + ARTBOARD_GAP);
+      nextX = Math.max(nextX, px + pg.width + ARTBOARD_GAP);
     });
 
     const ts = Date.now();
     const extraPages: Page[] = Array.from({ length: needed }).map((_, i) => ({
       id: `page-${ts}-pad-${i}`,
       name: `Page ${count + i + 1}`,
-      x: nextX + i * (activePage.width + 80),
+      x: nextX + i * (activePage.width + ARTBOARD_GAP),
       y: activePage.y ?? 80,
       width: activePage.width,
       height: activePage.height,
@@ -1381,13 +1493,13 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       let startX = 80;
       let startY = 80;
       project.pages.forEach((pg, idx) => {
-        const px = pg.x ?? 80 + idx * (pg.width + 80);
+        const px = pg.x ?? 80 + idx * (pg.width + ARTBOARD_GAP);
         const py = pg.y ?? 80;
-        startX = Math.max(startX, px + pg.width + 100);
+        startX = Math.max(startX, px + pg.width + ARTBOARD_GAP);
         startY = Math.min(startY, py);
       });
 
-      const gap = 90;
+      const gap = ARTBOARD_GAP;
       const maxRowWidth = startX + 3600;
       let cursorX = startX;
       let cursorY = startY;
@@ -2298,14 +2410,95 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [currentElements]
   );
 
+  /**
+   * Element writes that also touch group metadata land here, so a folder and its membership are one
+   * undo step. Same page/master branch as `commitCurrentElements`, plus the folder list.
+   */
+  const commitElementsAndGroups = useCallback(
+    (nextElements: PublisherElement[], nextGroups: ElementGroupDef[]) => {
+      nextElements = projectTextGeometry(nextElements, currentElements);
+      if (isEditingMaster) {
+        const nextMasters = masterPages.map((m) =>
+          m.id === activeMasterId ? { ...m, elements: nextElements } : m
+        );
+        commitProject({
+          ...project,
+          masterPages: nextMasters,
+          activeMasterId,
+          elementGroups: nextGroups,
+          masterPage: {
+            elements: nextMasters[0].elements,
+            showOnAllPages: project.masterPage?.showOnAllPages ?? true,
+          },
+        });
+      } else {
+        const newPages = project.pages.map((pg, idx) =>
+          idx === project.activePageIndex ? { ...activePage, elements: nextElements } : pg
+        );
+        commitProject({ ...project, pages: newPages, elementGroups: nextGroups });
+      }
+    },
+    [isEditingMaster, masterPages, activeMasterId, project, activePage, currentElements, commitProject]
+  );
+
+  const addElementsToGroup = useCallback(
+    (elementIds: string[], groupId?: string) => {
+      if (elementIds.length === 0) return;
+      // A drag must not tear a group in half: any element that already belongs to a folder brings
+      // the rest of that folder with it.
+      const ids = new Set(elementIds);
+      elementIds.forEach((id) => {
+        const element = currentElements.find((el) => el.id === id);
+        if (element?.groupId) {
+          currentElements
+            .filter((el) => el.groupId === element.groupId)
+            .forEach((el) => ids.add(el.id));
+        }
+      });
+
+      const groups = project.elementGroups ?? [];
+      const targetGroupId =
+        groupId ?? `grp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const nextElements = currentElements.map((el) =>
+        ids.has(el.id) ? { ...el, groupId: targetGroupId } : el
+      );
+      const nextGroups = groups.some((group) => group.id === targetGroupId)
+        ? groups
+        : [
+            ...groups,
+            {
+              id: targetGroupId,
+              name: nextGroupName(groups),
+              color: nextGroupColor(groups),
+            },
+          ];
+      commitElementsAndGroups(nextElements, nextGroups);
+    },
+    [currentElements, project.elementGroups, commitElementsAndGroups]
+  );
+
   const groupSelected = useCallback(() => {
     if (selectedElementIds.length < 2) return;
-    const newGroupId = `grp-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`;
-    const updated = currentElements.map((el) =>
-      selectedElementIds.includes(el.id) ? { ...el, groupId: newGroupId } : el
-    );
-    commitCurrentElements(updated);
-  }, [currentElements, selectedElementIds, commitCurrentElements]);
+    addElementsToGroup(selectedElementIds);
+  }, [selectedElementIds, addElementsToGroup]);
+
+  const setGroupMeta = useCallback(
+    (groupId: string, patch: { name?: string; color?: string }) => {
+      const groups = project.elementGroups ?? [];
+      const nextGroups = groups.some((group) => group.id === groupId)
+        ? groups.map((group) => (group.id === groupId ? { ...group, ...patch } : group))
+        : [
+            ...groups,
+            {
+              id: groupId,
+              name: patch.name ?? 'Group',
+              color: patch.color ?? DEFAULT_GROUP_COLOR,
+            },
+          ];
+      commitProject({ ...project, elementGroups: nextGroups });
+    },
+    [project, commitProject]
+  );
 
   const ungroupSelected = useCallback(() => {
     if (selectedElementIds.length === 0) return;
@@ -2319,8 +2512,11 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         ? { ...el, groupId: undefined }
         : el
     );
-    commitCurrentElements(updated);
-  }, [currentElements, selectedElementIds, commitCurrentElements]);
+    // A folder with no members is not a folder — drop its name and colour with it.
+    const stillUsed = new Set(updated.map((el) => el.groupId).filter(Boolean) as string[]);
+    const nextGroups = (project.elementGroups ?? []).filter((group) => stillUsed.has(group.id));
+    commitElementsAndGroups(updated, nextGroups);
+  }, [currentElements, selectedElementIds, project.elementGroups, commitElementsAndGroups]);
 
   const selectAll = useCallback(() => {
     setSelectedElementIds(currentElements.map((el) => el.id));
@@ -3053,25 +3249,73 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setPan({ x: 0, y: 0 });
   }, []);
 
-  const zoomFit = useCallback(() => {
-    // Measure the real canvas viewport (falls back to window math when the
-    // workspace has not mounted yet, e.g. during first paint).
-    const viewport = document.querySelector('[data-canvas-viewport]') as HTMLElement | null;
-    const containerW = viewport?.clientWidth || window.innerWidth - 380;
-    const containerH = viewport?.clientHeight || window.innerHeight - 240;
+  /**
+   * Centre the active paper in the canvas, off-centre by half of whatever a floating panel covers.
+   * One `scrollIntoView` for the middle, then one scroll of the difference — the paper has no idea
+   * what a panel is, and this does not teach it.
+   */
+  const centreActivePage = useCallback(
+    (insets: Insets) => {
+      const pageId = activePage.id;
+      requestAnimationFrame(() => {
+        const viewport = document.querySelector('[data-canvas-viewport]');
+        const paper = viewport?.querySelector(`[data-canvas-page-id="${pageId}"]`);
+        if (!viewport || !paper) return;
+        paper.scrollIntoView({ block: 'center', inline: 'center' });
+        // Insets are measured in visual pixels; `scrollBy` takes layout pixels.
+        const scale = liveUiScale();
+        const nudgeX = (insets.right - insets.left) / 2 / scale;
+        const nudgeY = (insets.bottom - insets.top) / 2 / scale;
+        if (nudgeX || nudgeY) {
+          requestAnimationFrame(() => viewport.scrollBy({ left: nudgeX, top: nudgeY }));
+        }
+      });
+    },
+    [activePage.id]
+  );
 
-    // Reserve room for rulers (~24px), page drop shadow and the floating
-    // zoom toolbar so the artboard is always fully framed.
-    const padX = 72;
-    const padY = 96;
-    const scaleX = (containerW - padX) / activePage.width;
-    const scaleY = (containerH - padY) / activePage.height;
-    const fitScale = Math.min(scaleX, scaleY, 1.2);
+  const zoomFit = useCallback(() => {
+    // The free part of the canvas: the viewport minus any floating panel covering it. The same
+    // measurement the zoom menu ticks against and the canvas fits into, so all three agree.
+    const { insets, usable } = measureUsableViewport();
+    const el = document.querySelector('[data-canvas-viewport]') as HTMLElement | null;
+
+    // No canvas mounted yet (first paint): fall back to window arithmetic. The padding is the same
+    // 72 × 96 the fit has always kept for the rulers, the page shadow and the zoom toolbar.
+    const containerW = usable ? usable.right - usable.left : el?.clientWidth || window.innerWidth - 380;
+    const containerH = usable ? usable.bottom - usable.top : el?.clientHeight || window.innerHeight - 240;
+    const fitScale = usable
+      ? fitScaleFor(activePage, usable)
+      : Math.min(
+          (containerW - FIT_PAD.x) / activePage.width,
+          (containerH - FIT_PAD.y) / activePage.height,
+          FIT_CAP
+        );
     // A page without a measurable size produced NaN here, and a NaN zoom draws nothing.
     const safeScale = Number.isFinite(fitScale) ? fitScale : 1;
     setZoomState(Number(Math.min(3.0, Math.max(0.2, safeScale)).toFixed(2)));
     setPan({ x: 0, y: 0 });
-  }, [activePage]);
+
+    // A fit into the *free* area has to land off the viewport's centre by half the panel, or the
+    // smaller paper still ends up underneath it. Only when something is covering the canvas, so the
+    // ordinary fit is untouched.
+    if (insets.left || insets.right || insets.top || insets.bottom) centreActivePage(insets);
+  }, [activePage, centreActivePage]);
+
+  const zoomFill = useCallback(() => {
+    const { insets, usable } = measureUsableViewport();
+    const el = document.querySelector('[data-canvas-viewport]') as HTMLElement | null;
+    const cover = usable
+      ? fillScaleFor(activePage, usable)
+      : Math.max(
+          (el?.clientWidth || window.innerWidth - 380) / activePage.width,
+          (el?.clientHeight || window.innerHeight - 240) / activePage.height
+        );
+    const safeScale = Number.isFinite(cover) ? cover : 1;
+    setZoomState(Number(Math.min(3.0, Math.max(0.2, safeScale)).toFixed(2)));
+    setPan({ x: 0, y: 0 });
+    centreActivePage(insets);
+  }, [activePage, centreActivePage]);
 
   const handleResetWorkspace = useCallback(async () => {
     restoreAbandonedRef.current = true;
@@ -3100,8 +3344,9 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         selectedElementIds,
         zoom,
         pan,
-        activeTab,
-        workspaceMode,
+        studioPanelRequest,
+        requestStudioPanel,
+        clearStudioPanelRequest,
         theme,
         view,
         homeSection,
@@ -3113,8 +3358,6 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isWordArtModalOpen,
         isBuildingBlocksModalOpen,
         isAIImageModalOpen,
-        isStockArtPanelOpen,
-        isAssetPackPanelOpen,
         isCollageModalOpen,
         isTarpapelModalOpen,
         editingCollageState,
@@ -3136,12 +3379,17 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isLeftPanelOpen,
         isRightPanelOpen,
         rightPanelTab,
+        isLayersPanelOpen,
+        isLayersPanelCollapsed,
 
         setViewMode,
         setToolMode,
         setIsLeftPanelOpen,
         setIsRightPanelOpen,
         setRightPanelTab,
+        setIsLayersPanelOpen,
+        setIsLayersPanelCollapsed,
+        closeWorkspacePanels,
         applyDesignRecommendation: (recommendedPage: Page) => {
           const updatedPages = project.pages.map((pg, idx) =>
             idx === project.activePageIndex
@@ -3172,9 +3420,6 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         renamePage,
         addBookletSpread,
         padToBookletMultiple,
-        setActiveTab,
-        setWorkspaceMode,
-        toggleWorkspaceMode,
         setTheme,
         toggleTheme,
         setView,
@@ -3187,8 +3432,6 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setIsWordArtModalOpen,
         setIsBuildingBlocksModalOpen,
         setIsAIImageModalOpen,
-        setIsStockArtPanelOpen,
-        setIsAssetPackPanelOpen,
         setIsCollageModalOpen,
         setIsTarpapelModalOpen,
         openCollageEditor,
@@ -3226,6 +3469,10 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setProject,
         setActivePageIndex,
         addPage,
+        insertPageAfter,
+        duplicatePageById,
+        canAddPage: budget.canAddPage,
+        pageLimitReason: budget.blockedBy,
         duplicateActivePage,
         deleteActivePage,
         deletePageById,
@@ -3273,6 +3520,9 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         distributeSelected,
         groupSelected,
         ungroupSelected,
+        elementGroups: project.elementGroups ?? [],
+        addElementsToGroup,
+        setGroupMeta,
         mergeSelectedShapes,
         autoConnectSelectedShapes,
         disconnectSelectedShapes,
@@ -3297,6 +3547,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         zoomOut,
         zoomFit,
         zoom100,
+        zoomFill,
         tarpapelOverlayVisible,
         setTarpapelOverlayVisible,
         printSettings,
