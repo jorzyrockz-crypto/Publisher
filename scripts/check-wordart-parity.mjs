@@ -375,7 +375,11 @@ check(
 );
 check(
   'the DOM keyline stroke comes from the shared helper',
-  renderer.includes('wordArtOutlineStrokeCss(element.wordArtStyle)') &&
+  // …fed the *resolved* paint, so a keyline widened in `wordArtConfig` is drawn at the width the canvas
+  // paints rather than the preset's. The pre-resolver spelling (style only) is accepted too, so this gate
+  // still reads true for a build that has not adopted overrides.
+  (renderer.includes('wordArtOutlineStrokeCss(element.wordArtStyle, waPaint)') ||
+    renderer.includes('wordArtOutlineStrokeCss(element.wordArtStyle)')) &&
     !renderer.includes('paint.strokeWidth || 0) + waCss.outline.width')
 );
 

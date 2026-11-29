@@ -1439,7 +1439,14 @@ export const PropertiesPanel: React.FC = () => {
         {selectedElement && selectedElement.type === 'text' && (() => {
           const textEl = selectedElement as TextElement;
           // One resolution per render: it lays the text out to see whether it fits on one line.
-          const paintedCurve = resolveTextCurve(textEl);
+          // A WordArt box that names its shape in `wordArtConfig` overrides that arc, and a wave has no
+          // bend at all — so the control shows the bend only when the config leaves it alone, and its
+          // bubble says which of the two it is describing.
+          const wordArtShape = textEl.isWordArt ? textEl.wordArtConfig?.curveType : undefined;
+          const paintedCurve =
+            wordArtShape && wordArtShape !== 'wave'
+              ? (textEl.wordArtConfig?.curveAmount ?? 0) * (wordArtShape === 'arch-down' ? -1 : 1)
+              : resolveTextCurve(textEl);
           return (
             <InspectorCard className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3.5 shadow-2xs">
               <div className="font-bold text-slate-800 flex items-center justify-between pb-2 border-b border-slate-100">
@@ -2569,7 +2576,12 @@ export const PropertiesPanel: React.FC = () => {
                       // which then wins over the style.
                       value={paintedCurve}
                       onChange={(e) =>
-                        updateElement(textEl.id, { textCurve: Number(e.target.value) })
+                        updateElement(textEl.id, {
+                          textCurve: Number(e.target.value),
+                          // This slider is the *arc*; a named WordArt shape (including a wave) would outrank
+                          // it and make the control look broken, so touching it hands the curve back.
+                          ...(wordArtShape ? { wordArtConfig: textEl.wordArtConfig && { ...textEl.wordArtConfig, curveType: undefined, curveAmount: undefined } } : {}),
+                        })
                       }
                       className="w-full accent-[#6e56cf] cursor-pointer"
                     />
@@ -2578,7 +2590,20 @@ export const PropertiesPanel: React.FC = () => {
                         <button
                           key={preset.id}
                           type="button"
-                          onClick={() => updateElement(textEl.id, { textCurve: preset.value })}
+                          onClick={() =>
+                            updateElement(textEl.id, {
+                              textCurve: preset.value,
+                              ...(wordArtShape
+                                ? {
+                                    wordArtConfig: textEl.wordArtConfig && {
+                                      ...textEl.wordArtConfig,
+                                      curveType: undefined,
+                                      curveAmount: undefined,
+                                    },
+                                  }
+                                : {}),
+                            })
+                          }
                           className={`py-1 rounded-lg text-[9.5px] font-bold border transition ${
                             paintedCurve === preset.value
                               ? 'bg-white border-[#b4a4f4] text-[#5c4bb8] shadow-xs'

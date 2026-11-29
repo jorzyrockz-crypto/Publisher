@@ -42,15 +42,15 @@ export const CURRENT_RELEASE: WhatsNewRelease = {
     },
     {
       icon: 'zoom',
-      title: 'The zoom percentage is a menu',
+      title: 'The view fits the screen you are on',
       detail:
-        'Click it for 300 / 200 / 125 / 100 / 75 / 50 / 25 %, then Fit and Fill, with a tick on the one you are at. No more typing a number.',
+        'The zoom percentage is a menu now — 300 / 200 / 125 / 100 / 75 / 50 / 25 %, Fit and Fill, a tick on where you are — and on a large monitor the chrome itself grows while the artwork keeps its size. Auto by default; Settings › Appearance to override.',
     },
     {
-      icon: 'screen',
-      title: 'The interface scales to your screen',
+      icon: 'type',
+      title: 'WordArt you can take apart',
       detail:
-        'On a large monitor the chrome grows instead of looking small, and the artwork keeps its size. Auto by default; Settings › Appearance to override.',
+        'Click a WordArt headline and a bar appears for it alone: the preset, the font, fill & stroke, 3D & shadow, the curve. Size, alignment, reset and remove act on the canvas; the rest opens the panel beside the page. A preset is a starting point now — recolour its gradient, thin its rim, deepen the block, or wave the line.',
     },
     {
       icon: 'type',

@@ -1,6 +1,6 @@
 import type { TextElement } from '../types/publisher';
 import { buildTextEffectPainter } from './textEffects';
-import { wordArtPaint, wordArtRimWidth, wordArtShadowChain } from './wordArt';
+import { resolveWordArtPaint, wordArtRimWidth, wordArtShadowChain } from './wordArt';
 
 /**
  * Text effects draw outside the glyphs: a shadow lands a few pixels below the baseline, a glow
@@ -26,6 +26,7 @@ export const TEXT_EFFECT_KEYS = [
   'textStrokeColor',
   'isWordArt',
   'wordArtStyle',
+  'wordArtConfig',
   'fontSize',
 ] as const;
 
@@ -51,7 +52,9 @@ export function textEffectBleed(el: TextElement): number {
   if (paint.strokeWidth > 0) consider(paint.strokeWidth * 0.5 + 1);
 
   // WordArt stacks its own shadows, extrusion steps and blooms on top.
-  const wordArt = el.isWordArt ? wordArtPaint(el.wordArtStyle) : undefined;
+  // Resolved, so a thicker rim, a deeper block or a wider glow in `wordArtConfig` grows the box the same
+  // way picking a fatter preset does — otherwise the effect would be clipped by the box that just grew it.
+  const wordArt = resolveWordArtPaint(el);
   if (wordArt) {
     // The chain lists one *step* per extrusion copy (CSS compounds them), so its entries no longer
     // tell you how far the block reaches. The spec does: steps × the step.

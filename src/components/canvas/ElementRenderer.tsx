@@ -27,6 +27,7 @@ import { buildTextEffectPainter } from '../../utils/textEffects';
 import { imageContentRect, imageFit, imageMaskClip } from '../../utils/imageFrame';
 import {
   glintStarPath,
+  resolveWordArtPaint,
   wordArtOutlineStrokeCss,
   wordArtBackdropLayers,
   wordArtCss,
@@ -237,8 +238,11 @@ const TextRenderer: React.FC<{
   };
 
   // WordArt is painted from the same spec the exporter uses; the CSS classes
-  // are only for the gallery previews.
-  const waCss = wordArtCss(element.isWordArt ? element.wordArtStyle : undefined);
+  // are only for the gallery previews. The paint is *resolved*: the preset with this box's own
+  // overrides folded in (`wordArtConfig`), so Fill & Stroke, 3D & Shadow and the curve controls reach
+  // the canvas without the element ever leaving its style.
+  const waPaint = resolveWordArtPaint(element);
+  const waCss = wordArtCss(element.isWordArt ? element.wordArtStyle : undefined, waPaint);
   // The painted highlight: one SVG per line box, behind every glyph layer, drawn from the same
   // path the exporter fills — so the swipe sits under the same letters in the editor and the PDF.
   const waBackdrop = (box: GlyphBox) =>
@@ -354,7 +358,7 @@ const TextRenderer: React.FC<{
   // Rim + ring, in em, from the same helper the stylesheet and the canvas painter use: the
   // silhouette has to clear the whole rim or the dark keyline is hidden under it, and both have to
   // grow with the type.
-  const outlineKeyline = wordArtOutlineStrokeCss(element.wordArtStyle);
+  const outlineKeyline = wordArtOutlineStrokeCss(element.wordArtStyle, waPaint);
 
   /**
    * The keyline and the rim are drawn as SVG, not as `-webkit-text-stroke`.

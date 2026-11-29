@@ -141,6 +141,57 @@ export interface BaseElement {
   collageMeta?: CollageMeta;
 }
 
+/**
+ * A WordArt curve shape.
+ *
+ * `textCurve` is the underlying geometry — a signed percentage of a full turn — and it stays the thing
+ * the layout and the exporter read. `curveType` is the *word* for it, because "arch up" is a decision
+ * and "-35" is a number. `wave` is the one shape the arc cannot express: a sine along the line instead
+ * of a circle under it, which `layoutText` builds separately.
+ */
+export type WordArtCurveType = 'none' | 'arch-up' | 'arch-down' | 'wave';
+
+/**
+ * Universal WordArt overrides.
+ *
+ * A preset is a *seed*: it decides the fill, the rim, the depth, the light. This is the layer that lets
+ * one headline keep the preset's clay and change its colour — the same 50-odd styles, editable, instead
+ * of 50 styles you must choose between. Every field is optional and `undefined` means "whatever the
+ * preset says", so a box with no `wordArtConfig` paints exactly as it did before this existed, and
+ * deleting the object is the reset.
+ *
+ * `resolveWordArtConfig` seeds it from the preset; `resolveWordArtPaint` folds the overrides that *are*
+ * set back into the paint the DOM and the exporter both use. See `docs/wordart-custom.md`.
+ */
+export interface WordArtCustomConfig {
+  /** Solid face, or the preset's own gradient (recoloured). */
+  fillMode?: 'solid' | 'gradient';
+  /** First stop of the face — the whole face when `fillMode` is solid. */
+  fillColor1?: string;
+  /** Last stop of the gradient. */
+  fillColor2?: string;
+  /** Gradient angle in CSS degrees: 180 runs top→bottom. */
+  fillAngle?: number;
+  /** The rim: the border that sits on the letters. Width is the width you see. */
+  strokeColor?: string;
+  strokeWidth?: number;
+  /** The keyline outside the rim — a sticker's dark edge. */
+  outerStrokeColor?: string;
+  outerStrokeWidth?: number;
+  /** Marching 3D block depth in pixels. 0 removes the extrusion. */
+  extrusionDepth?: number;
+  /** Colour of the 3D block's far end; its near end is derived from it. */
+  extrusionColor?: string;
+  /** The cast shadow (or glow), added on top of the preset's own light. */
+  shadowColor?: string;
+  shadowBlur?: number;
+  shadowOffsetY?: number;
+  /** Arc up, arc down, a wave, or flat. Unset means "whatever the preset wants". */
+  curveType?: WordArtCurveType;
+  /** Curve strength on the same 0–100 scale as the Curve control. */
+  curveAmount?: number;
+}
+
 export interface TextElement extends BaseElement {
   type: 'text';
   text: string;
@@ -216,6 +267,8 @@ export interface TextElement extends BaseElement {
   textEffectColor?: string;
   /** Curved text: -100 (trough) .. 100 (full ring). */
   textCurve?: number;
+  /** WordArt overrides. Undefined means "paint exactly as the preset says". */
+  wordArtConfig?: WordArtCustomConfig;
 }
 
 export interface ShapeElement extends BaseElement {

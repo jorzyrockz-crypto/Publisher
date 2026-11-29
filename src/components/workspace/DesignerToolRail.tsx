@@ -13,9 +13,10 @@ import { DesignerSettingsPanel } from './DesignerSettingsPanel';
 import { DesignerVisualsPanel } from './DesignerVisualsPanel';
 import { DesignerMediaPanel } from './DesignerMediaPanel';
 import { TextControlsPanel } from '../canvas/TextControlsPanel';
+import { WordArtRailPanel } from '../canvas/WordArtRailPanel';
 import { CollageControlsPanel } from '../canvas/CollageControlsPanel';
 import { COLLAGE_CONTROL_TITLES, type CollageControlSection } from '../../constants/collageControls';
-import { TEXT_CONTROL_TITLES } from '../../constants/textControls';
+import { TEXT_CONTROL_TITLES, isWordArtSection } from '../../constants/textControls';
 import {
   clearUploads,
   deleteUpload,
@@ -51,6 +52,7 @@ import {
   Magnet,
 } from 'lucide-react';
 import type { DesignerDrawerTab } from '../../constants/studioDrawers';
+import type { TextElement } from '../../types/publisher';
 
 
 export const DesignerToolRail: React.FC = () => {
@@ -208,10 +210,21 @@ export const DesignerToolRail: React.FC = () => {
 
   const selectedTextElement =
     selectedElementIds.length === 1
-      ? activePage.elements.find(
+      ? (activePage.elements.find(
           (el) => el.id === selectedElementIds[0] && el.type === 'text'
-        )
+        ) as TextElement | undefined)
       : undefined;
+
+  /**
+   * The WordArt sections belong to a WordArt box. When the selection stops being one — another element,
+   * a collage, the page itself — the panel closes instead of sitting there describing nothing. The
+   * section is *derived* state (see `sidePanel`), so this is the only place that has to say so.
+   */
+  const wordArtPanelOpen = isWordArtSection(textControlSection);
+  const wordArtSelectionIsWordArt = Boolean(selectedTextElement?.isWordArt);
+  useEffect(() => {
+    if (wordArtPanelOpen && !wordArtSelectionIsWordArt) closeTextControl();
+  }, [wordArtPanelOpen, wordArtSelectionIsWordArt, closeTextControl]);
 
   const mainRailItems: Array<{
     id: DesignerDrawerTab;
@@ -391,7 +404,9 @@ export const DesignerToolRail: React.FC = () => {
                 />
               ) : sidePanel ? (
                 <div className="flex-1 overflow-y-auto p-3">
-                  {textControlSection ? (
+                  {isWordArtSection(textControlSection) ? (
+                    <WordArtRailPanel variant="pane" />
+                  ) : textControlSection ? (
                     <TextControlsPanel variant="pane" />
                   ) : (
                     <CollageControlsPanel variant="pane" />
