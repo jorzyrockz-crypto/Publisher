@@ -1,6 +1,6 @@
 # CMYK for print
 
-**Status:** shipped · rev 1 · 2026-11-26
+**Status:** implementation in progress · feature branch only · rev 2 · 2026-11-29
 **Code:** `src/utils/cmyk.ts` (conversion + ink limiting), `src/utils/pdfCmyk.ts` (PDF writer), `src/utils/cmykExport.ts` (render → convert → download), `Backstage ▸ Export ▸ Commercial PDF ▸ Colour`
 **Gate:** `npm run check:cmyk` (58 checks)
 
