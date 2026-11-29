@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+
+const server = await createServer({
+  server: { middlewareMode: true },
+  appType: 'custom',
+  logLevel: 'error',
+});
+
+try {
+  const { rankDesignCandidates, candidateVariants } = await server.ssrLoadModule('/src/utils/designCandidates.ts');
+  const makeText = (id, text, x, y, width, height, fontSize, extra = {}) => ({
+    id, type: 'text', name: id, x, y, width, height, rotation: 0, zIndex: 5,
+    text, fontFamily: 'Plus Jakarta Sans', fontSize, fontWeight: 'bold',
+    fontStyle: 'normal', color: '#172033', textAlign: 'left', verticalAlign: 'top',
+    columns: 1, columnGap: 0, lineHeight: 1.2, padding: 0, ...extra,
+  });
+  const page = {
+    id: 'design-ideas-regression', name: 'Community Reading Day', width: 816, height: 1056,
+    backgroundColor: '#ffffff',
+    margins: { top: 48, right: 48, bottom: 48, left: 48 },
+    elements: [
+      makeText('event-kicker', 'OQUENDO ELEMENTARY SCHOOL', 70, 70, 650, 28, 14),
+      makeText('event-title', 'COMMUNITY READING DAY', 70, 130, 650, 110, 52),
+      makeText('event-description', 'Join us for a celebration of stories, reading, and learning. Families and learners are welcome to take part in our activities.', 70, 300, 650, 150, 20, { fontWeight: '400' }),
+      makeText('event-date', 'NOVEMBER 2026', 70, 850, 400, 32, 16),
+    ],
+  };
+  const variants = candidateVariants(page);
+  assert.ok(variants.length > 0, 'composition engine should produce at least one structural variant');
+  const ranked = rankDesignCandidates(page, null, { limit: 12, feedback: {} });
+  assert.ok(ranked.some((item) => item.id === 'composition-editorial'), 'editorial reframe should appear in ranked suggestions');
+  assert.ok(ranked.some((item) => item.id === 'composition-centered'), 'centered showcase should appear in ranked suggestions');
+  assert.ok(ranked.every((item) => item.page.elements.length >= page.elements.length), 'suggestions must retain all original page elements');
+  console.log('PASS structural composition variants are generated');
+  console.log('PASS editorial and centered variants enter the ranked Design Ideas list');
+  console.log('PASS ranked suggestions preserve original page content');
+} finally {
+  await server.close();
+}
