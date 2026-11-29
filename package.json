@@ -10,6 +10,7 @@
     "assets:thumbs:check": "node scripts/build-asset-thumbs.mjs --check",
     "lint": "oxlint",
     "check:tarpapel": "node --experimental-strip-types --no-warnings scripts/check-tarpapel.mjs",
+    "check:pdf": "node --experimental-strip-types --no-warnings scripts/check-pdf-units.mjs",
     "check:home": "node scripts/check-home.mjs",
     "check:certs": "node scripts/check-certificates.mjs",
     "check:clipart": "node scripts/check-clipart.mjs",
