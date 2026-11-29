@@ -13,6 +13,7 @@ const server = await createServer({
 
 try {
   const { enhanceProject } = await server.ssrLoadModule('/src/utils/templateEnhance.ts');
+  const { placeArtwork } = await server.ssrLoadModule('/src/utils/templatePolish.ts');
   const makeText = (id, text, fontSize, extra = {}) => ({
     id,
     type: 'text',
@@ -97,6 +98,25 @@ try {
     }),
   ]), 'Narrative Report').project.pages[0].elements;
   check('authored WordArt is preserved in formal categories', authored[0]?.isWordArt === true && authored[0]?.wordArtStyle === 'trophy-gold');
+
+  const formalPage = {
+    id: 'formal-artwork-page',
+    name: 'Formal page',
+    width: 1056,
+    height: 816,
+    backgroundColor: '#ffffff',
+    elements: [
+      makeText('formal-page-title', 'CERTIFICATE OF RECOGNITION', 48),
+      makeText('formal-page-copy', 'Presented in recognition of outstanding achievement.', 20, { y: 260 }),
+    ],
+  };
+  for (const category of ['Certificate', 'Narrative Report']) {
+    const placed = placeArtwork(formalPage, category, {
+      artwork: 0, heroes: 0, snappedToMargins: 0, snappedToGrid: 0,
+      rhythm: 0, contrast: 0, lightened: 0, tidied: 0, composed: 0, keptOriginal: 0,
+    });
+    check(`${category} pages do not receive an automatic full-page hero`, !placed.some((el) => el.id.startsWith('tpl-art-')));
+  }
 
   const failures = checks.filter((item) => !item.condition);
   for (const item of checks) {
