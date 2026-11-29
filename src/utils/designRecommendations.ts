@@ -1970,6 +1970,197 @@ function buildHeroOverlayLayout(page: Page): Page | null {
   };
 }
 
+/* ── 8. Swiss Grid Poster ─────────────────────────────────────────────────────────────────── */
+
+const SWISS_PALETTE: Palette = {
+  bg: '#f5f3ed',
+  text: '#171717',
+  muted: '#4b5563',
+  primary: '#d62828',
+  accent: '#d62828',
+  headingFont: GEO,
+  bodyFont: BODY,
+};
+
+/** A typographic poster: hard grid, oversized display type, one deliberate signal colour. */
+function buildSwissGridLayout(page: Page, palette: Palette = SWISS_PALETTE): Page {
+  const roles = readRoles(page);
+  const m = MARGINS(page);
+  const cw = page.width - m.left - m.right;
+  const ch = page.height - m.top - m.bottom;
+  const next: PublisherElement[] = [];
+  const railW = clamp(round(cw * 0.12), 52, 92);
+  const textX = m.left + railW + 24;
+  const textW = cw - railW - 24;
+  const footerH = 76;
+  const footerY = page.height - m.bottom - footerH;
+
+  next.push(
+    shapeElement('rec-swiss-rail', { x: m.left, y: m.top, w: railW, h: ch }, {
+      name: 'Signal Rail', fillColor: palette.primary, zIndex: 1,
+    }),
+    shapeElement('rec-swiss-top-rule', { x: textX, y: m.top, w: textW, h: 5 }, {
+      name: 'Grid Rule', fillColor: palette.text, zIndex: 2,
+    })
+  );
+
+  if (roles.kicker) {
+    next.push(placeText(roles.kicker, { x: textX, y: m.top + 22, w: textW, h: 24 }, {
+      color: ink(palette.primary, palette.bg, 4.5), fontFamily: BODY, fontSize: 12, minFontSize: 9,
+      fontWeight: 'bold', letterSpacing: 2.2, textTransform: 'uppercase', align: 'left',
+      verticalAlign: 'middle', zIndex: 5, fillHeight: true, isWordArt: false,
+    }));
+  }
+
+  const titleY = m.top + (roles.kicker ? 64 : 28);
+  const titleH = Math.min(round(ch * 0.36), Math.max(100, footerY - titleY - 220));
+  if (roles.hero) {
+    next.push(placeText(roles.hero, { x: textX, y: titleY, w: textW, h: titleH }, {
+      color: ink(palette.text, palette.bg, 7), fontFamily: palette.headingFont ?? GEO,
+      fontSize: fitDisplay(roles.hero.text, 76, 28, textW, titleH, 0.98, -1.4), minFontSize: 28,
+      fontWeight: '900', letterSpacing: -1.4, lineHeight: 0.98, align: 'left',
+      verticalAlign: 'top', zIndex: 6,
+    }));
+  }
+
+  const ruleY = titleY + titleH + 18;
+  next.push(lineElement('rec-swiss-red-rule', { x: textX, y: ruleY, w: Math.max(72, round(textW * 0.28)), h: 5 }, palette.accent, 5));
+
+  const hasVisual = roles.visuals.length > 0;
+  const lowerY = ruleY + 24;
+  const lowerH = Math.max(88, footerY - lowerY - 18);
+  const visualW = hasVisual ? round(textW * 0.38) : 0;
+  const copyW = hasVisual ? textW - visualW - 24 : textW;
+  if (roles.subs.length) {
+    const stack = placeStack(roles.subs, { x: textX, y: lowerY, w: copyW, h: lowerH }, {
+      color: ink(palette.muted, palette.bg, 4.5), fontFamily: palette.bodyFont ?? BODY,
+      fontSize: 16, minFontSize: 10, lineHeight: 1.42, align: 'left',
+      verticalAlign: 'top', zIndex: 5,
+    }, 12);
+    next.push(...stack.elements);
+  }
+  if (hasVisual) {
+    const count = Math.min(2, roles.visuals.length);
+    const gap = 12;
+    const eachH = round((lowerH - gap * (count - 1)) / count);
+    roles.visuals.slice(0, count).forEach((visual, index) => {
+      next.push(placeVisual(visual, { x: textX + copyW + 24, y: lowerY + index * (eachH + gap), w: visualW, h: eachH }, {
+        radius: 0, borderColor: palette.text, borderWidth: 1, zIndex: 4,
+      }));
+    });
+  }
+
+  const cta = roles.ctas[0];
+  if (cta) next.push({ ...cta, x: textX, y: footerY + 10, width: Math.min(round(cta.width || 220), textW), height: 48, fillColor: palette.primary, labelColor: '#ffffff', zIndex: 7 });
+
+  const zones: Zones = {
+    hero: { x: textX, y: titleY, w: textW, h: titleH },
+    content: { x: textX, y: lowerY, w: copyW, h: lowerH },
+    footer: { x: textX, y: footerY, w: textW, h: footerH },
+  };
+  return {
+    ...page,
+    backgroundColor: palette.bg,
+    backgroundGradient: undefined,
+    backgroundPattern: undefined,
+    elements: withExtras(page, next, {
+      zones,
+      qr: { x: page.width - m.right - 72, y: footerY + 2, w: 64, h: 64 },
+      tables: roles.tables.length ? [{ x: textX, y: footerY - 8 - tableHeight(roles.tables[0], 120), w: textW, h: tableHeight(roles.tables[0], 120) }] : undefined,
+      seals: [{ x: m.left, y: footerY + 4, w: 64, h: 64 }],
+      qrFg: palette.text, qrBg: '#ffffff', ruleColor: palette.primary,
+    }),
+  };
+}
+
+/* ── 9. Photo Collage ──────────────────────────────────────────────────────────────────────── */
+
+const COLLAGE_PALETTE: Palette = {
+  bg: '#fff8f0', text: '#25211e', muted: '#62564d', primary: '#e76f51', accent: '#264653',
+  headingFont: DISPLAY, bodyFont: BODY,
+};
+
+/** Layered photo prints, torn-paper-like blocks and a compact editorial text panel. */
+function buildPhotoCollageLayout(page: Page, palette: Palette = COLLAGE_PALETTE): Page | null {
+  const roles = readRoles(page);
+  if (roles.visuals.length === 0 || roles.tables.length > 0) return null;
+  const m = MARGINS(page);
+  const cw = page.width - m.left - m.right;
+  const ch = page.height - m.top - m.bottom;
+  const next: PublisherElement[] = [];
+  const footerH = 72;
+  const footerY = page.height - m.bottom - footerH;
+  const panelW = round(cw * 0.62);
+  const panelY = round(m.top + ch * 0.43);
+  const panelH = footerY - panelY - 10;
+
+  next.push(
+    shapeElement('rec-collage-paper', { x: m.left + 10, y: m.top + 10, w: cw - 20, h: ch * 0.46 }, {
+      name: 'Paper Backing', shapeType: 'rounded-rect', cornerRadius: 4, fillColor: '#f1e5d7', zIndex: 1,
+    }),
+    shapeElement('rec-collage-copy-panel', { x: m.left, y: panelY, w: panelW, h: panelH }, {
+      name: 'Editorial Paper Panel', shapeType: 'rounded-rect', cornerRadius: 10, fillColor: '#ffffff', shadow: true, shadowBlur: 18, zIndex: 2,
+    })
+  );
+
+  const main = roles.visuals[0];
+  const mainW = round(cw * 0.56);
+  const mainH = round(ch * 0.43);
+  next.push(placeVisual(main, { x: m.left + round(cw * 0.36), y: m.top + 18, w: mainW, h: mainH }, {
+    radius: 2, borderColor: '#ffffff', borderWidth: 9, shadow: true, rotation: 2.5, zIndex: 4,
+  }));
+  if (roles.visuals[1]) {
+    const secondaryW = round(cw * 0.27);
+    const secondaryH = round(ch * 0.22);
+    next.push(placeVisual(roles.visuals[1], { x: m.left + 8, y: m.top + round(ch * 0.18), w: secondaryW, h: secondaryH }, {
+      radius: 2, borderColor: '#ffffff', borderWidth: 7, shadow: true, rotation: -5, zIndex: 5,
+    }));
+  }
+
+  const pad = 24;
+  let cursor = panelY + pad;
+  if (roles.kicker) {
+    next.push(placeText(roles.kicker, { x: m.left + pad, y: cursor, w: panelW - pad * 2, h: 22 }, {
+      color: ink(palette.primary, '#ffffff', 4.5), fontFamily: BODY, fontSize: 11, minFontSize: 9,
+      fontWeight: 'bold', letterSpacing: 2, textTransform: 'uppercase', align: 'left', verticalAlign: 'middle', zIndex: 6,
+    }));
+    cursor += 30;
+  }
+  if (roles.hero) {
+    const heroH = Math.min(120, Math.max(60, round(panelH * 0.34)));
+    next.push(placeText(roles.hero, { x: m.left + pad, y: cursor, w: panelW - pad * 2, h: heroH }, {
+      color: ink(palette.text, '#ffffff', 7), fontFamily: palette.headingFont ?? DISPLAY,
+      fontSize: fitDisplay(roles.hero.text, 48, 20, panelW - pad * 2, heroH, 1.05, -0.4), minFontSize: 20,
+      fontWeight: 'bold', lineHeight: 1.05, letterSpacing: -0.4, align: 'left', verticalAlign: 'top', zIndex: 6,
+    }));
+    cursor += heroH + 10;
+  }
+  if (roles.subs.length) {
+    const stack = placeStack(roles.subs, { x: m.left + pad, y: cursor, w: panelW - pad * 2, h: Math.max(36, panelY + panelH - pad - cursor) }, {
+      color: ink(palette.muted, '#ffffff', 4.5), fontFamily: BODY, fontSize: 14, minFontSize: 9,
+      lineHeight: 1.38, align: 'left', verticalAlign: 'top', zIndex: 6,
+    }, 8);
+    next.push(...stack.elements);
+  }
+  const zones: Zones = {
+    hero: { x: m.left + pad, y: panelY + pad, w: panelW - pad * 2, h: 120 },
+    content: { x: m.left + pad, y: cursor, w: panelW - pad * 2, h: Math.max(36, panelH - pad * 2) },
+    footer: { x: m.left + panelW + 20, y: footerY, w: cw - panelW - 20, h: footerH },
+  };
+  return {
+    ...page,
+    backgroundColor: palette.bg,
+    backgroundGradient: undefined,
+    backgroundPattern: { type: 'dots', color: palette.accent, opacity: 0.07, scale: 28, strokeWidth: 1, rotation: 0 },
+    elements: withExtras(page, next, {
+      zones,
+      qr: { x: page.width - m.right - 68, y: footerY + 4, w: 60, h: 60 },
+      seals: [{ x: m.left + panelW + 18, y: footerY + 4, w: 60, h: 60 }],
+      sealRotations: [-8], qrFg: palette.text, qrBg: '#ffffff', ruleColor: palette.accent,
+    }),
+  };
+}
+
 /* ── palette swaps ────────────────────────────────────────────────────────────────────────── */
 
 /**
@@ -2025,6 +2216,8 @@ function applyPaletteToElements(elements: PublisherElement[], palette: Palette):
 
 const PALETTES = {
   wave: WAVE_PALETTE,
+  swiss: SWISS_PALETTE,
+  collage: COLLAGE_PALETTE,
   prestige: PRESTIGE_PALETTE,
   bento: BENTO_PALETTE,
   playful: PLAYFUL_PALETTE,
@@ -2038,6 +2231,14 @@ export function generateDesignRecommendations(
   advice?: AIDesignAdvice | null
 ): DesignRecommendation[] {
   const recs: DesignRecommendation[] = [
+    {
+      id: 'swiss-grid',
+      title: 'Swiss Grid Poster',
+      subtitle: 'Bold typography, strict alignment and one signal colour',
+      category: 'layouts',
+      badge: 'Typographic',
+      previewPage: buildSwissGridLayout(page, PALETTES.swiss),
+    },
     {
       id: 'wave-hero',
       title: 'Wave Banner Hero',
@@ -2095,6 +2296,18 @@ export function generateDesignRecommendations(
       previewPage: buildDarkExecutiveLayout(page, PALETTES.dark),
     },
   ];
+
+  const collage = buildPhotoCollageLayout(page);
+  if (collage) {
+    recs.push({
+      id: 'photo-collage',
+      title: 'Photo Collage Story',
+      subtitle: 'Layered photo prints with an editorial paper panel',
+      category: 'photo',
+      badge: 'Collage',
+      previewPage: collage,
+    });
+  }
 
   const overlay = buildHeroOverlayLayout(page);
   if (overlay) {
