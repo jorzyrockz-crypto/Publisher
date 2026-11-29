@@ -55,7 +55,7 @@ export const BulkCertificateModal: React.FC = () => {
   const updateRow = (id:string, col:number, value:string) => setRows(old=>old.map(r=>r.id===id?{...r,values:r.values.map((v,i)=>i===col?value:v)}:r));
   const header = (i:number) => `Column ${i+1}`;
   const makePage = (row:Row, idx:number):Page => {
-    const resolve = (value:string, fallbackColumn = -1) => value.replace(/{{\s*([^}]+)\\s*}}/g,(_m,key)=>{
+    const resolve = (value:string, fallbackColumn = -1) => value.replace(/{{\s*([^}]+)\s*}}/g,(_m,key)=>{
       const mapped = mapping[key] || (fallbackColumn >= 0 ? `Column ${fallbackColumn+1}` : '');
       const col = Number(String(mapped).replace('Column ',''))-1;
       return row.values[col] || '';
@@ -96,8 +96,8 @@ export const BulkCertificateModal: React.FC = () => {
       const ctx = sheetCanvas.getContext('2d');
       if(!ctx) throw new Error('Could not prepare the sheet canvas.');
       const pdf = new jsPDF({orientation:portrait?'p':'l',unit:'pt',format:[ptW,ptH]});
-      const tileW = (sheetCanvas.width-gapX*(colsN+1))/colsN;
       const rowsN = preset / colsN;
+      const tileW = (sheetCanvas.width-gapX*(colsN+1))/colsN;
       const tileH = (sheetCanvas.height-gapY*(rowsN+1))/rowsN;
       for(let i=0;i<exportCount;i++){
         if(cancelRef.current) break;
