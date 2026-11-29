@@ -97,8 +97,10 @@ xref … trailer … startxref … %%EOF
 ## Using it
 
 **Backstage ▸ Export ▸ Commercial PDF ▸ Colour: CMYK** turns the button into *Create CMYK PDF*, respects the
-bleed and crop-mark settings, and states the ink ceiling and the resolution it will produce. The default stays
-sRGB, because a shop that *does* want to run its own conversion should keep the chance to.
+bleed and crop-mark settings, and states the ink ceiling and the resolution it will produce. During export the card
+shows page progress; after completion it reports page count, maximum stored ink and the DPI range across pages.
+Failures appear in a dismissible in-app message. The default stays sRGB, because a shop that *does* want to run its
+own conversion should keep the chance to.
 
 ## Not done, on purpose
 
