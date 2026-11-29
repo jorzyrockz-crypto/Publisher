@@ -2,7 +2,7 @@
 
 **Status:** shipped · rev 1 · 2026-11-26
 **Code:** `src/constants/pageSizes.ts` (nine presets), `src/utils/printSize.ts`, `src/utils/pdfExport.ts`, `src/components/statusbar/ArtboardChip.tsx`, `src/components/sidebar/PropertiesPanel.tsx`
-**Gate:** `npm run check:tarpaulin` (47 checks)
+**Gate:** `npm run check:tarpaulin` (50 checks)
 
 ---
 
@@ -82,6 +82,14 @@ noticing: `cover` draws the picture larger than the frame (so the DPI is lower t
 through **sharp** (≥ target), **soft** (≥ 60 % of it) and **too low**, so a picture that only just misses is told
 so, rather than being called a disaster.
 
+## The PNG path, and a label that was lying
+
+`Image Export: 300 DPI PNG` was true of a flyer and false of everything else: the renderer used a flat 2× on every
+page, which is 192 DPI at paper resolution and 96 DPI on a banner. Over-sampling is now derived from the *printed*
+size — 300 DPI is 3.125× at 96 px/in and 6.25× at 48 — and capped by the same 32 M-pixel budget, so the button
+reads `PNG Image (300 DPI)` on a letter page and `PNG Image (83 DPI)` on a 4 × 8 ft banner. A label that changes
+to the truth is worth more than one that is flattering.
+
 ## Verification
 
 `npm run check:tarpaulin` — 44 checks, all pure arithmetic plus a few source-shape assertions:
@@ -90,6 +98,7 @@ so, rather than being called a disaster.
 | --- | --- |
 | Nine presets, the cuts shops actually sell, names honest to the pixel size | `tarpaulin-4x8 really is 4 × 8 ft` (per preset) |
 | Exports stay inside the canvas budget, and say what DPI they got | `no export allocates more canvas than the cap`, `the biggest cut still exports at a usable resolution` |
+| PNG export is 300 DPI where it can be, and honest where it cannot | `a paper PNG is a real 300 DPI`, `a banner PNG reports what it can actually do`, `no PNG allocates more canvas than the cap` |
 | The largest preset is still paintable (≤ 20 M px) | `the largest preset is still paintable` |
 | 150 for short cuts, 100 for long ones | `the small cuts ask for 150 …` |
 | Banners read in feet, paper in inches | `letter is 8.5 × 11 in`, `a 4 × 8 ft banner reads as 48 × 96 in` |

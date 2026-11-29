@@ -87,6 +87,26 @@ export function pdfRenderScale(page: Pick<Page, 'width' | 'height'>): number {
   return Math.max(1, Math.min(2, Math.sqrt(MAX_EXPORT_PIXELS / area)));
 }
 
+/**
+ * PNG exports aim at 300 DPI of the *printed* size, which is the same 300 everywhere and therefore a different
+ * over-sampling per page: 3.125× on paper (96 px/in), 6.25× on a banner (48 px/in). The canvas budget caps it,
+ * and the real number is reported rather than assumed — a 4 × 8 ft PNG is 83 dpi, not 300, and saying so is
+ * more useful than a label that is true of a flyer.
+ */
+export const PNG_TARGET_DPI = 300;
+
+export function pngRenderScale(page: Pick<Page, 'width' | 'height' | 'pxPerInch'>): number {
+  const area = page.width * page.height;
+  if (!Number.isFinite(area) || area <= 0) return 3;
+  const desired = PNG_TARGET_DPI / pxPerInchFor(page);
+  return Math.max(1, Math.min(desired, Math.sqrt(MAX_EXPORT_PIXELS / area)));
+}
+
+/** The DPI a PNG export actually lands at for this page. */
+export function pngExportDpi(page: Pick<Page, 'width' | 'height' | 'pxPerInch'>): number {
+  return Math.round(pxPerInchFor(page) * pngRenderScale(page));
+}
+
 /** The DPI a PDF export actually lands at, for this page and that render scale. */
 export function exportDpi(
   pageOrPreset: { pxPerInch?: number; width?: number; height?: number },

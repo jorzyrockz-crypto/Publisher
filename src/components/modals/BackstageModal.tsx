@@ -11,6 +11,7 @@ import {
   exportAllPagesToPngZip,
 } from '../../utils/imageExport';
 import { exportToPdf, exportBookletPdf, exportTarpapelPdf } from '../../utils/pdfExport';
+import { pngExportDpi } from '../../utils/printSize';
 import { PROJECT_FILE_ACCEPT } from '../../utils/projectFile';
 import {
   PrintLayoutMode,
@@ -1658,9 +1659,12 @@ export const BackstageModal: React.FC = () => {
                   <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-3">
                     <ImageIcon size={24} />
                   </div>
-                  <h3 className="font-bold text-sm text-slate-800">PNG Image (300 DPI)</h3>
+                  <h3 className="font-bold text-sm text-slate-800">
+                    PNG Image ({pngExportDpi(activePage)} DPI)
+                  </h3>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                    Lossless high-definition raster image of the currently selected page.
+                    Lossless high-definition raster image of the currently selected page — 300 DPI of the
+                    printed size where the canvas can afford it, and the real figure when it cannot.
                   </p>
                   <label className="mt-3 flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                     <input
@@ -1733,7 +1737,9 @@ export const BackstageModal: React.FC = () => {
                 <div>
                   <h3 className="font-bold text-sm text-slate-800">All Pages as PNG (ZIP)</h3>
                   <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                    Every page rendered at 300 DPI and packaged into one downloadable ZIP
+                    Every page rendered at{' '}
+                    {Math.min(...project.pages.map((pg) => pngExportDpi(pg)))} DPI and packaged into one
+                    downloadable ZIP
                     {zipProgress ? ` — ${zipProgress.done}/${zipProgress.total} pages…` : '.'}
                   </p>
                 </div>
@@ -1745,7 +1751,6 @@ export const BackstageModal: React.FC = () => {
                     setZipProgress({ done: 0, total: project.pages.length });
                     try {
                       await exportAllPagesToPngZip(project, {
-                        scale: 2,
                         onProgress: (done, total) => setZipProgress({ done, total }),
                       });
                       confetti({ particleCount: 35 });

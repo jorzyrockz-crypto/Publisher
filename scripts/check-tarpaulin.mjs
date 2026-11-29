@@ -25,8 +25,11 @@ import {
   isBannerPage,
   pageInches,
   MAX_EXPORT_PIXELS,
+  PNG_TARGET_DPI,
   pdfPageBox,
   pdfRenderScale,
+  pngExportDpi,
+  pngRenderScale,
   printTargetDpi,
   pxPerInchFor,
   requiredPixels,
@@ -191,6 +194,21 @@ check(
   'the biggest cut still exports at a usable resolution',
   banners.every((preset) => exportDpi(preset) >= 60),
   banners.map((preset) => `${preset.name}:${exportDpi(preset)}`).join(' ')
+);
+
+// PNG export aims at 300 DPI of the printed size — per page, and capped like the PDF.
+check('a paper PNG is a real 300 DPI', pngExportDpi(letter) === PNG_TARGET_DPI, String(pngExportDpi(letter)));
+check(
+  'a banner PNG reports what it can actually do',
+  pngExportDpi(byName('tarpaulin-2x3')) > 96 && pngExportDpi(byName('tarpaulin-4x8')) < PNG_TARGET_DPI,
+  `${pngExportDpi(byName('tarpaulin-2x3'))} / ${pngExportDpi(byName('tarpaulin-4x8'))}`
+);
+check(
+  'no PNG allocates more canvas than the cap',
+  [...banners, letter].every((preset) => {
+    const scale = pngRenderScale(preset);
+    return preset.width * scale * preset.height * scale <= MAX_EXPORT_PIXELS * 1.01;
+  })
 );
 check('degenerate inputs never divide by zero', imagePrintDpi({
   naturalWidth: 0,
