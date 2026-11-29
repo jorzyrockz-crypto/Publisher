@@ -561,7 +561,7 @@ export function composeEditorial(
   const ruleH = Math.max(3, Math.round(short * 0.0075));
   const ruleW = Math.round(short * 0.1);
 
-  const buildTypeLayout = (headlineSize: number): PublisherElement[] => {
+  const buildTypeLayout = (headlineSize: number): PublisherElement[] | null => {
     const titleH = Math.round(fitted.lines * headlineSize * 1.12);
     const bodyPerLine = Math.max(14, Math.floor(textW / (bodySize * 0.52)));
     const bodyLines = copy.body
@@ -675,6 +675,10 @@ export function composeEditorial(
         const lines = Math.max(1, Math.ceil(copy.body.length / perLine));
         bodyHeight = Math.round(lines * bodyFontSize * 1.55);
       }
+      // Shrinking is a readability compromise, not permission to collide with the footer
+      // or run past the panel. If the smallest supported body size still cannot fit,
+      // keep the user's original layout instead of shipping clipped or overlapping copy.
+      if (y + bodyHeight > bodyLimit) return null;
       blocks.push(
         baseText(
           `cmp-body-${page.id}`,
@@ -737,12 +741,11 @@ export function composeEditorial(
   // sizes and keep the first layout whose blocks are clean, rather than shipping an overlap.
   let chosen: PublisherElement[] | null = null;
   for (const factor of [1, 0.94, 0.88, 0.81, 0.74]) {
-    const candidate = [
-      ...elements,
-      ...buildTypeLayout(
-        Math.max(size(0.03), Math.round(fitted.size * factor)),
-      ),
-    ];
+    const typeLayout = buildTypeLayout(
+      Math.max(size(0.03), Math.round(fitted.size * factor)),
+    );
+    if (!typeLayout) continue;
+    const candidate = [...elements, ...typeLayout];
     if (!hasBlockCollision(candidate)) {
       chosen = candidate;
       break;
