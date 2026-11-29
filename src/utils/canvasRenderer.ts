@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import {
+import type {
   AccentElement,
   ConnectorElement,
   ImageElement,
