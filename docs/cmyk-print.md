@@ -2,7 +2,7 @@
 
 **Status:** shipped · rev 1 · 2026-11-26
 **Code:** `src/utils/cmyk.ts` (conversion + ink limiting), `src/utils/pdfCmyk.ts` (PDF writer), `src/utils/cmykExport.ts` (render → convert → download), `Backstage ▸ Export ▸ Commercial PDF ▸ Colour`
-**Gate:** `npm run check:cmyk` (43 checks)
+**Gate:** `npm run check:cmyk` (49 checks)
 
 ---
 
@@ -24,8 +24,7 @@ untagged DeviceCMYK before using it for a production run.
    fringe on small type and drink ink for no gain — the classic first CMYK mistake.
 2. **Colours keep their own plates**, with black coming in only in the last third of the density range
    (`BLACK_START = 0.3`), so mid-tones stay chromatic instead of turning into flat shadows.
-3. **Total ink is clamped** to the material: **280 %** on banner PVC on eco-solvent, **300 %** on paper. Black
-   survives the clamp, because black is what carries the depth; the chromatic plates give way.
+3. **Total ink is clamped** to configurable software defaults: **280 %** for banner exports and **300 %** for paper exports. These numeric ceilings are not validated press or material specifications. Black survives the clamp where possible; chromatic plates give way.
 
 Worked examples (banner limit):
 
@@ -71,13 +70,13 @@ xref … trailer … startxref … %%EOF
 
 ## Verification
 
-`npm run check:cmyk` — 43 checks, and the last group parses the produced file back:
+`npm run check:cmyk` — 49 checks, and the last group parses the produced file back:
 
 | Claim | Check |
 | --- | --- |
 | White is no ink, black is the black plate alone | `white is no ink`, `black is the black plate alone` |
 | Greys never become four-plate builds | `mid grey builds on K only`, `a dark neutral is still K only` |
-| No colour anywhere exceeds 280 % / 300 % | `banner: no colour exceeds 280 % ink`, `paper: …` (a 4 096-colour cube sweep) |
+| No colour anywhere exceeds the configured 280 % / 300 % software ceilings | `banner: no colour exceeds 280 % ink`, `paper: …` (a 4 096-colour cube sweep) |
 | Clamping keeps the hue it can keep | `clamping keeps the hue it can keep` |
 | The same input always converts the same way | `the same input always gives the same ink` |
 | Plates quantise correctly, labels read like a ticket | `plates quantise to bytes`, `labels read like a print ticket` |
