@@ -417,9 +417,20 @@ const ok = (cond, msg, extra = '') => {
 
   // One card, two anchors. The chip on the bottom edge opens upward; the banner opens downward.
   ok(/drop\?: 'up' \| 'down'/.test(panel), 'the notes card gained no way to be anchored from below');
+  // The upward bug: `top` is the card's top edge in *both* directions, so an upward card must subtract its own
+  // height. Putting `rect.top` there hung a 250 px card downward from above the trigger, mostly off screen —
+  // which is exactly the "clipped at the bottom" report.
   ok(
-    /drop === 'down' \? rect\.bottom/.test(panel),
+    /rect\.top - 6 \* scale - height/.test(panel),
+    'the upward card does not subtract its own height, so it hangs downward off screen'
+  );
+  ok(
+    /drop === 'down' \|\| above < margin \? rect\.bottom/.test(panel),
     'the notes open in the wrong direction from the banner'
+  );
+  ok(
+    /offsetHeight \?\? 0/.test(panel),
+    'the card assumes a height instead of measuring one'
   );
   ok(/drop = 'up'/.test(panel), 'the status bar must keep opening upward by default');
 
@@ -501,6 +512,20 @@ const ok = (cond, msg, extra = '') => {
   ok(
     /prefers-reduced-motion: reduce[\s\S]{0,220}sp-notify-card/.test(readFileSync('src/index.css', 'utf8')),
     'the notification ignores reduced motion'
+  );
+
+  // The reported "I cannot close it": the question was drawn at z-[80] while the dialog asking it sits at
+  // z-[120], so the card was behind the dialog and the ✕ looked dead. The notification is always topmost.
+  const notifyZ = Number(/fixed inset-0 z-\[(\d+)\]/.exec(provider)?.[1] ?? 0);
+  ok(notifyZ > 120, 'the notification stacks below the dialog that raises it', `z-[${notifyZ}]`);
+  const modalZs = walk('src/components/modals')
+    .map((file) => readFileSync(file, 'utf8').match(/fixed inset-0[^"]*z-\[(\d+)\]/))
+    .filter(Boolean)
+    .map((match) => Number(match[1]));
+  ok(
+    modalZs.every((z) => z < notifyZ),
+    'a dialog sits above the notification it raises',
+    `modal z: ${modalZs.join(', ')}`
   );
 
   const app = readFileSync('src/App.tsx', 'utf8');

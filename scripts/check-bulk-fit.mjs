@@ -297,7 +297,8 @@ check(
 check('the backdrop is marked inert', /data-bulk-backdrop="inert"/.test(modal));
 check(
   'closing goes through one guarded path',
-  /const requestClose = async \(\) =>/.test(modal) && /onClick=\{requestClose\}/.test(modal)
+  /const requestClose = async \(\) =>/.test(modal) && /void requestClose\(\)/.test(modal),
+  'the ✕ must call the one guarded path, explicitly, because it returns a promise now'
 );
 check('closing is not bound to Escape', !/key === 'Escape'/.test(modal) && !/code === 'Escape'/.test(modal));
 check(
@@ -506,6 +507,26 @@ check(
   check('the tools card is renamed', tools.includes('title="Merge & Print"'));
   check('and its subtitle names the new range', tools.includes('Lists, ticket numbers, 1–10 per sheet'));
   check('the card keeps its artwork', tools.includes('art="bulk-certificates"'));
+}
+
+/* ── the dialog fits a 125 % shell ────────────────────────────────────────────────── */
+
+/**
+ * At 125 % the shell sets `html { zoom: 1.25 }` and sizes `#root` to `100vw / 1.25`. Inside that, `vh` and `vw`
+ * still measure the *window*, not the zoomed viewport — so `h-[90vh]` asked for 90 % of a box 1.25× larger than
+ * the one the card was laid out in, and the footer went off the bottom edge with the Print and PDF buttons on it.
+ *
+ * The card is now sized by the inset instead: `inset-0` plus padding, `h-full`. Nothing here may go back to a
+ * viewport unit, because the failure is silent at 100 % and only shows on the reviewer's monitor.
+ */
+{
+  const card = /className="([^"]*max-w-\[1180px\][^"]*)"/.exec(modalSource)?.[1] ?? '';
+  check('the dialog is sized from the window', card.includes('h-full'), card);
+  check('and not from a viewport unit', !/\d+(vh|vw)/.test(card), card);
+  check('the dialog keeps a sane ceiling on a tall monitor', card.includes('max-h-[860px]'));
+
+  const overlay = /className="(fixed inset-0 z-\[120\][^"]*)"/.exec(modalSource)?.[1] ?? '';
+  check('the overlay pads rather than centres into the edges', /\bp-3\b/.test(overlay) && /sm:p-6/.test(overlay), overlay);
 }
 
 if (failures) {

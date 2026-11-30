@@ -125,24 +125,41 @@ export const WhatsNewPanel: React.FC<{
     const anchor = anchorRef.current;
     if (!anchor) return;
 
+    /**
+     * Place the card from the anchor's rect.
+     *
+     * `top` is the card's top edge in both directions, so an upward card has to *subtract its own height* —
+     * putting `rect.top` there hangs a 250 px card downward from above the trigger, and most of it lands below
+     * the status bar and off the bottom of the window. That is the bug the 125 % layout exposed; the earlier
+     * version only looked right because nothing had been measured.
+     *
+     * The height is read rather than assumed: the card sizes itself from the release ('Got it' row, dots, and
+     * a scrolling list capped at 216 px), so there is no constant to hard-code.
+     */
     const place = () => {
       const rect = anchor.getBoundingClientRect();
       const scale = liveUiScale();
       const margin = 8 * scale;
+      const height = cardRef.current?.offsetHeight ?? 0;
       // Clamp in visual pixels, then convert: the rect is visual and the card is laid out in layout pixels.
       const left = Math.max(
         margin,
         Math.min(rect.right - PANEL_WIDTH * scale, window.innerWidth - PANEL_WIDTH * scale - margin)
       );
-      const top = drop === 'down' ? rect.bottom + 6 * scale : rect.top - 6 * scale;
+      const above = rect.top - 6 * scale - height;
+      // Fall back to opening downward when there is no room above — the card must be on screen either way.
+      const top = drop === 'down' || above < margin ? rect.bottom + 6 * scale : above;
       setCoords({ top: toLayoutPx(top), left: toLayoutPx(left) });
     };
 
     place();
+    // A second pass once the card has laid out: the first read happens before its height is known.
+    const frame = window.requestAnimationFrame(place);
     window.addEventListener('resize', place);
     // Capture, because the scroll happens on an inner container rather than the window.
     window.addEventListener('scroll', place, true);
     return () => {
+      window.cancelAnimationFrame(frame);
       window.removeEventListener('resize', place);
       window.removeEventListener('scroll', place, true);
     };
