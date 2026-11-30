@@ -123,14 +123,90 @@ const GROUPS_2026_11_RULERS: WhatsNewGroup = {
   ],
 };
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
-  // Precision last: the three groups above are the release's spread, and this one is the work that makes the
-  // page measurable rather than the work you open the app to do.
+/**
+ * November, kept whole.
+ *
+ * History is not decoration: `CURRENT_RELEASE_ID` is also the key the chip stores when somebody presses
+ * `Got it`, so a release that keeps its id is a release nobody who has already read it will ever be shown
+ * again. November's notes are frozen here with their own label, so December can carry a new id and light
+ * the dot for everybody who has seen the old one.
+ */
+const RELEASE_2026_11: WhatsNewRelease = {
+  id: '2026.11',
+  label: 'November 2026',
   groups: [...GROUPS_2026_11, GROUPS_2026_11_RULERS],
   items: [...GROUPS_2026_11, GROUPS_2026_11_RULERS].flatMap((group) => group.items),
 };
 
+const GROUPS_2026_12_TEMPLATES: WhatsNewGroup = {
+  id: 'templates',
+  title: 'Templates that read as designed',
+  // Recycled: the easel-and-panels banner is the same clay language as the rest of the release, and the
+  // stack of panels is the right picture for a page whose parts now get chosen rather than guessed.
+  image: './whats-new/features-clay.webp',
+  imageAlt: 'A clay easel holding a rainbow poster beside a stack of layered clay panels',
+  items: [
+    {
+      icon: 'type',
+      title: 'The headline is chosen, not guessed',
+      detail:
+        "A poster's largest text is not always its title — a recipient's name, a quotation, a date can all be set bigger. The composer reads the page and picks the headline by what the words are, so a name is not mistaken for the title and a large quotation is not promoted to it on its own. Styling you applied yourself is kept, and where the copy cannot be set safely, your template is kept rather than cut.",
+    },
+    {
+      icon: 'layers',
+      title: 'Swiss Grid, and a collage that waits for a photograph',
+      detail:
+        'Two new design directions for the templates that suit them: a Swiss grid that sets the page on a strict column rhythm, and a photo collage that only appears when the page already carries an image to build around. A page without a photograph never gets one invented for it, and neither direction overwrites text you wrote yourself.',
+    },
+    {
+      icon: 'fit',
+      title: 'Body copy has a floor, not a squeeze',
+      detail:
+        'Long copy used to be shrunk a point at a time until it cleared the footer, which on a small flyer meant paragraphs set at 9 point. There is a floor now: when the copy cannot fit above the footer at a readable size, the studio leaves your template exactly as it is rather than shrinking type nobody could read.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_IDEAS: WhatsNewGroup = {
+  id: 'design-ideas',
+  title: 'Design Ideas',
+  // Recycled: a monitor, a ruler and a magnifying glass is the picture of looking at a page closely, which
+  // is what ranking alternatives is.
+  image: './whats-new/improvements-clay.webp',
+  imageAlt: 'A clay monitor, a ruler and a magnifying glass, with arrows fanning out around them',
+  items: [
+    {
+      icon: 'screen',
+      title: 'Ideas for the page you are actually on',
+      detail:
+        'Ask for ideas and the studio ranks alternatives for this page — an editorial composition, a centred lockup, a Swiss grid — and tells you what each one does before you commit to it. Your text, your photographs and your artwork travel with the suggestion, so what you are choosing between is your page laid out differently, not a different page.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_CERTIFICATES: WhatsNewGroup = {
+  id: 'certificates',
+  title: 'Certificates',
+  items: [
+    {
+      icon: 'fit',
+      title: 'A long name fits its certificate',
+      detail:
+        'Four and five-word names used to run past the frame or drop onto a second line the layout had never reserved room for. Names are now measured and fitted through the layout passes, logo slots keep their place, and the space the QR footer needs is held for it instead of being taken by the name.',
+    },
+  ],
+};
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  // Templates first: the redesign is what a teacher opens the app to see. Ideas next, because it is the
+  // way to reach those layouts, and certificates last as the one place the fitting work is easiest to spot.
+  groups: [GROUPS_2026_12_TEMPLATES, GROUPS_2026_12_IDEAS, GROUPS_2026_12_CERTIFICATES],
+  items: [GROUPS_2026_12_TEMPLATES, GROUPS_2026_12_IDEAS, GROUPS_2026_12_CERTIFICATES].flatMap(
+    (group) => group.items,
+  ),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_11];

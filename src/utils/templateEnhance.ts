@@ -161,11 +161,54 @@ function isText(el: PublisherElement): el is TextElement {
   return el.type === 'text';
 }
 
-/** The headline of a page: the largest type, ignoring curved/label noise. */
+/**
+ * Pick the page's display headline without mistaking a long recipient name, oversized
+ * quotation, or decorative label for the actual title. Explicit title-like identifiers
+ * win; otherwise use a conservative score across size, brevity, hierarchy, and placement.
+ */
 function findHeadline(elements: PublisherElement[]): TextElement | undefined {
-  const texts = elements.filter(isText).filter((el) => el.visible !== false && el.text.trim().length > 0);
-  if (!texts.length) return undefined;
-  return [...texts].sort((a, b) => b.fontSize - a.fontSize || a.y - b.y)[0];
+  const visible = elements.filter(
+    (el): el is TextElement => isText(el) && el.visible !== false && el.text.trim().length > 0,
+  );
+  if (!visible.length) return undefined;
+
+  const titleHint = /(?:^|[-_\\s])(title|headline|heading|hero|banner|masthead|display)(?:$|[-_\\s])/i;
+  const excludedHint = /(?:recipient|awardee|student|learner|honoree|signature|caption|footer|date|address|phone|email|school-year|subtitle|description|body|paragraph|quote|label|tagline)/i;
+  const cleanText = (el: TextElement) =>
+    el.text.replace(/\\{\\{[^}]+\\}\\}/g, '').replace(/\\s+/g, ' ').trim();
+  const score = (el: TextElement) => {
+    const copy = cleanText(el);
+    const identity = `${el.id} ${el.name ?? ''}`;
+    const hinted = titleHint.test(identity);
+    const excluded = excludedHint.test(identity);
+    const words = copy.split(/\\s+/).filter(Boolean).length;
+    const concise = copy.length >= 3 && copy.length <= 64 && words <= 10;
+    const size = Math.min(el.fontSize, 72) * 1.35;
+    const weight = el.fontWeight === 'bold' || Number(el.fontWeight) >= 700 ? 5 : 0;
+    const authoredDisplay = el.fontRole === 'display' || el.fontRole === 'script' ? 9 : 0;
+    const art = el.isWordArt || (el.wordArtStyle && el.wordArtStyle !== 'none') ? 12 : 0;
+    const top = Math.max(0, 1 - el.y / Math.max(1, ...elements.map((item) => item.y + item.height))) * 5;
+    const sentencePenalty = /[.!?]$/.test(copy) && copy.length > 24 ? 18 : 0;
+    return size + weight + authoredDisplay + art + top + (hinted ? 100 : 0) -
+      (excluded ? 45 : 0) - (!concise ? 35 : 0) - sentencePenalty;
+  };
+
+  // A clear, explicitly named title is stronger evidence than typography alone.
+  const explicitlyNamed = visible
+    .filter((el) => titleHint.test(`${el.id} ${el.name ?? ''}`) && !excludedHint.test(`${el.id} ${el.name ?? ''}`))
+    .sort((a, b) => score(b) - score(a));
+  if (explicitlyNamed.length) return explicitlyNamed[0];
+
+  const candidates = visible.filter((el) => {
+    const identity = `${el.id} ${el.name ?? ''}`;
+    const copy = cleanText(el);
+    return !excludedHint.test(identity) && el.fontSize >= 14 &&
+      copy.length >= 3 && copy.length <= 64 &&
+      copy.split(/\\s+/).filter(Boolean).length <= 10 &&
+      !(/[.!?]$/.test(copy) && copy.length > 24);
+  });
+  const pool = candidates.length ? candidates : visible;
+  return [...pool].sort((a, b) => score(b) - score(a) || a.y - b.y)[0];
 }
 
 /** True when a photo sits behind this box, so the type must stay plain. */
@@ -302,37 +345,32 @@ const PLAYFUL_CATEGORIES = new Set<TemplateCategory>([
 
 const MIN_CONTRAST = 0.4;
 
+/** Categories where automatic display effects are an intentional part of the voice. */
+const AUTO_WORDART_CATEGORIES = PLAYFUL_CATEGORIES;
+
 function wordArtChoice(el: TextElement, category: TemplateCategory, page: Page): TextElement['wordArtStyle'] {
   const bgLum = hexLuminance(effectiveBackground(el, page));
   const dark = bgLum < 0.42;
   const palette = dark ? DARK_PAGE_STYLES : LIGHT_PAGE_STYLES[category] ?? ['gradient-blue', 'retro'];
   const playfulAllowed = PLAYFUL_CATEGORIES.has(category);
-  const sober = (ids: WordArtStyle[]) =>
-    playfulAllowed ? ids : ids.filter((id) => !PLAYFUL_STYLES.has(id));
+  const allowed = (id: WordArtStyle) => playfulAllowed || !PLAYFUL_STYLES.has(id);
 
-  const readable = palette.filter((id) => contrastScore(id, bgLum) >= MIN_CONTRAST);
-  // Design preference first, legibility second — then spread the choice across
-  // the first few that read, so a catalogue of 72 pages doesn't keep landing on
-  // the same style. Deterministic, so enhancing twice changes nothing.
-  const shortlist = (sober(readable).length ? sober(readable) : readable).slice(0, 3);
+  const readable = palette.filter((id) => contrastScore(id, bgLum) >= MIN_CONTRAST && allowed(id));
+  // Never reintroduce a disallowed style as a fallback. If no restrained option
+  // clears contrast, plain typography is safer than a noisy effect.
+  const shortlist = readable.slice(0, 3);
   if (shortlist.length) {
     const seed = stableHash(`${page.id}:${el.id}:${el.text ?? ''}`);
     return shortlist[seed % shortlist.length];
   }
 
-  // Nothing in the category palette reads here (gold on cream, sunset on
-  // orange). Fall back to whatever paints clearest — but on a sober category
-  // that must not be a comic pop-up, however well it scores.
-  const scored = [...WORD_ART_STYLES]
+  const fallback = [...WORD_ART_STYLES]
+    .filter((option) => allowed(option.id))
     .map((option) => ({ id: option.id, score: contrastScore(option.id, bgLum) }))
+    .filter((option) => option.score >= MIN_CONTRAST)
     .sort((a, b) => b.score - a.score);
-  const pool = scored.filter(
-    (option) => option.score >= MIN_CONTRAST && (playfulAllowed || !PLAYFUL_STYLES.has(option.id))
-  );
 
-  return (pool[0] ?? scored[0]) && (pool[0] ?? scored[0]).score >= MIN_CONTRAST
-    ? (pool[0] ?? scored[0]).id
-    : undefined;
+  return fallback[0]?.id;
 }
 
 const BULLET = /^[\u2022\u00b7\u25aa\u25e6]\s+/;
@@ -353,6 +391,18 @@ function enhanceText(el: TextElement, page: Page, category: TemplateCategory, ta
   if (!el.textStyleId) {
     el.textStyleId = roleStyle(el, isHeadline);
     result.styleTag = 1;
+  }
+
+  // Recipient names are the most variable field on a certificate. Keep the authored
+  // type size as the starting point, but let the renderer reduce it when a long name
+  // would otherwise overflow its fixed box. Restrict this to prominent name fields;
+  // body copy and institutional headings retain their authored sizing.
+  if (
+    category === 'Certificate' &&
+    el.fontSize >= 24 &&
+    /(recipient|awardee|student|learner|honoree|name)/i.test(`${el.id} ${el.name ?? ''}`)
+  ) {
+    el.autoFit = 'shrink';
   }
 
   // WordArt paints heavier than the weight the layout was measured with, so
@@ -384,7 +434,12 @@ function enhanceText(el: TextElement, page: Page, category: TemplateCategory, ta
   // adding a second style would just fight it.
   const pageHasWordArt = page.elements.some((e) => isText(e) && e.isWordArt);
 
-  if (!pageHasWordArt && isHeadline && appliesWordArt(el, category, page)) {
+  if (
+    AUTO_WORDART_CATEGORIES.has(category) &&
+    !pageHasWordArt &&
+    isHeadline &&
+    appliesWordArt(el, category, page)
+  ) {
     const style = wordArtChoice(el, category, page);
     if (style && style !== 'none') {
       el.isWordArt = true;

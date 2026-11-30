@@ -695,16 +695,45 @@ for (const template of CERTIFICATE_TEMPLATES) {
 
   const enhanced = enhanceProject(template.project, 'Certificate', '#6e56cf').project;
 
-  // Ask the artwork pass directly: a page that keeps the authored candidate never shows what the
-  // slot filler would have done, so "the slot was left alone" has to be measured on its own.
-  const slotted = placeArtwork(
+  // Prominent recipient/awardee name fields must be prepared to shrink when real names
+  // are longer than the sample copy. This is a content-fit safeguard, not a geometry rewrite.
+  const recipientFields = elements.filter(
+    (el) =>
+      el.type === 'text' &&
+      el.fontSize >= 24 &&
+      /(recipient|awardee|student|learner|honoree|name)/i.test(`${el.id} ${el.name ?? ''}`),
+  );
+  const enhancedById = new Map(enhanced.pages[0].elements.map((el) => [el.id, el]));
+  for (const field of recipientFields) {
+    check(
+      `${label}:${field.id}: long recipient names can shrink to fit`,
+      enhancedById.get(field.id)?.autoFit === 'shrink',
+      String(enhancedById.get(field.id)?.autoFit ?? 'unset'),
+    );
+  }
+
+  // Every kind of school/division mark is a user-owned placeholder. The artwork
+  // pass must not silently fill compact crests or oversized seals either.
+  const allLogoSlotIds = [
+    ...(spec?.logoSlots ?? []),
+    ...(spec?.compactSlots ?? []),
+    ...(spec?.sealSlots ?? []),
+  ];
+  const slotArtwork = placeArtwork(
     { ...enhanced.pages[0], elements: enhanced.pages[0].elements },
     'Certificate',
     { artwork: 0, heroes: 0, masks: 0, rounded: 0, contrast: 0, lightened: 0, balanced: 0, snappedToMargins: 0, snappedToGrid: 0, rhythm: 0, tidied: 0, composed: 0, keptOriginal: 0 },
     '',
   );
-  for (const id of spec?.logoSlots ?? []) {
-    const el = slotted.find((other) => other.id === id);
+  for (const id of allLogoSlotIds) {
+    const slot = slotArtwork.find((el) => el.id === id);
+    check(`${label}:${id}: artwork pass preserves the empty logo slot`, slot?.src === '', String(slot?.src).slice(0, 32));
+  }
+
+  // Ask the artwork pass directly: a page that keeps the authored candidate never shows what the
+  // slot filler would have done, so "the slot was left alone" has to be measured on its own.
+  for (const id of allLogoSlotIds) {
+    const el = slotArtwork.find((other) => other.id === id);
     check(`${label}:${id}: artwork pass leaves it empty`, el?.src === '', String(el?.src).slice(0, 32));
   }
   const keptBefore = TEMPLATE_POLISH_STATS.keptOriginal;
@@ -783,12 +812,19 @@ for (const template of CERTIFICATE_TEMPLATES) {
         );
       }
     }
-    for (const id of spec?.logoSlots ?? []) {
+    for (const id of allLogoSlotIds) {
       const next = afterById.get(id);
       check(
         `${label}:${stage}:${id}: still empty after artwork placement`,
         next?.src === '',
         String(next?.src).slice(0, 24),
+      );
+    }
+    for (const field of recipientFields) {
+      check(
+        `${label}:${stage}:${field.id}: long-name autofit survives`,
+        afterById.get(field.id)?.autoFit === 'shrink',
+        String(afterById.get(field.id)?.autoFit ?? 'unset'),
       );
     }
     for (const el of after) {

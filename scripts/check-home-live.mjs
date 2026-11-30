@@ -16,6 +16,9 @@
 import { createRequire } from 'node:module';
 import { mkdirSync as ensureDir, rmSync } from 'node:fs';
 import { join } from 'node:path';
+// The dismissed-banner key carries the release label, so the check reads it from the release
+// rather than pinning a month that the next bump would silently break.
+import { CURRENT_RELEASE_LABEL } from '../src/constants/currentRelease.ts';
 
 const require = createRequire(import.meta.url);
 const failures = [];
@@ -193,8 +196,8 @@ await press(host.querySelector('button[aria-label^="Hide the release banner"]'))
 check('the banner can be hidden', host.querySelector('section') === null, screen().slice(0, 40));
 check(
   'the squash is remembered for the session',
-  win.sessionStorage.getItem('studiopress.homeReleaseDismissed') === 'November 2026',
-  String(win.sessionStorage.getItem('studiopress.homeReleaseDismissed'))
+  win.sessionStorage.getItem('studiopress.homeReleaseDismissed') === CURRENT_RELEASE_LABEL,
+  `${String(win.sessionStorage.getItem('studiopress.homeReleaseDismissed'))} vs ${CURRENT_RELEASE_LABEL}`
 );
 check(
   'but not for good — localStorage never learns about it',

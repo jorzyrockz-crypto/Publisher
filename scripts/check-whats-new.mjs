@@ -181,36 +181,81 @@ check(
 // still only mentioned Layers and zoom: the shape was fine. So the vocabulary of the work is checked against the
 // copy — not commit subjects (those read like plumbing), but the words a reader would be told.
 
-const COPY = CURRENT_RELEASE.items.map((item) => `${item.title} ${item.detail}`).join(' ');
-const REQUIRED_TOPICS = [
+// The vocabulary is pinned per release, not to whatever happens to be current. A topic list that only ever
+// described the newest release would fail the moment the next one shipped — and the notes for a past release
+// were already written, so failing them afterwards would be demanding an edit to history rather than catching
+// a missing sentence. Each entry is the release it describes, and the checks below run it against that release
+// wherever it sits in the history.
+const RELEASE_TOPICS = [
   {
-    topic: 'rulers and guides',
-    pattern: /\bruler|\bguides?\b/i,
-    why: 'the ruler work is the most visible change in this release',
+    release: '2026.11',
+    topics: [
+      {
+        topic: 'rulers and guides',
+        pattern: /\bruler|\bguides?\b/i,
+        why: 'the ruler work is the most visible change in that release',
+      },
+      {
+        topic: 'the grid snapping',
+        pattern: /\bgrid\b[\s\S]{0,80}\bsnap|\bsnap[\s\S]{0,80}\bgrid/i,
+        why: 'a switch that was drawn and wired to nothing is exactly the kind of thing notes exist for',
+      },
+      {
+        topic: 'tarpapel sheets',
+        pattern: /\btarpapel\b/i,
+        why: 'the tarpapel measures differently now',
+      },
+      {
+        topic: 'Merge & Print',
+        pattern: /\bmerge\b[\s\S]{0,40}\bprint\b|\bprint[\s\S]{0,40}\bmerge\b/i,
+        why: 'a new way to print a class set, and the only place cut lines are explained',
+      },
+      {
+        topic: 'templates that fit',
+        pattern: /\btemplates?\b/i,
+        why: 'twenty-seven boxes moving is visible on every template page',
+      },
+    ],
   },
   {
-    topic: 'the grid snapping',
-    pattern: /\bgrid\b[\s\S]{0,80}\bsnap|\bsnap[\s\S]{0,80}\bgrid/i,
-    why: 'a switch that was drawn and wired to nothing is exactly the kind of thing notes exist for',
-  },
-  {
-    topic: 'tarpapel sheets',
-    pattern: /\btarpapel\b/i,
-    why: 'the tarpapel measures differently now',
-  },
-  {
-    topic: 'Merge & Print',
-    pattern: /\bmerge\b[\s\S]{0,40}\bprint\b|\bprint[\s\S]{0,40}\bmerge\b/i,
-    why: 'a new way to print a class set, and the only place cut lines are explained',
-  },
-  {
-    topic: 'templates that fit',
-    pattern: /\btemplates?\b/i,
-    why: 'twenty-seven boxes moving is visible on every template page',
+    release: '2026.12',
+    topics: [
+      {
+        topic: 'the template redesign',
+        pattern: /\btemplates?\b/i,
+        why: 'the redesign is the thing a teacher opens the app to see',
+      },
+      {
+        topic: 'semantic headline selection',
+        pattern: /\bheadline\b/i,
+        why: 'a name or a quotation being treated as the title is the bug this fixes',
+      },
+      {
+        topic: 'Design Ideas',
+        pattern: /\bdesign ideas\b|\bideas\b[\s\S]{0,40}\brank/i,
+        why: 'ranking alternatives for the page is a new way to reach the redesigned layouts',
+      },
+      {
+        topic: 'the legible body floor',
+        pattern: /\b9 point\b|\blegible\b|\breadable\b/i,
+        why: 'copy set at 9 point to clear the footer is the thing that stops happening',
+      },
+    ],
   },
 ];
-for (const { topic, pattern, why } of REQUIRED_TOPICS) {
-  check(`the notes mention ${topic}`, pattern.test(COPY), why);
+
+for (const { release: releaseId, topics } of RELEASE_TOPICS) {
+  const release = RELEASE_HISTORY.find((entry) => entry.id === releaseId);
+  check(
+    `release ${releaseId} is in the history, so its notes can be held to their topics`,
+    release !== undefined,
+    RELEASE_HISTORY.map((entry) => entry.id).join(', ')
+  );
+  if (!release) continue;
+  const copy = release.items.map((item) => `${item.title} ${item.detail}`).join(' ');
+  for (const { topic, pattern, why } of topics) {
+    check(`${releaseId} mentions ${topic}`, pattern.test(copy), why);
+  }
 }
 
 // An item that names no noun a person can act on is a placeholder that passed the shape check.
