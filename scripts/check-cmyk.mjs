@@ -400,7 +400,7 @@ check(
   Math.round(banner4x8.width * cmykRenderScale(banner4x8)) >= 4799 &&
     Math.round(banner4x8.height * cmykRenderScale(banner4x8)) >= 9599
 );
-\n// ── Resolution and budget ──────────────────────────────────────────────────────────────────────────
+// ── Resolution and budget ──────────────────────────────────────────────────────────────────────────
 check('paper is over-sampled toward 300 dpi', cmykRenderScale({ ...page }) > 3, String(cmykRenderScale({ ...page })));
 check(
   'small banner resolution is accurately capped by the CMYK canvas budget',
