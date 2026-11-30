@@ -2298,6 +2298,48 @@ html.dark .home-blooms {
     radial-gradient(28vw 28vw at 92% 84%, color-mix(in srgb, var(--sp-brand-coral) 12%, transparent) 0%, transparent 74%);
 }
 
+/* Home release banner.
+
+   The banner is the release's own clay render, cropped to the hero, so the pill has to be legible over a
+   photograph rather than over the page. Two layers do that: a violet wash that is strongest under the words
+   and gone by the artwork, and a hairline in the same violet family so the card reads as part of the hero
+   rather than a slab pasted onto it.
+
+   The wash is opaque at the left because the headline sits on the busiest part of the render; on the right it
+   is only an edge tint, which is what keeps the hummingbird and its six palette buttons looking like clay on
+   a table rather than a tinted silhouette. */
+.home-release {
+  border-color: color-mix(in srgb, var(--sp-brand-violet) 14%, var(--sp-line));
+  background-color: var(--sp-surface);
+}
+
+.home-release-scrim {
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--sp-surface) 96%, transparent) 0%,
+    color-mix(in srgb, var(--sp-surface) 92%, transparent) 38%,
+    color-mix(in srgb, var(--sp-brand-violet) 8%, transparent) 68%,
+    transparent 92%
+  );
+}
+
+/* Dark: the render is a pale warm table, so a dark wash would make the card a hole in the page. Reverse it —
+   the clay stays lit and the words sit on the ink surface instead. */
+html.dark .home-release {
+  border-color: color-mix(in srgb, var(--sp-brand-violet) 30%, var(--sp-line));
+  background-color: var(--sp-surface);
+}
+
+html.dark .home-release-scrim {
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--sp-surface) 97%, transparent) 0%,
+    color-mix(in srgb, var(--sp-surface) 93%, transparent) 38%,
+    color-mix(in srgb, var(--sp-surface) 55%, transparent) 68%,
+    transparent 92%
+  );
+}
+
 /* Glass, in one place.
 
    Three things make a sheet read as glass rather than as a grey box: something

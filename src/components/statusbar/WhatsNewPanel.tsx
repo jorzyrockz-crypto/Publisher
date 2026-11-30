@@ -82,7 +82,17 @@ const Chevrons: React.FC<{
   );
 };
 
-export const WhatsNewPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const WhatsNewPanel: React.FC<{
+  onClose: () => void;
+  /**
+   * Which way the card hangs from its trigger.
+   *
+   * The status-bar chip sits on the bottom edge of the window, so its card opens upward; Home's release
+   * banner is the first thing on the page, so its card opens downward. Same card, same content, one anchor
+   * flipped — rather than a second copy of the notes for the second place that shows them.
+   */
+  drop?: 'up' | 'down';
+}> = ({ onClose, drop = 'up' }) => {
   const [index, setIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
 
@@ -127,7 +137,9 @@ export const WhatsNewPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =>
     <div
       role="dialog"
       aria-label={`What's new in ${CURRENT_RELEASE.label}`}
-      className={`absolute bottom-full right-0 z-50 mb-1.5 flex max-h-[calc(100vh-88px)] w-[320px] max-w-[calc(100vw-16px)] flex-col p-2 ${POPOVER_PANEL} sp-whatsnew-panel`}
+      className={`absolute right-0 z-50 flex max-h-[calc(100vh-88px)] w-[320px] max-w-[calc(100vw-16px)] flex-col p-2 ${POPOVER_PANEL} sp-whatsnew-panel ${
+        drop === 'down' ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
+      }`}
     >
       <div className="flex items-baseline justify-between gap-2 px-1 pb-1.5">
         <p className={POPOVER_HEADING}>What&apos;s new</p>
