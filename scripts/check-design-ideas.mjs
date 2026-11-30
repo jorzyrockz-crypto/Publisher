@@ -10,6 +10,7 @@ const server = await createServer({
 try {
   const { rankDesignCandidates, candidateVariants } = await server.ssrLoadModule('/src/utils/designCandidates.ts');
   const { generateDesignRecommendations } = await server.ssrLoadModule('/src/utils/designRecommendations.ts');
+  const { classifyPagePurpose } = await server.ssrLoadModule('/src/utils/designIntent.ts');
   const makeText = (id, text, x, y, width, height, fontSize, extra = {}) => ({
     id, type: 'text', name: id, x, y, width, height, rotation: 0, zIndex: 5,
     text, fontFamily: 'Plus Jakarta Sans', fontSize, fontWeight: 'bold',
@@ -27,6 +28,8 @@ try {
       makeText('event-date', 'NOVEMBER 2026', 70, 850, 400, 32, 16),
     ],
   };
+  assert.equal(classifyPagePurpose(page), 'general', 'internal element IDs must not misclassify a neutral page as an event poster');
+  assert.equal(classifyPagePurpose({ ...page, name: 'Community Festival Event Poster' }), 'event-poster', 'explicit event page titles should identify event intent');
   const variants = candidateVariants(page);
   assert.ok(variants.length > 0, 'composition engine should produce at least one structural variant');
   const recommendations = generateDesignRecommendations(page);
