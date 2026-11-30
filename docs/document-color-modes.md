@@ -14,12 +14,14 @@ Supported values are hexadecimal colours (`#RGB`, `#RRGGBB`, `#RRGGBBAA`) and CS
 
 ## ICC profile assignment
 
-The Settings panel can import an `.icc` or `.icm` file up to 4 MB. The importer validates the ICC header signature, declared size, tag-table bounds, and colour-space signature, and reads a profile description when a supported `desc` tag is present. It identifies RGB, CMYK, and Grayscale profiles and checks that the profile colour space matches the current document mode before assigning it.
+The Settings panel can import an `.icc` or `.icm` file up to 4 MB. The importer validates the ICC header signature, declared size, tag-table bounds, and colour-space signature, and reads a profile description when a supported `desc` tag is present. It identifies RGB, CMYK, and Grayscale profiles and accepts CMYK output profiles for print export; the profile is independent of the editable document working mode.
 
 The profile's original bytes and identifying metadata are stored in the document project, so the assignment travels with the project file and participates in normal project Undo/Redo. A replacement replaces the single assigned profile; removing it clears the assignment without changing document paint values.
 
-## Important colour-management boundary
+## CMYK PDF output profile
 
-This phase provides reversible document-mode switching, grayscale conversion, ICC profile import/validation/assignment, and a clearly labelled generic CMYK print-export path. It does **not** claim ICC accuracy. Imported ICC profiles are currently stored and assigned as document metadata only. They are not yet used for pixel transforms, rendering-intent selection, profile-based gamut analysis, or calibrated soft-proof preview. Those features require a real colour-management engine; no profile is silently applied and no print-fidelity guarantee is made. Commercial CMYK PDF export continues to use the documented DeviceCMYK path and its stated limitations in [CMYK print](./cmyk-print.md).
+When a CMYK ICC profile is assigned, CMYK PDF export embeds its original profile bytes as an ICCBased colour space for the page images and as the PDF output intent. PDF viewers and downstream RIPs can therefore interpret the exported CMYK values using the selected output profile. Without an assigned profile, export remains untagged DeviceCMYK.
 
-Run `npm run check:document-color-mode` to verify immutability, mode switching, restoration, and unsupported-value preservation. Run `npm run check:icc-profiles` to verify ICC header and tag parsing, colour-space identification, and malformed-file rejection. Run `npm run check:pdf` to verify PDF physical sizing and crop/bleed geometry.
+The current RGB-to-CMYK plate conversion remains the built-in generic conversion with its existing total-ink limit; it is not a LittleCMS profile-to-profile pixel transform. The assigned profile is used to characterize and interpret the resulting CMYK values, not to calculate those values. No calibrated soft proof or gamut warning is claimed.
+
+Run `npm run check:document-color-mode`, `npm run check:icc-profiles`, and `npm run check:cmyk` to verify the colour-mode, profile, and PDF paths.
