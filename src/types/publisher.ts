@@ -563,7 +563,7 @@ export interface IccProfileAssignment {
   manufacturer: string;
   model: string;
   byteLength: number;
-  /** Base64 source bytes retained in the project for future profile transforms and portable project files. */
+  /** Base64 source bytes retained in the project and embedded as the CMYK PDF output profile. */
   dataBase64: string;
 }
 
@@ -578,7 +578,7 @@ export interface DocumentProject {
   colorMode?: DocumentColorMode;
   /** Original editable colour values keyed by object path, retained while a non-RGB mode is active. */
   colorModeOriginals?: Record<string, string>;
-  /** Imported ICC profile assignment. Stored for portability; not yet applied as a colour transform. */
+  /** Optional CMYK PDF output profile, embedded in exported CMYK PDFs. */
   iccProfile?: IccProfileAssignment;
   /** The font scheme last applied, and the custom one if `fontScheme === 'custom'`. */
   fontScheme?: string;
