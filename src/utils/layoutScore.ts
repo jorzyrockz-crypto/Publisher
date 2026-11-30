@@ -132,9 +132,6 @@ function scoreRhythm(elements: PublisherElement[]): number {
         const hasBetween = verticalGap >= 2 && boxes.some((middle, middleIndex) => {
           if (middleIndex === i || middleIndex === j) return false;
           const middleRight = middle.x + middle.width;
-          const sharedLeft = Math.max(a.x, b.x);
-          const sharedRight = Math.min(a.x + a.width, middleRight, b.x + b.width);
-          const sharedMiddleLeft = Math.max(a.x, middle.x, b.x);
           const sharesColumn = Math.min(a.x + a.width, middleRight, b.x + b.width) -
             Math.max(a.x, middle.x, b.x) > EDGE_TOLERANCE;
           if (!sharesColumn) return false;
