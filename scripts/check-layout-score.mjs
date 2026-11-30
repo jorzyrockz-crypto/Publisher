@@ -46,8 +46,7 @@ try {
   ];
   const unrelatedColumn = [
     ...cleanStack,
-    box('side-top', 420, 260),
-    box('side-bottom', 420, 314),
+    box('side', 420, 260),
   ];
   const cleanRhythm = scoreElements(cleanStack, page).metrics.rhythm;
   const expandedRhythm = scoreElements(unrelatedColumn, page).metrics.rhythm;
