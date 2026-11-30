@@ -58,6 +58,16 @@ try {
     JSON.stringify(rotatedIntoMargin.issues),
   );
 
+  const rotatedTextOverlap = scoreElements([
+    { ...box('rotated-text-a', 120, 220, 180, 24), type: 'text', text: 'Rotated headline', fontSize: 24, color: '#111827', rotation: 45 },
+    { ...box('rotated-text-b', 250, 220, 180, 24), type: 'text', text: 'Second headline', fontSize: 24, color: '#111827', rotation: -45 },
+  ], page);
+  check(
+    'rotated text boxes are checked for visual overlap',
+    rotatedTextOverlap.issues.some((issue) => issue.id === 'overlap'),
+    JSON.stringify(rotatedTextOverlap.issues),
+  );
+
   const crossAxisOnly = scoreElements([
     box('cross-a', 80, 300, 120, 40),
     box('cross-b', 300, 80, 40, 120),
