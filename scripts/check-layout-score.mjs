@@ -80,6 +80,31 @@ try {
   );
   check('shared coverage utility clips to page bounds', clippedArea === 200 * 300, String(clippedArea));
 
+  const centeredBalance = scoreElements([
+    box('centered', 300, 400, 200, 200),
+  ], page).metrics.balance;
+  const layeredBalance = scoreElements([
+    box('centered-base', 300, 400, 200, 200),
+    box('nested-overlay', 320, 420, 100, 100),
+  ], page).metrics.balance;
+  check(
+    'nested decorative layers do not shift page balance',
+    Math.abs(centeredBalance - layeredBalance) < 0.000001,
+    `single ${centeredBalance}, layered ${layeredBalance}`,
+  );
+
+  const clippedBalance = scoreElements([
+    box('clipped', -100, 400, 300, 200),
+  ], page).metrics.balance;
+  const visibleBalance = scoreElements([
+    box('visible-edge', 0, 400, 200, 200),
+  ], page).metrics.balance;
+  check(
+    'off-page area does not distort page balance',
+    Math.abs(clippedBalance - visibleBalance) < 0.000001,
+    `clipped ${clippedBalance}, visible ${visibleBalance}`,
+  );
+
   const single = scoreElements([box('single', 80, 80, 280, 300)], page).metrics.whitespace;
   const layered = scoreElements([
     box('base', 80, 80, 280, 300),
