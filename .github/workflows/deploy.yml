@@ -2,10 +2,10 @@ name: Deploy StudioPress to GitHub Pages
 
 on:
   push:
+    # Master only. A branch deployment republishes the live site from work that is not merged yet, and
+    # the Pages URL is a single origin, so a feature branch would overwrite what people are using.
     branches:
       - master
-      - feature/color-intelligence
-      - feature/bulk-certificates
   workflow_dispatch:
 
 permissions:
