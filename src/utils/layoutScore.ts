@@ -394,8 +394,13 @@ function scoreCollisions(
     for (let j = i + 1; j < texts.length; j += 1) {
       const a = texts[i];
       const b = texts[j];
-      const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
-      const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+      // Compare the rotated visual footprints, not the unrotated editing rectangles.
+      // This is deliberately conservative: the axis-aligned bounds can overestimate a diagonal
+      // overlap, but they avoid silently missing text that visibly crosses another text box.
+      const boundsA = visualBounds(a);
+      const boundsB = visualBounds(b);
+      const overlapX = Math.min(boundsA.right, boundsB.right) - Math.max(boundsA.left, boundsB.left);
+      const overlapY = Math.min(boundsA.bottom, boundsB.bottom) - Math.max(boundsA.top, boundsB.top);
       // A couple of pixels of bleed is normal for text boxes; a real overlap is not.
       if (overlapX > 6 && overlapY > 6) overlaps += 1;
     }
