@@ -60,12 +60,22 @@ try {
 
   const rotatedTextOverlap = scoreElements([
     { ...box('rotated-text-a', 120, 220, 180, 24), type: 'text', text: 'Rotated headline', fontSize: 24, color: '#111827', rotation: 45 },
-    { ...box('rotated-text-b', 250, 220, 180, 24), type: 'text', text: 'Second headline', fontSize: 24, color: '#111827', rotation: -45 },
+    { ...box('rotated-text-b', 160, 220, 180, 24), type: 'text', text: 'Second headline', fontSize: 24, color: '#111827', rotation: -45 },
   ], page);
   check(
-    'rotated text boxes are checked for visual overlap',
+    'rotated text boxes that physically cross are flagged',
     rotatedTextOverlap.issues.some((issue) => issue.id === 'overlap'),
     JSON.stringify(rotatedTextOverlap.issues),
+  );
+
+  const diagonalNearMiss = scoreElements([
+    { ...box('diagonal-a', 120, 220, 180, 24), type: 'text', text: 'First diagonal', fontSize: 24, color: '#111827', rotation: 45 },
+    { ...box('diagonal-b', 99, 241, 180, 24), type: 'text', text: 'Second diagonal', fontSize: 24, color: '#111827', rotation: 45 },
+  ], page);
+  check(
+    'diagonal text boxes with overlapping bounding corners are not false collision reports',
+    !diagonalNearMiss.issues.some((issue) => issue.id === 'overlap'),
+    JSON.stringify(diagonalNearMiss.issues),
   );
 
   const crossAxisOnly = scoreElements([
