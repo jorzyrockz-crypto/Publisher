@@ -32,7 +32,7 @@ assert.equal(rgb.description, 'Studio Test');
 assert.equal(rgb.colorSpace, 'RGB');
 assert.equal(rgb.profileClass, 'mntr');
 assert.equal(rgb.connectionSpace, 'XYZ ');
-assert.equal(rgb.version, '4.48.0');
+assert.equal(rgb.version, '4.3.0');
 assert.equal(rgb.manufacturer, 'TEST');
 assert.equal(rgb.model, 'MODL');
 assert.equal(rgb.byteLength, 168);
