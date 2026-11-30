@@ -33,6 +33,7 @@ import {
   Download,
   HelpCircle,
   ImagePlus,
+  Layers,
   Loader2,
   Lock,
   Maximize2,
@@ -45,6 +46,8 @@ import {
 import { usePublisher } from '../../context/PublisherContext';
 import { ColorInput } from '../common/ColorInput';
 import { notify } from '../common/NotifyProvider';
+import { renderPageModelToCanvas } from '../../utils/canvasRenderer';
+import { resolveMasterElementsForProject } from '../../utils/printUtils';
 import { GuideGate } from '../common/ToolGuide';
 import { isAGuideOpen } from '../../utils/toolGuides';
 import { TOOL_GUIDES } from '../../constants/toolGuides';
@@ -111,6 +114,21 @@ export const BackdropStudioModal: React.FC = () => {
   const [scope, setScope] = useState<'active' | 'all'>('active');
   const [locked, setLocked] = useState(true);
   const [showMargins, setShowMargins] = useState(false);
+  /**
+   * Show the reader's own page content over the draft backdrop.
+   *
+   * This is the question the whole tool exists to answer — *does my heading read on this ground?* — and until now the
+   * preview answered only half of it: the page's shape and the motif, but never the words that will sit on it. A
+   * certificate's title is 40 pt gold on cream, or navy on navy; no amount of motif picking tells you which without
+   * looking.
+   *
+   * Defaults on, because a preview that has to be switched on is a preview most readers never see. It is overlaid,
+   * never merged: the export path is untouched, and turning it off leaves the bare ground for judging the motif's
+   * own edges.
+   */
+  const [showContent, setShowContent] = useState(() => activePage.elements.length > 0);
+  /** A PNG of the page's own elements, drawn without its background so the draft shows through. */
+  const [contentOverlay, setContentOverlay] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [presetId, setPresetId] = useState(BACKDROP_PALETTES[0].id);
@@ -163,6 +181,48 @@ export const BackdropStudioModal: React.FC = () => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isBackdropStudioOpen, setIsBackdropStudioOpen]);
+
+  /**
+   * The page's content, painted once per element change rather than on every slider tick.
+   *
+   * `renderPageModelToCanvas(..., transparent)` is the same renderer the PNG and PDF exporters use, so what the
+   * preview draws is what will print — not a second, approximate layout that could disagree with the page. It runs
+   * at a modest scale because it is a preview: the backdrop path renders at page size, this only has to be crisp at
+   * ~420 px.
+   */
+  useEffect(() => {
+    if (!isBackdropStudioOpen) return undefined;
+    let cancelled = false;
+    if (activePage.elements.length === 0) {
+      /*
+       * Deferred rather than set synchronously: a synchronous write here is another render in the same commit cycle
+       * for a value the first render already implies. The render reads `elements.length === 0` directly and skips
+       * the layer, so there is nothing to clear — and if a page is emptied while the studio is open, the next paint
+       * clears it.
+       */
+      const clear = window.setTimeout(() => setContentOverlay(null), 0);
+      return () => window.clearTimeout(clear);
+    }
+    const scale = Math.min(1.5, Math.max(0.5, 640 / Math.max(1, pageWidth)));
+    void (async () => {
+      try {
+        const canvas = await renderPageModelToCanvas(
+          activePage,
+          scale,
+          true,
+          resolveMasterElementsForProject(project, activePage)
+        );
+        if (!cancelled) setContentOverlay(canvas.toDataURL('image/png'));
+      } catch {
+        /* A preview that cannot draw is not a reason to block the tool; the ground still shows. */
+        if (!cancelled) setContentOverlay(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // The page object is replaced by every edit, so its identity is the dependency that matters.
+  }, [isBackdropStudioOpen, activePage, project, pageWidth]);
 
   const patch = useCallback((next: Partial<BackdropConfig>) => {
     setConfig((prev) => ({ ...prev, ...next }));
@@ -315,6 +375,29 @@ export const BackdropStudioModal: React.FC = () => {
               <Maximize2 size={13} />
               Margins
             </button>
+            {/*
+              Content over the ground. Disabled rather than hidden on an empty page: a control that vanishes is a
+              control the reader has to rediscover, and its absence is itself an explanation here.
+            */}
+            <button
+              type="button"
+              onClick={() => setShowContent((v) => !v)}
+              disabled={activePage.elements.length === 0}
+              aria-pressed={showContent}
+              title={
+                activePage.elements.length === 0
+                  ? 'This page has no content yet'
+                  : 'Show your page content over the backdrop'
+              }
+              className={`flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-[10.5px] font-bold transition-colors disabled:cursor-default disabled:opacity-40 ${
+                showContent && activePage.elements.length > 0
+                  ? 'bg-accent-soft text-accent-ink'
+                  : 'text-ink-muted hover:bg-surface-sunken'
+              }`}
+            >
+              <Layers size={13} />
+              Content
+            </button>
             <button
               type="button"
               onClick={() => setIsAIImageModalOpen(true)}
@@ -365,6 +448,23 @@ export const BackdropStudioModal: React.FC = () => {
                   aria-label={`Backdrop preview: ${activeMotif.label}`}
                   className="block h-auto w-full"
                 />
+                {/*
+                  The reader's own page, at the same scale as the canvas beneath it. It is an `<img>` of the real
+                  renderer's output rather than a second DOM tree of the page: the whole point is that it is exactly
+                  what will print, and a DOM approximation would be a different thing that merely looked similar.
+
+                  `pointer-events-none` so it cannot intercept the margin-guide toggle's hit area, and it sits under
+                  the guide on purpose — the guide is chrome about the page, the content is the page.
+                */}
+                {showContent && contentOverlay && (
+                  <img
+                    src={contentOverlay}
+                    alt=""
+                    data-backdrop-content
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full select-none"
+                  />
+                )}
                 {showMargins && (
                   <div
                     aria-hidden
@@ -382,7 +482,12 @@ export const BackdropStudioModal: React.FC = () => {
             </div>
 
             <p className="mt-2 shrink-0 text-center text-[10px] text-ink-faint">
-              {pageWidth} × {pageHeight} px — your page, not a fixed ratio
+              {pageWidth} × {pageHeight} px
+              {activePage.elements.length === 0
+                ? ' — an empty page, so only the ground shows'
+                : showContent
+                  ? ' — your content over the draft ground'
+                  : ' — the ground alone'}
             </p>
 
             <div className="mt-3 flex shrink-0 items-center justify-center gap-1.5">

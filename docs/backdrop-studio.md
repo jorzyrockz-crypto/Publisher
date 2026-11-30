@@ -97,6 +97,24 @@ teacher's photograph on the next Apply would be data loss.
 `scope: 'all'` writes to every page **in one `commitProject`**, so a five-page handout comes back with one Undo
 rather than five.
 
+## The preview shows your page, not just the ground
+
+The left column is two layers: the draft backdrop painted into a canvas at the page's aspect, and — over it — the
+page's *own content*, rendered by `renderPageModelToCanvas(activePage, scale, /* transparent */ true, masters)`, the
+same renderer the PNG and PDF exporters use. So what is on screen is what will print, not a similar-looking DOM copy.
+
+It is on by default, because the question a backdrop has to answer is *does my heading read on this ground?* — and a
+preview that must be switched on is one most readers never see. The **Content** toggle turns it off to judge the
+motif's own edges, and is disabled rather than hidden on a page with no elements: a vanishing control has to be
+rediscovered, and its absence explains itself here.
+
+The layer is `aria-hidden` and `pointer-events-none` — the page is already the content, and the overlay must not
+swallow a click meant for the margin guide. It is never merged into the export; it is a preview only.
+
+One property a DOM probe cannot check, and therefore a source gate does: the render must be **transparent**. jsdom has
+no rasteriser, so an opaque render passes every behavioural assertion while making the feature useless — the page
+would be painted over the very ground it is being judged against. `check:backdrop-studio` reads the third argument.
+
 ## Applying: why it does not close
 
 Apply raises a **toast** and leaves the studio open. Both halves of that are deliberate.
@@ -140,7 +158,7 @@ lock and the replace rule instead of writing its own unlocked, stacking element.
 one page under `active`, every page under `all`, each page's own geometry, the lock default, the replace rule, and
 the photograph-is-not-a-backdrop case. Each rule was mutation-tested — breaking it fails the check by name.
 
-`scripts/probe-backdrop-studio.mjs` (44) runs the modal in jsdom against a **recording** 2D context, so it can tell
+`scripts/probe-backdrop-studio.mjs` (55) runs the modal in jsdom against a **recording** 2D context, so it can tell
 "drew a backdrop" from "drew nothing": it asserts the painter issued real drawing calls, filled the canvas edge to
 edge, used the palette it was handed, sized the preview to the page's aspect rather than a square, passed the
 chosen scope and lock through to the context action, and raised a receipt — while the studio stayed open.

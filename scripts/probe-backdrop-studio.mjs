@@ -147,6 +147,10 @@ dom.window.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/webp;base64
 
 /* ── the stubbed context ──────────────────────────────────────────────────────────────── */
 
+/*
+ * A page with content, not an empty sheet: the whole point of the overlay is that a certificate's title can be judged
+ * against a ground, and an empty page would let every assertion below pass without proving anything.
+ */
 const page = {
   id: 'p1',
   name: 'Page 1',
@@ -156,7 +160,23 @@ const page = {
   backgroundColor: '#ffffff',
   margins: { top: 64, right: 64, bottom: 64, left: 64 },
   guides: [],
-  elements: [],
+  elements: [
+    {
+      id: 't1',
+      type: 'text',
+      text: 'Certificate of Achievement',
+      x: 100,
+      y: 240,
+      width: 594,
+      height: 90,
+      rotation: 0,
+      zIndex: 5,
+      fontSize: 40,
+      fontFamily: 'Georgia',
+      color: '#1c2a44',
+      align: 'center',
+    },
+  ],
 };
 const project = { pages: [page, { ...page, id: 'p2' }, { ...page, id: 'p3' }], activePageIndex: 0 };
 
@@ -275,6 +295,41 @@ check(
   draw.gradientStops.some((stops) => stops.some(([, colour]) => /#fdf8ec|#f3e6c9|#c8a24a/i.test(colour))),
   `${draw.gradientStops.length} gradients`
 );
+
+/* ── 2b. the page's own content, over the ground ─────────────────────────────────────── */
+
+{
+  /*
+   * This is the question the tool exists to answer: does the heading read on this ground? The overlay is an image of
+   * `renderPageModelToCanvas`'s output — the same renderer the PNG and PDF exporters use — so the assertion is that
+   * a transparent render of THIS page was produced and placed over the canvas, not that a DOM copy looks similar.
+   */
+  const overlay = q('[data-backdrop-content]');
+  check('the page content is drawn over the ground', Boolean(overlay), 'no content layer');
+  check('it is a rendered image of the page', /^data:image\//.test(overlay?.getAttribute('src') ?? ''), (overlay?.getAttribute('src') ?? '').slice(0, 40));
+  check(
+    'it covers the preview exactly, so it lines up with the ground',
+    /absolute inset-0/.test(overlay?.className ?? '') && /h-full w-full/.test(overlay?.className ?? ''),
+    overlay?.className
+  );
+  check('and it does not intercept clicks meant for the preview', /pointer-events-none/.test(overlay?.className ?? ''), overlay?.className);
+  check(
+    'it is decorative, so a screen reader reads the page rather than a second copy of it',
+    overlay?.getAttribute('aria-hidden') === 'true' && overlay?.getAttribute('alt') === '',
+    'aria'
+  );
+  check('the caption says what is being shown', /your content over the draft ground/.test(text()), text().slice(-80));
+
+  /* The toggle. Off leaves the bare ground, which is how the motif's own edges get judged. */
+  const contentBtn = byText('button', 'Content');
+  check('there is a Content toggle', Boolean(contentBtn), 'no toggle');
+  check('it starts pressed, because a preview you must switch on is one nobody sees', contentBtn?.getAttribute('aria-pressed') === 'true', contentBtn?.getAttribute('aria-pressed'));
+  await click(contentBtn);
+  check('turning it off leaves the ground alone', !q('[data-backdrop-content]'), 'layer still there');
+  check('and the caption says so', /the ground alone/.test(text()), text().slice(-70));
+  await click(byText('button', 'Content'));
+  check('turning it back on restores it', Boolean(q('[data-backdrop-content]')), 'layer missing');
+}
 
 /* ── 3. the controls ─────────────────────────────────────────────────────────────────── */
 

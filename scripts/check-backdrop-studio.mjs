@@ -219,6 +219,45 @@ check(
   'footer actions'
 );
 
+/* ── 5b. the content preview is transparent, and drawn by the export renderer ────────── */
+
+/*
+ * The preview's content layer is the one thing in this tool that a DOM probe cannot check. jsdom has no rasteriser,
+ * so `renderPageModelToCanvas` is stubbed and `toDataURL` returns a fixed string — which means an *opaque* content
+ * render passes every behavioural assertion while making the feature useless: the page would be painted over the
+ * backdrop it is supposed to be judged against.
+ *
+ * Checked here, then, because it is a property of the call rather than of the pixels: the same renderer the exporters
+ * use, called transparent, with the master elements resolved so a letterhead shows too.
+ */
+const contentCall = /renderPageModelToCanvas\(\s*activePage,\s*scale,\s*(true|false)/.exec(modalCode);
+check(
+  'the content overlay renders the page transparently, so the ground shows through',
+  contentCall?.[1] === 'true',
+  contentCall ? `transparent=${contentCall[1]}` : 'call not found'
+);
+check(
+  'and it uses the exporter\'s own renderer rather than a second layout',
+  /from '\.\.\/\.\.\/utils\/canvasRenderer'/.test(modalCode) ||
+    /import \{[^}]*renderPageModelToCanvas[^}]*\} from '\.\.\/\.\.\/utils\/canvasRenderer'/.test(modalCode),
+  'renderer import'
+);
+check(
+  'including the master elements, so a letterhead is previewed too',
+  /resolveMasterElementsForProject\(project, activePage\)/.test(modalCode),
+  'masters'
+);
+check(
+  'the overlay cannot swallow clicks meant for the preview',
+  /data-backdrop-content[\s\S]{0,200}pointer-events-none|pointer-events-none[\s\S]{0,200}data-backdrop-content/.test(modalCode),
+  'pointer-events'
+);
+check(
+  'and it is hidden from assistive tech rather than read twice',
+  /data-backdrop-content[\s\S]{0,220}aria-hidden="true"/.test(modalCode),
+  'aria-hidden'
+);
+
 /* ── 6. the backdrop insertion rules, exercised ──────────────────────────────────────── */
 
 const makePage = (id, width = 794, height = 1123) => ({
