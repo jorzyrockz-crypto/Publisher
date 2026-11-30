@@ -6,6 +6,7 @@ import { SAMPLE_GRAPHICS } from './sampleGraphics';
 import { getStickerById } from './stickerLibrary';
 import { enhanceProject } from '../utils/templateEnhance';
 import { polishProject } from '../utils/templatePolish';
+import { inferFontRole } from '../utils/fontCustomization';
 import { WORDART_POSTER_TEMPLATES } from './posterWordArtTemplates';
 import { CHAMPS_READING_TEMPLATES } from './champsReadingTemplates';
 import { CHAMPS_TARPAPEL_TEMPLATES } from './champsTarpapel';
@@ -4985,7 +4986,22 @@ export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) =>
   // Forms are exempt. A reading log's rules, column widths and millimetre margins *are* the
   // design, so neither pass may re-place artwork or re-space the page — `polishPage` would
   // happily nudge a 15-row table off its printed baseline.
-  if (tpl.category === 'Champs Reading') return tpl;
+  if (tpl.category === 'Champs Reading') {
+    // Keep the precise print-form geometry untouched, but still tag every editable text box
+    // so universal font schemes work consistently across the entire catalogue.
+    return {
+      ...tpl,
+      project: {
+        ...tpl.project,
+        pages: tpl.project.pages.map((page) => ({
+          ...page,
+          elements: page.elements.map((el) =>
+            el.type === 'text' ? { ...el, fontRole: el.fontRole ?? inferFontRole(el) } : el,
+          ),
+        })),
+      },
+    };
+  }
   const { project } = enhanceProject(tpl.project, tpl.category, tpl.thumbnailColor);
   // Then the design pass: artwork, margins, rhythm and contrast (see utils/templatePolish).
   // The gallery thumbnail renders this project, so what you see is what you get.
