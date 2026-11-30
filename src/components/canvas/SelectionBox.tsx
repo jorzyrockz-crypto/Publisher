@@ -17,6 +17,14 @@ export interface ResizeMeta {
 interface SelectionBoxProps {
   element: PublisherElement;
   zoom: number;
+  /**
+   * Snap the edges being dragged to the grid, in **design px**. Absent when the grid switch is off.
+   *
+   * Resizing ignored snapping entirely: a box could be dragged to a grid line and then resized a pixel off it.
+   * Only the moving edges are quantised — the anchored side must not creep, or resizing from a corner would
+   * slowly walk the whole box across the page.
+   */
+  gridStep?: number | null;
   onResize: (
     newX: number,
     newY: number,
@@ -41,6 +49,7 @@ interface SelectionBoxProps {
 export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
   element,
   zoom,
+  gridStep = null,
   onResize,
   onRotate,
   onMoveMouseDown,
@@ -114,6 +123,26 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
           const lockedW = Math.max(20, nextH * ratio);
           if (handle.includes('w')) nextX = startX + (startW - lockedW);
           nextW = lockedW;
+        }
+      }
+
+      // Quantise the edges the handle actually moves. `w`/`n` handles move the left/top edge and keep the far
+      // side still; `e`/`s` handles do the reverse. Nothing else is touched, so the anchored edge never drifts.
+      if (gridStep && gridStep > 0) {
+        const snap = (v: number) => Math.round(v / gridStep) * gridStep;
+        if (handle.includes('e')) nextW = Math.max(20, snap(nextX + nextW) - nextX);
+        if (handle.includes('w')) {
+          const right = nextX + nextW;
+          const left = Math.min(snap(nextX), right - 20);
+          nextW = right - left;
+          nextX = left;
+        }
+        if (handle.includes('s')) nextH = Math.max(10, snap(nextY + nextH) - nextY);
+        if (handle.includes('n')) {
+          const bottom = nextY + nextH;
+          const top = Math.min(snap(nextY), bottom - 10);
+          nextH = bottom - top;
+          nextY = top;
         }
       }
 

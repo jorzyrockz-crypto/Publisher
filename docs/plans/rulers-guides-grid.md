@@ -61,7 +61,25 @@ inches** and calls it 1. Every "2 inches from the edge" measurement a teacher ma
 wrong by 2×. `docs/tarpaulin.md` and `printSize.ts` both say `pxPerInchFor(page)` is the only correct
 conversion; the ruler is the one surface that never calls it.
 
-### 3. There is no grid
+### 3. There is no grid  — **DONE**
+> **Resolved.** The grid is now real and it snaps. `calculateSnap` takes a `SnapGrid` (`{ step, offset }`) and
+> treats it as one more candidate per axis, so a guide or the page centre still wins when it is closer. The step
+> follows the publication the way the ruler does — half an inch on paper (48 design px), six inches on a banner
+> (288 px at its own 48 px/in) — and `PageCanvas` draws the overlay at that same number, so the lines on screen
+> are the lines a drag lands on.
+>
+> It applies to **both** gestures: the drag passes `snapToGrid ? { step: gridStep } : null` into `calculateSnap`,
+> and `SelectionBox` quantises only the edges a resize handle actually moves, so the anchored side never creeps.
+>
+> The Edit drawer's combined Snap pill was showing `snapToGuides || snapToGrid` and toggling on
+> `!(snapToGuides || snapToGrid)`: with guides off and grid on it reported "on" and one click turned both off. It
+> now reads `snapToGuides && snapToGrid` and its title names which half is on.
+>
+> Verified by `check-grid.mjs` (29 checks): the grid on/off difference, the threshold, the centre edge, guides
+> beating a grid line, a zero step being ignored, and source checks that the switch reaches both the drag and the
+> resize. Removing the grid from `calculateSnap` fails two of them; dropping `gridStep` from `SelectionBox` fails
+> five.
+
 
 What "Grid" draws (`PageCanvas.tsx:1103-1112`) is a flat 24 px CSS background — not tied to inches, not
 tied to `pxPerInch`, no major/minor distinction, no count, and **no snapping at all**. `snapToGrid` is
@@ -172,7 +190,7 @@ a letter sheet gets 1 in / ¼ in, a business card gets ½ in / ⅛ in. Step ladd
 - **Done when:** a 4 × 8 ft tarpaulin's ruler reads `0 ft` … `8 ft` and `check:tarpaulin` can assert
   that the number of major ticks × `pxPerInch` equals the page's `pageInches()`.
 
-**0.3 Wire up (or remove) grid snapping.** Grid becomes a real, configurable grid: ``{ step, subdivision,
+**0.3 Wire up (or remove) grid snapping. — DONE** Grid becomes a real, configurable grid: ``{ step, subdivision,
 snap }` in design px, derived from the page's unit — ½ in for paper, 6 in for a banner — with a visible
 major/minor rule rendered in **design space inside the page** (so it scales and clips with the paper
 instead of being a screen-space background), and `calculateSnap` gains a `grid` parameter used only when
@@ -260,7 +278,7 @@ The mutation discipline from the last change applies: for each of these, re-intr
 1. **0.1 geometry module + ruler alignment** — the thing you can see. Small, and it makes the rest testable.
 2. **0.2 per-page inch** — same file, and it makes bannery pages honest.
 3. **0.5 tile overlay** — it is reading a page it never consulted; one call site.
-4. **0.3 grid + snapping** — wire it or remove it; do not leave the dead switch.
+4. **0.3 grid + snapping** — ✅ done: the switch snaps on drag *and* resize, and shows its true state.
 5. **0.4 guides movable/shared/master** — the most UI, so it follows the geometry it depends on.
 6. **P1 safe-area rules per publication type** — the design work, once the plumbing is honest.
 7. **P2 catalogue audit + the 15 fixes** — report, fix, then fail.

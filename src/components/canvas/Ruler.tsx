@@ -35,10 +35,24 @@ const MAX_TICKS = 4000;
 const PAPER_FILL = '#ffffff';
 const OUTSIDE_FILL = '#f1f5f9';
 
+/**
+ * What the ruler is counting.
+ *
+ * A tarpaulin is sold by the foot, so it reads in feet; paper reads in inches. A **tarpapel is not a length at
+ * all** — it is N sheets of A4 glued together, and the thing the teacher lays out against is where the sheets
+ * meet. So it reads in sheets: whole ones labelled, the seam itself the major tick.
+ */
+export interface SheetRuler {
+  /** Printed width of one sheet, in design px (*not* the printable area — the sheet as cut). */
+  sheetSize: number;
+  /** Sheets across this axis. */
+  count: number;
+}
+
 export interface RulerTick {
   /** Distance from the track's start, in **layout** px. Negative to the left of / above the paper. */
   position: number;
-  /** Signed inches from the paper's edge — the number under the tick. */
+  /** Signed inches from the paper's edge — the number under the tick. Unused by the sheet dialect. */
   inches: number;
   /** Carries a number. */
   major: boolean;
@@ -61,6 +75,11 @@ export function formatInches(value: number): string {
   if (rest === 0 && whole === 0) return '0"';
   if (rest === 0 && whole % 12 === 0) return `${sign}${whole / 12}'`;
   return `${sign}${whole > 0 ? whole : ''}${EIGHTHS[rest]}"`;
+}
+
+/** `Sheet 1`, `Sheet 2` … counting from one, the way a courier counts. */
+export function formatSheet(index: number): string {
+  return `S${index}`;
 }
 
 /** Layout px per printed inch, for this page at this zoom. */
@@ -121,6 +140,51 @@ export function trackTicks(
 }
 
 /**
+ * Ticks for a **tarpapel**, in layout px across the whole track: every seam is a major tick and every quarter
+ * sheet a minor one, so the grid on the ruler is the grid the sheets will be cut on.
+ *
+ * A sheet is `sheetSize` design px; `count` of them span the page. The ladder coarsens when the labels would
+ * collide on screen, exactly as the inch ladder does.
+ */
+export function sheetTicks(
+  trackLength: number,
+  origin: number,
+  pageLength: number,
+  sheet: SheetRuler,
+  unit: number
+): RulerTick[] {
+  if (!(sheet.sheetSize > 0) || !(sheet.count > 0) || !(trackLength > 0) || !Number.isFinite(unit)) return [];
+  const scale = unit > 0 ? unit : 1;
+  const perSheetLayout = sheet.sheetSize * scale;
+  if (!(perSheetLayout > 0)) return [];
+
+  // Whole sheets when there is room for the labels, every other one when there is not.
+  const labelEvery = perSheetLayout >= MIN_LABEL_PX ? 1 : perSheetLayout * 2 >= MIN_LABEL_PX ? 2 : Math.max(1, Math.ceil(MIN_LABEL_PX / perSheetLayout));
+  const minor = labelEvery === 1 ? 1 / 4 : 1 / 2;
+  const stepSheet = Math.min(minor, labelEvery);
+
+  const paperStart = origin;
+  const paperEnd = origin + pageLength * scale;
+  const first = Math.floor((0 - paperStart) / (stepSheet * perSheetLayout));
+  const last = Math.ceil((trackLength - paperStart) / (stepSheet * perSheetLayout));
+  if (last - first > MAX_TICKS) return [];
+
+  const ticks: RulerTick[] = [];
+  for (let i = first; i <= last; i += 1) {
+    const sheets = i * stepSheet;
+    const position = paperStart + sheets * perSheetLayout;
+    const onWhole = Math.abs(sheets - Math.round(sheets)) < 1e-6;
+    const major = onWhole && Math.abs(Math.round(sheets) % labelEvery) === 0;
+    // The tick at the far edge closes the last sheet, it does not begin another one — labelling it "S4" on a
+    // three-sheet poster is a sheet that does not exist.
+    const label = major && Math.round(sheets) < sheet.count ? formatSheet(Math.round(sheets) + 1) : undefined;
+    ticks.push({ position, inches: sheets * (sheet.sheetSize / 96), major, label });
+  }
+  // A seam past the last sheet is the far edge, not a sheet that exists.
+  return ticks.filter((t) => t.position >= paperStart - 0.5 && t.position <= paperEnd + 0.5);
+}
+
+/**
  * The page's own ladder, from 0 to its far edge, in **design** px.
  *
  * `unit` is not used for the positions — those are a property of the page — it only decides how fine the
@@ -156,10 +220,13 @@ interface RulerBaseProps {
   /** Design px → visual px. */
   zoom: number;
   /**
-   * Visual px → layout px, when the shell is scaled (docs/display-scale.md). Pointer maths keeps `zoom`,
-   * because a pointer delta is a screen distance; tick positions need the painted scale.
+   * **Layout px per visual px** — the reciprocal of the shell scale, i.e. `1 / uiScale`.
+   *
+   * Named for the direction it is applied, because the divide/multiply confusions here are not hypothetical:
+   * a visual delta (a `clientX` difference, a measured rect width) becomes layout px by multiplying by this,
+   * and layout px becomes visual by dividing by it. `docs/display-scale.md`.
    */
-  layoutScale?: number;
+  inverseLayoutScale?: number;
   /** Design px per printed inch for **this page** — 96 on paper, 48 on a banner (`pxPerInchFor`). */
   pxPerInch: number;
   /**
@@ -167,11 +234,16 @@ interface RulerBaseProps {
    *
    * When present it *is* the paper's far edge, so `unit = measuredPageLength / pageLength` and the white
    * band ends exactly where the sheet does — no accumulation of an assumed zoom that is a hair off the
-   * browser's own rendering. Absent (before the first measurement) it falls back to `zoom * layoutScale`.
+   * browser's own rendering. Absent (before the first measurement) it falls back to `zoom * inverseLayoutScale`.
    */
   measuredPageLength?: number;
   /** Layout px from the track's start to the paper's leading edge. Measured by the caller. */
   origin: number;
+  /**
+   * When set, this axis is a **tarpapel**: it ticks sheets instead of inches, because that is the unit the
+   * poster is assembled in. Absent for paper and banners, which measure length.
+   */
+  sheet?: SheetRuler;
   /** Pointer position along the track, in layout px from the track's start. */
   cursor?: number;
   onAddGuide: (position: number) => void;
@@ -193,9 +265,10 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
   trackLength,
   pageLength,
   zoom,
-  layoutScale = 1,
+  inverseLayoutScale = 1,
   pxPerInch,
   measuredPageLength,
+  sheet,
   origin,
   cursorX,
   onAddGuide,
@@ -207,18 +280,20 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
    * white band cannot drift from the paper by a fraction of a pixel per inch. The zoom is only the
    * fallback for the frame before the first measurement lands.
    */
-  const unit = measuredPageLength && pageLength > 0 ? measuredPageLength / pageLength : zoom * layoutScale;
-  const ticks = trackTicks(trackLength, origin, pageLength, pxPerInch, unit);
+  const unit = measuredPageLength && pageLength > 0 ? measuredPageLength / pageLength : zoom * inverseLayoutScale;
+  const ticks = sheet
+    ? sheetTicks(trackLength, origin, pageLength, sheet, unit)
+    : trackTicks(trackLength, origin, pageLength, pxPerInch, unit);
   const paper = paperSpan(trackLength, origin, pageLength, unit);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const scale = layoutScale > 0 ? layoutScale : 1;
-    // `rect` and `clientX` are both *visual* px, so the delta converts to layout px by multiplying the
-    // reciprocal of the shell scale — the old code divided, which put a guide at 1/uiScale² of its click on a
-    // scaled screen. Then layout px → design px by the same `unit` the ticks are drawn with, so a guide lands
-    // where the tick under the pointer says it will.
-    const fromTrack = (e.clientX - rect.left) * scale;
+    const inverseScale = inverseLayoutScale > 0 ? inverseLayoutScale : 1;
+    // `rect` and `clientX` are both *visual* px, so the delta converts to layout px by multiplying by
+    // `inverseLayoutScale` — the old code divided by the shell scale, which put a guide at 1/uiScale² of its
+    // click. Then layout px → design px by the same `unit` the ticks are drawn with, so a guide lands where
+    // the tick under the pointer says it will.
+    const fromTrack = (e.clientX - rect.left) * inverseScale;
     onAddGuide(Math.round((fromTrack - origin) / (unit > 0 ? unit : 1)));
   };
 
@@ -305,22 +380,25 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
   trackLength,
   pageLength,
   zoom,
-  layoutScale = 1,
+  inverseLayoutScale = 1,
   pxPerInch,
   measuredPageLength,
+  sheet,
   origin,
   cursorY,
   onAddGuide,
 }) => {
   /** Design unit → layout pixel, for everything drawn. See `HorizontalRuler` for why the measurement wins. */
-  const unit = measuredPageLength && pageLength > 0 ? measuredPageLength / pageLength : zoom * layoutScale;
-  const ticks = trackTicks(trackLength, origin, pageLength, pxPerInch, unit);
+  const unit = measuredPageLength && pageLength > 0 ? measuredPageLength / pageLength : zoom * inverseLayoutScale;
+  const ticks = sheet
+    ? sheetTicks(trackLength, origin, pageLength, sheet, unit)
+    : trackTicks(trackLength, origin, pageLength, pxPerInch, unit);
   const paper = paperSpan(trackLength, origin, pageLength, unit);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const scale = layoutScale > 0 ? layoutScale : 1;
-    const fromTrack = (e.clientY - rect.top) * scale;
+    const inverseScale = inverseLayoutScale > 0 ? inverseLayoutScale : 1;
+    const fromTrack = (e.clientY - rect.top) * inverseScale;
     onAddGuide(Math.round((fromTrack - origin) / (unit > 0 ? unit : 1)));
   };
 
