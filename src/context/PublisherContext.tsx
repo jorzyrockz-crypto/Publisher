@@ -1,5 +1,4 @@
 ﻿import React, {
-  createContext,
   useContext,
   useState,
   useCallback,
@@ -7,6 +6,7 @@
   useMemo,
   useRef,
 } from 'react';
+import { PublisherContext } from './publisherContextInstance';
 import {
   DEFAULT_GROUP_COLOR,
   nextGroupColor,
@@ -90,7 +90,7 @@ import {
 /** The four ways the canvas can present a document. */
 export type ViewMode = 'artboard' | 'single' | 'continuous' | 'spread';
 
-interface PublisherContextType {
+export interface PublisherContextType {
   project: DocumentProject;
   activePage: Page;
   selectedElementIds: string[];
@@ -417,8 +417,6 @@ export interface WorkspaceTab {
   tabColor?: string;
   updatedAt: number;
 }
-
-const PublisherContext = createContext<PublisherContextType | null>(null);
 
 const BRAND_KITS_STORAGE_KEY = 'studiopress_brand_kits_v1';
 
