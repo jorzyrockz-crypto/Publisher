@@ -106,9 +106,43 @@ function readCopy(page: Page): TypeCopy | null {
   );
   if (texts.length < 2) return null;
 
-  const bySize = [...texts].sort((a, b) => b.fontSize - a.fontSize);
-  const titleSource = bySize[0];
-  const title = (titleSource.text || "").trim().replace(/\s+/g, " ");
+  // Match the headline logic used by the enhancement pass: the largest text block
+  // is not necessarily the title. Recipient names, quotations, captions, and body copy
+  // can be larger in deliberately asymmetric layouts.
+  const titleHint = /(?:^|[-_\s])(title|headline|heading|hero|banner|masthead|display)(?:$|[-_\s])/i;
+  const excludedHint = /(?:recipient|awardee|student|learner|honoree|signature|caption|footer|date|address|phone|email|school-year|subtitle|description|body|paragraph|quote|label|tagline)/i;
+  const cleanTitle = (el: TextElement) =>
+    (el.text || "").replace(/\{\{[^}]+\}\}/g, "").replace(/\s+/g, " ").trim();
+  const titleScore = (el: TextElement) => {
+    const copy = cleanTitle(el);
+    const identity = `${el.id} ${el.name ?? ""}`;
+    const words = copy.split(/\s+/).filter(Boolean).length;
+    const concise = copy.length >= 3 && copy.length <= 64 && words <= 10;
+    const hinted = titleHint.test(identity);
+    const excluded = excludedHint.test(identity);
+    const sentence = /[.!?]$/.test(copy) && copy.length > 24;
+    return Math.min(el.fontSize, 72) * 1.35 +
+      (el.fontWeight === "bold" || Number(el.fontWeight) >= 700 ? 5 : 0) +
+      (el.fontRole === "display" || el.fontRole === "script" ? 9 : 0) +
+      Math.max(0, 1 - el.y / Math.max(1, ...page.elements.map((item) => item.y + item.height))) * 5 +
+      (hinted ? 100 : 0) - (excluded ? 45 : 0) - (!concise ? 35 : 0) - (sentence ? 18 : 0);
+  };
+  const explicitlyNamed = texts
+    .filter((el) => titleHint.test(`${el.id} ${el.name ?? ""}`) &&
+      !excludedHint.test(`${el.id} ${el.name ?? ""}`))
+    .sort((a, b) => titleScore(b) - titleScore(a));
+  const candidates = texts.filter((el) => {
+    const identity = `${el.id} ${el.name ?? ""}`;
+    const copy = cleanTitle(el);
+    return !excludedHint.test(identity) && copy.length >= 3 && copy.length <= 64 &&
+      copy.split(/\s+/).filter(Boolean).length <= 10 &&
+      !(/[.!?]$/.test(copy) && copy.length > 24);
+  });
+  const titleSource = explicitlyNamed[0] ??
+    [...(candidates.length ? candidates : texts)].sort(
+      (a, b) => titleScore(b) - titleScore(a) || a.y - b.y,
+    )[0];
+  const title = cleanTitle(titleSource);
   if (!title) return null;
 
   const contactPattern =
@@ -130,8 +164,7 @@ function readCopy(page: Page): TypeCopy | null {
     .filter((el) => el.id !== eyebrowSource?.id)
     .sort((a, b) => b.text.length - a.text.length)[0];
 
-  const clean = (value: string, limit: number) =>
-    value.trim().replace(/\s+/g, " ").slice(0, limit);
+  const clean = (value: string) => value.trim().replace(/\s+/g, " ");
 
   const used = new Set([
     titleSource.id,
@@ -141,17 +174,29 @@ function readCopy(page: Page): TypeCopy | null {
   ]);
   const leftovers = texts
     .filter((el) => !used.has(el.id))
-    .map((el) => clean(el.text, 140))
+    .map((el) => clean(el.text))
     .filter(Boolean);
+  const eyebrow = clean(eyebrowSource?.text || "");
+  const body = [clean(bodySource?.text || ""), ...leftovers]
+    .filter(Boolean)
+    .join("  ·  ");
+  const footer = clean(footerSource?.text || "");
+
+  // A composed layout must never silently delete a user's words to make the design fit.
+  // If copy exceeds the measured slots, decline the composition and let the original
+  // editable layout win instead of truncating names, dates, citations, or body text.
+  if (
+    title.length > 92 ||
+    eyebrow.length > 52 ||
+    body.length > 430 ||
+    footer.length > 96
+  ) return null;
 
   return {
-    eyebrow: clean(eyebrowSource?.text || "", 52),
-    title: title.slice(0, 92),
-    body: [clean(bodySource?.text || "", 340), ...leftovers]
-      .filter(Boolean)
-      .join("  ·  ")
-      .slice(0, 430),
-    footer: clean(footerSource?.text || "", 96),
+    eyebrow,
+    title,
+    body,
+    footer,
     titleSource,
     eyebrowSource,
   };
@@ -316,17 +361,124 @@ function fitHeadline(
 ) {
   const heavy =
     Number(weight) >= 600 || String(weight).toLowerCase().includes("bold");
-  const perCharRatio = (uppercase ? 0.74 : 0.66) + (heavy ? 0.03 : 0);
+  const weightFactor = heavy ? 1.06 : 1;
+  // Approximate glyph advances rather than treating every character as equally wide.
+  // This is intentionally conservative and independent of browser/font measurement APIs.
+  const glyphWidth = (character: string) => {
+    if (/\s/.test(character)) return 0.28;
+    if (/[ilI1|.,'!:;]/.test(character)) return 0.3;
+    if (/[mwMW@%&]/.test(character)) return 0.88;
+    if (/[A-Z0-9]/.test(character)) return uppercase ? 0.69 : 0.66;
+    if (/[()\[\]{}]/.test(character)) return 0.38;
+    if (/[—–-]/.test(character)) return 0.58;
+    return 0.54;
+  };
   const measure = (size: number) => {
-    const perLine = Math.max(5, Math.floor(width / (size * perCharRatio)));
-    return Math.max(1, Math.ceil(text.length / perLine));
+    const maxAdvance = Math.max(1, width / (size * weightFactor));
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    let lines = 1;
+    let lineAdvance = 0;
+
+    for (const word of words) {
+      const wordAdvance = [...word].reduce((sum, character) => sum + glyphWidth(character), 0);
+      const spaceAdvance = lineAdvance > 0 ? glyphWidth(" ") : 0;
+
+      if (lineAdvance > 0 && lineAdvance + spaceAdvance + wordAdvance <= maxAdvance) {
+        lineAdvance += spaceAdvance + wordAdvance;
+        continue;
+      }
+      if (lineAdvance > 0) {
+        lines += 1;
+        lineAdvance = 0;
+      }
+
+      // Long unbroken words still wrap at character boundaries.
+      if (wordAdvance > maxAdvance) {
+        let chunkAdvance = 0;
+        for (const character of word) {
+          const advance = glyphWidth(character);
+          if (chunkAdvance > 0 && chunkAdvance + advance > maxAdvance) {
+            lines += 1;
+            chunkAdvance = 0;
+          }
+          chunkAdvance += advance;
+        }
+        lineAdvance = chunkAdvance;
+      } else {
+        lineAdvance = wordAdvance;
+      }
+    }
+    return lines;
   };
 
   let size = startSize;
   while (size > minSize && measure(size) > maxLines) {
-    size -= Math.max(1, Math.round(startSize * 0.05));
+    size = Math.max(minSize, size - Math.max(1, Math.round(startSize * 0.05)));
   }
-  return { size, lines: measure(size) };
+  const lines = measure(size);
+  return { size, lines, fits: lines <= maxLines, measure };
+}
+
+/**
+ * Estimates wrapped body-copy lines using word boundaries and approximate glyph advances.
+ * This is a conservative layout estimate, not browser font measurement.
+ */
+function measureBodyLines(text: string, width: number, fontSize: number): number {
+  const glyphWidth = (character: string) => {
+    if (/\s/.test(character)) return 0.29;
+    if (/[ilI1|.,'!:;]/.test(character)) return 0.3;
+    if (/[mwMW@%&]/.test(character)) return 0.88;
+    if (/[A-Z0-9]/.test(character)) return 0.66;
+    if (/[()\[\]{}]/.test(character)) return 0.38;
+    if (/[—–-]/.test(character)) return 0.58;
+    return 0.54;
+  };
+  const maxAdvance = Math.max(1, width / (fontSize * 1.06));
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return 0;
+  let lines = 1;
+  let lineAdvance = 0;
+  for (const word of words) {
+    const characters = [...word];
+    const wordAdvance = characters.reduce((sum, character) => sum + glyphWidth(character), 0);
+    const withSpace = lineAdvance > 0 ? glyphWidth(" ") : 0;
+    if (lineAdvance > 0 && lineAdvance + withSpace + wordAdvance <= maxAdvance) {
+      lineAdvance += withSpace + wordAdvance;
+      continue;
+    }
+    if (lineAdvance > 0) { lines += 1; lineAdvance = 0; }
+    if (wordAdvance > maxAdvance) {
+      for (const character of characters) {
+        const advance = glyphWidth(character);
+        if (lineAdvance > 0 && lineAdvance + advance > maxAdvance) { lines += 1; lineAdvance = 0; }
+        lineAdvance += advance;
+      }
+    } else lineAdvance = wordAdvance;
+  }
+  return lines;
+}
+
+/**
+ * Fits short supporting labels on one line. They are allowed to become smaller, but never
+ * to wrap into a box whose height was designed for a single line.
+ */
+function fitAuxiliaryText(
+  text: string,
+  width: number,
+  startSize: number,
+  minSize = 8,
+) {
+  const advance = [...text].reduce((sum, character) => {
+    if (/\s/.test(character)) return sum + 0.3;
+    if (/[ilI1|.,'!:;]/.test(character)) return sum + 0.32;
+    if (/[mwMW@%&]/.test(character)) return sum + 0.9;
+    if (/[A-Z0-9]/.test(character)) return sum + 0.72;
+    return sum + 0.56;
+  }, 0);
+  const fitsAt = (size: number) => advance * size * 1.08 <= width;
+  let size = startSize;
+  while (size > minSize && !fitsAt(size)) size -= 1;
+  return { size, fits: fitsAt(size) };
 }
 
 /** Blocks must not touch: a composition that overlaps is worse than the layout it replaced. */
@@ -502,6 +654,10 @@ export function composeEditorial(
     titleWeight,
     titleUpperCase,
   );
+  // If the headline still exceeds its line budget at the minimum size, preserve
+  // the original template instead of squeezing the title into an unsafe text box.
+  if (!fitted.fits) return null;
+
   const eyebrowSize = Math.max(
     9,
     Math.round(short * (isStationery ? 0.017 : 0.0155)),
@@ -511,19 +667,30 @@ export function composeEditorial(
     Math.round(short * (isStationery ? 0.024 : 0.0215)),
   );
   const footerSize = Math.max(9, Math.round(short * 0.016));
+  const fittedEyebrow = copy.eyebrow
+    ? fitAuxiliaryText(copy.eyebrow.toUpperCase(), textW, eyebrowSize)
+    : { size: eyebrowSize, fits: true };
+  const fittedFooter = copy.footer
+    ? fitAuxiliaryText(copy.footer, textW, footerSize)
+    : { size: footerSize, fits: true };
+
+  // Labels and contact lines have deliberately shallow boxes. If either cannot
+  // remain on one readable line, retain the original template rather than clip it.
+  if (!fittedEyebrow.fits || !fittedFooter.fits) return null;
 
   const gap = Math.round(short * (isStationery ? 0.03 : 0.022));
   const ruleH = Math.max(3, Math.round(short * 0.0075));
   const ruleW = Math.round(short * 0.1);
 
-  const buildTypeLayout = (headlineSize: number): PublisherElement[] => {
-    const titleH = Math.round(fitted.lines * headlineSize * 1.12);
-    const bodyPerLine = Math.max(14, Math.floor(textW / (bodySize * 0.52)));
-    const bodyLines = copy.body
-      ? Math.max(1, Math.ceil(copy.body.length / bodyPerLine))
-      : 0;
+  const buildTypeLayout = (headlineSize: number): PublisherElement[] | null => {
+    const titleLines = fitted.measure(headlineSize);
+    const titleH = Math.round(titleLines * headlineSize * 1.12);
+    const bodyTextWidth = textW * (centred ? 1 : 0.95);
+    const bodyLines = copy.body ? measureBodyLines(copy.body, bodyTextWidth, bodySize) : 0;
     const bodyH = Math.round(bodyLines * bodySize * 1.55);
-    const eyebrowH = copy.eyebrow ? Math.round(eyebrowSize * 1.8) : 0;
+    const actualEyebrowSize = fittedEyebrow.size;
+    const actualFooterSize = fittedFooter.size;
+    const eyebrowH = copy.eyebrow ? Math.round(actualEyebrowSize * 1.8) : 0;
     const contentH =
       (copy.eyebrow ? eyebrowH + gap : 0) +
       titleH +
@@ -536,7 +703,7 @@ export function composeEditorial(
     const panelTop = typeRect.y;
     const panelH = typeRect.height;
     const footerZone = copy.footer
-      ? margin + Math.round(footerSize * 2.4)
+      ? margin + Math.round(actualFooterSize * 2.4)
       : margin;
     const available = panelH - footerZone - margin;
     // Slack is shared out rather than left in one heap: a little above the block, and a little
@@ -563,12 +730,12 @@ export function composeEditorial(
           { x: textX, y, width: textW, height: eyebrowH },
           copy.eyebrow,
           {
-            fontSize: eyebrowSize,
+            fontSize: actualEyebrowSize,
             fontWeight: 700,
             color: inkMuted,
             fontFamily: copy.eyebrowSource?.fontFamily || titleFamily,
             align,
-            letterSpacing: Math.max(1, Math.round(eyebrowSize * 0.18)),
+            letterSpacing: Math.max(1, Math.round(actualEyebrowSize * 0.18)),
             uppercase: true,
             zIndex: 6,
           },
@@ -617,7 +784,7 @@ export function composeEditorial(
     // The footer is pinned to the bottom of the panel, so its position is known before the body
     // is placed. Body copy that would crowd it comes down a point at a time until it fits: the
     // last line of a paragraph must never sit on the rule above the footer.
-    const footerY = panelTop + panelH - margin - Math.round(footerSize * 1.7);
+    const footerY = panelTop + panelH - margin - Math.round(actualFooterSize * 1.7);
     const hairY = footerY - Math.max(gap, Math.round(short * 0.024));
     const bodyLimit = copy.footer ? hairY - Math.round(gap * 0.8) : typeRect.y + typeRect.height - margin;
 
@@ -626,10 +793,14 @@ export function composeEditorial(
       let bodyHeight = bodyH;
       while (bodyFontSize > 9 && y + bodyHeight > bodyLimit) {
         bodyFontSize -= 1;
-        const perLine = Math.max(12, Math.floor(textW / (bodyFontSize * 0.52)));
-        const lines = Math.max(1, Math.ceil(copy.body.length / perLine));
+        const bodyTextWidth = textW * (centred ? 1 : 0.95);
+        const lines = measureBodyLines(copy.body, bodyTextWidth, bodyFontSize);
         bodyHeight = Math.round(lines * bodyFontSize * 1.55);
       }
+      // Shrinking is a readability compromise, not permission to collide with the footer
+      // or run past the panel. If the smallest supported body size still cannot fit,
+      // keep the user's original layout instead of shipping clipped or overlapping copy.
+      if (y + bodyHeight > bodyLimit) return null;
       blocks.push(
         baseText(
           `cmp-body-${page.id}`,
@@ -669,16 +840,16 @@ export function composeEditorial(
             x: textX,
             y: footerY,
             width: textW,
-            height: Math.round(footerSize * 1.9),
+            height: Math.round(actualFooterSize * 1.9),
           },
           copy.footer,
           {
-            fontSize: footerSize,
+            fontSize: actualFooterSize,
             fontWeight: 600,
             color: inkMuted,
             fontFamily: "Inter",
             align,
-            letterSpacing: Math.round(footerSize * 0.06),
+            letterSpacing: Math.round(actualFooterSize * 0.06),
             zIndex: 6,
           },
         ),
@@ -692,12 +863,11 @@ export function composeEditorial(
   // sizes and keep the first layout whose blocks are clean, rather than shipping an overlap.
   let chosen: PublisherElement[] | null = null;
   for (const factor of [1, 0.94, 0.88, 0.81, 0.74]) {
-    const candidate = [
-      ...elements,
-      ...buildTypeLayout(
-        Math.max(size(0.03), Math.round(fitted.size * factor)),
-      ),
-    ];
+    const typeLayout = buildTypeLayout(
+      Math.max(size(0.03), Math.round(fitted.size * factor)),
+    );
+    if (!typeLayout) continue;
+    const candidate = [...elements, ...typeLayout];
     if (!hasBlockCollision(candidate)) {
       chosen = candidate;
       break;

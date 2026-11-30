@@ -156,7 +156,14 @@ export function placeArtwork(
     return { ...image, src: art.src, name: art.name } as PublisherElement;
   });
 
-  if (isTypeOnlyCategory(category)) return elements;
+  // Certificates and formal reports should not acquire a full-page stock photograph
+  // merely because their page has few elements. Their hierarchy, seals, borders, and
+  // whitespace are the composition; keep any explicitly authored image slots above.
+  if (
+    isTypeOnlyCategory(category) ||
+    category === "Certificate" ||
+    category === "Narrative Report"
+  ) return elements;
 
   // Any picture at all counts, full bleed included: a template that already ships its own
   // photograph must not get a second one stacked on top of it (with a veil over both).
