@@ -28,12 +28,12 @@ const check = (name, condition, detail = '') => {
     console.log(`  FAIL  ${name}${detail ? ` — ${detail}` : ''}`);
   }
 };
-const read = (p) => readFileSync(p, 'utf8');
+const read = (p) => readFileSync(p, 'utf8').replace(/\r\n?/g, '\n');
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    return statSync(path).isDirectory() ? walk(path) : path.endsWith('.tsx') ? [path] : [];
+    const filePath = join(dir, name).replace(/\\/g, '/');
+    return statSync(filePath).isDirectory() ? walk(filePath) : filePath.endsWith('.tsx') ? [filePath] : [];
   });
 
 // ── The palette has one implementation ──────────────────────────────────────────────────────────
