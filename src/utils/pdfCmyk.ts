@@ -169,9 +169,9 @@ export function buildCmykPdfParts(
 
   if (meta.outputIccProfile) {
     offsets[profileNum] = length;
-    push(`${profileNum} 0 obj\\n<< /N 4 /Alternate /DeviceCMYK /Length ${meta.outputIccProfile.length} >>\\nstream\\n`);
+    push(`${profileNum} 0 obj\n<< /N 4 /Alternate /DeviceCMYK /Length ${meta.outputIccProfile.length} >>\nstream\n`);
     push(meta.outputIccProfile);
-    push('\\nendstream\\nendobj\\n');
+    push('\nendstream\nendobj\n');
     object(intentNum, `<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (Assigned CMYK ICC profile) /Info (StudioPress assigned CMYK output profile) /DestOutputProfile ${profileNum} 0 R >>`);
   }
 
