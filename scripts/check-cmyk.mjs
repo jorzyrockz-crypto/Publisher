@@ -347,6 +347,33 @@ check(
   compressedRoundTrip.ok,
   JSON.stringify(compressedRoundTrip)
 );
+// An assigned CMYK profile is embedded as both the image ICCBased colour space and PDF output intent.
+const fixtureProfile = new Uint8Array(132);
+fixtureProfile[3] = 132;
+fixtureProfile.set([67, 77, 89, 75], 16); // CMYK
+fixtureProfile.set([97, 99, 115, 112], 36); // acsp
+const taggedPdf = Buffer.from(buildCmykPdf([sheet(a4Box)], {
+  title: 'Tagged CMYK',
+  outputIccProfile: fixtureProfile,
+})).toString('latin1');
+check('assigned CMYK profile is referenced by an ICCBased image colour space', taggedPdf.includes('/ColorSpace [/ICCBased 6 0 R]'));
+check('assigned CMYK profile is embedded with four channels', taggedPdf.includes('/N 4 /Alternate /DeviceCMYK'));
+check('assigned CMYK profile is attached as the PDF output intent', taggedPdf.includes('/OutputIntents [7 0 R]') && taggedPdf.includes('/DestOutputProfile 6 0 R'));
+check('embedded ICC profile stream retains its exact bytes', (() => {
+  const at = taggedPdf.indexOf('/N 4 /Alternate');
+  const stream = taggedPdf.indexOf('stream\\n', at) + 7;
+  return taggedPdf.slice(stream, stream + 4) === String.fromCharCode(0, 0, 0, 132);
+})());
+check('tagged PDF xref includes every ICC and output-intent object', (() => {
+  const start = Number((taggedPdf.match(/startxref\\s+(\\d+)/) || [])[1]);
+  const rows = taggedPdf.slice(start).split('\\n');
+  const count = Number(rows[1].split(' ')[1]);
+  return Array.from({ length: count - 1 }, (_, index) => {
+    const n = index + 1;
+    return taggedPdf.startsWith(`${n} 0 obj`, Number(rows[2 + n].slice(0, 10)));
+  }).every(Boolean);
+})());
+
 check('crop marks are vector, in the black plate', (() => {
   const marked = buildCmykPdf([sheet(a4Box, { marks: [[10, 10, 10, 20]] })]);
   const markedText = Buffer.from(marked).toString('latin1');
