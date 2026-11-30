@@ -358,6 +358,25 @@ function scoreContrast(
   return { score: ratios.reduce((a, b) => a + b, 0) / ratios.length, worst };
 }
 
+/** Axis-aligned visual bounds after applying an element's rotation around its centre. */
+function visualBounds(el: PublisherElement): { left: number; top: number; right: number; bottom: number } {
+  const radians = ((Number(el.rotation) || 0) * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(radians));
+  const sin = Math.abs(Math.sin(radians));
+  const halfW = Math.abs(el.width) / 2;
+  const halfH = Math.abs(el.height) / 2;
+  const halfBoundsW = halfW * cos + halfH * sin;
+  const halfBoundsH = halfW * sin + halfH * cos;
+  const cx = el.x + el.width / 2;
+  const cy = el.y + el.height / 2;
+  return {
+    left: cx - halfBoundsW,
+    top: cy - halfBoundsH,
+    right: cx + halfBoundsW,
+    bottom: cy + halfBoundsH,
+  };
+}
+
 /** Overlaps that a designer would call a mistake, and boxes that fall off the page. */
 function scoreCollisions(
   elements: PublisherElement[],
@@ -388,15 +407,21 @@ function scoreCollisions(
     // A shape running a little past the trim is a bleed, which is what print wants. Text and
     // pictures overhanging is a mistake, and so is anything overhanging by a lot.
     const bleed = el.type === 'shape' ? 24 : 2;
-    if (el.x < -bleed || el.y < -bleed || el.x + el.width > pageW + bleed || el.y + el.height > pageH + bleed) {
+    const bounds = visualBounds(el);
+    if (
+      bounds.left < -bleed ||
+      bounds.top < -bleed ||
+      bounds.right > pageW + bleed ||
+      bounds.bottom > pageH + bleed
+    ) {
       offPage += 1;
       return;
     }
     const outside =
-      el.x < margins.left - 2 ||
-      el.y < margins.top - 2 ||
-      el.x + el.width > pageW - margins.right + 2 ||
-      el.y + el.height > pageH - margins.bottom + 2;
+      bounds.left < margins.left - 2 ||
+      bounds.top < margins.top - 2 ||
+      bounds.right > pageW - margins.right + 2 ||
+      bounds.bottom > pageH - margins.bottom + 2;
     if (outside) outOfMargins += 1;
   });
 
