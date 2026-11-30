@@ -212,7 +212,10 @@ export const NotifyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     <NotifyContext.Provider value={value}>
       {children}
       {current && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+        // Above every dialog it might be asking about. The bulk modal's overlay is `z-[120]`, so a question
+        // raised from inside it sat *behind* the dialog and the app looked frozen — the card it was waiting
+        // for was under the thing it was covering. The notification is always the topmost surface.
+        <div className="fixed inset-0 z-[300] flex items-center justify-center p-4">
           {/* A scrim, not a backdrop: this is a notification arriving over the work, so the page behind keeps
               its colour and just loses a little light. Clicking it dismisses a notice and cancels a question —
               the same answer Escape gives, which is the safe one. */}

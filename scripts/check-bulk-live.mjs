@@ -70,6 +70,7 @@ const { createRoot } = await import('react-dom/client');
 const { act } = await import('react');
 const { build } = await import('vite');
 
+// The modal bundle must *not* inline its own copy of the notification module — see the shared build below.
 // Inside the repo, so the bundle resolves `react` from node_modules. Removed at the end.
 const outDir = join(process.cwd(), 'node_modules', '.cache', 'bulk-live');
 ensureDir(join(process.cwd(), 'node_modules', '.cache'), { recursive: true });
@@ -77,6 +78,16 @@ await build({
   configFile: false,
   logLevel: 'error',
   plugins: [
+    {
+      // One notification singleton across both bundles, which is what the app's single module graph gives it.
+      // Two copies would mean the modal pushes a request into one listener set and the provider listens on
+      // another — the ✕ would look dead in the harness and work in the app, which is the worst of both.
+      name: 'shared-notify',
+      enforce: 'pre',
+      // Only imports, never the entry: resolving the entry to `sp-notify` asks the bundler to load a file by
+      // that name, which does not exist.
+      resolveId: (id, importer) => (importer && id.includes('common/NotifyProvider') ? './sp-notify.js' : undefined),
+    },
     {
       name: 'stub-context',
       enforce: 'pre',
@@ -121,17 +132,30 @@ await build({
     lib: { entry: 'src/components/modals/BulkCertificateModal.tsx', formats: ['es'], fileName: 'bulk' },
     outDir,
     emptyOutDir: true,
-    rollupOptions: { external: ['react', 'react-dom', 'react/jsx-runtime', 'jspdf'] },
+    rollupOptions: {
+      external: ['react', 'react-dom', 'react/jsx-runtime', 'jspdf', './sp-notify.js'],
+    },
   },
 });
 
-// A second entry, same bundle: the app's own dialog card, so the closing question can be answered here rather
-// than trusted to a source check. `emptyOutDir` stays off so the first bundle survives.
+/**
+ * A second entry for the app's own dialog card, so the closing question can be answered here rather than
+ * trusted to a source check.
+ *
+ * `NotifyProvider` keeps its pending requests in a module-level listener set, so two copies of the module mean
+ * two singletons: the modal pushes a request into one and the provider listens on the other, and the ✕ looks
+ * dead in the harness while working in the app. The modal bundle therefore treats the module as external
+ * (`sp-notify`, resolved by the `shared-notify` plugin above) and both bundles load this one copy — the same
+ * single module graph the app build gives them.
+ */
 await build({
   configFile: false,
   logLevel: 'error',
+  plugins: [
+  ],
   build: {
-    lib: { entry: 'src/components/common/NotifyProvider.tsx', formats: ['es'], fileName: 'notify' },
+    // Emitted as `sp-notify.js` so the modal bundle's external specifier lands on this exact file.
+    lib: { entry: 'src/components/common/NotifyProvider.tsx', formats: ['es'], fileName: () => 'sp-notify.js' },
     outDir,
     emptyOutDir: false,
     rollupOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },
@@ -677,7 +701,7 @@ check('no error was raised along the way', alerts.length === 0, alerts.join('; '
  * The modal is mounted on its own here (the harness drives the component, not the app shell), so the provider
  * is mounted beside it — the same pair the root renders.
  */
-const { NotifyProvider, notify } = await import(`file://${join(outDir, 'notify.js')}`);
+const { NotifyProvider, notify } = await import(`file://${join(outDir, 'sp-notify.js')}`);
 const notices = win.document.createElement('div');
 win.document.body.appendChild(notices);
 const noticeRoot = createRoot(notices);
@@ -767,6 +791,78 @@ check('acknowledging closes it', !alertDialog());
 
 await act(async () => { noticeRoot.unmount(); });
 notices.remove();
+
+/* ── the ✕ actually closes the dialog, through the card that asks first ───────────── */
+
+/**
+ * The reported bug: "I can't close the app". The ✕ opens a confirmation, and the confirmation was drawn at
+ * `z-[80]` while this dialog's own overlay is `z-[120]` — so the card the app was waiting on was *behind* the
+ * dialog, invisible, and the button looked dead. The fix is a stacking value, which means the only useful check
+ * is the one that clicks the ✕ and watches the dialog leave the DOM.
+ *
+ * The provider is mounted over the modal here — the same pair the root renders — so the confirm is real.
+ */
+const closeHost = win.document.createElement('div');
+win.document.body.appendChild(closeHost);
+const closeRoot = createRoot(closeHost);
+await act(async () => {
+  closeRoot.render(
+    React.createElement(NotifyProvider, null, React.createElement(BulkCertificateModal, null))
+  );
+});
+await settle(200);
+await act(async () => {
+  win.dispatchEvent(new win.CustomEvent('publisher:open-bulk-certificates'));
+});
+await settle(500);
+
+const dialogOpen = () => Boolean(closeHost.querySelector('[aria-label="Close"]'));
+check('the dialog can be opened under a provider', dialogOpen());
+
+// Closing only asks when there is something to lose, so the check has to create that state: one field, one
+// pasted name. Without it the ✕ closes silently and the confirm path is never exercised — which is exactly how
+// the stacking bug survived the first pass of checks.
+await press([...closeHost.querySelectorAll('[data-field-overlay]')][0]);
+await settle(150);
+const closeCells = () => [...closeHost.querySelectorAll('input[aria-label^="Row "]')];
+await typeInto(closeCells()[0], 'Juan Dela Cruz');
+await settle(150);
+check('the dialog holds work before closing', closeCells().length >= 1);
+
+await press(closeHost.querySelector('[aria-label="Close"]'));
+await settle(300);
+check('the ✕ does not close outright when there is work to lose', dialogOpen());
+check(
+  'it asks in the app’s own card',
+  Boolean(win.document.querySelector('[role="alertdialog"]')),
+  'no confirmation appeared — this is the "I cannot close it" symptom'
+);
+// Whether it is *visibly* on top is a stacking question jsdom cannot answer (it does no layout), so the z
+// ordering is held in `check-home` against the source. What is checked here is the thing that failed for the
+// user: a question that appears and can be answered from inside this dialog.
+
+await press(
+  [...win.document.querySelectorAll('[role="alertdialog"] button')].find(
+    (b) => b.textContent.replace(/\s+/g, ' ').trim() === 'Keep editing'
+  )
+);
+await settle(200);
+check('cancelling leaves the dialog open and the work intact', dialogOpen());
+
+await press(closeHost.querySelector('[aria-label="Close"]'));
+await settle(300);
+await press(
+  [...win.document.querySelectorAll('[role="alertdialog"] button')].find(
+    (b) => b.textContent.replace(/\s+/g, ' ').trim() === 'Close and clear'
+  )
+);
+await settle(400);
+check('confirming closes the dialog', !dialogOpen(), 'the ✕ still does nothing when confirmed');
+
+await act(async () => {
+  closeRoot.unmount();
+});
+closeHost.remove();
 
 /* ── the three workflows the brief names, driven end to end ─────────────────────────── */
 

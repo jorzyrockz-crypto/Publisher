@@ -36,6 +36,15 @@ Object.defineProperty(globalThis, 'navigator', { value: win.navigator, configura
 globalThis.HTMLElement = win.HTMLElement;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.localStorage = win.localStorage;
+// jsdom does not implement rAF. The panel uses it for a second placement pass once its height is known, so the
+// harness has to provide one that actually fires — a stub that never calls back would skip the very placement
+// these checks exist to observe.
+if (typeof win.requestAnimationFrame !== 'function') {
+  win.requestAnimationFrame = (callback) => win.setTimeout(() => callback(Date.now()), 0);
+  win.cancelAnimationFrame = (id) => win.clearTimeout(id);
+}
+globalThis.requestAnimationFrame = win.requestAnimationFrame;
+globalThis.cancelAnimationFrame = win.cancelAnimationFrame;
 
 /* ── build the real component ──────────────────────────────────────────────────────── */
 

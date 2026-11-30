@@ -1065,13 +1065,19 @@ export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initia
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-sm"
+      // `inset-0` + `items-center` puts the card's centre in the middle and lets it grow past both edges. The
+      // card is sized from the *visible* window instead: 1.5rem in from every side, so a 125 % scaled shell
+      // (where the CSS viewport is only 0.8× the window) still leaves the header and footer reachable.
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/45 p-3 backdrop-blur-sm sm:p-6"
       // Deliberately no close-on-click: this dialog covers the screen, and a click that overshoots the card is a
       // near-miss, not a decision to discard the data. Closing lives on the ✕ and the footer.
       data-bulk-backdrop="inert"
     >
       <div
-        className="flex h-[90vh] max-h-[860px] w-full max-w-[1180px] flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-2xl"
+        // Height is capped by the offset inset above rather than by `90vh`: nested inside a zoomed root, `vh`
+        // measured the window while the card was laid out in the smaller CSS viewport, so the two disagreed by
+        // exactly the scale factor and the footer fell off the bottom. `max-w` shrinks with the shell too.
+        className="flex h-full max-h-[860px] w-full max-w-[1180px] flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         {/* ── header ─────────────────────────────────────────────────────────────────── */}
@@ -1129,7 +1135,7 @@ export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initia
 
           <div className="flex-1" />
           <div className="hidden items-center gap-1.5 rounded-full border border-[#e6ebf1] bg-[#f4f6f9] px-2.5 py-1 text-[10.5px] font-bold text-[#3d4854] sm:flex">
-            <span className="text-[#5c4bb8]">{active.length}</span> names
+            <span className="text-[#5c4bb8]">{itemCount}</span> {unique ? 'items' : 'copies'}
             <span className="text-[#c3ccd6]">·</span>
             {sheets} {sheets === 1 ? 'sheet' : 'sheets'}
             <span className="text-[#c3ccd6]">·</span>
@@ -1137,7 +1143,9 @@ export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initia
           </div>
           <button
             type="button"
-            onClick={requestClose}
+            onClick={() => {
+              void requestClose();
+            }}
             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#8a94a0] hover:bg-[#f4f6f9]"
             aria-label="Close"
           >
@@ -1825,7 +1833,7 @@ export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initia
                   <div className="space-y-1.5">
                     <span className={LABEL}>Options</span>
                     {[
-                      { checked: autoFit, set: setAutoFit, label: 'Auto-fit long names', hint: 'Shrinks a name that would overflow its box.' },
+                      { checked: autoFit, set: setAutoFit, label: 'Auto-fit long text', hint: 'Shrinks a name that would overflow its box.' },
                     ].map((option) => (
                       <label
                         key={option.label}
