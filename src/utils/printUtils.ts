@@ -1,4 +1,4 @@
-import { DocumentProject, Page, PublisherElement } from '../types/publisher';
+import { DocumentColorMode, DocumentProject, Page, PublisherElement } from '../types/publisher';
 import { renderPageModelToCanvas } from './canvasRenderer';
 import { BANNER_PX_PER_INCH, pxPerInchFor } from './printSize';
 
@@ -523,14 +523,15 @@ export function suggestTarpapelGrid(
 export async function slicePageIntoTarpapelTiles(
   page: Page,
   settings: PrintSettings,
-  masterElements: PublisherElement[] = []
+  masterElements: PublisherElement[] = [],
+  colorMode: DocumentColorMode = 'rgb'
 ): Promise<TarpapelTile[]> {
   const m = computeTarpapelMetrics(page, settings);
   const maxDim = Math.max(page.width, page.height);
   const desiredScale = Math.max(m.cols, m.rows) * (settings.qualityDpi >= 300 ? 2 : 1.5);
   const renderScale = Math.min(6, Math.max(2.5, desiredScale), 7200 / Math.max(1, maxDim));
 
-  const srcCanvas = await renderPageModelToCanvas(page, renderScale, false, masterElements);
+  const srcCanvas = await renderPageModelToCanvas(page, renderScale, false, masterElements, colorMode);
 
   // Build assembled poster canvas in true physical proportions
   const posterPxPerIn = Math.min(
@@ -700,7 +701,7 @@ export async function executePrintJob(
     const dpiScale = settings.qualityDpi >= 300 ? 2 : 1.5;
     for (const pg of pages) {
       const masterEls = resolveMasterElementsForProject(project, pg);
-      const canvas = await renderPageModelToCanvas(pg, dpiScale, false, masterEls);
+      const canvas = await renderPageModelToCanvas(pg, dpiScale, false, masterEls, project?.colorMode ?? 'rgb');
       renderedByPageId.set(pg.id, canvas.toDataURL('image/png'));
     }
 
@@ -732,7 +733,7 @@ export async function executePrintJob(
     const targetIdx = Math.max(0, Math.min(pages.length - 1, settings.tarpapelTargetPageIndex || 0));
     const targetPage = pages[targetIdx] || pages[0];
     const masterEls = resolveMasterElementsForProject(project, targetPage);
-    const tiles = await slicePageIntoTarpapelTiles(targetPage, settings, masterEls);
+    const tiles = await slicePageIntoTarpapelTiles(targetPage, settings, masterEls, project?.colorMode ?? 'rgb');
     const { isLandscape } = resolvePaperBaseDimensions(
       settings.paperSize,
       settings.sheetOrientation,
@@ -760,7 +761,7 @@ export async function executePrintJob(
     const capturedImages: { page: Page; dataUrl: string }[] = [];
     for (const pg of pages) {
       const masterEls = resolveMasterElementsForProject(project, pg);
-      const canvas = await renderPageModelToCanvas(pg, settings.qualityDpi >= 300 ? 2 : 1.5, false, masterEls);
+      const canvas = await renderPageModelToCanvas(pg, settings.qualityDpi >= 300 ? 2 : 1.5, false, masterEls, project?.colorMode ?? 'rgb');
       capturedImages.push({
         page: pg,
         dataUrl: canvas.toDataURL('image/png'),
