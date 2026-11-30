@@ -40,6 +40,7 @@
     "check:zoom-crisp": "node scripts/check-zoom-crispness.mjs",
     "check:tarpaulin": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-tarpaulin.mjs",
     "check:dark": "node scripts/check-dark-ink.mjs",
+    "check:css": "node scripts/check-css-blocks.mjs",
     "check:cmyk": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-cmyk.mjs",
     "check:scale": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-ui-scale.mjs",
     "check:fit": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-canvas-fit.mjs",

@@ -2642,10 +2642,18 @@ html.dark .home-blooms {
   .sp-notify-card {
     animation: none;
   }
+}
 
 /* The toast — a receipt, not a dialog.
-   It rises into place and does not take the pointer. The lift is 6px rather than a full slide because a receipt
-   that travels draws the eye away from the page it is describing, and the page is the thing that just changed. */
+
+   It rises into place and does not take the pointer. The lift is 6px rather than a full slide because a receipt that
+   travels draws the eye away from the page it is describing, and the page is the thing that just changed.
+
+   This rule was written *inside* the reduced-motion block above — the block was missing its closing brace, so the
+   animation was only ever declared for readers who had asked for no animation, and the opt-out below then set it to
+   `none` for that same group. In other words it never animated for anyone. `npm run check:css` now asserts that every
+   block in this file is balanced, because a missing brace here does not fail a build: it silently re-scopes the rules
+   that follow. */
 .sp-notify-toast {
   animation: spNotifyToast 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -2665,7 +2673,6 @@ html.dark .home-blooms {
   .sp-notify-toast {
     animation: none;
   }
-}
 }
 
 /* Home release banner.
