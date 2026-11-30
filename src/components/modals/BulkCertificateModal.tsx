@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
+import { notify } from '../common/NotifyProvider';
 import type { Page, TextElement } from '../../types/publisher';
 import { fitTextToBox } from '../../utils/designBlueprints';
 import { renderPageModelToCanvas } from '../../utils/canvasRenderer';
@@ -905,7 +906,11 @@ export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initia
 
   const guard = () => {
     if (!ready) {
-      window.alert(hint);
+      void notify.notice({
+        tone: 'error',
+        title: unique ? 'Not ready to print yet' : 'Nothing to print yet',
+        message: hint,
+      });
       return false;
     }
     cancelRef.current = false;
@@ -935,7 +940,10 @@ export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initia
       if (!cancelRef.current) pdf.save(`${project.name || 'Certificates'}-${preset}up.pdf`);
     } catch (error) {
       console.error(error);
-      window.alert(error instanceof Error ? error.message : 'PDF export failed.');
+      void notify.error(
+        'The PDF could not be saved',
+        error instanceof Error ? error.message : 'Something went wrong while building the file. Try again.'
+      );
     } finally {
       setBusy(false);
       setJob(null);
@@ -963,7 +971,11 @@ export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initia
       const [widthIn, heightIn] = portrait ? [paperInches[0], paperInches[1]] : [paperInches[1], paperInches[0]];
       const win = window.open('', '_blank');
       if (!win) {
-        window.alert('Allow pop-ups for this site to print.');
+        void notify.notice({
+          tone: 'error',
+          title: 'Your browser blocked the print window',
+          message: 'Allow pop-ups for this site, then press Print again. Nothing you have entered is lost.',
+        });
         return;
       }
       win.document.write(`<!doctype html><html><head><meta charset="utf-8" /><title>${
@@ -980,7 +992,10 @@ export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initia
       win.setTimeout(() => win.print(), 400);
     } catch (error) {
       console.error(error);
-      window.alert(error instanceof Error ? error.message : 'Printing failed.');
+      void notify.error(
+        'Printing failed',
+        error instanceof Error ? error.message : 'Something went wrong while preparing the sheets. Try again.'
+      );
     } finally {
       setBusy(false);
       setJob(null);
@@ -1006,20 +1021,25 @@ export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initia
    * backdrop no longer closes anything, Escape does not either, and the ✕ asks first when there is work to lose:
    * rows pasted in, fields chosen, or a print/PDF job mid-flight.
    */
-  const requestClose = () => {
+  const requestClose = async () => {
     if (busy) {
       // A job in flight is not a question of data loss — it is mid-render. Say so rather than prompt.
-      window.alert(
-        job === 'print'
-          ? 'Sheets are still being prepared for printing. Cancel the job first.'
-          : 'The PDF is still being built. Cancel the job first.'
-      );
+      void notify.notice({
+        tone: 'error',
+        title: job === 'print' ? 'The sheets are still being prepared' : 'The PDF is still being built',
+        message: 'Cancel the job first, then close.',
+      });
       return;
     }
     if (rows.length > 0 || fields.length > 0) {
-      const confirmed = window.confirm(
-        'Close Merge & Print? The list you pasted and the fields you chose will be cleared.'
-      );
+      const confirmed = await notify.confirm({
+        tone: 'question',
+        destructive: true,
+        title: 'Close Merge & Print?',
+        message: 'The list you pasted and the fields you chose will be cleared. Your sheet settings are kept.',
+        confirmLabel: 'Close and clear',
+        cancelLabel: 'Keep editing',
+      });
       if (!confirmed) return;
     }
     setOpen(false);

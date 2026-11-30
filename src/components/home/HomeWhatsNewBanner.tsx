@@ -60,7 +60,11 @@ export const HomeWhatsNewBanner: React.FC = () => {
   return (
     <section
       aria-label={`What's new in ${CURRENT_RELEASE_LABEL}`}
-      className="home-release relative isolate overflow-hidden rounded-[var(--radius-feature)] border"
+      // No `overflow-hidden` here, deliberately. The notes are a popover and they hang *below* this card;
+      // clipping the card to its own rounded corners clipped the panel to the height of the banner, which is
+      // exactly the bug `popoverTokens` warns about. The radius is carried by the two full-bleed layers
+      // instead, so the art still has rounded corners and the popover is free to leave the box.
+      className="home-release relative isolate rounded-[var(--radius-feature)] border"
     >
       {/* The banner fills its own frame. `object-cover` crops the clay render to a shorter hero rather than
           letterboxing it — the hummingbird leans left, so the words take the calmer left of the frame and the
@@ -71,12 +75,15 @@ export const HomeWhatsNewBanner: React.FC = () => {
         aria-hidden="true"
         loading="lazy"
         decoding="async"
-        className="absolute inset-0 -z-10 h-full w-full object-cover object-[62%_center]"
+        className="absolute inset-0 -z-10 h-full w-full rounded-[var(--radius-feature)] object-cover object-[62%_center]"
       />
 
       {/* The scrim is why the headline stays legible over a photograph: a wash of the page's own violet,
           strongest at the words and gone by the artwork. */}
-      <div aria-hidden="true" className="home-release-scrim absolute inset-0 -z-10" />
+      <div
+        aria-hidden="true"
+        className="home-release-scrim absolute inset-0 -z-10 rounded-[var(--radius-feature)]"
+      />
 
       <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:p-5">
         <div className="min-w-0 max-w-[52ch]">

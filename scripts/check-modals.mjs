@@ -265,7 +265,11 @@ check(
   /@page \{ size: \$\{widthIn\}in \$\{heightIn\}in; margin: 0; \}/.test(bulk)
 );
 check('print waits for the images before the dialog', /win\.setTimeout\(\(\) => win\.print\(\), 400\)/.test(bulk));
-check('a blocked pop-up explains itself', /Allow pop-ups for this site to print\./.test(bulk));
+check(
+  'a blocked pop-up explains itself in the app’s own card',
+  /notify\.notice\(/.test(bulk) && /Allow pop-ups for this site/.test(bulk),
+  'the browser alert told the user less and could not be styled'
+);
 check('the export yields to the frame so Cancel stays live', /await new Promise\(\(resolve\) => setTimeout\(resolve, 0\)\)/.test(bulk) && /cancelRef\.current = true/.test(bulk));
 check('progress is reported while building', /setProgress\(Math\.round\(\(\(index \+ 1\) \/ sheets\) \* 100\)\)/.test(bulk));
 check('back preserves the work', /Back to Fields &amp; Data/.test(bulk), 'going back must not re-open the dialog');

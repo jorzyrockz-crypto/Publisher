@@ -295,12 +295,17 @@ check(
   'the dialog covers the screen; an overshooting click is not a decision to discard the data'
 );
 check('the backdrop is marked inert', /data-bulk-backdrop="inert"/.test(modal));
-check('closing goes through one guarded path', /const requestClose = \(\) =>/.test(modal) && /onClick=\{requestClose\}/.test(modal));
+check(
+  'closing goes through one guarded path',
+  /const requestClose = async \(\) =>/.test(modal) && /onClick=\{requestClose\}/.test(modal)
+);
 check('closing is not bound to Escape', !/key === 'Escape'/.test(modal) && !/code === 'Escape'/.test(modal));
 check(
-  'closing with pasted data asks first',
-  /window\.confirm\(/.test(modal) && /will be cleared/.test(modal)
+  'closing with pasted data asks first, in the app’s own card',
+  /await notify\.confirm\(/.test(modal) && /will be cleared/.test(modal),
+  'a browser confirm over the dialog is the one thing this app must not show'
 );
+check('the question names the consequence on both buttons', /cancelLabel: 'Keep editing'/.test(modal));
 check(
   'closing mid-job is refused rather than prompted',
   /Cancel the job first/.test(modal)

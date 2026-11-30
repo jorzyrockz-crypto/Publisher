@@ -12,7 +12,7 @@
  *
  *   npm run check:home
  */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const server = await createServer({
@@ -427,6 +427,62 @@ const ok = (cond, msg, extra = '') => {
   ok(css.includes('.home-release {'), 'the banner has no ground of its own');
   ok(css.includes('.home-release-scrim'), 'the banner has no scrim, so the headline sits on raw art');
   ok(/html\.dark \.home-release-scrim/.test(css), 'the scrim has no dark variant');
+}
+
+
+/* 9. the app asks its own questions: no browser dialog, and no popover inside a clip */
+
+{
+  // `window.alert` / `window.confirm` are the one part of this app that is not the app: a system sheet headed
+  // with the site's domain, unstyleable, and announced without context. One card in `NotifyProvider` answers
+  // everything. Holding src/ to zero is what stops one creeping back in for "just this one message".
+  const walk = (dir) => {
+    const out = [];
+    for (const entry of readdirSync(dir)) {
+      const full = `${dir}/${entry}`;
+      if (statSync(full).isDirectory()) out.push(...walk(full));
+      else if (/\.(ts|tsx)$/.test(entry)) out.push(full);
+    }
+    return out;
+  };
+  const offenders = walk('src').filter((file) => {
+    const source = readFileSync(file, 'utf8')
+      // Comments explain the history, and explaining a browser dialog is not calling one.
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    return /\bwindow\.(alert|confirm|prompt)\s*\(/.test(source);
+  });
+  ok(offenders.length === 0, 'a browser dialog is still being used', offenders.join(', '));
+
+  // The clipped update panel: a popover must not live inside an `overflow` container. This is a rule with a
+  // comment in two places (`popoverTokens`, `index.css`), so it is worth a check rather than a third comment.
+  const banner = readFileSync('src/components/home/HomeWhatsNewBanner.tsx', 'utf8');
+  ok(
+    !/className="[^"]*overflow-hidden[^"]*"/.test(banner.split('\n').slice(0, 120).join('\n')),
+    'the release banner clips its own corners again, which also clipped the notes'
+  );
+  ok(
+    /rounded-\[var\(--radius-feature\)\]/.test(banner),
+    'the banner art lost its rounded corners along with the overflow clip'
+  );
+
+  const provider = readFileSync('src/components/common/NotifyProvider.tsx', 'utf8');
+  ok(provider.includes('role="alertdialog"'), 'the notification is not an alertdialog');
+  ok(provider.includes('aria-modal="true"'), 'the notification does not trap the page behind it');
+  ok(/aria-describedby/.test(provider), 'the notification title is not backed by a description');
+  ok(/document\.addEventListener\('keydown'/.test(provider), 'the notification has no keyboard handling');
+  ok(
+    /destructive \|\| current\.tone === 'question' \? cancelRef\.current/.test(provider),
+    'focus must land on Cancel for a question, not on the destructive button'
+  );
+  ok(/previous\?\.focus\?\.\(\)/.test(provider), 'focus is not given back when the card closes');
+  ok(
+    /prefers-reduced-motion: reduce[\s\S]{0,220}sp-notify-card/.test(readFileSync('src/index.css', 'utf8')),
+    'the notification ignores reduced motion'
+  );
+
+  const app = readFileSync('src/App.tsx', 'utf8');
+  ok(/<NotifyProvider>[\s\S]*<AppContent \/>/.test(app), 'the provider does not wrap the app');
 }
 
 console.log(`${total} assertions`);
