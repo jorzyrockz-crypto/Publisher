@@ -104,23 +104,46 @@ function scoreAlignment(elements: PublisherElement[]): number {
   return clamp01(matched / elements.length);
 }
 
-/** Gaps that land on a 4px module, and preferably on an 8px one. */
+/** Gaps between aligned neighbours, not arbitrary pairs in unrelated columns. */
 function scoreRhythm(elements: PublisherElement[]): number {
-  const boxes = [...elements].sort((a, b) => a.y - b.y || a.x - b.x);
   const gaps: number[] = [];
+  const boxes = elements.filter((el) => el.visible !== false);
+
   for (let i = 0; i < boxes.length; i += 1) {
     for (let j = i + 1; j < boxes.length; j += 1) {
-      const dy = boxes[j].y - (boxes[i].y + boxes[i].height);
-      const dx = boxes[j].x - (boxes[i].x + boxes[i].width);
-      if (dy >= 2 && dy < 400) gaps.push(dy);
-      if (dx >= 2 && dx < 400) gaps.push(dx);
+      const a = boxes[i];
+      const b = boxes[j];
+      const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+      const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+
+      // Vertical rhythm only exists when the boxes share a column.
+      if (overlapX > EDGE_TOLERANCE) {
+        const verticalGap =
+          a.y + a.height <= b.y
+            ? b.y - (a.y + a.height)
+            : b.y + b.height <= a.y
+              ? a.y - (b.y + b.height)
+              : -1;
+        if (verticalGap >= 2 && verticalGap < 400) gaps.push(verticalGap);
+      }
+
+      // Horizontal rhythm only exists when the boxes share a row.
+      if (overlapY > EDGE_TOLERANCE) {
+        const horizontalGap =
+          a.x + a.width <= b.x
+            ? b.x - (a.x + a.width)
+            : b.x + b.width <= a.x
+              ? a.x - (b.x + b.width)
+              : -1;
+        if (horizontalGap >= 2 && horizontalGap < 400) gaps.push(horizontalGap);
+      }
     }
   }
-  if (gaps.length === 0) return 0.8;
 
+  if (gaps.length === 0) return 0.8;
   const errors = gaps.map((gap) => {
     const mod8 = Math.abs(gap) % 8;
-    const err8 = Math.min(mod8, 8 - mod8) / 4; // 0 on the module, 1 halfway
+    const err8 = Math.min(mod8, 8 - mod8) / 4;
     return Math.min(1, err8);
   });
   return clamp01(1 - errors.reduce((a, b) => a + b, 0) / errors.length);
