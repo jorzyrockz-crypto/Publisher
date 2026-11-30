@@ -150,7 +150,7 @@ const GROUPS_2026_12_TEMPLATES: WhatsNewGroup = {
       icon: 'type',
       title: 'The headline is chosen, not guessed',
       detail:
-        "A poster's largest text is not always its title — a recipient's name, a quotation, a date can all be set bigger. The composer reads the page and picks the headline by what the words are, so a name no longer becomes the title and a quotation never gets the display treatment. Where the copy cannot be set safely, your template is kept instead of being cut.",
+        "A poster's largest text is not always its title — a recipient's name, a quotation, a date can all be set bigger. The composer reads the page and picks the headline by what the words are, so a name is not mistaken for the title and a large quotation is not promoted to it on its own. Styling you applied yourself is kept, and where the copy cannot be set safely, your template is kept rather than cut.",
     },
     {
       icon: 'layers',
