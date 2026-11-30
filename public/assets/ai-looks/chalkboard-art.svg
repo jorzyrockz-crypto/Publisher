@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Chalk drawing on dark slate: stars, a triangle and a lightbulb">
+  <rect width="240" height="120" fill="#1f2d27"/>
+  <!-- Dust: a handful of explicit low-opacity marks rather than a gradient wash, so it reads the same in every renderer. -->
+  <g fill="#ffffff" opacity="0.05">
+    <ellipse cx="52" cy="26" rx="34" ry="18"/>
+    <ellipse cx="176" cy="74" rx="40" ry="22"/>
+    <ellipse cx="112" cy="96" rx="46" ry="12"/>
+  </g>
+  <g fill="#ffffff" opacity="0.3">
+    <circle cx="34" cy="88" r="1"/><circle cx="78" cy="26" r="0.9"/><circle cx="130" cy="98" r="1.1"/>
+    <circle cx="188" cy="34" r="0.8"/><circle cx="210" cy="76" r="1"/><circle cx="52" cy="54" r="0.8"/>
+    <circle cx="104" cy="72" r="0.9"/>
+  </g>
+  <g fill="none" stroke="#fdfaf0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52 22l5.2 10.8 11.8 1.6-8.6 8.2 2.2 11.8L52 49l-10.6 5.4 2.2-11.8L35 34.4l11.8-1.6z"/>
+    <path d="M100 62l22 40H78z"/>
+    <path d="M160 44c-10 0-17 8-17 18 0 7 4 11 7 14 2 2 3 4 3 7h14c0-3 1-5 3-7 3-3 7-7 7-14 0-10-7-18-17-18z"/>
+    <path d="M153 90h14"/>
+    <path d="M200 20l0 0"/>
+  </g>
+  <g fill="none" stroke="#f6e58d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M126 30l3.4 7 7.6 1-5.6 5.4 1.4 7.6-6.8-3.6-6.8 3.6 1.4-7.6-5.6-5.4 7.6-1z"/>
+    <path d="M196 58l2.6 5.4 6 .8-4.4 4.2 1.2 6-5.4-2.8-5.4 2.8 1.2-6-4.4-4.2 6-.8z"/>
+    <path d="M166 92c22 0 34-10 34-26" stroke-dasharray="3 5" opacity="0.55"/>
+  </g>
+  <rect x="0" y="112" width="240" height="3" fill="#fdfaf0" opacity="0.1"/>
+</svg>

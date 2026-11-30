@@ -14,7 +14,7 @@
  *
  *   npm run check:ai-studio
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 let passed = 0;
@@ -30,6 +30,7 @@ const BAR = 'src/components/modals/aiStudio/PromptBar.tsx';
 const OPTIONS = 'src/components/modals/aiStudio/OptionsSheet.tsx';
 const GALLERY = 'src/components/modals/aiStudio/IdeaGallery.tsx';
 const TRAY = 'src/components/modals/aiStudio/ResultTray.tsx';
+const LOOK = 'src/components/modals/aiStudio/LookMenu.tsx';
 const TRAY_KEYS = 'src/components/modals/aiStudio/useVariationTray.ts';
 const BAR_OPTIONS = 'src/constants/studioBarOptions.ts';
 const ART = 'src/constants/promptLibraryArt.ts';
@@ -42,6 +43,7 @@ const bar = read(BAR);
 const options = read(OPTIONS);
 const gallery = read(GALLERY);
 const tray = read(TRAY);
+const lookMenu = read(LOOK);
 const trayKeys = read(TRAY_KEYS);
 const barOptions = read(BAR_OPTIONS);
 const art = read(ART);
@@ -76,12 +78,17 @@ check(
 
 /* ── 2. the bar is five segments, and the prompt is the only one that flexes ──────────── */
 
-const segmentCount = (bar.match(/<Popover/g) ?? []).length;
+/*
+ * Four menus, one of which lives in its own file: `LookMenu` owns the Look popover because framing a preview correctly
+ * needs per-style data. The count has to span both files, or it would go on passing with three menus and no picker.
+ */
+const segmentCount =
+  (bar.match(/<Popover/g) ?? []).length + (bar.match(/<LookMenu/g) ?? []).length;
 check('the bar has four menu segments plus Create', segmentCount === 4, `${segmentCount} popovers`);
 check(
   'Create is the last control on the bar',
-  bar.indexOf('<span>Create</span>') > bar.lastIndexOf('<Popover'),
-  'Create after the last Popover'
+  bar.indexOf('<span>Create</span>') > Math.max(bar.lastIndexOf('<Popover'), bar.lastIndexOf('<LookMenu')),
+  'Create after the last menu'
 );
 
 check(
@@ -89,7 +96,8 @@ check(
   /flex-1 min-w-\[220px\]/.test(bar),
   'flex-1 min-w-[220px]'
 );
-const shrinkCount = (bar.match(/shrink-0/g) ?? []).length;
+const shrinkCount =
+  (bar.match(/shrink-0/g) ?? []).length + (lookMenu.match(/shrink-0/g) ?? []).length;
 check(
   'every non-flexing segment is shrink-0 (four segments + Create)',
   shrinkCount >= 4,
@@ -271,18 +279,156 @@ const unmapped = libraryIds.filter((id) => !mappedIds.has(id));
 check('no library entry is missing its artwork', unmapped.length === 0, unmapped.join(', '));
 
 /* Style ids, from the source of truth, against every artStyle the library names. */
+/*
+ * The style table only — not the shelves table that follows it. `id: 'illustration'` names a shelf, not a look, and a
+ * regex that swept it up would report eighteen styles and fail for a reason that has nothing to do with Looks.
+ */
 const styleBlock = styles.slice(
   styles.indexOf('export const AI_ART_STYLES'),
-  styles.indexOf('export const PROCEDURAL_MOTIFS')
+  styles.indexOf('export const AI_ART_STYLE_SHELVES')
 );
-const styleIds = [...styleBlock.matchAll(/id: '([a-z-]+)'/g)].map((m) => m[1]);
-check('the style list still holds eight looks', styleIds.length === 8, `${styleIds.length}: ${styleIds.join(', ')}`);
-check('cyberpunk is retired', !styleIds.includes('cyberpunk') && !/cyberpunk/.test(styles), 'cyberpunk');
+const styleIds = [...styleBlock.matchAll(/^    id: '([a-z0-9-]+)',$/gm)].map((m) => m[1]);
 check(
-  'each style carries a sample that ships',
-  [...styles.matchAll(/sample: '([^']+)'/g)].every(([, path]) => existsSync(`public/${path}`)),
-  'sample paths'
+  'the style list holds sixteen looks',
+  styleIds.length === 16,
+  `${styleIds.length}: ${styleIds.join(', ')}`
 );
+
+const CLASSROOM_IDS = [
+  'worksheet-line-art',
+  'textbook-diagram',
+  '3d-clay',
+  'storybook-gouache',
+  'chalkboard-art',
+  'isometric-scene',
+  'crayon-pencil',
+  'felt-craft',
+];
+const missingClassroom = CLASSROOM_IDS.filter((id) => !styleIds.includes(id));
+check('all eight classroom aids are in the style list', missingClassroom.length === 0, missingClassroom.join(', '));
+check(
+  'the classroom shelf list and the style table agree',
+  (() => {
+    const shelfList = styles.slice(
+      styles.indexOf('export const CLASSROOM_ART_STYLES'),
+      styles.indexOf('export const artStyleShelf')
+    );
+    const listed = [...shelfList.matchAll(/^  '([a-z0-9-]+)',$/gm)].map((m) => m[1]);
+    return (
+      listed.length === 8 &&
+      listed.every((id, i) => id === CLASSROOM_IDS[i]) &&
+      // and no classroom id is missing from the shelf list
+      CLASSROOM_IDS.every((id) => listed.includes(id))
+    );
+  })(),
+  'CLASSROOM_ART_STYLES'
+);
+
+/*
+ * Every sample, resolved. The old version checked `every(...)` and reported "sample paths" with no names, so a single
+ * 404 was a line of text nobody could act on. This names the offenders.
+ */
+const samples = [...styleBlock.matchAll(/sample: '([^']+)'/g)].map((m) => m[1]);
+const missingSamples = samples.filter((path) => !existsSync(`public/${path}`));
+check(
+  'every Look sample resolves to a file in public/',
+  samples.length === 16 && missingSamples.length === 0,
+  `${samples.length} samples; missing: ${missingSamples.join(', ') || 'none'}`
+);
+check(
+  'no Look sample points outside public/',
+  samples.every((path) => !path.startsWith('/') && !path.includes('..')),
+  samples.filter((p) => p.startsWith('/') || p.includes('..')).join(', ')
+);
+
+/* The nine drawings authored at 2:1 must actually declare that viewBox, or `cover` starts cropping again. */
+const AI_LOOK_DIR = 'public/assets/ai-looks';
+const drawnSamples = samples.filter((p) => p.startsWith('assets/ai-looks/'));
+const badViewBox = drawnSamples.filter((p) => {
+  if (!existsSync(`public/${p}`)) return true;
+  return !/viewBox="0 0 240 120"/.test(read(`public/${p}`));
+});
+check(
+  'every drawn Look preview declares the 2:1 viewBox the tile assumes',
+  drawnSamples.length === 9 && badViewBox.length === 0,
+  `${drawnSamples.length} drawn; off-shape: ${badViewBox.join(', ') || 'none'}`
+);
+/* The size budget is a promise: these are thumbnails, and nine of them load every time the picker opens. */
+const oversized = drawnSamples.filter(
+  (p) => existsSync(`public/${p}`) && statSync(`public/${p}`).size > 3072
+);
+check(
+  'each drawn preview stays under 3 KB',
+  oversized.length === 0,
+  oversized.map((p) => `${p} ${statSync(`public/${p}`).size}B`).join(', ')
+);
+/* Nothing drawn may carry a lettering element: a preview that names itself in text is a mock, not a specimen. */
+const withText = Object.keys(
+  Object.fromEntries(
+    (existsSync(AI_LOOK_DIR)
+      ? readdirSync(AI_LOOK_DIR).filter((f) => f.endsWith('.svg'))
+      : []
+    ).map((f) => [f, read(`${AI_LOOK_DIR}/${f}`)])
+  )
+).filter((f) => /<text|<tspan/.test(read(`${AI_LOOK_DIR}/${f}`)));
+check('no drawn preview relies on rendered text', withText.length === 0, withText.join(', '));
+
+/* `sampleFit` is the framing contract. Two Looks need `contain`; a third would mean someone added a portrait sample
+   without saying how it should sit, and `cover` would silently slice it. */
+const containFits = [...styleBlock.matchAll(/id: '([a-z0-9-]+)',[\s\S]{0,400}?sampleFit: 'contain'/g)].map(
+  (m) => m[1]
+);
+check(
+  'exactly the two portrait-kit Looks ask to be contained',
+  containFits.length === 2 && containFits.includes('cartoon-cute') && containFits.includes('classic-crest'),
+  containFits.join(', ')
+);
+check(
+  'every style states its fit rather than leaving it to the default',
+  (styleBlock.match(/sampleFit:/g) ?? []).length === 16,
+  `${(styleBlock.match(/sampleFit:/g) ?? []).length} sampleFit fields`
+);
+
+/* ── the Look picker's framing contract ──────────────────────────────────────────────── */
+
+/*
+ * These four are the fix itself, written down. `sampleFit` is only data; it does nothing unless the picker reads it,
+ * and the tile is only 2:1 unless the frame says so. A regression here is invisible in code review and obvious to a
+ * teacher — it is the owl with its head cut off — so it gets a gate rather than a comment.
+ */
+check(
+  'the tile frame is the fixed 76px 2:1 box with the sunken surface behind it',
+  /h-\[76px\] w-full rounded-\[var\(--radius-tile\)\] bg-surface-sunken overflow-hidden/.test(lookMenu),
+  'LOOK_TILE_FRAME'
+);
+check(
+  'a contained sample is fitted, padded, and never cropped',
+  /sampleFit === 'contain' \? 'h-full w-full object-contain p-1\.5' : 'h-full w-full object-cover'/.test(
+    lookMenu
+  ),
+  "contain ? 'object-contain p-1.5' : 'object-cover'"
+);
+check(
+  'the picker grid is two columns and scrolls at a fixed height rather than growing',
+  /grid grid-cols-2 gap-1\.5/.test(lookMenu) && /max-h-\[400px\] overflow-y-auto/.test(lookMenu),
+  'grid-cols-2 + max-h-[400px] overflow-y-auto'
+);
+check(
+  'the picker sizes itself in the card, not the viewport',
+  !/\dvh|\dvw/.test(lookMenu),
+  'vh/vw in LookMenu'
+);
+check(
+  'the picker uses theme tokens for its surface',
+  !/bg-white|text-gray-|bg-gray-/.test(lookMenu),
+  'raw surface class in LookMenu'
+);
+check(
+  'the picker draws its previews from the style table, not a second list',
+  /AI_ART_STYLES\.find/.test(lookMenu) && /artStylesOnShelf/.test(lookMenu) && !/<img[^>]*src=\{`\.\/asset/.test(lookMenu),
+  'hardcoded preview path in LookMenu'
+);
+check('cyberpunk is retired', !styleIds.includes('cyberpunk') && !/cyberpunk/.test(styles), 'cyberpunk');
 const libraryStyles = [...library.matchAll(/artStyle: '([a-z-]+)'/g)].map((m) => m[1]);
 const badStyles = [...new Set(libraryStyles)].filter((id) => !styleIds.includes(id));
 check('every library artStyle exists in the style list', badStyles.length === 0, badStyles.join(', '));

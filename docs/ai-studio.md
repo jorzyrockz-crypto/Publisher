@@ -71,12 +71,39 @@ All 28 ideas show a picture, and **no new art was made**. `src/constants/promptL
 `thumbs/` convention every other raster in the app uses. A reference that 404s falls back to the notebook card, so a
 re-cut or uninstalled pack degrades rather than breaking.
 
+## Previews for the Looks
+
+The Look picker is a gallery: the picture is the thing a teacher judges before spending a generation. That makes a
+mismatched preview a broken promise rather than a cosmetic flaw, and the first version was full of them — it borrowed
+thumbnails from the shipped kits, whose shapes run from 89 × 160 to 400 × 300, and asked for `object-cover` in a wide
+box. `cover` fills the box and discards the rest, so `sticker-reading-owl` (147 × 160) lost the top of its head and
+`sticker-gold-laurel` (160 × 146) was sliced through the wreath. `photo-real` was illustrated with a What's New banner.
+
+Two rules now, and the gate holds both:
+
+1. **A drawn preview is the tile's shape.** Nine Looks have hand-authored SVGs in `public/assets/ai-looks/`, every one
+   at `viewBox="0 0 240 120"` — exactly 2:1, like the tile — so `cover` has nothing to crop. They are vector, under
+   3 KB, and contain no `<text>`: a specimen that names itself in lettering is a mock.
+2. **A subject that must not be trimmed is contained.** `sampleFit: 'contain'` fits the whole sample inside the tile
+   with `bg-surface-sunken` showing around it — the token that follows the theme instead of a white rectangle in dark
+   mode. Two Looks need it, both borrowed from a kit: the owl and the laurel.
+3. **The sixteen are two shelves.** Illustration (eight) and Classroom & visual aids (eight) draw as labelled groups in
+   one scroll box, so a teacher who came for a worksheet is not scrolling past eight watercolours. The shelf is derived
+   from `CLASSROOM_ART_STYLES`, and `check:ai-studio` asserts that list and the table's order agree.
+
+Every entry states its `sampleFit` explicitly rather than relying on the `cover` default, so adding a portrait sample
+is a decision the author makes rather than a crop nobody noticed.
+
 ## Gates
 
-- `npm run check:ai-studio` — 62 checks: the bar's five segments and its pill, the engine clamp, the palette's scope,
+- `npm run check:ai-studio` — 76 checks: the bar's five segments and its pill, the engine clamp, the palette's scope,
   `allSettled`, the tray's keyboard scoping, the dock's position and glass, the measured clearance under it, the
-  backdrop that does not close, every idea's thumbnail existing on disk, every library `artStyle` resolving.
-- `scripts/probe-ai-studio.mjs` — 46 runtime checks in jsdom: the gallery renders real URLs, a Look sets Kind, the
+  backdrop that does not close, every idea's thumbnail existing on disk, every library `artStyle` resolving, all
+  sixteen Looks, every Look sample resolving to a file in `public/`, the nine drawn previews declaring their 2:1
+  viewBox and staying under 3 KB, and the picker's framing contract (the 76 px sunken tile, `contain` for a subject
+  that must not be trimmed, a two-column grid that scrolls instead of growing).
+- `scripts/probe-ai-studio.mjs` — 51 runtime checks in jsdom: the gallery renders real URLs, all sixteen Look tiles
+  render with a preview and the right fit, a Look sets Kind, the
   engine clamp lands in one click, an Offline Art batch produces three takes and lands in the dock below the gallery,
   insert-all places every one inside the page margins, the tray refuses ArrowRight while the prompt has focus, a
   backdrop click leaves the studio open, × and `Escape` both close it, and every menu panel is walked up its own

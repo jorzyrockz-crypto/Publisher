@@ -6,7 +6,7 @@
  * each other — a Look that implies a sticker should not leave Kind on Photo, and a Variation of five should not
  * survive a switch to a cloud engine that can only do three at a time.
  */
-import type { AICloudModel, AICreationType, AIEngineMode } from '../utils/aiImageGenerator';
+import type { AICloudModel, AICreationType, AIArtStyle, AIEngineMode } from '../utils/aiImageGenerator';
 
 /* ── Kind ──────────────────────────────────────────────────────────────────────────────── */
 
@@ -108,12 +108,21 @@ export const clampVariation = (variation: number, mode: AIEngineMode): 1 | 3 | 5
  * Picking "Classic Crest" and then generating a photograph is a mismatch the teacher should not have to notice, so
  * the Look sets Kind where the pairing is unambiguous — exactly the rule the prompt library already follows when a
  * card carries a `creationType`. A Look with no opinion leaves Kind alone.
+ *
+ * That last clause is why the classroom set is mostly absent from this table. A worksheet, a textbook diagram, a
+ * crayon drawing and a chalkboard are all *sheets*: they belong on a handout whichever of Photo/Sticker/Logo/Backdrop
+ * the four kinds a teacher is choosing between. Mapping them would move a control the teacher had already set, for no
+ * gain. The three that do map are the ones that are unambiguously one kind of object — a clay figure and a felt
+ * cut-out are stickers, a diorama is a scene.
  */
-export const LOOK_IMPLIES_KIND: Partial<Record<string, AICreationType>> = {
+export const LOOK_IMPLIES_KIND: Partial<Record<AIArtStyle, AICreationType>> = {
   'cartoon-cute': 'clipart',
   'classic-crest': 'logo',
   'photo-real': 'photo',
   'painted-poster': 'backdrop',
+  '3d-clay': 'clipart',
+  'felt-craft': 'clipart',
+  'isometric-scene': 'backdrop',
 };
 
 /**

@@ -98,12 +98,17 @@ export function enhancePromptText(
  * What a picture looks like, named for the people who use this app.
  *
  * The previous set was written for a designer's mood board — "Neon Cyber Glow", "Magazine Editorial" — and there
- * is no school document in which either is the right answer. These eight are the looks a teacher, a school office
- * and a book publisher actually ask for by name, and each one carries a `promptSuffix` so a cloud model responds
- * to it rather than receiving a mood it has never heard of.
+ * is no school document in which either is the right answer. Each one is a look a teacher, a school office and a
+ * book publisher actually ask for by name, and each carries a `promptSuffix` so a cloud model responds to it rather
+ * than receiving a mood it has never heard of.
  *
- * `photo-real` is the one entry the offline renderer cannot honour: it draws shapes, not photographs. It is
- * marked `needsCloud` so the picker can say so before a teacher spends a generation discovering it.
+ * The second half is the classroom set: not moods but *artefacts* — the worksheet, the textbook diagram, the
+ * chalkboard notice, the diorama. A teacher looking for a photocopiable handout is not browsing watercolours, which
+ * is why the picker groups them and why `needsCloud` is marked honestly on the ones the offline renderer cannot draw.
+ *
+ * Every entry's `sample` is a path under the public root, and `check:ai-studio` walks this table and fails if any of
+ * them is missing from `public/`. A preview is the only thing a teacher judges a Look by before spending a
+ * generation on it, so a broken one is a broken promise, not a cosmetic flaw.
  */
 export type AIArtStyle =
   | 'bold-vector'
@@ -113,7 +118,16 @@ export type AIArtStyle =
   | 'classic-crest'
   | 'office-clean'
   | 'painted-poster'
-  | 'photo-real';
+  | 'photo-real'
+  /* the classroom set */
+  | 'worksheet-line-art'
+  | 'textbook-diagram'
+  | '3d-clay'
+  | 'storybook-gouache'
+  | 'chalkboard-art'
+  | 'isometric-scene'
+  | 'crayon-pencil'
+  | 'felt-craft';
 
 export type ProceduralMotif =
   | 'aurora-mesh'
@@ -156,28 +170,44 @@ export interface AIArtStyleSpec {
   /** Appended to the prompt. This is what makes the choice mean something to a cloud model. */
   promptSuffix: string;
   /**
-   * A sample of the look, taken from artwork this app already ships. Shown as the tile's picture, so the picker
-   * is a gallery of outcomes rather than a list of adjectives. `sources/` is the public root.
+   * The tile's picture, relative to the public root. Shown in the picker, so it is a gallery of outcomes rather than
+   * a list of adjectives.
+   *
+   * Drawings made for this purpose live in `assets/ai-looks/` at `viewBox="0 0 240 120"` — exactly 2:1, like the tile,
+   * so nothing is ever cropped. A handful of Looks borrow a shipped kit thumbnail instead, because that kit already
+   * *is* the look; those get `sampleFit: 'contain'` so the subject sits whole in the frame.
    */
   sample: string;
+  /**
+   * How the sample sits in the tile.
+   *
+   * `cover` fills the tile and crops whatever does not fit, which is right for a scene drawn at the tile's own shape:
+   * there is nothing to crop. `contain` fits the whole sample inside the tile with the surface showing around it, and
+   * it is what an isolated subject needs — a sticker, an emblem, a wreath. The bug this exists to prevent is the one
+   * `cover` caused on a 147 × 160 owl in a wide box: it centred the crop and took the top of the head off.
+   */
+  sampleFit?: 'cover' | 'contain';
   /** The offline renderer cannot draw this; say so in the picker instead of faking it. */
   needsCloud?: boolean;
 }
 
 export const AI_ART_STYLES: AIArtStyleSpec[] = [
+  /* ── illustration ──────────────────────────────────────────────────────────────────── */
   {
     id: 'bold-vector',
     label: 'Bold Vector',
     bestFor: 'word walls, handouts, charts',
     promptSuffix: 'clean flat vector, heavy shapes, strong contrast, print-safe edges, no gradients',
-    sample: 'asset-packs/storybook-reading-v1/thumbs/sticker-abc-blocks.webp',
+    sample: 'assets/ai-looks/bold-vector.svg',
+    sampleFit: 'cover',
   },
   {
     id: 'paper-cut',
     label: 'Paper Cut',
     bestFor: 'K-3, story kits, layered scenes',
     promptSuffix: 'layered paper cut-out shapes, soft drop shadows, storybook depth, matte texture',
-    sample: 'asset-packs/storybook-reading-v1/thumbs/bg-enchanted-forest.webp',
+    sample: 'assets/ai-looks/paper-cut.svg',
+    sampleFit: 'cover',
   },
   {
     id: 'watercolour-wash',
@@ -185,6 +215,9 @@ export const AI_ART_STYLES: AIArtStyleSpec[] = [
     bestFor: 'reading corners, calm backdrops',
     promptSuffix: 'soft watercolour on cotton paper, gentle blooms, airy washes, visible paper grain',
     sample: 'asset-packs/storybook-reading-v1/thumbs/bg-cozy-reading-nook.webp',
+    // A backdrop at 119 × 160 in a wide tile: `contain` would leave paper either side, so this one keeps `cover` and
+    // loses the top and bottom of a scene that has nothing at its top and bottom but wall.
+    sampleFit: 'cover',
   },
   {
     id: 'cartoon-cute',
@@ -192,6 +225,8 @@ export const AI_ART_STYLES: AIArtStyleSpec[] = [
     bestFor: 'stickers, mascots, kid-facing art',
     promptSuffix: 'rounded cartoon character, thick friendly outlines, bright flat colours, cheerful expression',
     sample: 'asset-packs/storybook-reading-v1/thumbs/sticker-reading-owl.webp',
+    // 147 × 160 in a 2:1 box is a 5× crop. `cover` put the owl's face in the top third of a band and sliced it off.
+    sampleFit: 'contain',
   },
   {
     id: 'classic-crest',
@@ -199,6 +234,8 @@ export const AI_ART_STYLES: AIArtStyleSpec[] = [
     bestFor: 'certificates, seals, medals',
     promptSuffix: 'heraldic symmetrical composition, fine metallic linework, laurel and ribbon motifs, formal',
     sample: 'asset-packs/storybook-reading-v1/thumbs/sticker-gold-laurel.webp',
+    // A wreath is a wide, hollow subject: the crop cut both the top and the bottom of the laurel. Whole or nothing.
+    sampleFit: 'contain',
   },
   {
     id: 'office-clean',
@@ -206,6 +243,9 @@ export const AI_ART_STYLES: AIArtStyleSpec[] = [
     bestFor: 'memos, forms, headers',
     promptSuffix: 'flat corporate illustration, geometric shapes, restrained palette, generous whitespace',
     sample: 'assets/certificates/thumbs/cert-bg-modern-blue-geo.webp',
+    // 400 × 300, so a wide tile crops the height rather than the width — and this background is symmetric, so a
+    // centred crop of it is still a correct specimen of itself.
+    sampleFit: 'cover',
   },
   {
     id: 'painted-poster',
@@ -213,16 +253,138 @@ export const AI_ART_STYLES: AIArtStyleSpec[] = [
     bestFor: 'events, fiesta, stage backdrops',
     promptSuffix: 'richly painted backdrop, bunting and celebration detail, warm festive lighting, painterly depth',
     sample: 'asset-packs/storybook-reading-v1/thumbs/bg-fiesta-stage.webp',
+    sampleFit: 'cover',
   },
   {
     id: 'photo-real',
     label: 'Photo Real',
     bestFor: 'graduation, family day, real people',
     promptSuffix: 'real photograph, natural light, sharp focus, true-to-life colour, 50mm lens',
+    sample: 'assets/ai-looks/photo-real.svg',
+    sampleFit: 'cover',
+    needsCloud: true,
+  },
+
+  /* ── classroom & teaching visual aids ─────────────────────────────────────────────── */
+  {
+    id: 'worksheet-line-art',
+    label: 'Worksheet Line Art',
+    bestFor: 'photocopying, coloring sheets, handouts',
+    promptSuffix:
+      'clean black and white line art, bold even outlines, pure white background, no shading, coloring book style, print-ready',
+    sample: 'assets/ai-looks/worksheet-line-art.svg',
+    sampleFit: 'cover',
+  },
+  {
+    id: 'textbook-diagram',
+    label: 'Textbook Diagram',
+    bestFor: 'science, math, health charts',
+    promptSuffix:
+      'clean educational textbook illustration, clear silhouette, soft flat shading, high legibility, isolated on pure white background, no text',
+    sample: 'assets/ai-looks/textbook-diagram.svg',
+    sampleFit: 'cover',
+  },
+  {
+    id: '3d-clay',
+    label: '3D Clay / Toy',
+    bestFor: 'flashcards, K-3 visual aids',
+    promptSuffix:
+      'cute soft 3D claymation illustration, rounded matte plasticine texture, studio lighting, bright friendly colors, clean simple background',
+    // The What's New banner is a 3D clay render, which is what it always was: it was doing duty as the photo-real
+    // preview, where it was a lie. Here it is a specimen of the thing it is actually made of.
     sample: 'whats-new/features-clay.webp',
+    sampleFit: 'cover',
+    needsCloud: true,
+  },
+  {
+    id: 'storybook-gouache',
+    label: 'Storybook Gouache',
+    bestFor: 'big books, reading corners, folklore',
+    promptSuffix:
+      'warm children picture book illustration, soft gouache brush texture, cozy lighting, charming hand-painted detail',
+    sample: 'asset-packs/storybook-reading-v1/thumbs/bg-sunny-hilltop.webp',
+    sampleFit: 'cover',
+  },
+  {
+    id: 'chalkboard-art',
+    label: 'Chalkboard Art',
+    bestFor: 'bulletin headers, banners, class rules',
+    promptSuffix:
+      'white and pastel chalk drawing on dark matte slate blackboard, hand-drawn school sketch style, crisp legible lines',
+    sample: 'assets/ai-looks/chalkboard-art.svg',
+    sampleFit: 'cover',
+  },
+  {
+    id: 'isometric-scene',
+    label: 'Isometric Scene',
+    bestFor: 'community helpers, water cycle, dioramas',
+    promptSuffix:
+      'clean isometric 3D vector illustration, miniature diorama view, bright educational colors, crisp edges, balanced composition',
+    sample: 'assets/ai-looks/isometric-scene.svg',
+    sampleFit: 'cover',
+    needsCloud: true,
+  },
+  {
+    id: 'crayon-pencil',
+    label: 'Crayon & Pencil',
+    bestFor: 'kinder posters, early-grade charts',
+    promptSuffix:
+      'charming hand-drawn colored pencil and wax crayon illustration on cream drawing paper, playful classroom art style',
+    sample: 'assets/ai-looks/crayon-pencil.svg',
+    sampleFit: 'cover',
+  },
+  {
+    id: 'felt-craft',
+    label: 'Felt & Craft',
+    bestFor: 'bulletin board cutouts, tactile decor',
+    promptSuffix:
+      'cute layered felt craft collage, stitched fabric texture, soft shadows, handmade classroom bulletin board style',
+    sample: 'assets/ai-looks/felt-craft.svg',
+    sampleFit: 'cover',
     needsCloud: true,
   },
 ];
+
+/**
+ * The two shelves the picker draws, in order.
+ *
+ * Sixteen tiles in one grid put the worksheet looks below the fold behind eight illustration moods, and a teacher
+ * who came for a handout is not browsing moods. This is a grouping of the same table, not a second source of truth.
+ */
+export const AI_ART_STYLE_SHELVES: { id: AIArtStyleShelf; label: string; hint: string }[] = [
+  { id: 'illustration', label: 'Illustration', hint: 'How the picture is drawn' },
+  {
+    id: 'classroom',
+    label: 'Classroom & visual aids',
+    hint: 'What a teacher is making — a sheet, a diagram, a sign, a model',
+  },
+];
+
+/** Which shelf a Look sits on. Derived from the id, so the two can never disagree. */
+export type AIArtStyleShelf = 'illustration' | 'classroom';
+
+/**
+ * The classroom ids, in one place.
+ *
+ * The shelf is a property of *which half of the table* a Look is in, and the table is ordered — so this list and the
+ * order above are the same fact written once. `check:ai-studio` asserts they agree.
+ */
+export const CLASSROOM_ART_STYLES: readonly AIArtStyle[] = [
+  'worksheet-line-art',
+  'textbook-diagram',
+  '3d-clay',
+  'storybook-gouache',
+  'chalkboard-art',
+  'isometric-scene',
+  'crayon-pencil',
+  'felt-craft',
+];
+
+export const artStyleShelf = (id: AIArtStyle): AIArtStyleShelf =>
+  CLASSROOM_ART_STYLES.includes(id) ? 'classroom' : 'illustration';
+
+export const artStylesOnShelf = (shelf: AIArtStyleShelf): AIArtStyleSpec[] =>
+  AI_ART_STYLES.filter((style) => artStyleShelf(style.id) === shelf);
 
 export const PROCEDURAL_MOTIFS: { id: ProceduralMotif; label: string }[] = [
   { id: 'aurora-mesh', label: 'Aurora Mesh' },

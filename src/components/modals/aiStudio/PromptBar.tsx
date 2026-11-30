@@ -15,10 +15,9 @@
  * themes by `npm run check:dark`.
  */
 import React, { useRef, useEffect } from 'react';
-import { ArrowRight, ChevronDown, Loader2, X } from 'lucide-react';
+import { ArrowRight, Loader2, X } from 'lucide-react';
 import {
   AI_CREATION_TYPES,
-  AI_ART_STYLES,
   ASPECT_RATIOS,
   type AIArtStyle,
   type AICreationType,
@@ -33,6 +32,8 @@ import {
 } from '../../../constants/studioBarOptions';
 import type { AIEngineMode } from '../../../utils/aiImageGenerator';
 import { Popover, MenuOption } from './Popover';
+import { LookMenu } from './LookMenu';
+import { BarSegment } from './BarSegment';
 
 export interface PromptBarProps {
   prompt: string;
@@ -80,7 +81,8 @@ export const PromptBar: React.FC<PromptBarProps> = ({
   const [openMenu, setOpenMenu] = React.useState<OpenMenu>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const style = AI_ART_STYLES.find((s) => s.id === artStyle) ?? AI_ART_STYLES[0];
+  // `LookMenu` owns the Look trigger now, because a preview that is framed correctly needs per-style data, not a
+  // class name. Keeping a second copy of the lookup here is how the two would drift apart again.
   const ratio = ASPECT_RATIOS.find((r) => r.id === ratioId) ?? ASPECT_RATIOS[0];
   const maxVariation = maxVariationFor(engineMode);
 
@@ -144,7 +146,7 @@ export const PromptBar: React.FC<PromptBarProps> = ({
           open={openMenu === 'kind'}
           onOpenChange={(o) => setOpenMenu(o ? 'kind' : null)}
           panelClassName="w-56"
-          trigger={<Segment label="Kind" value={KIND_LABELS[creationType]} chevron />}
+          trigger={<BarSegment label="Kind" value={KIND_LABELS[creationType]} chevron />}
         >
           {AI_CREATION_TYPES.map((type) => (
             <MenuOption
@@ -170,7 +172,7 @@ export const PromptBar: React.FC<PromptBarProps> = ({
           trigger={
             <>
               <RatioGlyph ratio={ratio} />
-              <Segment label="Size" value={ratio.label} chevron />
+              <BarSegment label="Size" value={ratio.label} chevron />
             </>
           }
         >
@@ -194,65 +196,12 @@ export const PromptBar: React.FC<PromptBarProps> = ({
           ))}
         </Popover>
 
-        {/* Look — a gallery of outcomes, not a list of adjectives, with the chosen sample beside the words. */}
-        <Popover
-          label="Art style"
+        <LookMenu
+          artStyle={artStyle}
+          onArtStyleChange={onArtStyleChange}
           open={openMenu === 'look'}
           onOpenChange={(o) => setOpenMenu(o ? 'look' : null)}
-          panelClassName="w-[340px]"
-          trigger={
-            <>
-              <img
-                src={`./${style.sample}`}
-                alt=""
-                width={24}
-                height={24}
-                loading="lazy"
-                className="h-6 w-6 shrink-0 rounded-[var(--radius-chip)] border border-line-soft object-cover"
-              />
-              <Segment label="Look" value={style.label} chevron />
-            </>
-          }
-        >
-          <div className="grid grid-cols-2 gap-1.5">
-            {AI_ART_STYLES.map((s) => {
-              const selected = s.id === artStyle;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => {
-                    onArtStyleChange(s.id);
-                    setOpenMenu(null);
-                  }}
-                  aria-pressed={selected}
-                  className={`group rounded-[10px] border p-1 text-left transition-colors cursor-pointer ${
-                    selected ? 'border-accent-line bg-accent-soft' : 'border-line hover:border-accent-line'
-                  }`}
-                >
-                  <img
-                    src={`./${s.sample}`}
-                    alt=""
-                    width={140}
-                    height={78}
-                    loading="lazy"
-                    className="h-[58px] w-full rounded-[var(--radius-chip)] object-cover"
-                  />
-                  <span className="mt-1 block text-2xs font-semibold text-ink">{s.label}</span>
-                  <span className="block text-[9px] leading-tight text-ink-muted">{s.bestFor}</span>
-                  {s.needsCloud && (
-                    <span className="mt-0.5 block text-[9px] font-semibold text-amber-700">
-                      Cloud AI only
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-          <p className="mt-1.5 px-1 text-[9px] leading-snug text-ink-faint">
-            Adds a style clause to every prompt — cloud engines get the words, Offline Art picks the nearest motif.
-          </p>
-        </Popover>
+        />
 
         {/* Variation */}
         <Popover
@@ -263,7 +212,7 @@ export const PromptBar: React.FC<PromptBarProps> = ({
           trigger={
             <>
               <VariationFan count={variation} />
-              <Segment
+              <BarSegment
                 label="Variation"
                 value={VARIATION_OPTIONS.find((o) => o.count === variation)?.label ?? 'One'}
               />
@@ -322,20 +271,6 @@ export const PromptBar: React.FC<PromptBarProps> = ({
 };
 
 /* ── bits ───────────────────────────────────────────────────────────────────────────────── */
-
-const Segment: React.FC<{ label: string; value: string; chevron?: boolean }> = ({
-  label,
-  value,
-  chevron,
-}) => (
-  <span className="flex min-w-0 flex-col leading-tight">
-    <span className="text-2xs font-medium text-ink-muted">{label}</span>
-    <span className="flex items-center gap-1 text-meta font-semibold text-ink">
-      <span className="max-w-[88px] truncate md:max-w-[112px]">{value}</span>
-      {chevron && <ChevronDown size={11} className="shrink-0 text-ink-faint" aria-hidden />}
-    </span>
-  </span>
-);
 
 /**
  * A rectangle in the shape of the chosen ratio.

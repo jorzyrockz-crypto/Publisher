@@ -228,6 +228,52 @@ const openLook = qa('button').find((b) => b.getAttribute('aria-label') === 'Art 
 await click(openLook);
 const cartoon = qa('[aria-pressed]').find((b) => b.textContent?.includes('Cartoon Cute'));
 check('the Look menu lists styles', Boolean(cartoon));
+
+/*
+ * Sixteen Looks, all rendered, each with a preview that resolves. The count is a runtime fact rather than a source
+ * fact: `check:ai-studio` reads the table, but only the probe proves the picker draws every row of it — a shelf filter
+ * with an off-by-one, or a `<section>` that returns null on a missing group, would pass the source gate.
+ */
+const lookTiles = qa('[aria-pressed]').filter((b) => b.querySelector('img'));
+check('the Look menu renders sixteen tiles', lookTiles.length === 16, `${lookTiles.length} tiles`);
+check(
+  'every tile has a preview with a real URL',
+  lookTiles.every((b) => {
+    const img = b.querySelector('img');
+    return img && (img.getAttribute('src') || '').length > 2 && !/undefined/.test(img.getAttribute('src'));
+  }),
+  lookTiles
+    .filter((b) => !b.querySelector('img')?.getAttribute('src'))
+    .map((b) => b.textContent?.trim())
+    .join(', ')
+);
+check(
+  'the two contained Looks are the ones fitted rather than cropped',
+  (() => {
+    const fitted = lookTiles
+      .filter((b) => /object-contain/.test(b.querySelector('img').className))
+      .map((b) => b.textContent?.trim());
+    return (
+      fitted.length === 2 &&
+      fitted.some((t) => t.includes('Cartoon Cute')) &&
+      fitted.some((t) => t.includes('Classic Crest'))
+    );
+  })(),
+  'object-contain tiles'
+);
+check(
+  'every other tile is full-bleed cover',
+  lookTiles.filter((b) => /object-cover/.test(b.querySelector('img').className)).length === 14,
+  'object-cover tiles'
+);
+check(
+  'the tiles are grouped under two labelled shelves',
+  qa('section[aria-label]').length === 2,
+  qa('section[aria-label]')
+    .map((s) => s.getAttribute('aria-label'))
+    .join(', ')
+);
+
 await click(cartoon);
 check('choosing Cartoon Cute switches Kind to Sticker', text().includes('Sticker'), 'kind label');
 
