@@ -71,7 +71,7 @@ export const IccProfileSection: React.FC = () => {
             <span>Profile class: <strong>{project.iccProfile.profileClass}</strong></span>
             <span>Size: <strong>{(project.iccProfile.byteLength / 1024).toFixed(1)} KB</strong></span>
           </div>
-          <p className="text-[9px] leading-snug text-ink-muted">Embedded in exported CMYK PDFs as the output profile. The app still generates CMYK values with its generic conversion; this profile describes how those values should be interpreted. It does not convert the artwork through this profile.</p>
+          <p className="text-[9px] leading-snug text-ink-muted">Embedded in exported CMYK PDFs as the output profile. The assigned profile is used for an actual sRGB-to-CMYK pixel transform during export and is embedded in the PDF as its output profile.</p>
         </div>
       ) : (
         <p className="text-[10px] leading-snug text-ink-placeholder">No output profile assigned. CMYK PDF export uses generic DeviceCMYK.</p>
