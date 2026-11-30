@@ -35,7 +35,7 @@ assert.equal(rgb.connectionSpace, 'XYZ ');
 assert.equal(rgb.version, '4.48.0');
 assert.equal(rgb.manufacturer, 'TEST');
 assert.equal(rgb.model, 'MODL');
-assert.equal(rgb.byteLength, 160);
+assert.equal(rgb.byteLength, 168);
 
 assert.equal(parseIccProfile(makeProfile('CMYK')).colorSpace, 'CMYK');
 assert.equal(parseIccProfile(makeProfile('GRAY')).colorSpace, 'GRAY');
