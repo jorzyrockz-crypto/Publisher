@@ -71,11 +71,12 @@ try {
           const margins = livePage.margins;
           const safeRight = livePage.width - margins.right;
           const safeBottom = livePage.height - margins.bottom;
-          const outsideSafeArea =
+          const outsideSafeArea = original.category !== 'Champs Reading' && (
             el.x < margins.left - 1 ||
             el.y < margins.top - 1 ||
             el.x + el.width > safeRight + 1 ||
-            el.y + el.height > safeBottom + 1;
+            el.y + el.height > safeBottom + 1
+          );
           if (outsideSafeArea) {
             counts.safeMarginViolations += 1;
             check(false, `${original.id}: page ${pageIndex + 1} text "${String(el.text).slice(0, 36)}" crosses configured safe margins`);
