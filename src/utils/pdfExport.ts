@@ -111,7 +111,7 @@ export async function exportToPdf(
 
     const masterEls = resolveMasterElementsForPdf(project, page);
     // 2× where the canvas can afford it, less on the biggest banners — see pdfRenderScale.
-    let canvas = await renderPageModelToCanvas(page, pdfRenderScale(page), false, masterEls);
+    let canvas = await renderPageModelToCanvas(page, pdfRenderScale(page), false, masterEls, project.colorMode ?? 'rgb');
 
     const { trimXPt, trimYPt, trimWidthPt, trimHeightPt, bleedPt } = box(page);
 
@@ -181,7 +181,7 @@ export async function exportBookletPdf(
   const renderedMap = new Map<string, string>();
   for (const pg of pages) {
     const masterEls = resolveMasterElementsForPdf(project, pg);
-    const c = await renderPageModelToCanvas(pg, 2, false, masterEls);
+    const c = await renderPageModelToCanvas(pg, 2, false, masterEls, project.colorMode ?? 'rgb');
     renderedMap.set(pg.id, c.toDataURL('image/jpeg', 0.95));
   }
 
@@ -221,7 +221,8 @@ export async function exportTarpapelPdf(
   const tiles = await slicePageIntoTarpapelTiles(
     page,
     { ...settings, tarpapelShowTileGuides: false },
-    masterEls
+    masterEls,
+    project.colorMode ?? 'rgb'
   );
   if (tiles.length === 0) return;
 
