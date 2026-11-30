@@ -761,7 +761,7 @@ export async function executePrintJob(
     const capturedImages: { page: Page; dataUrl: string }[] = [];
     for (const pg of pages) {
       const masterEls = resolveMasterElementsForProject(project, pg);
-      const canvas = await renderPageModelToCanvas(pg, settings.qualityDpi >= 300 ? 2 : 1.5, false, masterEls, project.colorMode ?? 'rgb');
+      const canvas = await renderPageModelToCanvas(pg, settings.qualityDpi >= 300 ? 2 : 1.5, false, masterEls, project?.colorMode ?? 'rgb');
       capturedImages.push({
         page: pg,
         dataUrl: canvas.toDataURL('image/png'),
