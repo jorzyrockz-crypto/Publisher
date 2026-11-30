@@ -343,6 +343,105 @@ check(
   JSON.stringify(tickLabels('horizontal').map((el) => el.text).slice(0, 8))
 );
 
+
+/* ── edge-to-edge: the white band ends where the sheet does ──────────────────────── */
+
+// The paper's measured size is the authority. A sheet rendered at 1056 design px but measured at 792.4
+// layout px gives a unit of 0.75038 — not the 0.75 the zoom claims — and the band must use the measurement.
+// A wide track, so the band is not clipped and the far edge is observable: 792.4 against the 792 that
+// `pageLength * zoom` would produce. Half a pixel is the whole point of measuring.
+await renderRuler({ trackLength: 1400, measuredPageLength: 792.4, zoom: 0.75 });
+check(
+  'the paper band ends on the measured far edge, not the zoom arithmetic',
+  Math.abs(parseFloat(shadeOf('paper').style.width) - 792.4) < 0.01,
+  `${shadeOf('paper')?.style.width} — zoom would have said ${PAGE_W * 0.75}`
+);
+check(
+  'the band still starts on the measured origin with a measurement present',
+  Math.abs(parseFloat(shadeOf('paper').style.left) - ORIGIN_X) < 0.5,
+  shadeOf('paper')?.style.left
+);
+
+// A measurement that disagrees with the zoom must move the ticks too, or the band and the numbers part ways.
+const measuredLabels = tickLabels('horizontal');
+const measuredZero = measuredLabels.find((el) => el.text === '0"');
+check(
+  '0" is still on the paper s left edge when the measurement governs the unit',
+  measuredZero !== undefined && Math.abs(measuredZero.left - ORIGIN_X) < 0.5,
+  `${measuredZero?.left} vs ${ORIGIN_X}`
+);
+
+// uiScale: rects are visual px, contents are layout px. The old guide maths divided by the scale.
+const clickAt = async (clientX, axis = 'horizontal', props = {}) => {
+  let dropped = null;
+  await renderRuler({ ...props, onAddGuide: (pos) => { dropped = pos; } });
+  const track = host.querySelector(`[data-ruler="${axis}"]`);
+  const rect = axis === 'horizontal'
+    ? { left: 0, top: 0, width: TRACK_W, height: 20 }
+    : { left: 0, top: 0, width: 20, height: TRACK_H };
+  const saved = win.Element.prototype.getBoundingClientRect;
+  win.Element.prototype.getBoundingClientRect = function () {
+    return { ...rect, right: rect.left + rect.width, bottom: rect.top + rect.height, x: rect.left, y: rect.top, toJSON() {} };
+  };
+  const evt = new win.MouseEvent('mousedown', { bubbles: true, clientX, clientY: clientX });
+  await act(async () => { track.dispatchEvent(evt); });
+  win.Element.prototype.getBoundingClientRect = saved;
+  return dropped;
+};
+
+// Visual delta = clientX - 0. At layoutScale 1 (uiScale 1), a click 1 in past the origin (72 layout px at
+// 0.75 zoom) must drop a guide at exactly 1 in of design px = 96.
+const guide100 = await clickAt(ORIGIN_X + 72);
+check(
+  'a click 1 inch past zero drops a guide at 1 inch',
+  guide100 === 96,
+  `deposited at ${guide100}`
+);
+
+// At `uiScale` 1.25 the shell is zoomed: one layout px is 1.25 visual px, so a visual delta converts to
+// layout px by *multiplying* by 1/uiScale = 0.8. The stubbed rect starts at 0, so the delta is the absolute
+// `clientX`: a click at 220 visual px is 176 layout px, of which 130 is the origin — 46 layout px into the
+// paper, and at a unit of 0.75 × 0.8 = 0.6 that is 77 design px. The old code divided by 0.8 and would have
+// reported 242, nearly three and a half inches for a one-inch click.
+const scaled = { layoutScale: 1 / 1.25 };
+const guideScaled = await clickAt(ORIGIN_X + 90, 'horizontal', scaled);
+const expectedScaled = Math.round((220 * (1 / 1.25) - ORIGIN_X) / (0.75 * (1 / 1.25)));
+const dividedScaled = Math.round((220 / (1 / 1.25) - ORIGIN_X) / (0.75 * (1 / 1.25)));
+check(
+  'a click on a scaled shell converts visual px into layout px by multiplying',
+  guideScaled === expectedScaled && guideScaled !== dividedScaled,
+  `deposited at ${guideScaled}, expected ${expectedScaled}; dividing would give ${dividedScaled}`
+);
+
+// Major ticks have to be visible: `top-0` with no `bottom` anchor renders a zero-length box.
+await renderRuler({});
+// Ticks only: the shade bands and the cursor are `div`s in the same track and both carry `bottom-0`/
+// `right-0`, so a looser selector here passes while every number on the ruler is invisible.
+const hTickDivs = [...host.querySelectorAll('[data-ruler="horizontal"] > div')].filter((el) =>
+  /w-\[1px\]/.test(el.className)
+);
+const vTickDivs = [...host.querySelectorAll('[data-ruler="vertical"] > div')].filter((el) =>
+  /h-\[1px\]/.test(el.className)
+);
+// A major tick is the one with no inline height/width — the anchored pair does the sizing.
+const majorTicksH = hTickDivs.filter((el) => !el.style.height);
+const majorTicksV = vTickDivs.filter((el) => !el.style.width);
+check(
+  'horizontal major ticks run the full strip height',
+  majorTicksH.length > 0 && majorTicksH.every((el) => /bottom-0/.test(el.className)),
+  `${majorTicksH.length} major, ${majorTicksH.filter((el) => !/bottom-0/.test(el.className)).length} unanchored`
+);
+check(
+  'vertical major ticks run the full strip width',
+  majorTicksV.length > 0 && majorTicksV.every((el) => /right-0/.test(el.className)),
+  `${majorTicksV.length} major, ${majorTicksV.filter((el) => !/right-0/.test(el.className)).length} unanchored`
+);
+check(
+  'minor ticks are still the short dashes',
+  hTickDivs.some((el) => el.style.height === '4px') && vTickDivs.some((el) => el.style.width === '4px'),
+  'a tick that grew to full height would collide with its neighbours'
+);
+
 /* ── the wiring: origin measured, inch from the page ─────────────────────────────── */
 
 const area = (await import('node:fs')).readFileSync('src/components/canvas/CanvasArea.tsx', 'utf8');
@@ -381,6 +480,28 @@ check(
   'the cursor is in the ruler s own coordinate space',
   /cursorX=\{rulerCursor\.x\}/.test(measuredIntoHorizontal) && /cursorY=\{rulerCursor\.y\}/.test(measuredIntoVertical),
   'the old tracker multiplied by zoom alone, so it drifted by the origin'
+);
+check(
+  'both rulers are handed the measured paper length',
+  /measuredPageLength=\{rulerPaperSize\.w\}/.test(measuredIntoHorizontal) &&
+    /measuredPageLength=\{rulerPaperSize\.h\}/.test(measuredIntoVertical),
+  'the white band has to end on the sheet, not on the zoom s idea of it'
+);
+check(
+  'the measurement is captured from the paper rect',
+  /const size = \{ w: paperRect\.width \/ scale, h: paperRect\.height \/ scale \}/.test(area),
+  'a measured far edge, not a derived one'
+);
+check(
+  'the cursor uses a measured unit per axis',
+  /const unitX = rulerPaperSize\.w > 0 && activePage\.width > 0 \? rulerPaperSize\.w \/ activePage\.width : fallback/.test(area) &&
+    /const unitY = rulerPaperSize\.h > 0 && activePage\.height > 0 \? rulerPaperSize\.h \/ activePage\.height : fallback/.test(area),
+  'one unit for both axes is how a hairline drifts on the wrong axis'
+);
+check(
+  'both rulers are handed the measured paper length before the origin',
+  /origin/i.test(measuredIntoHorizontal) && /measuredPageLength/i.test(measuredIntoHorizontal),
+  ''
 );
 check(
   'the origin is the paper rect minus the ruler rect',
