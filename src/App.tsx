@@ -190,7 +190,7 @@ export const AppContent: React.FC = () => {
         <BackstageModal />
         <WordArtPickerModal />
         <MailMergeModal />
-        <BulkCertificateModal />
+        <BulkCertificateModal initialStep={1} />
         <AIImageModal />
         <CollageModal />
         <BrandBoardModal />

@@ -40,14 +40,14 @@ const bulk = bulkSource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm
 for (const [name, source] of [
   ['Tarpapel', tarpapel],
   ['Collage', collage],
-  ['Bulk Certificates', bulkSource],
+  ['Merge & Print', bulkSource],
 ]) {
   check(`${name} is a full-screen dialog`, /fixed inset-0/.test(source));
   check(`${name} dims and blurs the page behind it`, /backdrop-blur/.test(source));
-  // Bulk Certificates is the exception, on purpose: it covers 90 % of the screen, so a click that overshoots
+  // Merge & Print is the exception, on purpose: it covers 90 % of the screen, so a click that overshoots
   // the card is a near-miss rather than a decision to discard two hundred pasted names. Its own checks below
   // hold it to the stricter rule.
-  if (name === 'Bulk Certificates') {
+  if (name === 'Merge & Print') {
     check(
       `${name} does NOT close on a backdrop click`,
       !/fixed inset-0[^>]*onClick=\{\(\) => set\w+\(false\)\}/.test(source),
@@ -93,8 +93,13 @@ check(
 );
 check(
   'the gate needs a field, a row, and no empty cell',
-  /const ready = fields\.length > 0 && active\.length > 0 && !emptyCell/.test(bulk),
-  ''
+  /const ready = unique \? fields\.length > 0 && active\.length > 0 && !emptyCell : copies >= 1/.test(bulk),
+  'merge needs a field, a row and no empty cell; repeat needs a copy count'
+);
+check(
+  'and repeat can print with nothing selected at all',
+  /Skip to Print Copies/.test(bulk),
+  'the no-list workflow has to be reachable'
 );
 check('the empty cell is pointed at, not just refused', /has an empty cell/.test(bulk));
 
@@ -154,7 +159,7 @@ check(
 );
 check(
   'the empty state says what the click does',
-  /Click any text on the certificate preview/.test(bulk),
+  /Click any text on your design/.test(bulk),
   'an empty table with no instruction is a dead end'
 );
 
@@ -235,12 +240,16 @@ check(
 );
 check(
   'auto orientation is the one the brief asks for',
-  /const autoPortrait = \(preset: Preset\) => preset === 2 \|\| preset === 8/.test(bulk),
-  '2-Up and 8-Up portrait, 1-Up and 4-Up landscape'
+  /const autoPortrait = \(preset: Preset\) => presetPortrait\(preset\)/.test(bulk),
+  '2-Up and 8-Up portrait, 1-Up and 4-Up landscape, and 10-Up always portrait'
 );
 check('a manual orientation wins over auto', /orientation === 'auto' \? autoPortrait\(preset\) : orientation === 'portrait'/.test(bulk));
 check('every paper the brief lists is offered', /8\.5 × 11″/.test(bulk) && /A4/.test(bulk) && /8\.5 × 13″/.test(bulk));
-check('an empty slot stays white', /if \(!row\) continue;/.test(bulk), 'a half-filled last sheet must not print ghost cards');
+check(
+  'an empty slot stays white',
+  /if \(unique && !row\) continue;/.test(bulk),
+  'a half-filled last sheet must not print ghost cards, and a repeated slot has no row at all'
+);
 
 /* ── step 2: inspect any sheet, then print or save ──────────────────────────────────── */
 check('any sheet can be inspected', /Sheet \{visibleSheet \+ 1\} \/ \{sheets\}/.test(bulk));
@@ -278,4 +287,4 @@ if (failures.length) {
   console.log(`\n${passed} passed, ${failures.length} failed\n`);
   process.exit(1);
 }
-console.log(`Modals: ${passed} checks passed — Bulk Certificates follows Tarpapel and Collage.`);
+console.log(`Modals: ${passed} checks passed — Merge & Print follows Tarpapel and Collage.`);

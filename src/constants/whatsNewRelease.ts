@@ -55,9 +55,9 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
     items: [
     {
       icon: 'print',
-      title: 'Bulk certificates and tarpapels print at size',
+      title: 'Merge & Print runs class sets, tickets and cards at size',
       detail:
-        "One design, many names: paste a class list and Bulk Certificates lays out 1, 2, 4 or 8 to a sheet, with Card fit — Fit, Fill or Stretch — and equal cut lines at 1/2, 1/4 or 1/8 of the paper, remembered the next time you open it. A tarpapel is A4 sheets glued together, so that ruler reads in sheets: S1, S2, S3, a tick on every seam your printer actually cuts. Tarpaulins still read in feet, with the resolution you are getting at that size, and Commercial PDF converts to CMYK here so the shop prints your numbers.",
+        "One design, many items. Merge & Print takes a class list, a CSV or its own # Sequence numbering — TKT-001 through TKT-020 in three-digit steps — and lays out 1, 2, 4, 8 or 10 to a sheet, with Card fit — Fit, Fill or Stretch — and equal cut lines at 1/2, 1/4, 1/8 or a 2 × 5 card grid, remembered the next time you open it. No list? Skip to print copies, or File ▸ Print Sheets (N-Up), and it opens in Repeat with a full sheet of copies ready to print. A tarpapel reads in sheets, S1, S2, S3, a tick on every seam your printer actually cuts, tarpaulins in feet at the resolution you are getting, and Commercial PDF converts to CMYK here so the shop prints your numbers.",
     },
     ],
   },

@@ -8,6 +8,7 @@ import {
   ClipboardPaste,
   FileDown,
   FileSpreadsheet,
+  Hash,
   Layers,
   Plus,
   Printer,
@@ -25,16 +26,22 @@ import {
   CUT_LINE_DASH,
   CUT_LINE_STYLE_LABEL,
   FIT_MODE_LABEL,
+  MAX_COPIES,
+  MIN_COPIES,
+  clampCopies,
+  copiesToSheets,
   cutLines,
   defaultCutLineStyle,
   imposeSheetForPage,
   presetGrid,
+  presetPortrait,
+  sequenceLabels,
   type BulkCutLineStyle,
   type BulkFitMode,
 } from '../../utils/bulkCertificateEngine';
 
 /**
- * Bulk Certificates — one design, many names.
+ * Merge & Print — one design, many items.
  *
  * Two steps, and both are visual. The first version of this dialog was a form: three tabs, a list of rows, and
  * a preview made of grey boxes labelled "Certificate". It worked, but it asked people to trust that the thing
@@ -64,7 +71,7 @@ import {
 /* ── model ─────────────────────────────────────────────────────────────────────────────── */
 
 type Row = { id: string; values: string[]; selected: boolean };
-type Preset = 1 | 2 | 4 | 8;
+type Preset = 1 | 2 | 4 | 8 | 10;
 type PaperName = 'Letter' | 'A4' | 'Folio';
 type OrientationName = 'auto' | 'portrait' | 'landscape';
 
@@ -203,6 +210,12 @@ const PRESETS: { value: Preset; label: string; name: string; hint: string }[] = 
   { value: 2, label: '2-Up', name: 'Half-Sheet', hint: 'Two per sheet — one cut across the middle.' },
   { value: 4, label: '4-Up', name: 'Quarter', hint: 'Four per sheet — the usual class set.' },
   { value: 8, label: '8-Up', name: 'Mini', hint: 'Eight per sheet — wallet-sized, three cuts.' },
+  {
+    value: 10,
+    label: '10-Up',
+    name: 'Cards / Stubs',
+    hint: 'Ten per sheet as 2 × 5, portrait — calling cards, raffle stubs, numbered tickets.',
+  },
 ];
 
 const PAPERS: { value: PaperName; label: string; size: string; inches: [number, number] }[] = [
@@ -225,10 +238,11 @@ const MARGINS: { value: number; label: string }[] = [
 const imposition = (preset: Preset, portrait: boolean) => presetGrid(preset, portrait);
 
 /**
- * Auto orientation, per the brief: 2-Up and 8-Up stack portrait, 1-Up and 4-Up lay out landscape. Manual
- * override always wins; this only decides the default.
+ * Auto orientation, per the brief: 2-Up and 8-Up stack portrait, 1-Up and 4-Up lay out landscape, and 10-Up is
+ * always portrait (it is a 2 × 5 card grid — see `presetGrid`). Manual override always wins; this only decides
+ * the default.
  */
-const autoPortrait = (preset: Preset) => preset === 2 || preset === 8;
+const autoPortrait = (preset: Preset) => presetPortrait(preset);
 
 /** One block of pasted text — lines, with tabs preferred over commas. Quotes are stripped. */
 const parseBlock = (raw: string): string[][] =>
@@ -311,7 +325,17 @@ const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode 
 
 /* ── the modal ─────────────────────────────────────────────────────────────────────────── */
 
-export const BulkCertificateModal: React.FC = () => {
+export interface MergeAndPrintModalProps {
+  /**
+   * Which step to open on: `1` for Fields & Data, `2` for Print & PDF.
+   *
+   * The File menu opens straight onto print (there is nothing to find a field for if all you want is ten copies
+   * of the page you are looking at), and the Tools card opens on step 1.
+   */
+  initialStep?: 1 | 2;
+}
+
+export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initialStep = 1 }) => {
   const { project, activePage, setProject } = usePublisher();
 
   const [open, setOpen] = useState(false);
@@ -328,6 +352,14 @@ export const BulkCertificateModal: React.FC = () => {
   /* paste panel */
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
+  /** `# Sequence`: the auto-number generator's open state and its settings. */
+  const [seqOpen, setSeqOpen] = useState(false);
+  const [seqColumn, setSeqColumn] = useState(0);
+  const [seqPrefix, setSeqPrefix] = useState('TKT-');
+  const [seqStart, setSeqStart] = useState('1');
+  const [seqEnd, setSeqEnd] = useState('50');
+  const [seqPad, setSeqPad] = useState(3);
+  const [seqSuffix, setSeqSuffix] = useState('');
 
   /* print settings — seeded from the last time, because they are the reusable part of this dialog */
   const saved = useRef<BulkPersistedSettings | null>(null);
@@ -340,6 +372,18 @@ export const BulkCertificateModal: React.FC = () => {
   const [cutLineStyle, setCutLineStyle] = useState<BulkCutLineStyle>(saved.current.cutLineStyle);
   const [autoFit, setAutoFit] = useState(saved.current.autoFit);
   const [unique, setUnique] = useState(saved.current.unique);
+  /**
+   * Items to print in Repeat mode. Seeded from the preset's own sheet-fill so "one full sheet" is the default
+   * without the user touching anything; `fillOneSheet()` re-arms it whenever they change preset.
+   */
+  const [copies, setCopies] = useState<number>(saved.current.preset);
+
+  /** Arm Repeat mode with exactly one full sheet. Used by `Skip to Print Copies →` and the `Fill 1 sheet` pill. */
+  const fillOneSheet = useCallback(() => {
+    const per = clampCopies(preset);
+    setCopies(per);
+    return per;
+  }, [preset]);
 
   // Written whenever any of them changes, and only then: a dialog that has never been touched writes nothing.
   useEffect(() => {
@@ -403,9 +447,39 @@ export const BulkCertificateModal: React.FC = () => {
       setPasteText('');
       setOpen(true);
     };
-    window.addEventListener('publisher:open-bulk-certificates', show);
-    return () => window.removeEventListener('publisher:open-bulk-certificates', show);
-  }, [resetRows]);
+
+    /**
+     * Opening from the File menu lands on Print & PDF.
+     *
+     * There is nothing to merge when all you want is ten copies of the page on screen, so this path skips to
+     * step 2 and pre-arms Repeat with one full sheet — the preview is ready to print the moment it appears.
+     * The prop is the default for a bare mount; this event is how the *menu* asks for a different step, since
+     * the menu cannot set a prop on a component it does not render.
+     */
+    const showAtPrint = () => {
+      show();
+      setUnique(false);
+      fillOneSheet();
+      setStep(1);
+    };
+    const onOpen = (event: Event) => {
+      const requested = (event as CustomEvent<{ step?: number }>).detail?.step;
+      if (requested === 2) showAtPrint();
+      else show();
+    };
+    window.addEventListener('publisher:open-bulk-certificates', onOpen);
+    return () => window.removeEventListener('publisher:open-bulk-certificates', onOpen);
+    // `fillOneSheet` derives from `preset`; the listener is re-bound when that changes so it is never stale.
+  }, [resetRows, fillOneSheet]);
+
+  // Opened with `initialStep={2}`: same pre-armed state, once, on mount.
+  useEffect(() => {
+    if (initialStep !== 2) return;
+    setUnique(false);
+    fillOneSheet();
+    setStep(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* ── fields ↔ columns ──────────────────────────────────────────────────────────────── */
 
@@ -521,6 +595,58 @@ export const BulkCertificateModal: React.FC = () => {
     setPasteOpen(false);
   };
 
+  /** The labels the `# Sequence` settings would produce right now — shown live as the preview. */
+  const seqPreview = useMemo(
+    () =>
+      sequenceLabels({
+        start: Number(seqStart),
+        end: Number(seqEnd),
+        prefix: seqPrefix,
+        suffix: seqSuffix,
+        pad: seqPad,
+      }),
+    [seqStart, seqEnd, seqPrefix, seqSuffix, seqPad]
+  );
+
+  /**
+   * Write `# Sequence` into a column.
+   *
+   * Rows are created when the range is longer than the list and reused when it is shorter, and only the target
+   * column is written — a name or date the user already typed in another column survives, which is the whole
+   * point of numbering a list you have already pasted. Existing rows keep their tick; new rows arrive ticked.
+   */
+  const applySequence = () => {
+    const labels = seqPreview;
+    const column = Math.min(Math.max(0, seqColumn), Math.max(0, fields.length - 1));
+    if (!labels.length || !fields.length) {
+      setSeqOpen(false);
+      return;
+    }
+    setRows((old) => {
+      const count = Math.max(old.length, labels.length);
+      const next: Row[] = [];
+      for (let i = 0; i < count; i += 1) {
+        const existing = old[i];
+        if (existing) {
+          const values = [...existing.values];
+          while (values.length < fields.length) values.push('');
+          values[column] = labels[i] ?? values[column] ?? '';
+          next.push({ ...existing, values });
+        } else {
+          nextRowId.current += 1;
+          next.push({
+            id: `r${nextRowId.current}`,
+            values: Array.from({ length: fields.length }, (_, c) => (c === column ? labels[i] ?? '' : '')),
+            selected: true,
+          });
+        }
+      }
+      return next;
+    });
+    setActiveRow(0);
+    setSeqOpen(false);
+  };
+
   const importFile = async (file: File | undefined) => {
     if (!file) return;
     const text = await file.text();
@@ -581,7 +707,28 @@ export const BulkCertificateModal: React.FC = () => {
   const portrait = orientation === 'auto' ? autoPortrait(preset) : orientation === 'portrait';
   const { cols, rows: rowsPerSheet } = imposition(preset, portrait);
   const active = rows.filter((row) => row.selected);
-  const sheets = unique ? Math.max(1, Math.ceil(active.length / preset)) : 1;
+  /**
+   * How many sheets this job prints.
+   *
+   * In Merge mode it is one row per slot, so the sheet count falls out of the row count. In Repeat mode the
+   * number of items is whatever the user asked for — `copies` — which is what lets the dialog print calling
+   * cards or a run of flyers with no list at all.
+   */
+  const itemCount = unique ? active.length : clampCopies(copies);
+  const sheets = unique ? Math.max(1, Math.ceil(active.length / preset)) : copiesToSheets(copies, preset);
+
+  /**
+   * `Skip to Print Copies →`: no list, just paper.
+   *
+   * Switches to Repeat so nothing is waiting on a recipient, arms exactly one full sheet, and lands on Step 2. It
+   * is deliberately usable with zero fields — the preview shows the page as designed, which is what a run of
+   * calling cards is.
+   */
+  const skipToCopies = useCallback(() => {
+    setUnique(false);
+    fillOneSheet();
+    setStep(1);
+  }, [fillOneSheet]);
   const paperInches = useMemo<[number, number]>(
     () => PAPERS.find((option) => option.value === paper)?.inches ?? [8.5, 11],
     [paper]
@@ -620,14 +767,17 @@ export const BulkCertificateModal: React.FC = () => {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, sheet.width, sheet.height);
 
-      for (let slot = 0; slot < preset; slot += 1) {
+      // Repeat mode prints the same page `copies` times, across as many sheets as that needs.
+      const slotsThisSheet = unique ? preset : Math.min(preset, Math.max(0, itemCount - index * preset));
+      for (let slot = 0; slot < slotsThisSheet; slot += 1) {
         if (cancelRef.current) break;
         const geometry = slots[slot];
         if (!geometry) continue;
         const recipient = unique ? index * preset + slot : 0;
-        const row = active[recipient];
-        // An empty slot stays white: a half-filled last sheet should not print ghost cards.
-        if (!row) continue;
+        const row = unique ? active[recipient] : null;
+        // An empty slot stays white: a half-filled last sheet should not print ghost cards. In Repeat mode there
+        // is no row at all — the page prints exactly as designed, which is what `buildPage(null)` returns.
+        if (unique && !row) continue;
 
         const page = buildPage(row);
         const master = resolveMasterElementsForPdf(project, page);
@@ -651,10 +801,10 @@ export const BulkCertificateModal: React.FC = () => {
 
       // Cut lines last and above the artwork: they are marks on the paper, and a card drawn after them would
       // cover the very line the guillotine follows.
-      const segments = cutLines(
-        config,
-        slots.filter((_, slot) => Boolean(active[unique ? index * preset + slot : 0]))
-      );
+      const filledSlots = unique
+        ? slots.filter((_, slot) => Boolean(active[index * preset + slot]))
+        : slots.slice(0, Math.max(0, itemCount - index * preset));
+      const segments = cutLines(config, filledSlots);
       if (segments.length) {
         ctx.save();
         ctx.strokeStyle = CUT_LINE_COLOUR;
@@ -671,12 +821,12 @@ export const BulkCertificateModal: React.FC = () => {
 
       return sheet;
     },
-    [active, activePage.width, activePage.height, buildPage, cols, cutLineStyle, fitMode, margin, paperInches, portrait, preset, project, rowsPerSheet, unique]
+    [active, activePage.width, activePage.height, buildPage, cols, copies, cutLineStyle, fitMode, itemCount, margin, paperInches, portrait, preset, project, rowsPerSheet, unique]
   );
 
   /* ── live preview ──────────────────────────────────────────────────────────────────── */
 
-  const renderKey = `${step}|${activeRow}|${sheetIndex}|${preset}|${paper}|${portrait}|${margin}|${fitMode}|${cutLineStyle}|${unique}|${autoFit}|${active.length}|${fields.length}|${rows.map((row) => row.values.join('\u0001')).join('\u0002')}`;
+  const renderKey = `${step}|${activeRow}|${sheetIndex}|${preset}|${paper}|${portrait}|${margin}|${fitMode}|${cutLineStyle}|${unique}|${copies}|${autoFit}|${active.length}|${fields.length}|${rows.map((row) => row.values.join('\u0001')).join('\u0002')}`;
 
   /** The sheet actually shown, clamped — a setting change can drop the count under the current index. */
   const visibleSheet = Math.min(Math.max(0, sheetIndex), Math.max(0, sheets - 1));
@@ -731,15 +881,25 @@ export const BulkCertificateModal: React.FC = () => {
 
   const filledRows = active.filter((row) => row.values.slice(0, fields.length).every((value) => value.trim()));
   const emptyCell = active.find((row) => row.values.slice(0, fields.length).some((value) => !value.trim()));
-  const ready = fields.length > 0 && active.length > 0 && !emptyCell;
+  // Merge mode needs a field, a row, and no empty cell. Repeat mode prints the page as designed over and over,
+  // so it needs none of that — that is the whole point of printing cards with no list.
+  const ready = unique ? fields.length > 0 && active.length > 0 && !emptyCell : copies >= 1;
 
-  const hint = !fields.length
-    ? 'Click a text box on the certificate to make it a field.'
-    : !active.length
-      ? 'Every row is unticked — at least one has to print.'
-      : emptyCell
-        ? `Row ${active.indexOf(emptyCell) + 1} has an empty cell.`
-        : `${filledRows.length} ${filledRows.length === 1 ? 'certificate' : 'certificates'} ready · ${sheets} ${sheets === 1 ? 'sheet' : 'sheets'} of ${preset}-up`;
+  /** "items" while merging a list, "copies" while repeating one design — never "certificates" now the tool is general. */
+  const unit = unique ? 'item' : 'copy';
+  const countLabel = `${itemCount} ${itemCount === 1 ? unit : `${unit === 'copy' ? 'copies' : 'items'}`}`;
+  /** "50 copies → 5 sheets of 10-up", the live sentence the brief asks for beside the copies input. */
+  const sheetWords = `${sheets} ${sheets === 1 ? 'sheet' : 'sheets'} of ${preset}-up`;
+
+  const hint = unique
+    ? !fields.length
+      ? 'Click a text box on your design to make it a field.'
+      : !active.length
+        ? 'Every row is unticked — at least one has to print.'
+        : emptyCell
+          ? `Row ${active.indexOf(emptyCell) + 1} has an empty cell.`
+          : `${countLabel} ready · ${sheets} ${sheets === 1 ? 'sheet' : 'sheets'} of ${preset}-up`
+    : `${countLabel} · ${sheets} ${sheets === 1 ? 'sheet' : 'sheets'} of ${preset}-up`;
 
   /* ── exports ───────────────────────────────────────────────────────────────────────── */
 
@@ -858,7 +1018,7 @@ export const BulkCertificateModal: React.FC = () => {
     }
     if (rows.length > 0 || fields.length > 0) {
       const confirmed = window.confirm(
-        'Close Bulk Certificates? The names you pasted and the fields you chose will be cleared.'
+        'Close Merge & Print? The list you pasted and the fields you chose will be cleared.'
       );
       if (!confirmed) return;
     }
@@ -900,9 +1060,12 @@ export const BulkCertificateModal: React.FC = () => {
             <FileSpreadsheet size={17} />
           </div>
           <div className="min-w-0">
-            <h2 className="text-[13.5px] font-bold leading-tight text-[#161a22]">Bulk Certificates</h2>
+            <h2 className="text-[13.5px] font-bold leading-tight text-[#161a22]">Merge &amp; Print</h2>
+            {/* The subtitle is the step's own one-liner: what you are doing here, in the terms of the step. */}
             <p className="truncate text-[10.5px] leading-tight text-[#7b8794]">
-              Click the parts of your certificate that change, then fill in the names.
+              {step === 0
+                ? 'Click any text on your design that changes per item, or skip straight to print copies.'
+                : 'Choose your sheet layout, paper size, fit, and cut lines, then print or save PDF.'}
             </p>
           </div>
 
@@ -977,6 +1140,23 @@ export const BulkCertificateModal: React.FC = () => {
                   <div className="flex-1" />
                   <button
                     type="button"
+                    onClick={() => setSeqOpen((open) => !open)}
+                    aria-expanded={seqOpen}
+                    title={
+                      fields.length === 0
+                        ? 'Select a text box on the preview first — the sequence needs a column to count into.'
+                        : 'Fill a column with an automatic number series.'
+                    }
+                    className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border px-2 text-[10.5px] font-bold ${
+                      seqOpen
+                        ? 'border-[#c9bdf3] bg-[#efeafd] text-[#4a3f9e]'
+                        : 'border-[#dfe4ea] text-[#5b6673] hover:bg-[#f6f8fb]'
+                    }`}
+                  >
+                    <Hash size={11} /> Sequence
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setPasteOpen((open) => !open)}
                     className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg bg-[#efeafd] px-2 text-[10.5px] font-bold text-[#4a3f9e] hover:bg-[#e5ddfb]"
                   >
@@ -1038,11 +1218,143 @@ export const BulkCertificateModal: React.FC = () => {
                     </div>
                   )}
 
+                  {seqOpen && (
+                    <div className={CARD}>
+                      <Field
+                        label="# Sequence"
+                        hint="Numbers a column for you — tickets, raffle stubs, ID numbers. Other columns are left alone."
+                      >
+                        <select
+                          value={fields.length ? Math.min(seqColumn, fields.length - 1) : 0}
+                          onChange={(event) => setSeqColumn(Number(event.target.value))}
+                          disabled={fields.length === 0}
+                          aria-label="Sequence target field"
+                          title={
+                            fields.length === 0
+                              ? 'Select a text box on the preview first — the sequence needs a column to count into.'
+                              : 'Which column the numbers go into.'
+                          }
+                          className={`${FIELD} h-7 py-0 disabled:cursor-not-allowed disabled:bg-[#f4f6f9] disabled:text-[#9aa4b0]`}
+                        >
+                          {fields.length === 0 ? (
+                            <option value={0}>No fields selected</option>
+                          ) : (
+                            fields.map((field, index) => (
+                              <option key={field.id} value={index}>
+                                {headingFor(field, index)}
+                              </option>
+                            ))
+                          )}
+                        </select>
+                      </Field>
+
+                      <div className="mt-2 grid grid-cols-2 gap-1.5">
+                        <label className="block">
+                          <span className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#9aa4b0]">
+                            Prefix
+                          </span>
+                          <input
+                            value={seqPrefix}
+                            onChange={(event) => setSeqPrefix(event.target.value)}
+                            placeholder="TKT-"
+                            className={`${FIELD} h-7 py-0 font-mono`}
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#9aa4b0]">
+                            Suffix
+                          </span>
+                          <input
+                            value={seqSuffix}
+                            onChange={(event) => setSeqSuffix(event.target.value)}
+                            placeholder="optional"
+                            className={`${FIELD} h-7 py-0 font-mono`}
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#9aa4b0]">
+                            Start
+                          </span>
+                          <input
+                            type="number"
+                            value={seqStart}
+                            onChange={(event) => setSeqStart(event.target.value)}
+                            className={`${FIELD} h-7 py-0`}
+                          />
+                        </label>
+                        <label className="block">
+                          <span className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#9aa4b0]">
+                            End
+                          </span>
+                          <input
+                            type="number"
+                            value={seqEnd}
+                            onChange={(event) => setSeqEnd(event.target.value)}
+                            className={`${FIELD} h-7 py-0`}
+                          />
+                        </label>
+                      </div>
+
+                      <div className="mt-1.5">
+                        <span className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#9aa4b0]">
+                          Pad digits
+                        </span>
+                        <div className="flex gap-1">
+                          {[
+                            { value: 0, label: 'None' },
+                            { value: 2, label: '2 (01)' },
+                            { value: 3, label: '3 (001)' },
+                            { value: 4, label: '4 (0001)' },
+                          ].map((option) => (
+                            <button
+                              key={option.value}
+                              type="button"
+                              onClick={() => setSeqPad(option.value)}
+                              className={`h-6 flex-1 cursor-pointer rounded-md text-[9.5px] font-bold ${
+                                seqPad === option.value
+                                  ? 'bg-[#5c4bb8] text-white'
+                                  : 'border border-[#dfe4ea] text-[#5b6673] hover:bg-[#f6f8fb]'
+                              }`}
+                            >
+                              {option.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <p className="mt-2 rounded-lg bg-[#f7f5ff] px-2 py-1.5 font-mono text-[9.5px] leading-relaxed text-[#4a3f9e]">
+                        {seqPreview.length === 0
+                          ? 'No numbers in that range.'
+                          : seqPreview.length <= 3
+                            ? `${seqPreview.join(', ')} (${seqPreview.length} ${seqPreview.length === 1 ? 'item' : 'items'})`
+                            : `${seqPreview.slice(0, 2).join(', ')} … ${seqPreview[seqPreview.length - 1]} (${seqPreview.length} items)`}
+                      </p>
+
+                      <div className="mt-2 flex gap-1.5">
+                        <button
+                          type="button"
+                          onClick={applySequence}
+                          disabled={!seqPreview.length || fields.length === 0}
+                          className="inline-flex h-7 flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg bg-[#5c4bb8] px-2 text-[10.5px] font-bold text-white hover:bg-[#4c3d9e] disabled:cursor-not-allowed disabled:bg-[#c9c6d8]"
+                        >
+                          <Check size={11} /> Generate
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSeqOpen(false)}
+                          className="h-7 cursor-pointer rounded-lg px-2 text-[10.5px] font-bold text-[#5b6673] hover:bg-[#f4f6f9]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {fields.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-[#d3c9f9] bg-[#faf9ff] p-5">
                       <p className="text-[11.5px] font-bold text-[#4a3f9e]">No fields yet</p>
                       <p className="mt-1 text-[10.5px] leading-relaxed text-[#7b8794]">
-                        Click any text on the certificate preview
+                        Click any text on your design
                         <ArrowRight size={10} className="mx-0.5 inline-block align-middle" />
                         to highlight the fields you want to bulk-fill (e.g., learner name, award, or date).
                       </p>
@@ -1333,7 +1645,7 @@ export const BulkCertificateModal: React.FC = () => {
               {/* ── left: print settings ───────────────────────────────────────────── */}
               <div className="flex min-h-0 flex-col border-b border-[#eef1f5] md:basis-[34%] md:border-b-0 md:border-r">
                 <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-                  <Field label="Certificates per sheet">
+                  <Field label="Items per sheet">
                     <div className="grid grid-cols-2 gap-1">
                       {PRESETS.map((option) => (
                         <button
@@ -1341,6 +1653,9 @@ export const BulkCertificateModal: React.FC = () => {
                           type="button"
                           onClick={() => {
                             setPreset(option.value);
+                            // 10-Up is a 2 × 5 card grid, so it is always portrait — landing on it while
+                            // landscape is set would silently give five squat rows on a wide sheet.
+                            if (option.value === 10) setOrientation('portrait');
                             // A 1-up sheet has no interior cut to make, so it defaults to no lines; going back
                             // to a multi-up sheet restores the equal cuts. A style chosen by hand still wins
                             // until the preset changes again.
@@ -1525,15 +1840,51 @@ export const BulkCertificateModal: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setUnique(false)}
+                        onClick={() => {
+                          setUnique(false);
+                          // The first time Repeat is chosen, arm a full sheet so the preview is printable.
+                          if (unique) fillOneSheet();
+                        }}
                         aria-pressed={!unique}
                         className={chip(!unique)}
-                        title="The first recipient fills every slot — a template sheet to photocopy."
+                        title="The same design fills every slot — print a run of cards or flyers."
                       >
                         Repeat
                       </button>
                     </div>
                   </Field>
+
+                  {/* COPIES: only meaningful when repeating, because a merge takes its count from the rows. */}
+                  {!unique && (
+                    <Field
+                      label="Copies"
+                      hint={`${itemCount} ${itemCount === 1 ? 'copy' : 'copies'} → ${sheets} ${
+                        sheets === 1 ? 'sheet' : 'sheets'
+                      } of ${preset}-up`}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="number"
+                          min={MIN_COPIES}
+                          max={MAX_COPIES}
+                          value={clampCopies(copies)}
+                          onChange={(event) => setCopies(clampCopies(Number(event.target.value)))}
+                          aria-label="Copies"
+                          className={`${FIELD} h-7 w-16 py-0`}
+                        />
+                        <button
+                          type="button"
+                          onClick={fillOneSheet}
+                          className="h-7 cursor-pointer rounded-lg border border-[#d3c9f9] bg-[#efeafd] px-2 text-[10.5px] font-bold text-[#4a3f9e] hover:bg-[#e5ddfb]"
+                        >
+                          Fill 1 sheet
+                        </button>
+                        <span className="text-[10px] font-medium text-[#7b8794]">
+                          {sheetWords}
+                        </span>
+                      </div>
+                    </Field>
+                  )}
 
                   <button
                     type="button"
@@ -1641,7 +1992,7 @@ export const BulkCertificateModal: React.FC = () => {
               <span className={ready ? '' : 'text-[#b45309]'}>{hint}</span>
             ) : (
               <>
-                {active.length} {active.length === 1 ? 'certificate' : 'certificates'} · {sheets}{' '}
+                {countLabel} · {sheets}{' '}
                 {sheets === 1 ? 'sheet' : 'sheets'} · {preset}-up {portrait ? 'portrait' : 'landscape'}
               </>
             )}
@@ -1661,14 +2012,27 @@ export const BulkCertificateModal: React.FC = () => {
             )}
 
             {step === 0 ? (
-              <button
-                type="button"
-                onClick={() => setStep(1)}
-                disabled={!ready}
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#5c4bb8] px-4 text-[11.5px] font-bold text-white shadow-sm hover:bg-[#4c3d9e] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Next: Print Options <ArrowRight size={12} />
-              </button>
+              <>
+                {/* The escape hatch for "I do not have a list". Offered exactly when a merge is impossible —
+                    no columns, or columns but no filled rows — so it never competes with a working Next. */}
+                {(fields.length === 0 || filledRows.length === 0) && (
+                  <button
+                    type="button"
+                    onClick={skipToCopies}
+                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#dfe4ea] px-3 text-[11.5px] font-bold text-[#5b6673] hover:bg-[#f6f8fb]"
+                  >
+                    Skip to Print Copies <ArrowRight size={12} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  disabled={!ready}
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#5c4bb8] px-4 text-[11.5px] font-bold text-white shadow-sm hover:bg-[#4c3d9e] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Next: Print Options <ArrowRight size={12} />
+                </button>
+              </>
             ) : (
               <>
                 <button

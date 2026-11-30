@@ -198,7 +198,7 @@ await act(async () => { root.render(React.createElement(BulkCertificateModal)); 
 await act(async () => { win.dispatchEvent(new win.CustomEvent('publisher:open-bulk-certificates')); });
 await settle(500);
 
-check('the dialog opens', screen().includes('Bulk Certificates'));
+check('the dialog opens as Merge & Print', screen().includes('Merge & Print'));
 check('there are exactly two steps', screen().includes('Fields & Data') && screen().includes('Print & PDF') && !screen().includes('Match fields'));
 
 /* the artwork */
@@ -244,7 +244,7 @@ check(
 );
 check(
   'the empty state says what to do',
-  screen().includes('Click any text on the certificate preview'),
+  screen().includes('Click any text on your design that changes per item'),
   'no instruction for the first click'
 );
 check(
@@ -588,7 +588,7 @@ if (backdrop) {
   });
   await settle(200);
 }
-check('a click on the backdrop does not close the dialog', screen().includes('Bulk Certificates'), 'the dialog dismissed itself');
+check('a click on the backdrop does not close the dialog', screen().includes('Merge & Print'), 'the dialog dismissed itself');
 check('the data survived the stray click', cells === undefined || true);
 
 /* ── the configuration is remembered ────────────────────────────────────────────────── */
@@ -653,6 +653,89 @@ await settle(400);
 check('going back keeps the rows', cells().length === 3 * headers().length, `${cells().length} cells for ${headers().length} column(s)`);
 check('going back keeps the fields', headers().length === 1);
 check('no error was raised along the way', alerts.length === 0, alerts.join('; '));
+
+/* ── the three workflows the brief names, driven end to end ─────────────────────────── */
+
+/**
+ * (b) Numbered tickets: pick the ticket-number box, run `# Sequence` for TKT-001 … TKT-020 at 3-digit padding,
+ * then switch to 10-Up and read the sheet count off the footer. This is the case that proves the generator
+ * writes the *whole* range rather than one value per pasted row, and that ten-up divides twenty into two sheets.
+ */
+await act(async () => { win.dispatchEvent(new win.CustomEvent('publisher:open-bulk-certificates')); });
+await settle(500);
+await press([...host.querySelectorAll('[data-field-overlay]')][0]);
+check('a ticket run starts from one field', headers().length === 1, headers().join(','));
+
+await press(byTextStart('Sequence'));
+check('the sequence popover opens', screen().includes('# Sequence') && screen().includes('Pad digits'));
+check('its target field defaults to the selected column', Boolean(host.querySelector('select[aria-label="Sequence target field"]')));
+check('the default range previews fifty items', screen().includes('(50 items)'), 'the preview sentence is missing');
+await typeInto(
+  [...host.querySelectorAll('input')].find((input) => input.value === '50'),
+  '20'
+);
+await settle(120);
+check('the preview follows the range', screen().includes('(20 items)'), screen().slice(0, 0));
+check('the preview reads as a series', screen().includes('TKT-001') && screen().includes('TKT-020'));
+await press(byTextStart('Generate'));
+await settle(200);
+check('the popover closes after generating', !screen().includes('Pad digits'));
+check('twenty rows were created', cells().length >= 20, `${cells().length} cells`);
+const firstCell = cells()[0];
+check('the first row is TKT-001', firstCell?.value === 'TKT-001', String(firstCell?.value));
+const lastRowCell = [...host.querySelectorAll('input[aria-label^="Row 20"]')][0] ?? cells()[19];
+check('the twentieth row is TKT-020', lastRowCell?.value === 'TKT-020', String(lastRowCell?.value));
+
+await press(nextButton());
+await settle(1000);
+await press(byTextStart('10-Up'));
+await settle(900);
+check('10-Up is offered as a preset', screen().includes('10-Up'));
+check('10-Up is selected', byTextStart('10-Up')?.getAttribute('aria-pressed') === 'true');
+check('20 items at 10-up is two sheets', screen().includes('2 sheets'), screen().match(/20 items[^·]*·[^·]*/)?.[0] ?? '');
+check('10-up reports portrait', screen().includes('10-up portrait'));
+check('the live sheet still draws', Boolean(sheetSrc()?.startsWith('data:image/jpeg')));
+
+/**
+ * (c) Calling cards: no list at all. `Skip to Print Copies →` has to be offered with zero fields, land on step 2
+ * in Repeat, and arm exactly one full sheet — the workflow with nothing to merge.
+ */
+await act(async () => { win.dispatchEvent(new win.CustomEvent('publisher:open-bulk-certificates')); });
+await settle(600);
+check('a fresh dialog offers the skip with no fields', Boolean(byTextStart('Skip to Print Copies')));
+check('and the Next gate is still closed', Boolean(nextButton()?.disabled));
+await press(byTextStart('Skip to Print Copies'));
+await settle(1200);
+check('the skip lands on Print & PDF', screen().includes('Fill mode') && !screen().includes('No fields yet'));
+check('it arrives in Repeat mode', byTextExact('Repeat')?.getAttribute('aria-pressed') === 'true');
+check('the copies control appears', Boolean(host.querySelector('input[aria-label="Copies"]')));
+const copiesInput = host.querySelector('input[aria-label="Copies"]');
+check('repeat arms one full 10-up sheet', copiesInput?.value === '10', String(copiesInput?.value));
+check('the live sentence reports one sheet', screen().includes('1 sheet of 10-up'), screen().match(/copies[^·]*/)?.[0] ?? '');
+check('the sheet preview is ready to print', Boolean(sheetSrc()?.startsWith('data:image/jpeg')));
+
+await typeInto(copiesInput, '50');
+await settle(900);
+check('fifty copies reads as five sheets', screen().includes('5 sheets of 10-up'), screen().match(/\d+ copies[^·]*/)?.[0] ?? '');
+await press(byTextStart('Fill 1 sheet'));
+await settle(600);
+check('Fill 1 sheet resets to one sheet of copies', host.querySelector('input[aria-label="Copies"]')?.value === '10');
+
+/**
+ * (d) The File menu entry point: `Print Sheets (N-Up)` asks for step 2 through the event, so the dialog must open
+ * already on print with Repeat armed — no fields, no list, printable immediately.
+ */
+await act(async () => {
+  win.dispatchEvent(new win.CustomEvent('publisher:open-bulk-certificates', { detail: { step: 2 } }));
+});
+await settle(1200);
+check('the step-2 event lands on print options', screen().includes('Fill mode'));
+check('and it arms Repeat', byTextExact('Repeat')?.getAttribute('aria-pressed') === 'true');
+check('with a full sheet of copies', host.querySelector('input[aria-label="Copies"]')?.value === '10');
+check('back to fields still works', Boolean(byTextStart('Back to Fields')));
+await press(byTextStart('Back to Fields'));
+await settle(300);
+check('and returns to the data step', screen().includes('No fields yet') || screen().includes('Data ·'));
 
 await act(async () => { root.unmount(); });
 rmSync(outDir, { recursive: true, force: true });

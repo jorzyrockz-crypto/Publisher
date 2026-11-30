@@ -206,8 +206,8 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
           onClick={() => setView('storykit')}
         />
         <ToolBanner
-          title="Bulk Certificates"
-          hint="Mail merge, 1–8 per sheet"
+          title="Merge & Print"
+          hint="Lists, ticket numbers, 1–10 per sheet"
           art="bulk-certificates"
           theme={theme}
           tone="rose"

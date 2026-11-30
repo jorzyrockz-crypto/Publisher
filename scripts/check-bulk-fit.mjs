@@ -26,6 +26,12 @@ const {
   cutLines,
   defaultCutLineStyle,
   presetGrid,
+  presetPortrait,
+  copiesToSheets,
+  clampCopies,
+  sequenceLabels,
+  MIN_COPIES,
+  MAX_COPIES,
   CUT_LINE_DASH,
   CUT_LINE_COLOUR,
 } = engine;
@@ -377,6 +383,124 @@ check(
   }
   check('a full store does not throw out of the writer', threw === false);
   check('and reading a throwing store still answers', readBulkSettings().preset === 2);
+}
+
+/* ── 10-Up: the card grid, and the two × five imposition behind it ─────────────────── */
+
+{
+  const grid = presetGrid(10, true);
+  check('10-up is a 2 × 5 grid', grid.cols === 2 && grid.rows === 5, `${grid.cols} × ${grid.rows}`);
+  const { cellW, cellH } = sheetCells(850, 1100, 2, 5);
+  check('10-up cells are half the sheet wide', Math.round(cellW) === 425, String(cellW));
+  check('and a fifth of it tall', Math.round(cellH) === 220, String(cellH));
+  check('ten cells fill the sheet exactly', Math.round(cellW * 2) === 850 && Math.round(cellH * 5) === 1100);
+
+  // The brief names the cuts explicitly: one vertical midline, four horizontal dividers.
+  const slots = imposeSheetForPage({
+    sheetWidth: 850,
+    sheetHeight: 1100,
+    cols: 2,
+    rows: 5,
+    padding: 18,
+    fitMode: 'fit',
+    cutLineStyle: 'sheet-dividers',
+    pageWidth: 425,
+    pageHeight: 220,
+  });
+  const segments = cutLines(
+    {
+      sheetWidth: 850,
+      sheetHeight: 1100,
+      cols: 2,
+      rows: 5,
+      padding: 18,
+      fitMode: 'fit',
+      cutLineStyle: 'sheet-dividers',
+      pageWidth: 425,
+      pageHeight: 220,
+    },
+    slots
+  );
+  const vertical = segments.filter((seg) => seg.x1 === seg.x2).length;
+  const horizontal = segments.filter((seg) => seg.y1 === seg.y2).length;
+  check('10-up equal cuts draw one vertical midline', vertical === 1, String(vertical));
+  check('10-up equal cuts draw four horizontal dividers', horizontal === 4, String(horizontal));
+  check('10-Up forces portrait', presetPortrait(10) === true);
+  check('10-up still defaults to sheet dividers', defaultCutLineStyle(10) === 'sheet-dividers');
+}
+
+/* ── copies: the arithmetic behind Repeat mode ─────────────────────────────────────── */
+
+{
+  check('one full sheet of 10-up is 10 copies', copiesToSheets(10, 10) === 1);
+  check('20 copies at 10-up is two sheets', copiesToSheets(20, 10) === 2, String(copiesToSheets(20, 10)));
+  check('50 copies at 10-up is five sheets', copiesToSheets(50, 10) === 5, String(copiesToSheets(50, 10)));
+  check('11 copies at 10-up rounds up to two sheets', copiesToSheets(11, 10) === 2);
+  check('one copy still prints one sheet', copiesToSheets(1, 8) === 1);
+  check('zero copies never prints zero sheets', copiesToSheets(0, 4) === 1);
+  check('the copies floor is 1', clampCopies(0) === MIN_COPIES);
+  check('the copies ceiling is 500', clampCopies(9999) === MAX_COPIES);
+  check('copies round down to whole items', clampCopies(7.8) === 7);
+  check('a non-number reads as the floor', clampCopies(Number.NaN) === MIN_COPIES);
+}
+
+/* ── # Sequence: the number series ─────────────────────────────────────────────────── */
+
+{
+  const tickets = sequenceLabels({ start: 1, end: 20, prefix: 'TKT-', pad: 3 });
+  check('a 1→20 series has twenty items', tickets.length === 20, String(tickets.length));
+  check('it starts TKT-001', tickets[0] === 'TKT-001', tickets[0]);
+  check('it ends TKT-020', tickets[19] === 'TKT-020', tickets[19]);
+
+  const defaults = sequenceLabels({ start: 1, end: 50, prefix: 'TKT-', pad: 3 });
+  check('the default 1→50 range is fifty items', defaults.length === 50);
+  check('the preview tail is TKT-050', defaults[49] === 'TKT-050', defaults[49]);
+
+  check('no padding prints a bare number', sequenceLabels({ start: 7, end: 7 })[0] === '7');
+  check('2-digit padding is 01', sequenceLabels({ start: 1, end: 1, pad: 2 })[0] === '01');
+  check('4-digit padding is 0001', sequenceLabels({ start: 1, end: 1, pad: 4 })[0] === '0001');
+  check(
+    'a prefix and suffix wrap the number',
+    sequenceLabels({ start: 3, end: 3, prefix: 'No. ', suffix: ' /A', pad: 3 })[0] === 'No. 003 /A',
+    sequenceLabels({ start: 3, end: 3, prefix: 'No. ', suffix: ' /A', pad: 3 })[0]
+  );
+  check('a number wider than the pad is not truncated', sequenceLabels({ start: 1000, end: 1000, pad: 2 })[0] === '1000');
+  check('a descending range counts down', sequenceLabels({ start: 3, end: 1 }).join(',') === '3,2,1');
+  check('padding applies to the absolute value', sequenceLabels({ start: -2, end: -2, pad: 3 })[0] === '-002');
+}
+
+/* ── the dialog's own wiring ──────────────────────────────────────────────────────── */
+
+{
+  const src = modalSource;
+  check(
+    'the dialog is titled Merge & Print',
+    src.includes('Merge &amp; Print</h2>')
+  );
+  check('step 1 carries the exact subtitle', src.includes('Click any text on your design that changes per item, or skip straight to print copies.'));
+  check('step 2 carries the exact subtitle', src.includes('Choose your sheet layout, paper size, fit, and cut lines, then print or save PDF.'));
+  check('the sheet field reads Items per sheet', src.includes('<Field label="Items per sheet">'));
+  check('no certificate-specific field label survives', !src.includes('Certificates per sheet'));
+  check('the step-1 footer offers a skip', src.includes('Skip to Print Copies'));
+  check('the skip is offered only when a merge is impossible', /fields\.length === 0 \|\| filledRows\.length === 0/.test(src));
+  check('the sequence button is in the data header', src.includes('Sequence</button>') || /Sequence\s*<\/button>/.test(src));
+  check('the sequence popover previews its output', src.includes('seqPreview'));
+  check('ten-up sets portrait', /option\.value === 10\) setOrientation\('portrait'\)/.test(src));
+  check('the copies control is hidden in merge mode', src.includes('{!unique && ('));
+  check('copies clamp to the engine bounds', src.includes('max={MAX_COPIES}'));
+  check('the copies control offers a full-sheet pill', src.includes('Fill 1 sheet'));
+  check('10-up is one of the presets', /value: 10,/.test(src));
+  check('the dialog accepts an initial step', src.includes('initialStep?: 1 | 2'));
+  check('and honours a step-2 open request', src.includes("requested === 2"));
+
+  const backstage = readFileSync(join(here, '..', 'src', 'components', 'modals', 'BackstageModal.tsx'), 'utf8');
+  check('the File menu offers Print Sheets (N-Up)', backstage.includes('Print Sheets (N-Up)'));
+  check('and asks the dialog for step 2', backstage.includes("detail: { step: 2 }"));
+
+  const tools = readFileSync(join(here, '..', 'src', 'components', 'sidebar', 'SidebarTools.tsx'), 'utf8');
+  check('the tools card is renamed', tools.includes('title="Merge & Print"'));
+  check('and its subtitle names the new range', tools.includes('Lists, ticket numbers, 1–10 per sheet'));
+  check('the card keeps its artwork', tools.includes('art="bulk-certificates"'));
 }
 
 if (failures) {

@@ -26,8 +26,8 @@
 
 export type BulkFitMode = 'fit' | 'fill' | 'stretch';
 export type BulkCutLineStyle = 'none' | 'sheet-dividers' | 'card-boxes';
-/** 1, 2, 4 or 8 certificates on one sheet. */
-export type BulkPreset = 1 | 2 | 4 | 8;
+/** How many items one sheet holds: 1, 2, 4, 8, or 10 (cards and stubs, 2 × 5). */
+export type BulkPreset = 1 | 2 | 4 | 8 | 10;
 
 export interface BulkImpositionConfig {
   /** Physical sheet, in the unit the caller works in (points, canvas px — the module is unit-agnostic). */
@@ -241,10 +241,72 @@ export function defaultCutLineStyle(preset: BulkPreset): BulkCutLineStyle {
   return preset === 1 ? 'none' : 'sheet-dividers';
 }
 
-/** How a preset divides a sheet. The one place columns and rows are decided. */
+/**
+ * How a preset divides a sheet. The one place columns and rows are decided.
+ *
+ * 10-up is fixed at 2 × 5 rather than derived, because ten does not divide into the square-ish grids the other
+ * presets use — and ten equal pieces on a portrait sheet is the calling-card / stub layout (`2 × 5`, four
+ * horizontal cuts and one vertical). It forces portrait: on a landscape sheet a 2 × 5 grid gives 2-wide, 5-tall
+ * cells that are taller than they are wide, which is the opposite of a card.
+ */
 export function presetGrid(preset: BulkPreset, portrait: boolean): { cols: number; rows: number } {
+  if (preset === 10) return { cols: 2, rows: 5 };
   const cols = preset === 1 ? 1 : preset === 2 ? (portrait ? 1 : 2) : preset === 4 ? 2 : portrait ? 2 : 4;
   return { cols, rows: preset / cols };
+}
+
+/**
+ * A preset's natural orientation. 10-up forces portrait (see `presetGrid`); the rest follow the brief, where
+ * 2-up and 8-up stack down a portrait sheet and 1-up and 4-up lay out landscape.
+ */
+export function presetPortrait(preset: BulkPreset): boolean {
+  return preset === 10 ? true : preset === 2 || preset === 8;
+}
+
+/** How many sheets a number of copies needs at this preset, never fewer than one. */
+export function copiesToSheets(copies: number, preset: BulkPreset): number {
+  const per = Math.max(1, preset);
+  return Math.max(1, Math.ceil(Math.max(0, Math.floor(copies)) / per));
+}
+
+/** The clamp every copies input goes through: a whole number from 1 to 500. */
+export const MIN_COPIES = 1;
+export const MAX_COPIES = 500;
+export function clampCopies(value: number): number {
+  if (!Number.isFinite(value)) return MIN_COPIES;
+  return Math.min(MAX_COPIES, Math.max(MIN_COPIES, Math.floor(value)));
+}
+
+/**
+ * The `# Sequence` generator: `TKT-001` … `TKT-020`.
+ *
+ * Padding is zero-fill on the number only — the prefix and suffix are printed verbatim — so `No. ` + `7` with a
+ * 2-wide pad is `No. 07`, and `TKT-` + `1000` with a 3-wide pad is `TKT-1000` (the number is already wider than
+ * the pad, which is correct: truncating it would renumber the ticket).
+ */
+export function sequenceLabels(options: {
+  start: number;
+  end: number;
+  prefix?: string;
+  suffix?: string;
+  pad?: number;
+}): string[] {
+  const start = Math.trunc(Number.isFinite(options.start) ? options.start : 1);
+  const end = Math.trunc(Number.isFinite(options.end) ? options.end : 50);
+  const pad = Math.max(0, Math.trunc(options.pad ?? 0));
+  const prefix = options.prefix ?? '';
+  const suffix = options.suffix ?? '';
+  // Descending ranges are lets-you-do-it rather than an error: `20 → 1` is a legitimate numbering.
+  const step = end >= start ? 1 : -1;
+  const count = Math.abs(end - start) + 1;
+  if (!Number.isFinite(count) || count > MAX_COPIES * 2) return [];
+  const labels: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const value = start + i * step;
+    const number = pad > 0 ? String(Math.abs(value)).padStart(pad, '0') : String(Math.abs(value));
+    labels.push(`${prefix}${value < 0 ? '-' : ''}${number}${suffix}`);
+  }
+  return labels;
 }
 
 /** A human label for the mode, for the metadata strip and the helper line under the control. */
