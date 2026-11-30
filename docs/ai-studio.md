@@ -119,6 +119,9 @@ is a decision the author makes rather than a crop nobody noticed.
 
 ## A dropdown cannot hang off two edges
 
+![The bar's four menus before and after: with both edges anchored the Variation panel runs 64px past the card; with one
+edge each, all four stay inside](images/menu-anchors.png)
+
 The bar's menus carried `absolute right-0 left-0` and hoped. Those two properties do not constrain a panel's width —
 they over-constrain its position, and with a fixed `w-64` on the box the browser resolves the contradiction by dropping
 `right`. So every panel opened rightward from its segment's *left* edge. For Kind, at the far left, that is fine. For
@@ -139,6 +142,9 @@ the overlay allows and never a pixel taller. `100%` rather than `vh`, because th
 `#root` to `100vw / 1.25` while `vh` still measures the window.
 
 ## The gallery looked worse than the art it was drawing
+
+![The gallery at four columns after the fix: the reading nook shows its cushions, the mascot owl shows its books, and
+the linework is sampled down from 400px rather than up from 160px](images/gallery-sharp.png)
 
 Two arithmetic problems, both invisible in a build log:
 
