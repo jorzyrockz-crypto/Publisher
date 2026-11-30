@@ -30,6 +30,7 @@ import {
   normaliseCompanionUrl,
   openCompanionWindow,
 } from '../../utils/aiCompanion';
+import { embedBlockedReason } from '../../utils/aiEmbed';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import {
   Wand2,
@@ -54,7 +55,16 @@ import {
 } from 'lucide-react';
 
 export const AIImageModal: React.FC = () => {
-  const { isAIImageModalOpen, setIsAIImageModalOpen, addImage, activePage } = usePublisher();
+  const {
+    isAIImageModalOpen,
+    setIsAIImageModalOpen,
+    addImage,
+    activePage,
+    setPromptSeed,
+    createNewTab,
+    workspaceTabs,
+    switchWorkspaceTab,
+  } = usePublisher();
 
   const [creationType, setCreationType] = useState<AICreationType>('photo');
   const [prompt, setPrompt] = useState(
@@ -125,6 +135,8 @@ export const AIImageModal: React.FC = () => {
   });
   const [customUrlSaved, setCustomUrlSaved] = useState(false);
   const [blockedProvider, setBlockedProvider] = useState<string | null>(null);
+  /** Bumped to reload the embedded page on demand — `iframe` needs a changed `key` to re-request. */
+  const [embedTick, setEmbedTick] = useState(0);
   const [promptCopied, setPromptCopied] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
@@ -242,6 +254,8 @@ export const AIImageModal: React.FC = () => {
   const providers = companionProviders(customAiUrl);
   const activeProvider =
     providers.find((p) => p.id === aiProvider) || providers[0];
+  // `null` means an embed is worth attempting; a string is the reason it is not.
+  const embedBlocked = embedBlockedReason(aiProvider);
 
   const handleSelectCreationType = (nextType: AICreationType) => {
     setCreationType(nextType);
@@ -427,13 +441,35 @@ export const AIImageModal: React.FC = () => {
      * both happen inside the same gesture, and a blocked popup still leaves the prompt on the clipboard.
      */
     const copying = copyTextToClipboard(composedPrompt.full);
-    const opened = openCompanionWindow(url);
-    setBlockedProvider(opened ? null : activeProvider.label);
+
+    // A provider that permits framing is loaded in the column — no window, no popup permission needed. Only the
+    // ones that forbid embedding (the four big names) get a window, because that is the only way to show them.
+    if (!embedBlocked) {
+      setEmbedTick((n) => n + 1);
+      setBlockedProvider(null);
+    } else {
+      const opened = openCompanionWindow(url);
+      setBlockedProvider(opened ? null : activeProvider.label);
+    }
 
     void copying.then((ok) => {
       if (ok) flashCopied();
       else setImportError('Could not reach the clipboard. Select the prompt above and copy it with Ctrl+C.');
     });
+  };
+
+  /**
+   * Carry the prompt into the docked assistant tab and get out of the way.
+   *
+   * The assistant is a tab, not a window, so this is the move a teacher makes when they would rather chat about
+   * the image than wait for a generator: one click puts their prompt in the column beside the document.
+   */
+  const handleOpenAssistantTab = () => {
+    setPromptSeed(prompt.trim() || composedPrompt.full);
+    setIsAIImageModalOpen(false);
+    const existing = workspaceTabs.find((t) => t.kind === 'assistant');
+    if (existing) switchWorkspaceTab(existing.id);
+    else createNewTab(undefined, { kind: 'assistant', assistantProvider: aiProvider });
   };
 
   const handleSaveCustomUrl = () => {
@@ -618,11 +654,12 @@ export const AIImageModal: React.FC = () => {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-slate-200">
-          {/* Left Column: Prompt & Controls. Rendered only for Built-in AI — on the companion tab the prompt and
-              style still drive it, but the generation controls themselves are noise. */}
-          {studioTab === 'built-in' && (
+          {/* Left Column: Prompt & Controls — shared by both tabs, because the prompt, style and ratio drive the
+              companion tab too. Only the generation controls belong to Built-in AI alone. */}
           <div className="md:col-span-5 p-5 space-y-3.5 bg-white">
-            {/* Engine Mode + Cloud Model */}
+            {/* Engine Mode + Cloud Model — Built-in AI only. On the companion tab these would set a provider
+                that is never called, which is worse than not showing them. */}
+            {studioTab === 'built-in' && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-bold text-slate-600">
@@ -743,6 +780,7 @@ export const AIImageModal: React.FC = () => {
                 </div>
               )}
             </div>
+            )}
 
             {/* Prompt Input + Magic Enhance */}
             <div className="space-y-1.5">
@@ -1031,11 +1069,10 @@ export const AIImageModal: React.FC = () => {
             </div>
           </div>
 
-          )}
-
-          {/* Right Column: Live Output Canvas, Cutout Tool & Gallery */}
+          {/* Right Column: Live Output Canvas, Cutout Tool & Gallery. Two-thirds on the built-in tab; on the
+              companion tab it gives a third of the width to the assistant column and keeps the rest. */}
           <div
-            className={`${studioTab === 'built-in' ? 'md:col-span-7' : 'md:col-span-12'} p-5 bg-slate-50 flex flex-col justify-between gap-3.5`}
+            className={`${studioTab === 'built-in' ? 'md:col-span-7' : 'md:col-span-4'} p-5 bg-slate-50 flex flex-col justify-between gap-3.5`}
           >
             {/* ── Your Own AI: prompt, dock, paste ─────────────────────────────────────────
                 The teacher's own assistant does the generating; this column is only the bridge — the prompt it
@@ -1082,57 +1119,22 @@ export const AIImageModal: React.FC = () => {
                   )}
                 </div>
 
-                {/* Which assistant, and the address if it is a custom one. */}
+                {/* Which assistant. The picker and the address live in the third column; this card is the action
+                    and the instruction, so there is exactly one place to choose and one place to press. */}
                 <div className="rounded-2xl border border-[#e5e9ee] bg-white p-3.5 space-y-2.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Open beside you
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {providers.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => handleSelectProvider(p.id)}
-                        className={`px-2.5 py-1 rounded-xl text-[10.5px] font-bold border transition cursor-pointer ${
-                          aiProvider === p.id
-                            ? 'bg-[#6e56cf] border-[#6e56cf] text-white shadow-xs'
-                            : 'bg-white border-[#e5e9ee] text-slate-600 hover:border-[#b3a4f2] hover:text-[#5c4bb8]'
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Working with
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#efeafd] text-[#5c4bb8] text-[10px] font-bold">
+                      {activeProvider.label}
+                    </span>
                   </div>
 
-                  {aiProvider === 'custom' && (
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="url"
-                        value={customAiUrl}
-                        onChange={(e) => setCustomAiUrl(e.target.value)}
-                        onBlur={handleSaveCustomUrl}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            handleSaveCustomUrl();
-                          }
-                        }}
-                        placeholder="https://your-ai.example.com"
-                        className="flex-1 min-w-[120px] rounded-lg border border-[#e5e9ee] bg-slate-50 px-2 py-1 text-[10.5px] outline-none focus:border-[#b3a4f2]"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleSaveCustomUrl}
-                        className="px-2 py-1 rounded-lg bg-[#efeafd] border border-[#d3c9f9] text-[#5c4bb8] text-[10px] font-bold cursor-pointer"
-                      >
-                        {customUrlSaved ? 'Saved!' : 'Save'}
-                      </button>
-                    </div>
-                  )}
-                  {aiProvider === 'custom' && !normaliseCompanionUrl(customAiUrl) && (
-                    <p className="text-[10px] text-slate-500">
-                      Save an <b>https://</b> address to enable the button below. It is remembered on this
-                      computer.
+                  {embedBlocked && (
+                    <p className="text-[10.5px] leading-snug text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">
+                      {activeProvider.label} will not load in the column — the site forbids it. It opens as a
+                      window beside the app instead.
                     </p>
                   )}
 
@@ -1142,7 +1144,16 @@ export const AIImageModal: React.FC = () => {
                     className="w-full py-2.5 px-3 rounded-xl bg-[#6e56cf] hover:bg-[#5c4bb8] text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 transition cursor-pointer"
                   >
                     <PanelRight size={14} />
-                    <span>Copy Prompt &amp; Open Side-by-Side</span>
+                    <span>Copy Prompt &amp; {embedBlocked ? 'Open Side-by-Side' : 'Load in Column'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleOpenAssistantTab}
+                    className="w-full py-2 px-3 rounded-xl border border-[#d3c9f9] bg-[#efeafd] hover:bg-[#e6e0fb] text-[#5c4bb8] text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  >
+                    <PanelRight size={13} />
+                    <span>Open as a tab beside the document</span>
                   </button>
 
                   {/* A blocked popup is a browser setting, so this is a link, not an error. */}
@@ -1456,6 +1467,108 @@ export const AIImageModal: React.FC = () => {
               </div>
             </div>
           </div>
+          {/* Third column: the assistant, a third of the panel wide, on the companion tab only.
+              A provider that permits framing gets a real embedded page; the four big ones refuse — they send
+              X-Frame-Options / frame-ancestors — so they get the reason and the side-by-side button instead of an
+              empty grey rectangle the teacher cannot act on. */}
+          {studioTab === 'own' && (
+            <div className="md:col-span-3 border-t md:border-t-0 md:border-l border-[#e5e9ee] bg-white flex flex-col min-h-0">
+              <div className="flex items-center gap-1 px-2.5 py-2 border-b border-[#e5e9ee] flex-wrap">
+                {providers.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleSelectProvider(p.id)}
+                    className={`px-2 py-1 rounded-lg text-[10px] font-bold transition cursor-pointer ${
+                      aiProvider === p.id
+                        ? 'bg-[#6e56cf] text-white shadow-xs'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              {embedBlocked ? (
+                <div className="flex-1 flex flex-col justify-center gap-2.5 p-3.5">
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center">
+                    <Ban size={17} />
+                  </div>
+                  <p className="text-[11.5px] font-bold text-slate-800">
+                    {activeProvider.label} cannot be shown inside this app
+                  </p>
+                  <p className="text-[10.5px] leading-snug text-slate-600">{embedBlocked}</p>
+                  <p className="text-[10.5px] leading-snug text-slate-500">
+                    That is the site's own rule, not a setting here — so it opens as a window beside Publisher
+                    instead, parked against the right edge of your screen.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleCopyAndOpen}
+                    className="w-full py-2 px-2.5 rounded-xl bg-[#6e56cf] hover:bg-[#5c4bb8] text-white text-[11px] font-bold shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  >
+                    <PanelRight size={13} />
+                    <span>Open beside the app</span>
+                  </button>
+                  <a
+                    href={providerUrl(aiProvider) || '#'}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-center gap-1.5 w-full py-1.5 rounded-lg border border-[#e5e9ee] text-slate-600 text-[10.5px] font-semibold hover:bg-slate-50 transition"
+                  >
+                    <ExternalLink size={11} />
+                    <span>Or open in a new tab ↗</span>
+                  </a>
+                </div>
+              ) : (
+                <div className="flex-1 flex flex-col min-h-0">
+                  {aiProvider === 'custom' ? (
+                    <div className="p-2.5 space-y-1.5 border-b border-[#e5e9ee]">
+                      <input
+                        type="url"
+                        value={customAiUrl}
+                        onChange={(e) => setCustomAiUrl(e.target.value)}
+                        onBlur={handleSaveCustomUrl}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleSaveCustomUrl();
+                          }
+                        }}
+                        placeholder="https://your-ai.example.com"
+                        className="w-full rounded-lg border border-[#e5e9ee] bg-slate-50 px-2 py-1 text-[10.5px] outline-none focus:border-[#b3a4f2]"
+                      />
+                      <p className="text-[9.5px] text-slate-500">
+                        {customUrlSaved ? 'Saved — remembered on this computer.' : 'Press Enter to load it below.'}
+                      </p>
+                    </div>
+                  ) : null}
+
+                  {/* The frame is only created for a provider that allows it: a blocked frame never fires
+                      `load`, and its cross-origin document cannot be inspected, so there is nothing to detect
+                      after the fact — the decision has to be made before the request. */}
+                  {providerUrl(aiProvider) ? (
+                    <iframe
+                      key={`${providerUrl(aiProvider)}#${embedTick}`}
+                      src={providerUrl(aiProvider)}
+                      title={activeProvider.label}
+                      className="flex-1 w-full min-h-[240px] border-0 bg-white"
+                      // Clipboard so the teacher can paste the prompt straight into the frame.
+                      allow="clipboard-read; clipboard-write"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <div className="flex-1 flex items-center justify-center p-4 text-center">
+                      <p className="text-[10.5px] text-slate-500">
+                        Save an <b>https://</b> address above to load your AI here.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -13,6 +13,9 @@ import {
   nextGroupName,
 } from '../constants/elementGroups';
 import { projectBaseName } from '../utils/projectFile';
+// A dynamic import would be better for the entry chunk, but this module is already the app's biggest deferred
+// chunk and the decoder is shared with the studio — one copy, loaded with it, is the honest trade.
+import { fileToGeneratedImage } from '../utils/aiImageGenerator';
 import { requestDrawerClose } from '../utils/uiEvents';
 import { ARTBOARD_GAP } from '../constants/artboard';
 import { tidyArtboards } from '../utils/artboardLayout';
@@ -287,12 +290,42 @@ interface PublisherContextType {
   workspaceTabs: WorkspaceTab[];
   activeTabId: string;
   switchWorkspaceTab: (tabId: string) => void;
-  createNewTab: (initialProject?: DocumentProject) => void;
+  createNewTab: (
+    initialProject?: DocumentProject,
+    options?: { kind?: 'document' | 'assistant'; assistantProvider?: string }
+  ) => void;
   closeWorkspaceTab: (tabId: string) => void;
   renameWorkspaceTab: (tabId: string, name: string) => void;
   duplicateWorkspaceTab: (tabId: string) => void;
   moveWorkspaceTab: (tabId: string, direction: 'left' | 'right') => void;
   setWorkspaceTabColor: (tabId: string, color?: string) => void;
+  /** Records which assistant an assistant tab is showing, so the choice survives a tab switch. */
+  setWorkspaceTabProvider: (providerId: string) => void;
+  /**
+   * The prompt handed from the AI studio to an assistant tab.
+   *
+   * Lives in the context rather than in either component because the two are not in an ancestor relationship: the
+   * studio is a modal over the editor, the assistant is a tab beside the document. A teacher who typed a prompt in
+   * one should not have to type it again in the other.
+   */
+  promptSeed: string;
+  setPromptSeed: (value: string) => void;
+  /** The newest picture imported in an assistant tab, waiting to be inserted into the document. */
+  lastImportedImage: ImportedImage | null;
+  /**
+   * Records an import. The timestamp is stamped here rather than by the caller: it is a fact about when the
+   * import happened, and one writer keeps it honest — a component that spelled it itself would be reading the
+   * clock during render from the compiler's point of view.
+   */
+  setLastImportedImage: (value: Omit<ImportedImage, 'importedAt'> | null) => void;
+  /**
+   * Decode a pasted, dropped or browsed picture and record it as the pending import.
+   *
+   * It lives in the context rather than in the assistant tab for two reasons: the tab is one of two places an
+   * import can come from (the studio can hand one over too), and a context callback has one stable identity, so
+   * the tab's paste listener can depend on it without being re-bound on every keystroke.
+   */
+  importImageFile: (file: File, meta: { provider: string; prompt: string }) => Promise<boolean>;
   setProject: (newProject: DocumentProject) => void;
   setActivePageIndex: (index: number) => void;
   addPage: () => void;
@@ -416,6 +449,28 @@ export interface WorkspaceTab {
   project: DocumentProject;
   tabColor?: string;
   updatedAt: number;
+  /**
+   * Set on a tab that shows a companion assistant instead of a document.
+   *
+   * The tab strip is the app's own chrome, so an assistant opened here is genuinely "1/3 of the app" — it shares
+   * the rail, the tab bar and the status bar with the document tabs, and switching back is one click. The project
+   * a tab carries is still a real (blank) document, because every other part of the app — the layer list, the
+   * status bar, the exporter — assumes one exists; the body is what differs.
+   */
+  kind?: 'document' | 'assistant';
+  /** Which assistant, when `kind === 'assistant'`. */
+  assistantProvider?: string;
+}
+
+/** A picture made elsewhere and brought back into the app, with enough context to insert and label it. */
+export interface ImportedImage {
+  dataUrl: string;
+  width: number;
+  height: number;
+  /** Which assistant it came from — shown on the preview chip, never claimed as generated here. */
+  provider: string;
+  prompt: string;
+  importedAt: number;
 }
 
 const PublisherContext = createContext<PublisherContextType | null>(null);
@@ -1054,7 +1109,10 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
   const createNewTab = useCallback(
-    (initialProject?: DocumentProject) => {
+    (
+      initialProject?: DocumentProject,
+      options?: { kind?: 'document' | 'assistant'; assistantProvider?: string }
+    ) => {
       const blankTpl = TEMPLATES.find((t) => t.id === 'blank-letter') || TEMPLATES[0];
       const nextProj: DocumentProject = initialProject
         ? JSON.parse(JSON.stringify(initialProject))
@@ -1078,7 +1136,12 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       setWorkspaceTabs((prev) => [
         ...prev.map((t) => (t.id === activeTabId ? { ...t, project } : t)),
-        { id: newTabId, project: spacedProj, updatedAt: Date.now() },
+        {
+          id: newTabId,
+          project: spacedProj,
+          updatedAt: Date.now(),
+          ...(options?.kind ? { kind: options.kind, assistantProvider: options.assistantProvider } : {}),
+        },
       ]);
       setActiveTabId(newTabId);
       setProjectState(spacedProj);
@@ -1205,6 +1268,50 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       prev.map((t) => (t.id === tabId ? { ...t, tabColor: color } : t))
     );
   }, []);
+
+  const setWorkspaceTabProvider = useCallback(
+    (providerId: string) => {
+      setWorkspaceTabs((prev) => {
+        // Only rewrite the tab that actually changed. Mapping unconditionally produced new objects for every tab
+        // on every call, so a caller that persisted its provider in an effect re-rendered forever: each render made
+        // a fresh array, the effect ran again, and the new array made a fresh render. Returning `prev` unchanged
+        // when nothing differs is what ends that loop.
+        const target = prev.find((t) => t.id === activeTabId);
+        if (!target || target.assistantProvider === providerId) return prev;
+        return prev.map((t) => (t.id === activeTabId ? { ...t, assistantProvider: providerId } : t));
+      });
+    },
+    [activeTabId]
+  );
+
+  // Seeded from the studio's own starting prompt so an empty tab is not an empty prompt.
+  const [promptSeed, setPromptSeed] = useState(
+    'Smiling college graduate holding diploma, warm sunlight, studio portrait'
+  );
+  const [lastImportedImage, setLastImportedImageState] = useState<ImportedImage | null>(null);
+  const setLastImportedImage = useCallback((value: Omit<ImportedImage, 'importedAt'> | null) => {
+    setLastImportedImageState(value ? { ...value, importedAt: Date.now() } : null);
+  }, []);
+
+  const importImageFile = useCallback(
+    async (file: File, meta: { provider: string; prompt: string }) => {
+      try {
+        const { dataUrl, width, height } = await fileToGeneratedImage(file);
+        setLastImportedImageState({
+          dataUrl,
+          width,
+          height,
+          provider: meta.provider,
+          prompt: meta.prompt,
+          importedAt: Date.now(),
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    []
+  );
 
   const setActivePageIndex = useCallback((index: number) => {
     setProjectState((p) => ({ ...p, activePageIndex: index }));
@@ -3565,6 +3672,12 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         duplicateWorkspaceTab,
         moveWorkspaceTab,
         setWorkspaceTabColor,
+        setWorkspaceTabProvider,
+        promptSeed,
+        setPromptSeed,
+        lastImportedImage,
+        setLastImportedImage,
+        importImageFile,
         setProject,
         setActivePageIndex,
         addPage,
