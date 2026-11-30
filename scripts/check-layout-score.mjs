@@ -63,6 +63,23 @@ try {
 
   const separate = scoreElements([box('a', 80, 80), box('b', 420, 128)], page).metrics.rhythm;
   check('unrelated isolated objects do not invent a spacing gap', separate === 0.8, String(separate));
+  const unionArea = coveredArea([
+    box('base', 80, 80, 280, 300),
+    box('overlay', 120, 120, 160, 180),
+  ], page.width, page.height);
+  check(
+    'shared coverage utility ignores fully nested overlap',
+    unionArea === 280 * 300,
+    String(unionArea),
+  );
+
+  const clippedArea = coveredArea(
+    [box('off-left', -100, 80, 300, 300)],
+    page.width,
+    page.height,
+  );
+  check('shared coverage utility clips to page bounds', clippedArea === 200 * 300, String(clippedArea));
+
   const single = scoreElements([box('single', 80, 80, 280, 300)], page).metrics.whitespace;
   const layered = scoreElements([
     box('base', 80, 80, 280, 300),
