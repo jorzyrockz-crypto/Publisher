@@ -1,32 +1,34 @@
 # CMYK tarpulin PDF export
 
-**Purpose:** Create a CMYK PDF for a tarpulin design. Export the file, then give it to the supplier manually. The app does not automate supplier handoff.
+**Purpose:** Create a flattened CMYK PDF for a tarpulin design. Export the file, then give it to the supplier manually. The app does not automate supplier handoff.
 
-## What the export does
+## Canva-style print export
 
-- Renders each page and converts the flattened pixels to four 8-bit CMYK channels.
-- Writes a PDF image using DeviceCMYK when no output profile is assigned.
-- When a CMYK ICC output profile is assigned, embeds the original profile bytes, references it from the image with an ICCBased colour space, and adds a PDF output intent.
-- The RGB-to-CMYK conversion remains the built-in generic conversion. The assigned profile describes/interprets the resulting CMYK values; it is **not** used for a profile-to-profile pixel transform or a calibrated soft proof.
-- Composites transparency onto white. Text, shapes, gradients and photos are flattened into the page image.
-- Uses a 48-million-pixel per-page raster budget. Tarpaulin presets target their configured print resolution (100 DPI for 4 × 8 ft); the export reports the actual DPI after budget constraints.
+The CMYK PDF is a flattened, print-oriented raster PDF: text, shapes, gradients, photos and page backgrounds are rendered together at the configured output resolution, converted to four CMYK channels, and placed into a PDF with the document's physical page geometry. This is the practical Canva-style workflow for a single finished print file.
 
-## 4 × 8 ft dimensions and resolution
+When a CMYK ICC output profile is assigned, LittleCMS performs a real sRGB-to-CMYK transform using that profile with perceptual rendering intent and black-point compensation. The same profile bytes are embedded in the PDF and referenced by the image's ICCBased colour space and PDF output intent. Without an assigned profile, the app uses its generic fallback conversion; it does not pretend that fallback is ICC-managed.
 
-The 4 × 8 ft preset is 2,304 × 4,608 design pixels at 48 px/in. Its PDF trim page is exactly 3,456 × 6,912 points (48 × 96 inches). At 100 DPI the raster is approximately 4,800 × 9,600 pixels (46.08 million pixels), within the 48-million-pixel budget.
+## Dimensions and resolution
 
-Large photographs are rasterized at the final export resolution. Their effective output resolution cannot exceed the source image's available pixels; the export DPI is the page raster DPI, not a guarantee that every placed photo is equally sharp. Use high-resolution source photographs and check each image's effective DPI in the editor before exporting.
+The 4 × 8 ft preset exports a trim page of exactly 48 × 96 inches (3,456 × 6,912 PDF points). Its 100 DPI target produces approximately 4,800 × 9,600 raster pixels (46.08 million pixels), within the 48-million-pixel per-page budget.
 
-## Colour and profile limits
+The export reports the page raster DPI. Large placed photographs can have lower effective resolution if their source pixel dimensions are insufficient; page DPI does not invent image detail. Use high-resolution originals for large photo areas.
 
-The generic conversion uses black generation and software total-area-coverage ceilings (280% for banner presets, 300% for paper). These are software safeguards, not validated specifications for every PVC, ink, printer or supplier.
+## Colour behavior
 
-An imported CMYK ICC profile is embedded in the PDF, but does not drive the RGB-to-CMYK conversion. Do not describe this as ICC profile-based conversion, calibrated colour management, soft proofing, or guaranteed colour matching. Printed appearance still depends on the supplier's RIP, ink set, substrate and settings. If exact colour matters, request a proof from the supplier.
+- The assigned CMYK profile drives pixel conversion, not just PDF metadata.
+- Perceptual rendering intent is selected for photographic and mixed banner artwork.
+- Black-point compensation is enabled.
+- The banner total-area-coverage safeguard remains applied after conversion. This can constrain profile output further to the app's banner limit (280%); it is a software ceiling, not a validated specification for every PVC, ink, printer or supplier.
+- The PDF is flattened; text and vector shapes are rasterized. Transparency is composited onto white.
+- No assigned profile means generic DeviceCMYK conversion. The app labels this as generic, not profile-managed.
+
+A correct ICC transform improves consistency but cannot guarantee an exact physical match. The supplier's RIP, ink set, substrate and calibration still affect the result. Use the profile recommended for the actual tarpulin material and request a proof when exact brand colours matter.
 
 ## Export
 
-Open **File → Export → Commercial PDF**, choose **CMYK**, review the displayed DPI and click **Export CMYK PDF**. The PDF is downloaded locally. Supplier delivery is a separate manual step.
+Open **File → Export → Commercial PDF**, choose **CMYK**, review the displayed DPI and click **Export CMYK PDF**. The PDF is downloaded locally. Supplier delivery remains a manual step.
 
 ## Automated checks
 
-Run `npm run check:cmyk`. The suite verifies actual four-channel CMYK image data, PDF stream integrity and cross-reference offsets, ICC profile embedding/output-intent references, physical page dimensions, the 4 × 8 ft 100-DPI raster target, and pixel-budget limits.
+Run `npm run check:cmyk` and `npm run check:icc-profiles`. The checks cover four-channel image data, PDF stream integrity, embedded output-profile references, physical page geometry, the 4 × 8 ft 100-DPI raster target and pixel-budget limits.
