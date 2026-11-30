@@ -80,7 +80,7 @@ export function parseIccProfile(buffer: ArrayBuffer): ParsedIccProfile {
     if (ascii(bytes, record, 4) !== 'desc') continue;
     const offset = readU32(view, record + 4);
     const size = readU32(view, record + 8);
-    description = decodeDescription(bytes, view, offset, size);
+    description = decodeDescription(bytes.subarray(0, declaredSize), view, offset, size);
     if (description) break;
   }
 
