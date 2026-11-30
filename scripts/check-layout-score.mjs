@@ -1,0 +1,76 @@
+/**
+ * Regression checks for the layout rhythm score.
+ *
+ * A gap is meaningful only when two boxes share a row or column. Objects in separate columns
+ * must not make a well-spaced stack appear inconsistent.
+ */
+import { createServer } from 'vite';
+
+const server = await createServer({
+  server: { middlewareMode: true, hmr: false },
+  appType: 'custom',
+  logLevel: 'error',
+});
+
+let passed = 0;
+const failures = [];
+const check = (name, condition, detail = '') => {
+  if (condition) passed += 1;
+  else failures.push(detail ? `${name}: ${detail}` : name);
+};
+
+const { scoreElements } = await server.ssrLoadModule('/src/utils/layoutScore.ts');
+const page = {
+  width: 800,
+  height: 1000,
+  backgroundColor: '#ffffff',
+  margins: { top: 40, right: 40, bottom: 40, left: 40 },
+};
+const box = (id, x, y, width = 160, height = 40) => ({
+  id,
+  type: 'shape',
+  x,
+  y,
+  width,
+  height,
+  rotation: 0,
+  zIndex: 1,
+  visible: true,
+  fillColor: '#e5e7eb',
+});
+
+try {
+  const cleanStack = [
+    box('top', 80, 80),
+    box('bottom', 80, 128),
+  ];
+  const unrelatedColumn = [
+    ...cleanStack,
+    box('side-top', 420, 260),
+    box('side-bottom', 420, 314),
+  ];
+  const cleanRhythm = scoreElements(cleanStack, page).metrics.rhythm;
+  const expandedRhythm = scoreElements(unrelatedColumn, page).metrics.rhythm;
+
+  check(
+    'unrelated columns do not distort vertical rhythm',
+    Math.abs(cleanRhythm - expandedRhythm) < 0.000001,
+    `clean ${cleanRhythm}, expanded ${expandedRhythm}`,
+  );
+
+  const aligned = scoreElements([box('a', 80, 80), box('b', 80, 128)], page).metrics.rhythm;
+  const uneven = scoreElements([box('a', 80, 80), box('b', 80, 130)], page).metrics.rhythm;
+  check('8px spacing scores better than 10px spacing', aligned > uneven, `${aligned} vs ${uneven}`);
+
+  const separate = scoreElements([box('a', 80, 80), box('b', 420, 128)], page).metrics.rhythm;
+  check('unrelated isolated objects do not invent a spacing gap', separate === 0.8, String(separate));
+
+  if (failures.length) {
+    console.error(`${failures.length} layout-score check(s) failed:\\n${failures.join('\\n')}`);
+    process.exitCode = 1;
+  } else {
+    console.log(`${passed} layout-score checks passed`);
+  }
+} finally {
+  await server.close();
+}
