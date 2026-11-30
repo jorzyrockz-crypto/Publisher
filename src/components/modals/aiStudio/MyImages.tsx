@@ -45,17 +45,17 @@ export const MyImages: React.FC<MyImagesProps> = ({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
         {images.length > 0 ? (
-          <div className="columns-2 gap-3 md:columns-3 xl:columns-4">
+          <div className="columns-2 gap-3.5 md:columns-3 lg:columns-4">
             {images.map((image, index) => {
               const selected = activeImage?.dataUrl === image.dataUrl;
               return (
-                <div key={`${image.seed}-${index}`} className="mb-3 break-inside-avoid">
+                <div key={`${image.seed}-${index}`} className="mb-3.5 break-inside-avoid">
                   <button
                     type="button"
                     onClick={() => onSelect(image)}
                     aria-pressed={selected}
-                    className={`group relative block w-full overflow-hidden rounded-[12px] border bg-surface-sunken text-left transition-shadow hover:shadow-[0_8px_28px_rgba(28,44,58,0.10)] cursor-pointer ${
-                      selected ? 'border-accent ring-1 ring-accent' : 'border-line'
+                    className={`group relative block w-full overflow-hidden rounded-[var(--radius-feature)] border bg-surface-sunken text-left transition-all hover:-translate-y-0.5 hover:border-accent-line hover:shadow-elevated cursor-pointer ${
+                      selected ? 'border-accent ring-1 ring-accent' : 'border-line-soft'
                     }`}
                   >
                     <img
@@ -100,7 +100,7 @@ export const MyImages: React.FC<MyImagesProps> = ({
           <span className="text-[9.5px] text-ink-faint">
             or paste one ({pasteKey}) / drop it anywhere on this tab
           </span>
-          {importNotice && <span className="ml-auto text-2xs text-emerald-700">{importNotice}</span>}
+          {importNotice && <span className="ml-auto text-2xs font-semibold text-accent-ink">{importNotice}</span>}
           {importError && <span className="ml-auto text-2xs text-rose-700">{importError}</span>}
         </div>
       )}
@@ -164,7 +164,7 @@ const EmptyDropZone: React.FC<{
         <span>Import a picture</span>
       </button>
       <p className="text-[9.5px] text-ink-faint">or paste one with {pasteKey}</p>
-      {notice && <p className="mt-1 text-2xs font-semibold text-emerald-700">{notice}</p>}
+      {notice && <p className="mt-1 text-2xs font-semibold text-accent-ink">{notice}</p>}
       {error && <p className="mt-1 text-2xs font-semibold text-rose-700">{error}</p>}
     </div>
   );

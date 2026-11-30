@@ -61,7 +61,7 @@ export const Popover: React.FC<PopoverProps> = ({
         aria-expanded={open}
         aria-label={label}
         onClick={() => onOpenChange(!open)}
-        className={`h-11 px-3 flex items-center gap-2 rounded-[10px] text-left transition-colors cursor-pointer disabled:cursor-default ${
+        className={`flex h-11 items-center gap-2 px-2.5 md:px-3 text-left transition-colors cursor-pointer disabled:cursor-default ${
           open ? 'bg-accent-soft text-accent-ink' : 'text-ink-body hover:bg-line-soft'
         }`}
       >
@@ -71,7 +71,7 @@ export const Popover: React.FC<PopoverProps> = ({
         <div
           role="dialog"
           aria-label={label}
-          className={`absolute right-0 top-[calc(100%+8px)] z-20 rounded-[14px] border border-line bg-surface p-2 shadow-[0_18px_48px_rgba(21,35,45,0.18)] ${panelClassName}`}
+          className={`absolute right-0 top-[calc(100%+8px)] z-20 rounded-[var(--radius-feature)] border border-line bg-surface p-2 shadow-elevated ${panelClassName}`}
         >
           {children}
         </div>

@@ -1865,6 +1865,36 @@ html.dark .bg-emerald-50:not([data-paper-canvas="true"] *) {
   background-color: rgba(16, 185, 129, 0.14) !important;
 }
 
+/*
+ * The status inks and their hairlines.
+ *
+ * A short batch, a cancelled sign-in and a failed import are all written in amber or rose, and those colours were
+ * chosen against white. `text-rose-700` on the dark card surface measures 3.4:1 and `text-amber-800` 2.9:1 — the
+ * notices exist to be read, so in dark mode they take the 300 step of their own hue, and their borders take the 700
+ * step, which is where a 1 px line still reads as a line rather than as a glare. Scoped away from paper artwork like
+ * every other override in this file: the canvas is a printed sheet, not chrome.
+ */
+html.dark .text-rose-600:not([data-paper-canvas="true"] *),
+html.dark .text-rose-700:not([data-paper-canvas="true"] *) {
+  color: #fda4af !important;
+}
+html.dark .text-amber-700:not([data-paper-canvas="true"] *),
+html.dark .text-amber-800:not([data-paper-canvas="true"] *),
+html.dark .text-amber-900:not([data-paper-canvas="true"] *) {
+  color: #fcd34d !important;
+}
+html.dark .text-emerald-700:not([data-paper-canvas="true"] *) {
+  color: #6ee7b7 !important;
+}
+html.dark .border-rose-200:not([data-paper-canvas="true"] *),
+html.dark .border-rose-300:not([data-paper-canvas="true"] *) {
+  border-color: #9f1239 !important;
+}
+html.dark .border-amber-200:not([data-paper-canvas="true"] *),
+html.dark .border-amber-300:not([data-paper-canvas="true"] *) {
+  border-color: #92400e !important;
+}
+
 html.dark .hover\:bg-\[\#f4f2ff\]:hover,
 html.dark .hover\:bg-\[\#efeafd\]:hover {
   background-color: #2c2447 !important;

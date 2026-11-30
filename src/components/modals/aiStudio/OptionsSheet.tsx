@@ -104,10 +104,10 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
   return (
     <aside
       aria-label="Studio options"
-      className="absolute inset-y-0 right-0 z-10 flex w-[452px] max-w-[92%] flex-col border-l border-line bg-surface shadow-[-18px_0_48px_rgba(21,35,45,0.12)]"
+      className="absolute inset-y-0 right-0 z-10 flex w-[452px] max-w-[92%] flex-col border-l border-line bg-[var(--sp-glass-strong)] shadow-[-18px_0_48px_rgba(21,35,45,0.12)] backdrop-blur-[var(--sp-glass-blur)]"
     >
       <header className="flex shrink-0 items-center justify-between border-b border-line px-4 py-2.5">
-        <h3 className="text-lead font-bold text-ink">Options</h3>
+        <h3 className="text-lead font-semibold text-ink">Options</h3>
         <button
           type="button"
           onClick={onClose}

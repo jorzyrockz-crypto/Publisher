@@ -10,15 +10,31 @@ It is now one bar and one gallery.
 ## The shape
 
 ```
-Create                                              ⓘ About   ✕
-┌──────────────────────────────────────────────────────────────────┐
-│ Describe your image…  │ Kind ▾ │ Size ▾ │ Look ▾ │ Variation ▾ │ Create → │
-└──────────────────────────────────────────────────────────────────┘
-Explore ideas   My images                      28 ideas   Options
-─────────────────────────────────────────────────────────────────────
-[ result tray, once something exists ]
-[ masonry gallery of ideas, or of your own pictures ]
+Create an image   Watercolour Wash · Square (1:1)        Options  ⓘ About  ✕
+ ╭────────────────────────────────────────────────────────────────────────────╮
+ │ Describe your image… │ Kind ▾ │ Size ▾ │ Look ▾ │ Variation ▾ │  Create →   │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+ Explore ideas  My images (3)                                          28 ideas
+───────────────────────────────────────────────────────────────────────────────
+ ▌▌▌ the masonry gallery — 2 / 3 / 4 columns, scrolling ───────────────────────
+ ░ frosted dock ░ thumbnails · Puter AI · 768×768 · seed 428193 · actions ─────
 ```
+
+The shell is the same card as the other three modals — `fixed inset-0`, `p-4`, a `max-h-full` cap rather than a `vh`
+one, because inside the 125 % shell `html` is zoomed and `vh` still measures the window. **It does not close on a
+backdrop click.** A studio holding a live batch, an open Options sheet and up to twenty-four pictures made this session
+must not be discarded by a click that overshot the card; the × in the header and `Escape` are the two ways out, and
+`Escape` closes a picker first because the popovers and the sheet stop the key as it bubbles.
+
+**The bar is one floating pill**: elevated surface, hairline rules between segments instead of six separate boxes,
+`md:rounded-full`. The five segments share a scroll strip so Create can never be the control that scrolls out of reach
+below about 1000 px, and while a batch is in flight the Create button becomes the Cancel button rather than a spinner
+that cannot be stopped.
+
+**The dock is anchored to the bottom of the body and frosted** (`--sp-glass-strong` over `--sp-glass-blur`, both theme
+tokens). It floats over the gallery rather than being stacked above it, so a result never pushes the ideas down, and
+the gallery's bottom padding is measured from the dock's own height with a `ResizeObserver` — a hard-coded pad breaks
+the moment a batch is wide enough to wrap.
 
 **The bar** carries everything Create needs: the prompt, the kind of image, its shape, what it should look like, and
 how many takes. The prompt is the only segment that flexes (`flex-1 min-w-[220px]`); the rest are `shrink-0`, and
@@ -57,11 +73,13 @@ re-cut or uninstalled pack degrades rather than breaking.
 
 ## Gates
 
-- `npm run check:ai-studio` — 48 checks: the bar's five segments, the engine clamp, the palette's scope, `allSettled`,
-  the tray's keyboard scoping, every idea's thumbnail existing on disk, every library `artStyle` resolving.
-- `scripts/probe-ai-studio.mjs` — 25 runtime checks in jsdom: the gallery renders real URLs, a Look sets Kind, the
-  engine clamp lands in one click, an Offline Art batch produces three takes, insert-all places every one inside the
-  page margins, and the tray refuses ArrowRight while the prompt has focus.
+- `npm run check:ai-studio` — 60 checks: the bar's five segments and its pill, the engine clamp, the palette's scope,
+  `allSettled`, the tray's keyboard scoping, the dock's position and glass, the measured clearance under it, the
+  backdrop that does not close, every idea's thumbnail existing on disk, every library `artStyle` resolving.
+- `scripts/probe-ai-studio.mjs` — 34 runtime checks in jsdom: the gallery renders real URLs, a Look sets Kind, the
+  engine clamp lands in one click, an Offline Art batch produces three takes and lands in the dock below the gallery,
+  insert-all places every one inside the page margins, the tray refuses ArrowRight while the prompt has focus, a
+  backdrop click leaves the studio open, and × and `Escape` both close it.
 - `check-modals` now follows a modal's own relative imports when looking for its scroll region, because the scrolling
   area moved into `aiStudio/` sub-components.
 

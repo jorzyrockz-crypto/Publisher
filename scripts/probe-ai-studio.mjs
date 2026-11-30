@@ -132,10 +132,14 @@ const page = {
   elements: [],
 };
 
-const calls = { addImage: [], generate: [] };
+const calls = { addImage: [], generate: [], close: 0 };
 global.__probe = {
   isAIImageModalOpen: true,
-  setIsAIImageModalOpen: () => {},
+  setIsAIImageModalOpen: (next) => {
+    // The modal's own close paths call this with no argument; count them rather than unmounting, so the rest of the
+    // probe keeps a mounted tree to inspect.
+    if (next !== true) calls.close += 1;
+  },
   addImage: (src, options) => calls.addImage.push({ src, options }),
   activePage: page,
 };
@@ -190,6 +194,18 @@ check('every rendered thumbnail is a file that exists', badSrc.length === 0, bad
 check('the gallery is a masonry container', Boolean(q('[data-idea-gallery]')?.className.includes('columns-')),
   q('[data-idea-gallery]')?.className);
 check('the bar is present', Boolean(q('#studio-prompt')), '#studio-prompt');
+check(
+  'the bar is one pill with all four menus and Create',
+  qa('[data-studio-bar] [aria-haspopup="dialog"]').length === 4 &&
+    qa('[data-studio-bar] button').some((b) => b.textContent?.trim() === 'Create'),
+  `${qa('[data-studio-bar] [aria-haspopup="dialog"]').length} menus`
+);
+check(
+  'the gallery comes before the result dock in the body',
+  Boolean(q('[data-idea-gallery]')) &&
+    !q('[data-result-dock]'), // no dock until something exists — asserted again below, with a real batch
+  'dock placement'
+);
 check('the bar has no own-AI tab', !text().includes('Your Own AI'), 'own AI tab');
 
 /* 2. Create with an empty prompt does nothing and says nothing modal */
@@ -297,6 +313,22 @@ void goodGen;
 
 const trayEl = q('[data-variation-tray]');
 check('the tray exists once a batch has arrived', Boolean(trayEl));
+{
+  const dock = q('[data-result-dock]');
+  check('the batch lands in a dock', Boolean(dock), 'data-result-dock');
+  if (dock) {
+    const galleryEl = q('[data-idea-gallery]');
+    const follows =
+      Boolean(galleryEl) &&
+      (galleryEl.compareDocumentPosition(dock) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    check('the dock comes after the gallery in document order, not above it', follows, 'document order');
+    check(
+      'the dock is frosted rather than filled',
+      /--sp-glass-strong/.test(dock.className),
+      dock.className
+    );
+  }
+}
 if (trayEl) {
   const selectedBefore = trayThumbs.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
   prompt.focus();
@@ -334,6 +366,26 @@ if (trayEl) {
     );
     check('every inserted sticker sits inside the page margins', inside, JSON.stringify(calls.addImage.map((c) => c.options)));
   }
+}
+
+/* 8. closing: a backdrop click must not, the × and Escape must */
+{
+  const closeCallsBefore = calls.close;
+  const overlay = q('[data-studio-overlay]');
+  await click(overlay);
+  check('a click on the dimmed backdrop leaves the studio open', calls.close === closeCallsBefore, 'backdrop');
+
+  const closeBtn = qa('button').find((b) => b.getAttribute('aria-label') === 'Close Studio');
+  check('the header still offers one close', Boolean(closeBtn), 'Close Studio');
+  if (closeBtn) {
+    await click(closeBtn);
+    check('the × closes the studio', calls.close === closeCallsBefore + 1, `${calls.close} closes`);
+  }
+
+  await actFn(async () => {
+    dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  });
+  check('Escape closes the studio too', calls.close === closeCallsBefore + 2, `${calls.close} closes`);
 }
 
 /* report */

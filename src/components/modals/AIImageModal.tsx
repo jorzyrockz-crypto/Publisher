@@ -45,7 +45,7 @@ import {
 } from '../../constants/studioBarOptions';
 import { layoutStickerRow } from '../../utils/studioInsertLayout';
 import { removeImageBackground } from '../../utils/bgRemoval';
-import { Wand2, X, Info } from 'lucide-react';
+import { X, Info, SlidersHorizontal } from 'lucide-react';
 import { PromptBar } from './aiStudio/PromptBar';
 import { IdeaGallery } from './aiStudio/IdeaGallery';
 import { MyImages } from './aiStudio/MyImages';
@@ -126,6 +126,36 @@ export const AIImageModal: React.FC = () => {
   const [libraryFeedback, setLibraryFeedback] = useState<{ id: string; text: string } | null>(null);
 
   const selectedRatio = ASPECT_RATIOS.find((r) => r.id === ratioId) || ASPECT_RATIOS[0];
+
+  /* ── the shell's height ───────────────────────────────────────────────────────────────── */
+
+  /**
+   * How much room the dock is taking.
+   *
+   * The dock is pinned to the bottom of the body and floats over the gallery, so the gallery needs a matching bottom
+   * pad or its last row can never be scrolled into view. Measured rather than guessed, because the batch size changes
+   * the dock's text and a wide one wraps.
+   *
+   * `offsetHeight` is a *layout* measurement, which is exactly the space the pad has to occupy — both `padding-bottom`
+   * and `offsetHeight` are scaled by `html { zoom }` and by nothing else, so the two cancel and the pad is right at
+   * 100 %, 110 % and 125 %. A `getBoundingClientRect()` here would have been in visual pixels and over-padded by the
+   * scale factor.
+   */
+  const [dockHeight, setDockHeight] = useState(0);
+  const dockRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = dockRef.current;
+    if (!el || !currentResult) {
+      setDockHeight(0);
+      return undefined;
+    }
+    const measure = () => setDockHeight(el.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [currentResult, currentBatch.length, batchShortfall]);
 
   /**
    * The exact string the selected engine will receive.
@@ -238,6 +268,23 @@ export const AIImageModal: React.FC = () => {
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
   }, [isAIImageModalOpen]);
+
+  /**
+   * Escape closes the studio — and only the studio.
+   *
+   * With the backdrop click gone, a keyboard exit has to exist, because a dialog that can only be dismissed with a
+   * mouse is worse than one that can be dismissed by accident. It is bound while a menu is not open, though: the bar's
+   * popovers and the Options sheet stop the same key as it bubbles, so the first Escape closes the picker and the
+   * second closes the studio.
+   */
+  useEffect(() => {
+    if (!isAIImageModalOpen) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) setIsAIImageModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAIImageModalOpen, setIsAIImageModalOpen]);
 
   /* ── generation ──────────────────────────────────────────────────────────────────────── */
 
@@ -522,34 +569,46 @@ export const AIImageModal: React.FC = () => {
 
   return (
     <div
+      data-studio-overlay
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#15232d]/35 p-4 backdrop-blur-[2px] select-none"
-      onClick={() => setIsAIImageModalOpen(false)}
     >
-      {/* Capped by the overlay's inset, not by `vh`: inside the 125 % shell `html` is zoomed and `#root` is
-          `100vw / 1.25`, but `vh` still measures the window — so a `max-h-[90vh]` card overhung the bottom. */}
+      {/* No backdrop dismissal on purpose: this studio holds a live batch, an open Options sheet and up to twenty-four
+          pictures made this session, and a click that overshoots the card is a near-miss rather than a decision to
+          throw all of that away. Closing is the × in the header, or Escape. */}
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Create an image"
         className="relative flex max-h-full w-full max-w-6xl flex-col overflow-hidden rounded-[16px] border border-line bg-surface shadow-[0_20px_70px_rgba(21,35,45,0.22)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header: the name, the receipt, and two quiet links. */}
-        <header className="flex items-center gap-2 px-5 pb-1 pt-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#8a6ff0] to-[#5a44c9] text-white">
-            <Wand2 size={16} />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-lead font-bold leading-tight text-ink">Create</h2>
-            <p className="truncate text-2xs text-ink-muted">
-              {styleSpec.label} · {ASPECT_RATIOS.find((r) => r.id === ratioId)?.label}
-              {variation > 1 && ` · ${variation} takes`}
-            </p>
-          </div>
+        {/* Header: the name, what will be made, and two quiet actions plus the only close. */}
+        <header className="flex shrink-0 items-center gap-2 px-5 pb-1 pt-3">
+          <h2 className="text-[18px] font-semibold tracking-tight text-ink">Create an image</h2>
+          <span className="hidden truncate text-2xs text-ink-muted sm:inline">
+            {styleSpec.label} · {selectedRatio.label}
+            {variation > 1 && ` · ${variation} takes`}
+          </span>
 
           <div className="ml-auto flex items-center gap-1">
             <button
               type="button"
+              onClick={() => setOptionsOpen((v) => !v)}
+              aria-expanded={optionsOpen}
+              className={`flex items-center gap-1 rounded-lg px-2 py-1 text-2xs font-semibold transition-colors cursor-pointer ${
+                optionsOpen
+                  ? 'bg-accent-soft text-accent-ink'
+                  : 'text-ink-secondary hover:bg-surface-sunken hover:text-ink'
+              }`}
+            >
+              <SlidersHorizontal size={12} />
+              Options
+            </button>
+            <button
+              type="button"
               onClick={() => setShowAbout((v) => !v)}
               aria-expanded={showAbout}
-              className="flex items-center gap-1 rounded-full px-2 py-1 text-2xs font-semibold text-ink-muted transition-colors hover:bg-line-soft hover:text-ink cursor-pointer"
+              className="flex items-center gap-1 rounded-lg px-2 py-1 text-2xs font-semibold text-ink-secondary transition-colors hover:bg-surface-sunken hover:text-ink cursor-pointer"
             >
               <Info size={12} />
               About
@@ -558,7 +617,8 @@ export const AIImageModal: React.FC = () => {
               type="button"
               onClick={() => setIsAIImageModalOpen(false)}
               title="Close Studio"
-              className="rounded-[9px] p-1.5 text-ink-faint transition-colors hover:bg-line-soft hover:text-ink cursor-pointer"
+              aria-label="Close Studio"
+              className="rounded-lg p-1.5 text-ink-secondary transition-colors hover:bg-surface-sunken hover:text-ink cursor-pointer"
             >
               <X size={17} />
             </button>
@@ -566,7 +626,7 @@ export const AIImageModal: React.FC = () => {
         </header>
 
         {showAbout && (
-          <div className="mx-5 mt-1 rounded-[10px] border border-line bg-surface-sunken px-3 py-2 text-[10px] leading-relaxed text-ink-body">
+          <div className="mx-5 mt-1 shrink-0 rounded-[10px] border border-line bg-surface-sunken px-3 py-2 text-[10px] leading-relaxed text-ink-body">
             <b>Auto</b> tries Cloud AI (Puter, no key) and falls back to Offline Art if it cannot. <b>Offline Art</b>{' '}
             draws in this browser, works with no connection and no sign-in, and is the only engine the palette and motif
             apply to. <b>Gemini</b> needs your own key. Pictures you import are labelled as imported — this studio never
@@ -574,8 +634,8 @@ export const AIImageModal: React.FC = () => {
           </div>
         )}
 
-        {/* The bar. Everything Create needs, in one line. */}
-        <div className="px-5 pt-1.5">
+        {/* The bar. Everything Create needs, in one floating line. */}
+        <div className="shrink-0 px-5 pt-1.5">
           <PromptBar
             prompt={prompt}
             onPromptChange={setPrompt}
@@ -595,8 +655,8 @@ export const AIImageModal: React.FC = () => {
           />
         </div>
 
-        {/* Tabs, the count, and Options. */}
-        <div className="flex items-center gap-4 border-b border-line px-5 pt-2">
+        {/* Tabs and the count. Underlined rather than boxed: the gallery below is the page, not a tab panel. */}
+        <div className="flex shrink-0 items-center gap-4 border-b border-line px-5 pt-2">
           {(
             [
               { id: 'explore' as const, label: 'Explore ideas' },
@@ -608,77 +668,81 @@ export const AIImageModal: React.FC = () => {
               type="button"
               onClick={() => setActiveTab(tab.id)}
               aria-pressed={activeTab === tab.id}
-              className={`relative pb-1.5 text-meta font-semibold transition-colors cursor-pointer ${
-                activeTab === tab.id ? 'text-accent-ink' : 'text-ink-muted hover:text-ink'
+              className={`relative flex items-center gap-1.5 pb-1.5 text-meta transition-colors cursor-pointer ${
+                activeTab === tab.id
+                  ? 'font-medium text-ink'
+                  : 'font-semibold text-ink-muted hover:text-ink'
               }`}
             >
               {tab.label}
+              {tab.id === 'mine' && history.length > 0 && (
+                <span className="rounded-full bg-line-soft px-1.5 py-px text-[9px] font-bold text-ink-muted">
+                  {history.length}
+                </span>
+              )}
               {activeTab === tab.id && (
                 <span className="absolute inset-x-0 -bottom-px h-[2px] rounded bg-accent" />
               )}
             </button>
           ))}
 
-          <div className="ml-auto flex items-center gap-3 pb-1">
-            <span className="text-2xs font-semibold text-ink-faint">
-              {activeTab === 'explore'
-                ? `${PROMPT_LIBRARY.length} ideas`
-                : `${history.length} ${history.length === 1 ? 'image' : 'images'}`}
-            </span>
-            <button
-              type="button"
-              onClick={() => setOptionsOpen((v) => !v)}
-              aria-expanded={optionsOpen}
-              className={`text-2xs font-bold transition-colors cursor-pointer ${
-                optionsOpen ? 'text-accent-ink' : 'text-ink-muted hover:text-ink'
-              }`}
-            >
-              Options
-            </button>
-          </div>
+          <span className="ml-auto pb-1 text-meta text-ink-muted">
+            {activeTab === 'explore'
+              ? `${PROMPT_LIBRARY.length} ideas`
+              : `${history.length} ${history.length === 1 ? 'image' : 'images'}`}
+          </span>
         </div>
 
-        {/* Body: the tray, the gallery, and the sheet over them. */}
-        <div className="relative flex min-h-0 flex-1 flex-col px-5 pb-4 pt-3">
-          {currentResult && (
-            <ResultTray
-              batch={currentBatch}
-              selectedIndex={selectedIndex}
-              onSelectIndex={selectTake}
-              onToggleBg={handleTogglePreviewBgRemoval}
-              isRemovingBg={isRemovingBg}
-              onDownload={handleDownload}
-              onSetBackground={handleSetAsBackground}
-              onInsertSticker={() => void handleInsert(true)}
-              onInsert={() => void handleInsert(false)}
-              onInsertAll={() => void handleInsertAll()}
-              insertAllBusy={insertAllBusy}
-              insertAllFits={layout.fits}
-              shortfall={batchShortfall}
-            />
-          )}
+        {/* Body: the gallery, with the result dock anchored to its bottom edge and the sheet over both. The bottom
+            padding is the dock's height, so the last row of cards can always be scrolled clear of it. */}
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div
+            className="min-h-0 flex-1 px-5 pt-3 pb-4"
+            style={currentResult ? { paddingBottom: dockHeight + 16 } : undefined}
+          >
+            {activeTab === 'explore' ? (
+              <IdeaGallery
+                onUsePrompt={handleUsePrompt}
+                activePrompt={prompt}
+                feedback={libraryFeedback}
+              />
+            ) : (
+              <MyImages
+                images={history}
+                activeImage={currentResult}
+                onSelect={(image) => {
+                  setCurrentResult(image);
+                  setCurrentBatch([image]);
+                  setSelectedIndex(0);
+                  setPrompt(image.prompt);
+                }}
+                onImport={(file) => void importImageFile(file)}
+                isImporting={isImporting}
+                importNotice={importNotice}
+                importError={importError}
+              />
+            )}
+          </div>
 
-          {activeTab === 'explore' ? (
-            <IdeaGallery
-              onUsePrompt={handleUsePrompt}
-              activePrompt={prompt}
-              feedback={libraryFeedback}
-            />
-          ) : (
-            <MyImages
-              images={history}
-              activeImage={currentResult}
-              onSelect={(image) => {
-                setCurrentResult(image);
-                setCurrentBatch([image]);
-                setSelectedIndex(0);
-                setPrompt(image.prompt);
-              }}
-              onImport={(file) => void importImageFile(file)}
-              isImporting={isImporting}
-              importNotice={importNotice}
-              importError={importError}
-            />
+          {/* The dock floats over the gallery's own bottom edge, so nothing scrolls out from under the actions. */}
+          {currentResult && (
+            <div ref={dockRef} className="absolute inset-x-0 bottom-0 z-[5]">
+              <ResultTray
+                batch={currentBatch}
+                selectedIndex={selectedIndex}
+                onSelectIndex={selectTake}
+                onToggleBg={handleTogglePreviewBgRemoval}
+                isRemovingBg={isRemovingBg}
+                onDownload={handleDownload}
+                onSetBackground={handleSetAsBackground}
+                onInsertSticker={() => void handleInsert(true)}
+                onInsert={() => void handleInsert(false)}
+                onInsertAll={() => void handleInsertAll()}
+                insertAllBusy={insertAllBusy}
+                insertAllFits={layout.fits}
+                shortfall={batchShortfall}
+              />
+            </div>
           )}
 
           <OptionsSheet

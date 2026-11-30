@@ -6,6 +6,10 @@
  * to regress quietly — the bar's shape, the engine's variation cap, the palette staying with the engine that reads it,
  * every idea having artwork that exists on disk, and the arithmetic that places a batch on a page.
  *
+ * The second pass is about the surface rather than the workflow: the bar is one floating pill, the tray is a dock
+ * anchored to the bottom of the body (so the gallery is never pushed down by a result), the backdrop no longer closes
+ * the studio on a stray click, and every one of those is the kind of thing a later "tidy-up" removes without noticing.
+ *
  * Gates read usage, not prose: a comment explaining a bug must not satisfy the check that looks for the fix.
  *
  *   npm run check:ai-studio
@@ -300,6 +304,77 @@ check(
   'a thumbnail that 404s falls back rather than showing a broken image',
   /onError=\{onImageError\}/.test(gallery) && /showNotebook/.test(gallery),
   'onError fallback'
+);
+
+/* ── 8b. the surface: pill, dock, and a close you cannot do by accident ─────────────── */
+
+check(
+  'the bar is one elevated pill, not a boxed form',
+  /rounded-\[var\(--radius-feature\)\]/.test(bar) &&
+    /md:rounded-full/.test(bar) &&
+    /divide-x/.test(bar) &&
+    /shadow-elevated/.test(bar),
+  'pill'
+);
+check(
+  'the prompt keeps its label above a borderless input',
+  /text-2xs font-medium text-ink-muted/.test(bar) && /placeholder:text-ink-placeholder/.test(bar),
+  'Describe your image'
+);
+check(
+  'Create is a solid pill that can be cancelled while it works',
+  /rounded-full bg-accent px-5 py-2\.5/.test(bar) && /onClick=\{onCancel\}/.test(bar),
+  'Create / Cancel'
+);
+check(
+  'the gallery is four breathable columns at desktop width',
+  /columns-2 gap-3\.5 md:columns-3 lg:columns-4/.test(gallery),
+  'masonry columns'
+);
+check(
+  'an idea card lifts and tints its border on hover',
+  /hover:border-accent-line hover:shadow-elevated/.test(gallery),
+  'hover affordance'
+);
+check(
+  'the result tray is a frosted dock on the theme glass tokens',
+  /data-result-dock/.test(tray) &&
+    /var\(--sp-glass-strong\)/.test(tray) &&
+    /backdrop-blur-\[var\(--sp-glass-blur\)\]/.test(tray),
+  'frosted dock'
+);
+check(
+  'the selected take is a ring, not a heavier border',
+  /ring-2 ring-accent/.test(tray),
+  'selected thumb'
+);
+check(
+  'the dock sits at the bottom of the body, not above the gallery',
+  modal.indexOf('<div className="min-h-0 flex-1 px-5 pt-3') < modal.indexOf('<ResultTray') &&
+    /absolute inset-x-0 bottom-0/.test(modal),
+  'ResultTray position'
+);
+check(
+  'the gallery is padded clear of the dock, measured rather than guessed',
+  /ResizeObserver/.test(modal) &&
+    /setDockHeight\(el\.offsetHeight\)/.test(modal) &&
+    /paddingBottom: dockHeight \+ 16/.test(modal),
+  'dock clearance'
+);
+check(
+  'a stray click on the backdrop does not close the studio',
+  !/fixed inset-0[\s\S]{0,400}?onClick=\{\(\) => setIsAIImageModalOpen\(false\)\}/.test(modal),
+  'backdrop dismissal'
+);
+check(
+  'and Escape still does, so the dialog is not mouse-only',
+  /event\.key === 'Escape'[^\n]{0,80}setIsAIImageModalOpen\(false\)/.test(modal),
+  'Escape binding'
+);
+check(
+  'the header names the studio and holds the only close',
+  /Create an image<\/h2>/.test(modal) && /aria-label="Close Studio"/.test(modal),
+  'header'
 );
 
 /* ── 9. the modal keeps its promise about provenance ────────────────────────────────── */
