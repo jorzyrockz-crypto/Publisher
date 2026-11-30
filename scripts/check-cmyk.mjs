@@ -361,12 +361,12 @@ check('assigned CMYK profile is embedded with four channels', taggedPdf.includes
 check('assigned CMYK profile is attached as the PDF output intent', taggedPdf.includes('/OutputIntents [7 0 R]') && taggedPdf.includes('/DestOutputProfile 6 0 R'));
 check('embedded ICC profile stream retains its exact bytes', (() => {
   const at = taggedPdf.indexOf('/N 4 /Alternate');
-  const stream = taggedPdf.indexOf('stream\\n', at) + 7;
+  const stream = taggedPdf.indexOf('stream\n', at) + 7;
   return taggedPdf.slice(stream, stream + 4) === String.fromCharCode(0, 0, 0, 132);
 })());
 check('tagged PDF xref includes every ICC and output-intent object', (() => {
-  const start = Number((taggedPdf.match(/startxref\\s+(\\d+)/) || [])[1]);
-  const rows = taggedPdf.slice(start).split('\\n');
+  const start = Number((taggedPdf.match(/startxref\s+(\d+)/) || [])[1]);
+  const rows = taggedPdf.slice(start).split('\n');
   const count = Number(rows[1].split(' ')[1]);
   return Array.from({ length: count - 1 }, (_, index) => {
     const n = index + 1;
