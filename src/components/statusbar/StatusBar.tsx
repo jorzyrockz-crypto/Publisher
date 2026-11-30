@@ -13,6 +13,7 @@ import { ZoomMenu } from './ZoomMenu';
 import { convertDocumentColorMode, countConvertibleDocumentColors } from '../../utils/documentColorMode';
 import type { DocumentColorMode } from '../../types/publisher';
 import { WhatsNewChip } from './WhatsNewChip';
+import { notify } from '../common/NotifyProvider';
 import {
   dismissInstallOffer,
   getInstallOffer,
@@ -68,7 +69,7 @@ export const StatusBar: React.FC = () => {
     : 'Documents save automatically in this browser';
 
   const colorMode = project.colorMode ?? 'rgb';
-  const handleColorModeChange = (nextMode: DocumentColorMode) => {
+  const handleColorModeChange = async (nextMode: DocumentColorMode) => {
     if (nextMode === colorMode) return;
     const count = countConvertibleDocumentColors(project);
     const warning = nextMode === 'cmyk'
@@ -78,7 +79,13 @@ export const StatusBar: React.FC = () => {
       : nextMode === 'grayscale'
         ? 'Switching to Grayscale converts editable colours to neutral values for preview and editing. Your original RGB values will be retained and can be restored or recovered with Undo.'
         : 'Return this document to its original RGB colour values?';
-    if (!window.confirm(`${warning}\\n\\n${count} colour values can be converted.`)) return;
+    const accepted = await notify.confirm({
+      tone: 'question',
+      title: `Switch document colour mode to ${nextMode.toUpperCase()}?`,
+      message: `${warning} (${count} colour values can be converted.)`,
+      confirmLabel: 'Switch Mode',
+    });
+    if (!accepted) return;
     setProject(convertDocumentColorMode(project, nextMode));
   };
 

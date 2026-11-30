@@ -1,4 +1,8 @@
-const CACHE_NAME = 'studiopress-pwa-v3';
+// v4: asset URLs became relative (./brand/…, ./home/…) so the app works from a project sub-path on GitHub
+// Pages. The name changes so every existing client drops its v3 cache — including the v3 copies of
+// index.html, which pointed at absolute paths that 404 on Pages
+// and would otherwise stay pinned by stale-while-revalidate.
+const CACHE_NAME = 'studiopress-pwa-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -46,6 +50,24 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() => caches.match('./index.html') || caches.match('./'))
+    );
+    return;
+  }
+
+  // Code, never stale. A stale-while-revalidate hashed chunk is fine; a stale index.html is not, because it
+  // names the chunks of a build that may no longer be deployed. That is how a fixed asset bug can survive a
+  // deploy: the old document keeps asking for the old file names.
+  if (request.mode !== 'navigate' && /\.(html|js|css|json|webmanifest)$|\/sw\.js$/.test(url.pathname)) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request))
     );
     return;
   }

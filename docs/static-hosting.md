@@ -2,14 +2,13 @@
 
 StudioPress runs entirely in the browser, so it works on a static host. The one
 catch is that the **Vite dev server proxy does not exist in production**: any
-`/api/pollinations`, `/api/clipart-free` or `/api/wikimedia-*` request would 404
-on GitHub Pages.
+`/api/clipart-free` or `/api/wikimedia-*` request would 404 on GitHub Pages.
 
 `src/utils/apiEndpoints.ts` now decides how each source is reached:
 
 | Source | Dev (`npm run dev`) | Static build (GitHub Pages) |
 | --- | --- | --- |
-| Pollinations (Cloud AI) | Vite proxy `/api/pollinations` | ✔ direct `image.pollinations.ai` (CORS-enabled) |
+| Puter (Cloud AI) | direct `js.puter.com` (loaded on demand) | ✔ direct — no proxy, no key |
 | Iconify (200k icons) | direct | ✔ direct `api.iconify.design` (CORS-enabled) |
 | Wikimedia Commons | Vite proxy | ✔ direct `upload.wikimedia.org` (CORS-enabled) |
 | Clipart.Free | Vite proxy | ⚠ needs a proxy — see below |
@@ -135,7 +134,7 @@ GET /api/ai?mode=text&prompt=…    → { text, source }
 GET /api/ai?mode=diag[&probe=1]   → reachability, optional live probe
 ```
 
-**No key is required.** It uses Pollinations' keyless text endpoint
+**No key is required.** It uses Pollinations' keyless *text* endpoint
 (`text.pollinations.ai`). If you set `POLLINATIONS_API_KEY` (type *sensitive*),
 the higher-limit `gen.pollinations.ai` endpoint is used instead — still
 server-side, never in the bundle.
@@ -314,10 +313,54 @@ Prefer Vercel? Create `api/clipart-free/[...path].js` that forwards to
 ## GitHub Pages checklist
 
 - `vite.config.ts` uses `base: './'`, so the bundle works from any sub-path.
-- `.github/workflows/deploy.yml` builds on every push to `main` and publishes
-  `dist/`.
+- `.github/workflows/deploy.yml` builds on every push to `master` and publishes
+  `dist/`. (It also builds `feature/color-intelligence`, but `deploy` is gated on
+  `github.ref == 'refs/heads/master'`, so only master publishes.)
 - `dist/` is git-ignored — only the Actions artifact is published.
 - Deep links are irrelevant (single screen app), so no SPA 404 shim needed.
+
+### Every asset URL must be relative — `npm run check:pages`
+
+`base: './'` only fixes the paths Vite generates itself (the bundle, the CSS,
+`index.html`'s own links). It cannot fix a path written by hand in `src/`, and
+that is where this went wrong: the brand mark, the six Home shortcut cards and
+the four What's New banners were `/brand/…`, `/home/…` and `/whats-new/…`.
+
+Under the project-path deploy that resolves to the **domain root**:
+
+```
+/brand/studiopress-icon-192.png      → 404   (https://<user>.github.io/brand/…)
+/Publisher/brand/studiopress-icon-192.png → 200
+```
+
+The nasty part is *when* it fails. `npm run dev` serves from the root, so every
+absolute path works perfectly for every developer on every machine, and only
+breaks on the deployed site. Nothing in the suite looked at it until
+`scripts/check-pages-paths.mjs` did:
+
+| Check | What it catches |
+| --- | --- |
+| no absolute asset literals in `src/` | `/home/mini-x.webp` instead of `./home/mini-x.webp` — the original bug |
+| the manifest is relative | an absolute `start_url` or icon `src` in an installed PWA |
+| the built `index.html` only references relative URLs | a plugin reintroducing one at build time |
+
+The rule reads *usage*, not prose: block comments are stripped and lines that
+only compare a path (`startsWith('/assets/')`) are skipped, so documentation and
+stored-path normalisation do not trip it.
+
+Written the other way round, a reminder: when adding art to `public/`, reference
+it as `./folder/file.png`. `check:pages` builds nothing itself — `check:perf`
+runs the build, and `check:pages` runs before it, so it validates whichever
+`dist/` is on disk (a stale one is skipped rather than guessed at).
+
+### Service worker: never serve a document stale
+
+`public/sw.js` is network-first for navigations, but it used to serve *every*
+other asset stale-while-revalidate — including `index.html` copies and JS. A
+stale `index.html` names chunk hashes from a build that is no longer deployed,
+which is how a fixed asset bug can survive a deploy for anyone who had the old
+version cached. Cache `v4` makes documents, JS, CSS, JSON and the manifest
+network-first, and bumps the cache name so existing clients drop `v3`.
 
 ## Vercel checklist (project `studiopress`)
 
@@ -374,37 +417,48 @@ same hash proves the live site is your commit.
 ### Why the static build behaves differently from `npm run dev`
 
 Vercel serves `dist/` only: there is no dev server, so every `/api/*` rewrite
-in `vite.config.ts` (`/api/pollinations`, `/api/clipart-free`,
-`/api/wikimedia-*`) is **404**. The app therefore calls
-`image.pollinations.ai`, `commons.wikimedia.org`, `api.iconify.design` and
-`api.openverse.org` directly (all CORS-enabled) and resolves Clipart.Free
+in `vite.config.ts` (`/api/clipart-free`, `/api/wikimedia-*`) is **404**.
+The app therefore calls `js.puter.com`, `commons.wikimedia.org`,
+`api.iconify.design` and `api.openverse.org` directly (all CORS-enabled) and resolves Clipart.Free
 through `src/utils/apiEndpoints.ts` (browser-first candidate order). Anything
 that still needs a same-origin proxy must be pointed at the Cloudflare Worker,
 never at `/api/…`.
 
-## Cloud AI images (Pollinations) — key now required
+## Cloud AI images (Puter.js) — no key, one sign-in
 
-As of Nov 2026 Pollinations gates **generation** behind an API key; only model
-listing (`/models`) answers anonymously, and generation without a key returns
-`401/402/500`. Its model list no longer contains `flux` (it currently reports
-just `sana`), so requesting a retired model also fails.
+Pollinations was the original keyless image provider. As of Nov 2026 it gates
+**generation** behind a key: anonymous calls return `401/402/500`, and its model
+list no longer contains `flux`. It was replaced rather than patched — a provider
+that cannot answer without a key is not a free provider.
 
-What the app does now:
+Cloud AI images now go through **[Puter.js](https://js.puter.com)**, which needs
+no key at all:
 
-- Tries the requested model, then falls back to `flux` → `sana`, over three
-  hosts: `image.pollinations.ai/prompt/…`, `gen.pollinations.ai/image/…`, then
-  the Vite dev proxy.
-- Sends the key as `?key=…` (the `Authorization` header is impossible for
-  `<img>`-style loads). Two places to supply it:
-  - **Runtime:** AI Image modal → *+ API Keys* → paste a key from
-    `enter.pollinations.ai`. Stored in `localStorage`
-    (`studiopress_pollinations_api_key`); never leaves the browser except to
-    Pollinations itself.
-  - **Build time:** `VITE_POLLINATIONS_API_KEY` (Vercel → Settings →
-    Environment Variables, then redeploy). Note this inlines the key into the
-    public bundle — prefer the runtime field, or use a `pk_` app key.
-- Maps failures to readable copy: `AUTH_REQUIRED`, `PAYMENT_REQUIRED`,
-  `UPSTREAM_5xx` (upstream outage) instead of a bare `HTTP_500`.
+- `src/utils/aiImageGenerator.ts` injects `https://js.puter.com/v2/` on the first
+  cloud generation, once (the load promise is cached on `window`, so a double
+  click cannot inject two scripts). Nothing is downloaded until someone asks for
+  an image.
+- The free tier asks the browser to sign in **once per session**, through a
+  popup. `ensurePuterReady()` shares a single in-flight promise, so a two-image
+  batch opens one popup, never two.
+- Generation calls `puter.ai.txt2img(prompt)`. A requested model id is
+  best-effort (Puter's catalogue moves); the bare call is always the fallback, so
+  a retired model id degrades to the default model instead of failing.
+- The result is an `HTMLImageElement` pointing at Puter's CDN. It is drawn onto a
+  canvas and converted to a **data URL** — the project save stores `src`
+  verbatim and the PNG/PDF exporters draw it on a canvas, which a remote URL
+  would taint (throws) or blank out once offline.
+- Images are capped at **1600 px** on the longest side and encoded as **WebP at
+  0.9**; PNG is kept only where transparency is the point (a removed background
+  or a sticker). A project save is a `localStorage` entry, so an uncompressed
+  2048 px PNG per image is what makes saving fail.
+- Failures degrade instead of crashing: `OFFLINE` and `AUTH_CANCELLED` surface as
+  plain-language copy, and Hybrid / Offline Art keep working with no network at
+  all.
+
+**Gemini (BYOK)** is still available as an alternative cloud model. It needs a
+Google AI Studio key (paste it in the modal's key bar) and a billing-enabled
+project — its free tier reports `limit: 0` for image generation.
 
 Hybrid and Offline Art engines are unaffected — they run fully in the browser
 and need no key or network.

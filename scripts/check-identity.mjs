@@ -161,7 +161,10 @@ if (canvas && masterExists) {
 // ── The mark's contract ──────────────────────────────────────────────────────────────────────────
 // `BRAND.mark` is what every component paints, so it must point at a derivative that ships, and its radius
 // must be the artwork's own — the clip is what removes the black matte, and a made-up radius leaves a rim.
-check('the mark points at a shipped derivative', existsSync(`public${BRAND.mark.src}`), BRAND.mark.src);
+// The mark's src is a *page* URL, so it is relative to the project path (`./brand/…`); on disk that is
+// `public/brand/…`. Strip the leading `./` rather than prepending it to `public`.
+const onDisk = (url) => `public${String(url).replace(/^\./, '')}`;
+check('the mark points at a shipped derivative', existsSync(onDisk(BRAND.mark.src)), BRAND.mark.src);
 check(
   'the mark declares the artwork radius, not a rounder-looking guess',
   Math.abs(BRAND.mark.radius - 0.235) < 1e-9,
@@ -169,7 +172,7 @@ check(
 );
 check('the mark is square by definition', BRAND.mark.aspect === 1);
 for (const candidate of BRAND.mark.srcSet.split(',').map((c) => c.trim().split(' ')[0])) {
-  check(`the mark's srcSet entry ${candidate} ships`, existsSync(`public${candidate}`));
+  check(`the mark's srcSet entry ${candidate} ships`, existsSync(onDisk(candidate)));
 }
 
 // ── The wiring ────────────────────────────────────────────────────────────────────────────────────
@@ -206,9 +209,16 @@ const sw = read('public/sw.js');
 check('the service worker precaches a PNG icon', sw.includes('studiopress-icon-192.png'));
 check('the service worker no longer precaches favicon.svg', !sw.includes('favicon.svg'));
 check(
-  'the service-worker cache was versioned up with the icon change',
-  /studiopress-pwa-v3/.test(sw),
-  'an unchanged cache name keeps serving the old svg'
+  'the service-worker cache is versioned',
+  /const CACHE_NAME = 'studiopress-pwa-v\d+';/.test(sw),
+  'an unchanged cache name keeps serving the old build'
+);
+// Bumping the name only helps if the code paths agree with it: a hashed chunk served stale is harmless, but a
+// stale index.html asks for chunk names that no longer exist, which is how an asset bug survives a deploy.
+check(
+  'the service worker never serves a document or a chunk stale-first',
+  /navigate/.test(sw) && /\.\(html\|js\|css\|json\|webmanifest\)/.test(sw),
+  'documents and code must be network-first; only images may be stale-while-revalidate'
 );
 
 const logo = read('src/components/common/StudioPressLogo.tsx');

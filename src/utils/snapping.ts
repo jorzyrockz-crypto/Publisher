@@ -14,6 +14,20 @@ export interface SnapResult {
  */
 const SNAP_THRESHOLD = 6;
 
+/**
+ * The grid, when snapping to one is on.
+ *
+ * `step` is in **design px** and comes from the publication type, not a constant: a letter sheet snaps to a
+ * half inch (48 px), a 4 × 8 ft banner to six inches (288 px at its own 48 px/in). Before this existed,
+ * `snapToGrid` was a switch wired to two toggles and nothing else — the grid could be switched on, drawn, and
+ * then ignored by every drag.
+ */
+export interface SnapGrid {
+  step: number;
+  /** Offset of the first grid line from the page's origin, in design px. Always 0 today; kept for a margin-relative grid. */
+  offset?: number;
+}
+
 export function calculateSnap(
   currentElementId: string,
   proposedX: number,
@@ -23,7 +37,8 @@ export function calculateSnap(
   page: Page,
   snapToGuides = true,
   snapToObjects = true,
-  threshold = SNAP_THRESHOLD
+  threshold = SNAP_THRESHOLD,
+  grid: SnapGrid | null = null
 ): SnapResult {
   let snappedX = proposedX;
   let snappedY = proposedY;
@@ -71,8 +86,43 @@ export function calculateSnap(
     });
   }
 
-  // Snap X: check left, center, right
   let minDiffX = threshold;
+  let minDiffY = threshold;
+
+  // Grid: the nearest line wins only if it is closer than anything found so far on that axis, so a guide or
+  // the page centre is never overridden by a grid line a few pixels away. Edges are tested explicitly rather
+  // than through a shared helper, because which edge snapped decides whether the box moves or only one side
+  // does — conflating them is how a "snapped" box ends up a half-step off the line it claims to sit on.
+  if (grid && grid.step > 0) {
+    const offset = grid.offset ?? 0;
+    const nearest = (value: number) => offset + Math.round((value - offset) / grid.step) * grid.step;
+    const consider = (edge: number, axis: 'x' | 'y', placement: (line: number) => number) => {
+      const line = nearest(edge);
+      const diff = Math.abs(edge - line);
+      if (diff > threshold) return;
+      if (axis === 'x') {
+        if (diff < minDiffX) {
+          minDiffX = diff;
+          snappedX = placement(line);
+          verticalGuide = line;
+        }
+      } else if (diff < minDiffY) {
+        minDiffY = diff;
+        snappedY = placement(line);
+        horizontalGuide = line;
+      }
+    };
+
+    // Left / centre / right against the vertical lines; top / centre / bottom against the horizontal ones.
+    consider(currentLeft, 'x', (line) => line);
+    consider(currentCenterX, 'x', (line) => line - width / 2);
+    consider(currentRight, 'x', (line) => line - width);
+    consider(currentTop, 'y', (line) => line);
+    consider(currentCenterY, 'y', (line) => line - height / 2);
+    consider(currentBottom, 'y', (line) => line - height);
+  }
+
+  // Snap X: check left, center, right
   for (const target of targetXPoints) {
     // Snap Left
     if (Math.abs(currentLeft - target) < minDiffX) {
@@ -95,7 +145,6 @@ export function calculateSnap(
   }
 
   // Snap Y: check top, center, bottom
-  let minDiffY = threshold;
   for (const target of targetYPoints) {
     // Snap Top
     if (Math.abs(currentTop - target) < minDiffY) {

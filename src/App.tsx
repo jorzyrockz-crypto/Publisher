@@ -6,9 +6,15 @@ import { TopBar } from './components/workspace/TopBar';
 import { DesignerToolRail } from './components/workspace/DesignerToolRail';
 import { DocumentTabsBar } from './components/workspace/DocumentTabsBar';
 import { CanvasArea } from './components/canvas/CanvasArea';
-import { PropertiesPanel } from './components/sidebar/PropertiesPanel';
+// The Inspector is the long tail of the editor: everything a beginner needs now lives in the left drawer,
+// and the panel opens collapsed. It is 5.1k lines and the largest single module left in the entry chunk, so
+// it loads when it is first shown rather than on the first paint.
+const PropertiesPanel = React.lazy(() =>
+  import('./components/sidebar/PropertiesPanel').then((m) => ({ default: m.PropertiesPanel }))
+);
 import { StatusBar } from './components/statusbar/StatusBar';
 import { CinematicSplashScreen } from './components/common/CinematicSplashScreen';
+import { NotifyProvider } from './components/common/NotifyProvider';
 import { HomeScreen } from './components/home/HomeScreen';
 // Heavy overlay dialogs are code-split so the initial bundle only ships the
 // editor shell (top bar + tool rail + canvas + inspector). Each chunk loads on first open.
@@ -21,8 +27,19 @@ const WordArtPickerModal = React.lazy(() =>
 const MailMergeModal = React.lazy(() =>
   import('./components/modals/MailMergeModal').then((m) => ({ default: m.MailMergeModal }))
 );
+const BulkCertificateModal = React.lazy(() =>
+  import('./components/modals/BulkCertificateModal').then((m) => ({ default: m.BulkCertificateModal }))
+);
 const AIImageModal = React.lazy(() =>
   import('./components/modals/AIImageModal').then((m) => ({ default: m.AIImageModal }))
+);
+// The docked assistant is a whole editing surface; it loads when an assistant tab is first opened, which puts its
+// bytes in their own chunk rather than in the entry the app paints Home from.
+const AssistantTabPanel = React.lazy(() =>
+  import('./components/workspace/AssistantTabPanel').then((m) => ({ default: m.AssistantTabPanel }))
+);
+const ImportedImageToast = React.lazy(() =>
+  import('./components/workspace/ImportedImageToast').then((m) => ({ default: m.ImportedImageToast }))
 );
 const CollageModal = React.lazy(() =>
   import('./components/modals/CollageModal').then((m) => ({ default: m.CollageModal }))
@@ -54,6 +71,8 @@ export const AppContent: React.FC = () => {
     selectedElementIds,
     closeCollageControl,
     closeTextControl,
+    workspaceTabs,
+    activeTabId,
   } = usePublisher();
   const windowWidth = useWindowWidth();
   const prevWidthRef = useRef(windowWidth);
@@ -125,6 +144,11 @@ export const AppContent: React.FC = () => {
     setIsRightPanelOpen(false);
   }, [setIsRightPanelOpen]);
 
+  /** True when the active tab is a docked assistant rather than a document. */
+  const activeTabIsAssistant = Boolean(
+    workspaceTabs.find((t) => t.id === activeTabId)?.assistantProvider ||
+      workspaceTabs.find((t) => t.id === activeTabId)?.kind === 'assistant'
+  );
   const isNarrow = windowWidth < 1024;
   const hasNarrowDrawerOpen = isNarrow && (isLeftPanelOpen || isRightPanelOpen);
 
@@ -146,8 +170,19 @@ export const AppContent: React.FC = () => {
           {/* 1. Clean Top Bar */}
           <TopBar />
 
-          {/* 2. Main Work Area: Tool Rail + Drawer, Canvas, Inspector */}
+          {/*
+            2. Main Work Area: Tool Rail + Drawer, Canvas, Inspector.
+
+            An assistant tab replaces the canvas, not the chrome: the rail, the tab strip and the status bar stay,
+            because that is what makes the assistant "1/3 of the app" rather than a window floating over it.
+          */}
           <div className="flex flex-1 w-full min-h-0 overflow-hidden relative">
+            {activeTabIsAssistant ? (
+              <Suspense fallback={<div className="flex-1 bg-[#f6f8fa]" />}>
+                <AssistantTabPanel />
+              </Suspense>
+            ) : (
+              <>
             <DesignerToolRail />
             <CanvasArea />
             {hasNarrowDrawerOpen && (
@@ -160,7 +195,18 @@ export const AppContent: React.FC = () => {
                 aria-hidden="true"
               />
             )}
-            <PropertiesPanel />
+            <Suspense fallback={null}>
+              <PropertiesPanel />
+            </Suspense>
+              </>
+            )}
+            {/* Lives on the workspace, not inside a tab: the picture arrives while the assistant tab is open, and
+                it has to be waiting where the document is. */}
+            {!activeTabIsAssistant && (
+              <Suspense fallback={null}>
+                <ImportedImageToast />
+              </Suspense>
+            )}
           </div>
 
           {/* 3. Excel-Style Bottom Sheet Tabs & Status Bar */}
@@ -180,6 +226,7 @@ export const AppContent: React.FC = () => {
         <BackstageModal />
         <WordArtPickerModal />
         <MailMergeModal />
+        <BulkCertificateModal initialStep={1} />
         <AIImageModal />
         <CollageModal />
         <BrandBoardModal />
@@ -194,7 +241,12 @@ export const AppContent: React.FC = () => {
 export default function App() {
   return (
     <PublisherProvider>
-      <AppContent />
+      {/* The app's own dialogs. Everything that used to be `window.alert` / `window.confirm` — closing a
+          dialog with pasted data, a failed export, a pop-up blocker — is answered by one card here, in the
+          app's type, colours and focus rules, instead of a system sheet headed with the site's domain. */}
+      <NotifyProvider>
+        <AppContent />
+      </NotifyProvider>
     </PublisherProvider>
   );
 }

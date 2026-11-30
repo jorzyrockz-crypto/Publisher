@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Bird,
   ChevronLeft,
@@ -15,6 +16,10 @@ import {
 import type { WhatsNewItem } from '../../constants/whatsNew';
 import { CURRENT_RELEASE } from '../../constants/whatsNewRelease';
 import { POPOVER_HEADING, POPOVER_PANEL } from '../common/popoverTokens';
+import { liveUiScale, toLayoutPx } from '../../utils/uiScale';
+
+/** The card's width in layout pixels; the positioner needs it to clamp against the window's right edge. */
+const PANEL_WIDTH = 320;
 
 /**
  * The release notes, as a carousel of groups.
@@ -82,9 +87,83 @@ const Chevrons: React.FC<{
   );
 };
 
-export const WhatsNewPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const WhatsNewPanel: React.FC<{
+  onClose: () => void;
+  /**
+   * Which way the card hangs from its trigger.
+   *
+   * The status-bar chip sits on the bottom edge of the window, so its card opens upward; Home's release
+   * banner is the first thing on the page, so its card opens downward. Same card, same content, one anchor
+   * flipped — rather than a second copy of the notes for the second place that shows them.
+   */
+  drop?: 'up' | 'down';
+  /**
+   * The element the card hangs from. Passed in rather than inferred, because the card is portalled: once it is
+   * out of the tree its `parentElement` is `document.body`, which has no useful rect.
+   */
+  anchorRef: React.RefObject<HTMLElement | null>;
+}> = ({ onClose, drop = 'up', anchorRef }) => {
   const [index, setIndex] = useState(0);
   const touchStartX = useRef<number | null>(null);
+
+  /**
+   * Where the card hangs.
+   *
+   * The card is portalled to `document.body` and positioned `fixed` from its anchor's rect, which is the only
+   * way it can be trusted to land on top. Keeping it inside the trigger meant it inherited every ancestor's
+   * stacking context: the release banner sat under the top bar's `z-20`, and the template cards — which are
+   * `position: relative` and come later in the DOM — painted the notes out of existence. A popover is the one
+   * element that has to escape its container's fate, so it escapes the container.
+   *
+   * Both anchor sites already wrap the trigger in `position: relative`, so `parentElement` is the row to hang
+   * from: the status-bar chip's button, or Home's "See what's new" row.
+   */
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const anchor = anchorRef.current;
+    if (!anchor) return;
+
+    /**
+     * Place the card from the anchor's rect.
+     *
+     * `top` is the card's top edge in both directions, so an upward card has to *subtract its own height* —
+     * putting `rect.top` there hangs a 250 px card downward from above the trigger, and most of it lands below
+     * the status bar and off the bottom of the window. That is the bug the 125 % layout exposed; the earlier
+     * version only looked right because nothing had been measured.
+     *
+     * The height is read rather than assumed: the card sizes itself from the release ('Got it' row, dots, and
+     * a scrolling list capped at 216 px), so there is no constant to hard-code.
+     */
+    const place = () => {
+      const rect = anchor.getBoundingClientRect();
+      const scale = liveUiScale();
+      const margin = 8 * scale;
+      const height = cardRef.current?.offsetHeight ?? 0;
+      // Clamp in visual pixels, then convert: the rect is visual and the card is laid out in layout pixels.
+      const left = Math.max(
+        margin,
+        Math.min(rect.right - PANEL_WIDTH * scale, window.innerWidth - PANEL_WIDTH * scale - margin)
+      );
+      const above = rect.top - 6 * scale - height;
+      // Fall back to opening downward when there is no room above — the card must be on screen either way.
+      const top = drop === 'down' || above < margin ? rect.bottom + 6 * scale : above;
+      setCoords({ top: toLayoutPx(top), left: toLayoutPx(left) });
+    };
+
+    place();
+    // A second pass once the card has laid out: the first read happens before its height is known.
+    const frame = window.requestAnimationFrame(place);
+    window.addEventListener('resize', place);
+    // Capture, because the scroll happens on an inner container rather than the window.
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [drop, anchorRef]);
 
   const groups = CURRENT_RELEASE.groups;
   const total = groups.length;
@@ -123,11 +202,13 @@ export const WhatsNewPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =>
     else if (delta >= 40) goPrev();
   };
 
-  return (
+  return createPortal(
     <div
+      ref={cardRef}
       role="dialog"
       aria-label={`What's new in ${CURRENT_RELEASE.label}`}
-      className={`absolute bottom-full right-0 z-50 mb-1.5 flex max-h-[calc(100vh-88px)] w-[320px] max-w-[calc(100vw-16px)] flex-col p-2 ${POPOVER_PANEL} sp-whatsnew-panel`}
+      style={coords ? { top: coords.top, left: coords.left } : { visibility: 'hidden' }}
+      className={`fixed z-[60] flex max-h-[calc(100vh-88px)] w-[320px] max-w-[calc(100vw-16px)] flex-col p-2 ${POPOVER_PANEL} sp-whatsnew-panel`}
     >
       <div className="flex items-baseline justify-between gap-2 px-1 pb-1.5">
         <p className={POPOVER_HEADING}>What&apos;s new</p>
@@ -210,6 +291,7 @@ export const WhatsNewPanel: React.FC<{ onClose: () => void }> = ({ onClose }) =>
           {CURRENT_RELEASE.id}
         </span>
       </button>
-    </div>
+    </div>,
+    document.body
   );
 };

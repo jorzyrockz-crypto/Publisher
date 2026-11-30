@@ -50,6 +50,37 @@ export default defineConfig({
           ) {
             return 'react-vendor';
           }
+          if (id.includes('/src/context/PublisherContext')) {
+            return 'PublisherContext';
+          }
+          if (
+            id.includes('/src/components/workspace/PicturePanel') ||
+            id.includes('/src/components/workspace/TablePanel') ||
+            id.includes('/src/components/workspace/QrPanel') ||
+            id.includes('/src/components/workspace/ShapePanel') ||
+            id.includes('/src/components/workspace/BatchPicturePanel') ||
+            id.includes('/src/components/workspace/BatchArrangePanel')
+          ) {
+            return 'edit-panels';
+          }
+          if (
+            id.includes('@kittl/little-cms') ||
+            id.includes('/src/utils/iccProfiles') ||
+            id.includes('/src/utils/iccCmykTransform') ||
+            id.includes('/src/components/modals/IccProfileSection')
+          ) {
+            return 'icc-cmyk';
+          }
+          if (
+            id.includes('/src/components/modals/ShortcutsModal') ||
+            id.includes('/src/components/modals/BrandBoardModal') ||
+            id.includes('/src/components/modals/BrandKitModal') ||
+            id.includes('/src/components/modals/WordArtPickerModal') ||
+            id.includes('/src/components/modals/MailMergeModal') ||
+            id.includes('/src/components/modals/TarpapelModal')
+          ) {
+            return 'studio-modals';
+          }
           return undefined;
         },
       },
@@ -60,11 +91,6 @@ export default defineConfig({
     port: 5173,
     allowedHosts: true,
     proxy: {
-      '/api/pollinations': {
-        target: 'https://image.pollinations.ai',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/pollinations/, ''),
-      },
       '/api/clipart-free': {
         target: 'https://clipart.free',
         changeOrigin: true,

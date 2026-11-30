@@ -666,9 +666,12 @@ function circulationLogPage(): Page {
   /* ---- the daily log ---- */
   const tableTop = 170;
   const headerH = 32;
-  const rowH = 34;
+  // 33, not 34: the two footer rows are drawn 20 px apart under the table, and at 34 the second of them
+  // (NOTED BY) landed 14 px below the bottom margin — off the sheet on a real print. The rows are derived from
+  // this, so one pixel a row keeps the whole log and both signature lines on the paper.
+  const rowH = 33;
   const rows = 15;
-  const tableBottom = tableTop + headerH + rowH * rows; // 712
+  const tableBottom = tableTop + headerH + rowH * rows; // 697
 
   const cols = [0.09, 0.21, 0.24, 0.11, 0.15, 0.1, 0.1];
   const cuts: number[] = [];

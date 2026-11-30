@@ -267,7 +267,9 @@ const depedHeader = (
     logoSlot(`${id}-crest-right`, box.x + box.width - crest, box.y, 'School Logo', crest),
     text(
       `${id}-republic`,
-      { x: box.x + inset, y: box.y + 8, width: box.width - inset * 2, height: 16 },
+      // 20, not 16: the browser gives 10px bold text a 17px line box, so a 16px box shaves the descenders
+      // off "Philippines". The row below starts 32px in, so there is room.
+      { x: box.x + inset, y: box.y + 8, width: box.width - inset * 2, height: 20 },
       'Republic of the Philippines • Department of Education',
       { fontFamily: BODY, fontSize: 10, fontWeight: 'bold', color: box.ink, letterSpacing: 1.3 },
     ),
@@ -378,7 +380,8 @@ const depedFormalHeader = (
     logoSlot(`${id}-crest-right`, box.x + box.width - crest, box.y, 'School Logo', crest),
     text(
       `${id}-republic`,
-      { x: box.x + inset, y: box.y, width: box.width - inset * 2, height: 16 },
+      // 20: Old English at 13px has an 18px line box and a 16px one clipped its descenders.
+      { x: box.x + inset, y: box.y, width: box.width - inset * 2, height: 20 },
       'Republic of the Philippines',
       { fontFamily: OLD_ENGLISH, fontSize: 13, color: box.ink },
     ),
@@ -416,7 +419,8 @@ const depedCenteredSealHeader = (
   logoSlot(`${id}-seal`, 494, box.y, 'DepEd Seal', 68),
   text(
     `${id}-republic`,
-    { x: 328, y: box.y + 72, width: 400, height: 16 },
+    // 20 for an 18px line box — at 16 the Old English descenders were clipped. Next line is 24px down.
+    { x: 328, y: box.y + 72, width: 400, height: 20 },
     'Republic of the Philippines',
     { fontFamily: OLD_ENGLISH, fontSize: 13, color: box.ink },
   ),
@@ -557,7 +561,9 @@ const formalRecognition = (opts: {
     ),
     text(
       `${prefix}-name`,
-      { x: column.x, y: top + 104, width: column.width, height: 80 },
+      // 68 tall and `shrink`, like the other certificates: a 56px script face is a 73px line box, so a long
+      // name wrapped to two lines and lost the second one. Shrinking keeps it on the rule instead.
+      { x: column.x, y: top + 104, width: column.width, height: 68 },
       'Juan Miguel A. Dela Cruz',
       { autoFit: 'shrink', fontFamily: SCRIPT, fontSize: 56, color: inks.name },
     ),
@@ -627,13 +633,15 @@ const k3Award = (opts: {
     ),
     text(
       `${prefix}-presented`,
-      { x: 256, y: top + 192, width: 544, height: 16 },
+      // 16px bold in a 16px box: the line box is 21px, so the box clipped. 21 tall, next row is 24px down.
+      { x: 256, y: top + 192, width: 544, height: 21 },
       'This certificate is proudly presented to',
       { fontFamily: BODY, fontSize: 16, fontWeight: 'bold', color: '#1e293b' },
     ),
     text(
       `${prefix}-name`,
-      { x: 256, y: top + 216, width: 544, height: 48 },
+      // 40px Baloo needs a 52px line box for its ascenders; the hand-writing rule sits 56px down.
+      { x: 256, y: top + 216, width: 544, height: 52 },
       'Andrea Sofia L. Mercado',
       { autoFit: 'shrink', fontFamily: BALOO, fontWeight: 'bold', fontSize: 40, color: opts.inks.name },
     ),
@@ -641,7 +649,7 @@ const k3Award = (opts: {
     line(`${prefix}-name-rule`, { x: 328, y: top + 272, width: 400, height: 8 }, opts.inks.rule, 1.5),
     text(
       `${prefix}-inrecog`,
-      { x: 256, y: top + 288, width: 544, height: 16 },
+      { x: 256, y: top + 288, width: 544, height: 20 },
       'in recognition of',
       { fontFamily: BODY, fontSize: 15, fontWeight: 'bold', color: '#1e293b' },
     ),
@@ -1064,7 +1072,7 @@ export const CERTIFICATE_TEMPLATES: TemplateDefinition[] = [
               borderRadius: 20,
               objectFit: 'contain',
             },
-            text('st-side-txt', { x: 16, y: 312, width: 200, height: 128 }, 'ANNUAL\nSTEM &\nSCIENCE\nFAIR 2026', {
+            text('st-side-txt', { x: 48, y: 312, width: 168, height: 128 }, 'ANNUAL\nSTEM &\nSCIENCE\nFAIR 2026', {
               fontFamily: SLAB,
               fontSize: 22,
               fontWeight: 'bold',

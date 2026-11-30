@@ -279,7 +279,10 @@ export const TarpapelModal: React.FC = () => {
   const designIsWider = designAspect >= posterAspect;
   const coverFraction = designIsWider ? posterAspect / designAspect : designAspect / posterAspect;
   const padPercent = Math.round((1 - coverFraction) * 100);
+  // Sheets are counted the way they are bought: a 3 × 2 grid is six A4 sheets, and the seams are what the
+  // teacher actually has to line up — `cols − 1` down and `rows − 1` across.
   const sheetCount = settings.tarpapelCols * settings.tarpapelRows;
+  const seamCount = Math.max(0, settings.tarpapelCols - 1) + Math.max(0, settings.tarpapelRows - 1);
   const showTotalsPerSheet = sheetCount <= 24;
 
   const patch = (next: Partial<PrintSettings>) => setSettings((s) => ({ ...s, ...next }));
@@ -360,7 +363,7 @@ export const TarpapelModal: React.FC = () => {
       onClick={() => setIsTarpapelModalOpen(false)}
     >
       <div
-        className="w-full max-w-5xl h-[88vh] max-h-[820px] overflow-hidden bg-white rounded-2xl shadow-2xl border border-[#e5e9ee] flex flex-col"
+        className="w-full max-w-5xl h-full max-h-[820px] overflow-hidden bg-white rounded-2xl shadow-2xl border border-[#e5e9ee] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -379,6 +382,8 @@ export const TarpapelModal: React.FC = () => {
           <div className="flex-1" />
           <div className="hidden sm:flex items-center gap-1.5 text-[10.5px] font-bold text-[#3d4854] bg-[#f4f6f9] border border-[#e6ebf1] rounded-full px-2.5 py-1">
             <span className="text-[#5c4bb8]">{sheetCount}</span> sheets
+            <span className="text-[#c3ccd6]">·</span>
+            <span className="text-[#5c4bb8]">{seamCount}</span> seams
             <span className="text-[#c3ccd6]">·</span>
             {metrics ? `${metrics.totalPosterWCm.toFixed(0)} × ${metrics.totalPosterHCm.toFixed(0)} cm` : '—'}
           </div>

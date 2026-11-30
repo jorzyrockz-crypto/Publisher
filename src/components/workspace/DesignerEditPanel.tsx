@@ -41,10 +41,32 @@ import {
 import { usePublisher } from '../../context/PublisherContext';
 import { PAGE_SIZES } from '../../constants/pageSizes';
 import { resizeTextBox } from '../../utils/textResize';
-import type { ImageElement, PublisherElement, QRElement, TableElement, TextElement } from '../../types/publisher';
-import { PicturePanel } from './PicturePanel';
-import { QrPanel } from './QrPanel';
-import { TablePanel } from './TablePanel';
+import type {
+  ImageElement,
+  PublisherElement,
+  QRElement,
+  ShapeElement,
+  TableElement,
+  TextElement,
+} from '../../types/publisher';
+// The kind-specific panels are the *second* half of the drawer: nothing here is needed to paint the first
+// screen, and only one of them is ever on at a time. Lazy keeps them out of the startup bundle — the entry
+// module has a budget and had crept past it once these landed eagerly.
+const PicturePanel = React.lazy(() =>
+  import('./PicturePanel').then((m) => ({ default: m.PicturePanel }))
+);
+const TypographyPanel = React.lazy(() =>
+  import('./TypographyPanel').then((m) => ({ default: m.TypographyPanel }))
+);
+const TablePanel = React.lazy(() => import('./TablePanel').then((m) => ({ default: m.TablePanel })));
+const QrPanel = React.lazy(() => import('./QrPanel').then((m) => ({ default: m.QrPanel })));
+const ShapePanel = React.lazy(() => import('./ShapePanel').then((m) => ({ default: m.ShapePanel })));
+const BatchPicturePanel = React.lazy(() =>
+  import('./BatchPicturePanel').then((m) => ({ default: m.BatchPicturePanel }))
+);
+const BatchArrangePanel = React.lazy(() =>
+  import('./BatchArrangePanel').then((m) => ({ default: m.BatchArrangePanel }))
+);
 import type { ShapeColourRole, TextColourRole } from '../../types/colourControl';
 
 /**
@@ -364,12 +386,23 @@ export const DesignerEditPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              const next = !(snapToGuides || snapToGrid);
+              // Both on → both off; otherwise both on. The old condition was `!(a || b)`, so with guides-snap
+              // off and grid-snap on the button read as "on" and one click turned *both* off.
+              const next = !(snapToGuides && snapToGrid);
               setSnapToGuides(next);
               setSnapToGrid(next);
             }}
-            className={`${pill(snapToGuides || snapToGrid)} flex items-center justify-center gap-1`}
-            title="Smart snap to guides and grid"
+            className={`${pill(snapToGuides && snapToGrid)} flex items-center justify-center gap-1`}
+            title={
+              snapToGuides && snapToGrid
+                ? 'Snap: guides and grid — click to turn both off'
+                : snapToGuides
+                  ? 'Snap: guides only — click to add the grid'
+                  : snapToGrid
+                    ? 'Snap: grid only — click to add guides'
+                    : 'Snap: off — click to turn guides and grid on'
+            }
+            aria-pressed={snapToGuides && snapToGrid}
           >
             <Magnet size={11} /> Snap
           </button>
@@ -472,7 +505,19 @@ export const DesignerEditPanel: React.FC = () => {
     primary?.type === 'image' && !(primary as ImageElement).isSticker ? (primary as ImageElement) : null;
   /** A table and a QR have no other home: the drawer is the only place they can be edited. */
   const table = primary?.type === 'table' ? (primary as TableElement) : null;
+  /**
+   * Typography for the selected text box. A WordArt headline is text too, but its look is the WordArt panel's
+   * business — five sections of it, two buttons away — so this block is for ordinary text and stops where the
+   * bar already is.
+   */
+  const bodyText =
+    primary?.type === 'text' && !(primary as TextElement).isWordArt ? (primary as TextElement) : null;
   const qr = primary?.type === 'qr' ? (primary as QRElement) : null;
+  /**
+   * The shape in hand. `ShapePanel` owns geometry, paint, outline and label; the Inspector keeps shadow, glow
+   * and the diagram tools, which are once-per-project decisions rather than something you do while arranging.
+   */
+  const shape = primary?.type === 'shape' ? (primary as ShapeElement) : null;
 
   const selectionSection = primary && (
     <>
@@ -679,6 +724,14 @@ export const DesignerEditPanel: React.FC = () => {
             </button>
             <button
               type="button"
+              onClick={() => openTextControl('letters')}
+              className={`${pill(textControlSection === 'letters')} flex items-center justify-center gap-1`}
+              title="Weight, size, leading and tracking"
+            >
+              <Type size={11} /> Letters
+            </button>
+            <button
+              type="button"
               onClick={() => openTextControl('colour')}
               className={`${pill(textControlSection === 'colour')} flex items-center justify-center gap-1`}
               title="Text colour"
@@ -729,6 +782,14 @@ export const DesignerEditPanel: React.FC = () => {
 
   /* ── Several ──────────────────────────────────────────────────────────────────────────── */
   const allShapes = selected.length >= 2 && selected.every((el) => el.type === 'shape');
+  /**
+   * Two or more pictures, and only pictures, get the batch picture tools: crop-to-ratio applies to a crop, and
+   * a text box has none. One picture is not a batch and keeps the single-picture panel.
+   */
+  const batchImages =
+    selected.length >= 2 && selected.every((el) => el.type === 'image')
+      ? (selected as ImageElement[])
+      : null;
   const hasGroup = selected.some((el) => Boolean(el.groupId));
 
   const arrangeSection = (
@@ -882,10 +943,20 @@ export const DesignerEditPanel: React.FC = () => {
 
       {mode === 'page' && pageSection}
       {mode === 'selection' && selectionSection}
-      {mode === 'selection' && picture && <PicturePanel image={picture} />}
-      {mode === 'selection' && table && <TablePanel table={table} />}
-      {mode === 'selection' && qr && <QrPanel qr={qr} />}
+      {/* One suspend for all five: each panel is its own chunk, and a null fallback keeps the drawer from
+          flashing a spinner under the selection header while a 4 kB chunk arrives. */}
+      <React.Suspense fallback={null}>
+        {mode === 'selection' && picture && <PicturePanel image={picture} />}
+        {mode === 'selection' && bodyText && <TypographyPanel text={bodyText} />}
+        {mode === 'selection' && table && <TablePanel table={table} />}
+        {mode === 'selection' && qr && <QrPanel qr={qr} />}
+        {mode === 'selection' && shape && <ShapePanel shape={shape} />}
+      </React.Suspense>
       {mode === 'arrange' && arrangeSection}
+      <React.Suspense fallback={null}>
+        {mode === 'arrange' && batchImages && <BatchPicturePanel images={batchImages} />}
+        {mode === 'arrange' && <BatchArrangePanel selection={selected} />}
+      </React.Suspense>
 
       {/*
         The two surfaces this panel is not: the Inspector for the long tail, and Design Ideas for a

@@ -1,5 +1,3 @@
-import { publicAsset } from '../utils/publicAsset';
-
 /**
  * The application's identity, in one place.
  *
@@ -39,10 +37,16 @@ export const BRAND = {
   name: 'StudioPress',
   descriptor: 'Desktop Publishing Studio',
   tagline: 'Freedom to Paint',
-  /** The mark, at the sizes the app actually paints it. One square, scaled — never stretched. */
+  /**
+   * The mark, at the sizes the app actually paints it. One square, scaled — never stretched.
+   *
+   * Relative, like every other shipped asset: under `base: './'` the site is served from
+   * `/<repo>/` on GitHub Pages, and an absolute `/brand/…` resolves to the domain root instead of the
+   * project root. That is a 404 that only appears after deployment, never in `npm run dev`.
+   */
   mark: {
-    src: publicAsset('brand/studiopress-icon-192.png'),
-    srcSet: `${publicAsset('brand/studiopress-icon-192.png')} 192w, ${publicAsset('brand/studiopress-icon-512.png')} 512w`,
+    src: './brand/studiopress-icon-192.png',
+    srcSet: './brand/studiopress-icon-192.png 192w, ./brand/studiopress-icon-512.png 512w',
     /** Square by definition; the components assert this rather than trusting a class name. */
     aspect: 1,
     /** The artwork's own corner radius, as a fraction of its width. */

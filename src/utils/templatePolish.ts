@@ -156,7 +156,14 @@ export function placeArtwork(
     return { ...image, src: art.src, name: art.name } as PublisherElement;
   });
 
-  if (isTypeOnlyCategory(category)) return elements;
+  // Certificates and formal reports should not acquire a full-page stock photograph
+  // merely because their page has few elements. Their hierarchy, seals, borders, and
+  // whitespace are the composition; keep any explicitly authored image slots above.
+  if (
+    isTypeOnlyCategory(category) ||
+    category === "Certificate" ||
+    category === "Narrative Report"
+  ) return elements;
 
   // Any picture at all counts, full bleed included: a template that already ships its own
   // photograph must not get a second one stacked on top of it (with a veil over both).
@@ -446,10 +453,15 @@ function relieveDensity(
 
 export function polishPage(page: Page, category: TemplateCategory, hint = ''): Page {
   let elements = placeArtwork(page, category, TEMPLATE_POLISH_STATS, hint);
-  elements = alignToGrid(page, elements, TEMPLATE_POLISH_STATS);
-  elements = normaliseRhythm(page, elements, TEMPLATE_POLISH_STATS);
+  // Certificate-specific furniture and fixed-format forms retain their authored geometry.
+  if (category !== 'Certificate' && category !== 'Champs Reading') {
+    elements = alignToGrid(page, elements, TEMPLATE_POLISH_STATS);
+    elements = normaliseRhythm(page, elements, TEMPLATE_POLISH_STATS);
+  }
   elements = fixContrast(page, elements, TEMPLATE_POLISH_STATS);
-  elements = relieveDensity(page, elements, TEMPLATE_POLISH_STATS);
+  if (category !== 'Certificate' && category !== 'Champs Reading') {
+    elements = relieveDensity(page, elements, TEMPLATE_POLISH_STATS);
+  }
   const tidied: Page = { ...page, elements };
 
   // Three candidates, best one wins. A composition is only eligible when it preserves

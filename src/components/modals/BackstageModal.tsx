@@ -42,6 +42,7 @@ import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  Layers,
 } from 'lucide-react';
 
 export const BackstageModal: React.FC = () => {
@@ -466,6 +467,23 @@ export const BackstageModal: React.FC = () => {
                           ? 'Export Tarpapel PDF'
                           : 'Export Print-Ready PDF'}
                       </span>
+                    </button>
+
+                    {/* The bridge into Merge & Print: many copies of this page on one sheet, without needing a
+                        list. Opens the dialog directly on Print & PDF in Repeat mode, ready to print. */}
+                    <button
+                      type="button"
+                      disabled={isPreparingPrint}
+                      onClick={() => {
+                        setIsBackstageOpen(false);
+                        window.dispatchEvent(
+                          new CustomEvent('publisher:open-bulk-certificates', { detail: { step: 2 } })
+                        );
+                      }}
+                      className="w-full py-2 rounded-xl border border-[#d3c9f9] bg-[#faf9ff] hover:bg-[#efeafd] text-[#4a3f9e] text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    >
+                      <Layers size={14} />
+                      <span>Print Sheets (N-Up)</span>
                     </button>
                   </div>
 

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520">
+<defs>
+ <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fff8e9"/><stop offset="1" stop-color="#ead7b9"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff0a7"/><stop offset=".45" stop-color="#e8b84d"/><stop offset="1" stop-color="#a86a20"/></linearGradient>
+ <linearGradient id="rose" x2="0" y2="1"><stop stop-color="#d87983"/><stop offset="1" stop-color="#91364f"/></linearGradient>
+ <linearGradient id="pen" x2="0" y2="1"><stop stop-color="#a94d61"/><stop offset="1" stop-color="#5c2035"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="12"/></filter>
+</defs>
+<ellipse cx="330" cy="454" rx="250" ry="28" fill="#8c6d55" opacity=".2" filter="url(#shadow)"/>
+<g transform="translate(58 30) rotate(-11 250 210)">
+ <rect x="74" y="60" width="430" height="310" rx="25" fill="#d8c2a4"/>
+ <rect x="62" y="48" width="430" height="310" rx="25" fill="url(#paper)" stroke="#d9a84d" stroke-width="5"/>
+ <rect x="82" y="68" width="390" height="270" rx="17" fill="none" stroke="#edc66d" stroke-width="4"/>
+</g>
+<g transform="translate(92 50) rotate(-5 250 210)">
+ <rect x="58" y="54" width="430" height="310" rx="25" fill="#d6bfa0"/>
+ <rect x="48" y="42" width="430" height="310" rx="25" fill="url(#paper)" stroke="#d5a34a" stroke-width="5"/>
+ <rect x="68" y="62" width="390" height="270" rx="17" fill="none" stroke="#edc66d" stroke-width="4"/>
+</g>
+<g transform="translate(95 75) rotate(3 250 210)">
+ <rect x="40" y="34" width="450" height="330" rx="27" fill="#c8a984"/>
+ <rect x="28" y="22" width="450" height="330" rx="27" fill="url(#paper)" stroke="#d59d3e" stroke-width="6"/>
+ <rect x="50" y="44" width="406" height="286" rx="18" fill="none" stroke="#edc66d" stroke-width="4"/>
+ <path d="M52 45 Q150 130 50 190 L50 260 Q170 210 230 330 L50 330Z" fill="url(#rose)" opacity=".9"/>
+ <path d="M454 46 Q370 120 454 190 L454 270 Q365 210 280 330 L454 330Z" fill="url(#rose)" opacity=".9"/>
+ <path d="M53 45 Q145 130 52 190 M454 46 Q370 120 454 190" fill="none" stroke="url(#gold)" stroke-width="9"/>
+ <g fill="none" stroke="url(#gold)" stroke-width="7" stroke-linecap="round">
+  <path d="M205 126 Q150 70 118 118 M205 126 Q145 140 120 174 M205 126 Q165 185 158 204"/>
+  <path d="M205 126 Q170 85 164 68 M205 126 Q196 72 205 55 M205 126 Q220 78 244 67"/>
+  <path d="M310 126 Q365 70 397 118 M310 126 Q370 140 395 174 M310 126 Q350 185 357 204"/>
+  <path d="M310 126 Q345 85 351 68 M310 126 Q319 72 310 55 M310 126 Q295 78 271 67"/>
+ </g>
+ <g fill="#f0c86d" stroke="#b67c2d" stroke-width="2">
+  <ellipse cx="145" cy="104" rx="8" ry="18" transform="rotate(-48 145 104)"/><ellipse cx="132" cy="150" rx="8" ry="18" transform="rotate(-70 132 150)"/><ellipse cx="175" cy="82" rx="8" ry="18" transform="rotate(-30 175 82)"/><ellipse cx="180" cy="174" rx="8" ry="18" transform="rotate(35 180 174)"/>
+  <ellipse cx="370" cy="104" rx="8" ry="18" transform="rotate(48 370 104)"/><ellipse cx="383" cy="150" rx="8" ry="18" transform="rotate(70 383 150)"/><ellipse cx="340" cy="82" rx="8" ry="18" transform="rotate(30 340 82)"/><ellipse cx="335" cy="174" rx="8" ry="18" transform="rotate(-35 335 174)"/>
+ </g>
+ <circle cx="258" cy="220" r="47" fill="#d4a148" opacity=".22"/>
+ <circle cx="258" cy="220" r="40" fill="url(#gold)" stroke="#a96c25" stroke-width="4"/>
+ <circle cx="258" cy="220" r="30" fill="#f9e3a0" stroke="#fff3c7" stroke-width="3"/>
+ <path d="M258 197 L265 213 L282 215 L269 227 L273 244 L258 235 L243 244 L247 227 L234 215 L251 213Z" fill="#c58a2e" stroke="#a96c25" stroke-width="2"/>
+ <path d="M235 254 L217 316 L250 294 L270 327 L280 254Z" fill="url(#rose)" stroke="#7f3048" stroke-width="3"/>
+</g>
+<g transform="translate(45 365) rotate(16 230 35)">
+ <rect x="0" y="4" width="340" height="54" rx="27" fill="#7a3145"/>
+ <rect x="12" y="0" width="300" height="48" rx="24" fill="url(#pen)" stroke="#6a293d" stroke-width="3"/>
+ <rect x="28" y="3" width="7" height="42" rx="3" fill="url(#gold)"/>
+ <rect x="267" y="0" width="18" height="48" rx="7" fill="url(#gold)"/>
+ <rect x="302" y="9" width="42" height="30" rx="9" fill="#252b34"/>
+ <path d="M342 9 L395 24 L342 39Z" fill="url(#gold)" stroke="#a96a23" stroke-width="3"/>
+ <path d="M364 22 L395 24 L364 26" fill="none" stroke="#fff1b6" stroke-width="2"/>
+ <circle cx="385" cy="24" r="3" fill="#5d3b24"/>
+</g>
+</svg>

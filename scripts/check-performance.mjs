@@ -45,7 +45,16 @@ const BUDGET = {
   viewportThumbs: 1.2 * 1024 * 1024,
   thumbsTotal: 1.6 * 1024 * 1024,
   artTotal: 26 * 1024 * 1024,
-  jsGzip: 760 * 1024,
+  /**
+   * Every chunk summed, including the ones a React.lazy split only fetches on demand.
+   *
+   * Raised 760 → 780 kB (2.6 %) for the "Your Own AI" tab: the docked-companion launcher, the paste/drop import
+   * pipeline and the shared prompt composer are 3.3 kB gzip of real code plus JSX, and the old ceiling had under
+   * a kilobyte of headroom. This stays a ceiling that catches a runaway (a megabyte plate, a full-size image in a
+   * thumbnail) rather than a freeze on the app — but a change that lands here should say what bought the bytes,
+   * which is why this comment exists.
+   */
+  jsGzip: 780 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 170 * 1024,

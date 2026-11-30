@@ -12,7 +12,7 @@
  *
  *   npm run check:home
  */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const server = await createServer({
@@ -254,8 +254,10 @@ const ok = (cond, msg, extra = '') => {
     // ~22 characters the subtitle truncates and the row stops reading as a set.
     ok(shortcut.subtitle.length <= 22, `${where}: the subtitle will truncate`, shortcut.subtitle);
 
-    ok(/^\/home\/mini-[a-z-]+\.webp$/.test(shortcut.art), `${where}: the artwork is not a /home webp`, shortcut.art);
-    const file = `public${shortcut.art}`;
+    // Relative to the project path, not the domain root: the site is served from /<repo>/ on GitHub Pages and a
+    // leading slash 404s there. `check:pages` holds the general rule; this one holds the naming convention.
+    ok(/^\.\/home\/mini-[a-z-]+\.webp$/.test(shortcut.art), `${where}: the artwork is not a ./home webp`, shortcut.art);
+    const file = `public${shortcut.art.replace(/^\./, '')}`;
     ok(existsSync(file), `${where}: the artwork is missing from public/`, file);
     if (existsSync(file)) {
       const kb = statSync(file).size / 1024;
@@ -357,6 +359,177 @@ const ok = (cond, msg, extra = '') => {
     'the light glass alpha left its contrast budget');
   ok(/--sp-glass-strong: color-mix\(in srgb, var\(--sp-surface\) (7[6-9]|8[0-9])%/.test(css),
     'the strong light glass alpha left its contrast budget');
+}
+
+
+/* 8. the release banner: the news gets the hero, and reuses what already exists to do it */
+{
+  const hero = readFileSync('src/components/home/HomeHero.tsx', 'utf8');
+  const banner = readFileSync('src/components/home/HomeWhatsNewBanner.tsx', 'utf8');
+  const panel = readFileSync('src/components/statusbar/WhatsNewPanel.tsx', 'utf8');
+  const css = readFileSync('src/index.css', 'utf8');
+
+  ok(hero.includes('<HomeWhatsNewBanner />'), 'the release banner is not mounted in the hero');
+  ok(
+    hero.indexOf('<HomeWhatsNewBanner />') < hero.indexOf('What will you design today?'),
+    'the banner has to sit above the question — news below the fold is not news'
+  );
+
+  // The art is the release's own group banner. A second hand-made illustration is exactly the thing that goes
+  // stale the first time the notes are rewritten, and it would be new bytes on the wire for no new meaning.
+  ok(
+    /src=["'{]?[^>]*whats-new\/look-clay\.webp/.test(banner),
+    'the banner must use the release art that already ships'
+  );
+  ok(
+    !/whats-new\/(?!look-clay)/.test(banner.replace(/src=\{[^}]*\}/g, '')),
+    'the banner references a second image asset'
+  );
+  ok(
+    /loading="lazy"/.test(banner) && /decoding="async"/.test(banner),
+    'a hero image on the first screen still has to opt out of blocking the paint'
+  );
+  ok(
+    /alt=""/.test(banner) && /aria-hidden="true"/.test(banner),
+    'the art is decorative: the headline already says what the banner is'
+  );
+
+  // One gesture, one key. A banner with its own "seen" flag is how a dot ends up outliving the reading.
+  ok(banner.includes('markReleaseSeen'), 'opening the notes from the banner must mark the release read');
+  ok(
+    !/localStorage\.setItem\(\s*['"]studiopress\.seenRelease/.test(banner),
+    'the banner must not write the seen key itself — that is the shared helper’s job'
+  );
+  ok(
+    /sessionStorage/.test(banner) && !/localStorage\.setItem\([^)]*ReleaseDismissed/.test(banner),
+    'hiding the banner is a session decision, not a saved preference'
+  );
+
+  // The copy that would otherwise be permanent debt: the notes are a lazy chunk, and Home is the entry bundle.
+  ok(
+    /lazy\(\(\) =>\s*\n?\s*import\('\.\.\/statusbar\/WhatsNewPanel'\)/.test(banner),
+    'the notes must stay a lazy chunk — Home is in the entry bundle (see check:perf)'
+  );
+  ok(
+    !banner.includes('whatsNewRelease'),
+    'the banner must not import the release copy into the entry bundle'
+  );
+
+  // One card, two anchors. The chip on the bottom edge opens upward; the banner opens downward.
+  ok(/drop\?: 'up' \| 'down'/.test(panel), 'the notes card gained no way to be anchored from below');
+  // The upward bug: `top` is the card's top edge in *both* directions, so an upward card must subtract its own
+  // height. Putting `rect.top` there hung a 250 px card downward from above the trigger, mostly off screen —
+  // which is exactly the "clipped at the bottom" report.
+  ok(
+    /rect\.top - 6 \* scale - height/.test(panel),
+    'the upward card does not subtract its own height, so it hangs downward off screen'
+  );
+  ok(
+    /drop === 'down' \|\| above < margin \? rect\.bottom/.test(panel),
+    'the notes open in the wrong direction from the banner'
+  );
+  ok(
+    /offsetHeight \?\? 0/.test(panel),
+    'the card assumes a height instead of measuring one'
+  );
+  ok(/drop = 'up'/.test(panel), 'the status bar must keep opening upward by default');
+
+  // The ground and the scrim, in both themes: the headline sits on a photograph.
+  ok(css.includes('.home-release {'), 'the banner has no ground of its own');
+  ok(css.includes('.home-release-scrim'), 'the banner has no scrim, so the headline sits on raw art');
+  ok(/html\.dark \.home-release-scrim/.test(css), 'the scrim has no dark variant');
+}
+
+
+/* 9. the app asks its own questions: no browser dialog, and no popover inside a clip */
+
+{
+  // `window.alert` / `window.confirm` are the one part of this app that is not the app: a system sheet headed
+  // with the site's domain, unstyleable, and announced without context. One card in `NotifyProvider` answers
+  // everything. Holding src/ to zero is what stops one creeping back in for "just this one message".
+  const walk = (dir) => {
+    const out = [];
+    for (const entry of readdirSync(dir)) {
+      const full = `${dir}/${entry}`;
+      if (statSync(full).isDirectory()) out.push(...walk(full));
+      else if (/\.(ts|tsx)$/.test(entry)) out.push(full);
+    }
+    return out;
+  };
+  const offenders = walk('src').filter((file) => {
+    const source = readFileSync(file, 'utf8')
+      // Comments explain the history, and explaining a browser dialog is not calling one.
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    return /\bwindow\.(alert|confirm|prompt)\s*\(/.test(source);
+  });
+  ok(offenders.length === 0, 'a browser dialog is still being used', offenders.join(', '));
+
+  // The clipped update panel: a popover must not live inside an `overflow` container. This is a rule with a
+  // comment in two places (`popoverTokens`, `index.css`), so it is worth a check rather than a third comment.
+  const banner = readFileSync('src/components/home/HomeWhatsNewBanner.tsx', 'utf8');
+  ok(
+    !/className="[^"]*overflow-hidden[^"]*"/.test(banner.split('\n').slice(0, 120).join('\n')),
+    'the release banner clips its own corners again, which also clipped the notes'
+  );
+  ok(
+    /rounded-\[var\(--radius-feature\)\]/.test(banner),
+    'the banner art lost its rounded corners along with the overflow clip'
+  );
+
+  // Paint order, which the clip fix exposed: nested inside the banner the card inherited the banner's stacking
+  // context, and template cards later in the DOM painted straight over it. A popover has to leave the tree.
+  const panel = readFileSync('src/components/statusbar/WhatsNewPanel.tsx', 'utf8');
+  ok(/createPortal\(/.test(panel), 'the notes are rendered in place, so an ancestor can still paint over them');
+  ok(/document\.body\s*\n?\s*\);/.test(panel), 'the notes portal somewhere other than the body');
+  ok(/className=\{`fixed /.test(panel), 'the notes are not positioned out of the layout flow');
+  ok(/anchorRef: React\.RefObject<HTMLElement \| null>/.test(panel), 'the portalled card cannot know its anchor');
+  ok(
+    /addEventListener\('scroll', place, true\)/.test(panel),
+    'the card must follow an inner scroll container, not only the window'
+  );
+  ok(
+    /<WhatsNewPanel onClose=\{\(\) => setOpen\(false\)\} anchorRef=\{rootRef\} \/>/.test(
+      readFileSync('src/components/statusbar/WhatsNewChip.tsx', 'utf8')
+    ),
+    'the status-bar chip does not pass its anchor'
+  );
+  ok(
+    /anchorRef=\{triggerRef\}/.test(banner),
+    'the Home banner does not pass its anchor'
+  );
+
+  const provider = readFileSync('src/components/common/NotifyProvider.tsx', 'utf8');
+  ok(provider.includes('role="alertdialog"'), 'the notification is not an alertdialog');
+  ok(provider.includes('aria-modal="true"'), 'the notification does not trap the page behind it');
+  ok(/aria-describedby/.test(provider), 'the notification title is not backed by a description');
+  ok(/document\.addEventListener\('keydown'/.test(provider), 'the notification has no keyboard handling');
+  ok(
+    /destructive \|\| current\.tone === 'question' \? cancelRef\.current/.test(provider),
+    'focus must land on Cancel for a question, not on the destructive button'
+  );
+  ok(/previous\?\.focus\?\.\(\)/.test(provider), 'focus is not given back when the card closes');
+  ok(
+    /prefers-reduced-motion: reduce[\s\S]{0,220}sp-notify-card/.test(readFileSync('src/index.css', 'utf8')),
+    'the notification ignores reduced motion'
+  );
+
+  // The reported "I cannot close it": the question was drawn at z-[80] while the dialog asking it sits at
+  // z-[120], so the card was behind the dialog and the ✕ looked dead. The notification is always topmost.
+  const notifyZ = Number(/fixed inset-0 z-\[(\d+)\]/.exec(provider)?.[1] ?? 0);
+  ok(notifyZ > 120, 'the notification stacks below the dialog that raises it', `z-[${notifyZ}]`);
+  const modalZs = walk('src/components/modals')
+    .map((file) => readFileSync(file, 'utf8').match(/fixed inset-0[^"]*z-\[(\d+)\]/))
+    .filter(Boolean)
+    .map((match) => Number(match[1]));
+  ok(
+    modalZs.every((z) => z < notifyZ),
+    'a dialog sits above the notification it raises',
+    `modal z: ${modalZs.join(', ')}`
+  );
+
+  const app = readFileSync('src/App.tsx', 'utf8');
+  ok(/<NotifyProvider>[\s\S]*<AppContent \/>/.test(app), 'the provider does not wrap the app');
 }
 
 console.log(`${total} assertions`);

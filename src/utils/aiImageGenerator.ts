@@ -1,20 +1,34 @@
-import { resolvePollinationsUrls } from './apiEndpoints';
+import { composePrompt } from './aiPromptBuilder';
 export type AIEngineMode = 'hybrid' | 'cloud' | 'procedural';
-export type AICloudModel = 'flux' | 'gemini' | 'flux-schnell' | 'turbo';
+/**
+ * Which generator answers a Cloud request.
+ *
+ * `puter` is the default and needs no key — Puter.js brokers several image models behind one free call, with a
+ * single browser sign-in. `gemini` is the bring-your-own-key path. The old `flux` / `flux-schnell` / `turbo`
+ * values pointed at Pollinations, whose free tier now demands a key and pollen credits, so they are gone; a
+ * settings blob saved by an older build may still carry one, and `normaliseCloudModel` maps it to `puter`
+ * rather than leaving a dead id in the select.
+ */
+export type AICloudModel = 'puter' | 'gemini';
 export type AICreationType = 'photo' | 'clipart' | 'logo' | 'backdrop';
 
 export const AI_CLOUD_MODELS: { id: AICloudModel; label: string; description: string }[] = [
   {
-    id: 'flux',
-    label: 'Flux.1 (Free Cloud AI • Fast & Crisp)',
-    description: '100% Free Flux generative model, no key required',
+    id: 'puter',
+    label: 'Puter Free AI (No API Key)',
+    description: 'Free via Puter · One-time browser sign-in, no API key needed.',
   },
   {
     id: 'gemini',
-    label: 'Gemini Multimodal (Google AI Studio Key)',
-    description: 'Requires a Google Cloud billing account for image quota',
+    label: 'Gemini (BYOK)',
+    description: 'Paste a Google AI Studio key. Requires billing-enabled image quota.',
   },
 ];
+
+/** Any id this build no longer offers, mapped to the one that replaced it. */
+export function normaliseCloudModel(value: unknown): AICloudModel {
+  return value === 'gemini' ? 'gemini' : 'puter';
+}
 
 export const AI_CREATION_TYPES: {
   id: AICreationType;
@@ -156,7 +170,11 @@ export interface GeneratedImageResult {
   dataUrl: string;
   originalDataUrl?: string;
   bgRemoved?: boolean;
-  source: 'cloud' | 'procedural';
+  /**
+   * Where the image came from. `imported` is an image the teacher made in their own AI (Gemini, ChatGPT, …) and
+   * pasted or dropped in — it is not generated here, so nothing may claim it was.
+   */
+  source: 'cloud' | 'procedural' | 'imported';
   modelLabel?: string;
   width: number;
   height: number;
@@ -668,18 +686,11 @@ export function generateProceduralArtwork(
   };
 }
 
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('Failed to read image blob'));
-    reader.readAsDataURL(blob);
-  });
-}
-
 /**
- * Resizes and center-crops a square 768x768 image to the exact target aspect ratio
- * so users can generate 4:3 landscape, 3:4 portrait, or 16:9 widescreen freely.
+ * Centre-crop any image to an exact aspect ratio.
+ *
+ * Both providers hand back an image at whatever size the model prefers — Puter's is not necessarily square — so
+ * cropping to the ratio the user picked happens here, in one place, for both.
  */
 function cropImageToRatio(dataUrl: string, targetW: number, targetH: number): Promise<string> {
   return new Promise((resolve) => {
@@ -724,55 +735,439 @@ function cropImageToRatio(dataUrl: string, targetW: number, targetH: number): Pr
   });
 }
 
+/* ------------------------------------------------------------------ */
+/* Puter.js — the keyless image provider                               */
+/* ------------------------------------------------------------------ */
+
 /**
- * Fallback image loader using an HTML Image element to bypass any browser fetch blocks.
+ * The subset of Puter's client API this app touches.
+ *
+ * Declared by hand rather than pulling `@heyputer/puter.js` in as a dependency: the SDK is only used when
+ * somebody asks for a cloud image, so it must not sit in the entry bundle, and a hand-written declaration keeps
+ * the shape relied on here explicit. `puter.ai.txt2img` returns an `HTMLImageElement` whose `src` points at
+ * Puter's CDN rather than a data URL — converting it is `puterImageToDataUrl`'s job.
  */
-function loadImageAsDataUrl(url: string, signal?: AbortSignal): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    const cleanUp = () => {
+interface PuterClient {
+  auth?: {
+    isSignedIn?: () => boolean;
+    signIn?: () => Promise<unknown>;
+    signOut?: () => void;
+    getUser?: () => Promise<{ username?: string } | undefined>;
+  };
+  ai?: {
+    /**
+     * Text-to-image. `options.model` is optional: the bare call uses Puter's default model, which is the
+     * documented free path. Specific ids are best-effort and fall back to the bare call.
+     */
+    txt2img?: (prompt: string, options?: { model?: string }) => Promise<unknown>;
+  };
+}
+
+/** The window Puter.js installs itself on, plus the caches this module keeps there. */
+type PuterWindow = Window &
+  typeof globalThis & {
+    puter?: PuterClient;
+    /** The in-flight (or settled) script load, so two clicks cannot inject the tag twice. */
+    __puterJsLoad?: Promise<PuterClient>;
+    /** The in-flight sign-in, so a second image in a batch cannot open a second popup. */
+    __puterSignIn?: Promise<PuterClient>;
+  };
+
+/** Where the client lives. */
+const PUTER_SCRIPT_URL = 'https://js.puter.com/v2/';
+/** How long the CDN may take before the loader gives up and the caller falls back. */
+const PUTER_SCRIPT_TIMEOUT_MS = 15_000;
+/** Generation is a round trip through a model queue; a minute is generous but bounded. */
+const PUTER_GENERATION_TIMEOUT_MS = 60_000;
+/** A quality-leaning model id, tried first. Best-effort: Puter's catalogue changes without notice. */
+const PUTER_MODEL_PRESET = 'gpt-image-1-mini';
+/** A speed-leaning id, tried last. */
+const PUTER_MODEL_FAST = 'flux';
+/** Longest edge on any generated image that gets inserted. Keeps a project save out of the storage ceiling. */
+export const MAX_IMAGE_EDGE = 1600;
+
+const puterWindow = (): PuterWindow | null =>
+  typeof window === 'undefined' ? null : (window as PuterWindow);
+
+/**
+ * Lazy-load `https://js.puter.com/v2/` exactly once.
+ *
+ * The promise is cached on `window` rather than in a module variable on purpose: this module can be re-evaluated
+ * (a dev-server hot update, two lazy chunks that both reach it), and a module-level cache would then inject a
+ * second `<script>` and hand back a promise resolved against a stale global. `window` is the one place that
+ * survives that.
+ *
+ * Rejects rather than hanging: if the CDN is blocked, offline, or slow past the timeout, the caller must be able
+ * to fall through to procedural art instead of waiting forever.
+ */
+export function loadPuter(): Promise<PuterClient> {
+  const win = puterWindow();
+  if (!win) return Promise.reject(new Error('OFFLINE'));
+  if (win.puter) return Promise.resolve(win.puter);
+  if (win.__puterJsLoad) return win.__puterJsLoad;
+
+  win.__puterJsLoad = new Promise<PuterClient>((resolve, reject) => {
+    let settled = false;
+
+    const fail = (message: string) => {
+      if (settled) return;
+      settled = true;
+      // Drop the cache so a later attempt can retry instead of replaying the failure for the whole session.
+      win.__puterJsLoad = undefined;
+      reject(new Error(message));
+    };
+
+    const done = () => {
+      if (settled) return;
+      if (!win.puter) {
+        fail('PUTER_UNAVAILABLE');
+        return;
+      }
+      settled = true;
+      resolve(win.puter);
+    };
+
+    const timer = window.setTimeout(() => fail('PUTER_TIMEOUT'), PUTER_SCRIPT_TIMEOUT_MS);
+
+    /**
+     * Watch one script tag.
+     *
+     * A tag that has already settled is never reused: its `load`/`error` event has fired and will not fire
+     * again, so attaching to it would hang until the timeout. That matters for the retry path — a blocked CDN
+     * leaves its tag behind, and the retry must start a fresh one rather than wait out a second 15 s.
+     */
+    const attach = (script: HTMLScriptElement) => {
+      script.dataset.puterJsSettled = 'false';
+      script.addEventListener('load', () => {
+        window.clearTimeout(timer);
+        script.dataset.puterJsSettled = 'true';
+        done();
+      });
+      script.addEventListener('error', () => {
+        window.clearTimeout(timer);
+        script.dataset.puterJsSettled = 'true';
+        // Remove the corpse so the next attempt is unambiguously a new load.
+        script.remove();
+        fail('PUTER_UNAVAILABLE');
+      });
+    };
+
+    const inject = () => {
+      const script = document.createElement('script');
+      script.src = PUTER_SCRIPT_URL;
+      script.async = true;
+      script.dataset.puterJs = 'true';
+      attach(script);
+      document.head.appendChild(script);
+    };
+
+    const existing = document.querySelector<HTMLScriptElement>('script[data-puter-js]');
+    if (existing && existing.dataset.puterJsSettled !== 'true') {
+      // Another part of the app (or a previous mount) is still loading it: join that one load.
+      attach(existing);
+      return;
+    }
+    if (existing) existing.remove();
+    inject();
+  });
+
+  return win.__puterJsLoad;
+}
+
+/**
+ * Load Puter and make sure the browser is signed in — once per batch.
+ *
+ * Sign-in is the expensive, visible part of the free tier: it opens a popup. A two-image batch calls
+ * `generateCloudAIImage` twice in parallel, so without a shared promise both would see "not signed in" and open
+ * two popups. The in-flight promise lives on `window` and is cleared once it settles, so the second call joins
+ * the first rather than starting its own.
+ *
+ * Throws the two codes the UI is written against:
+ *   · `OFFLINE`        — `navigator.onLine` is false, before any network work is attempted.
+ *   · `AUTH_CANCELLED` — the popup was dismissed, or the SDK still reports the user as signed out afterwards.
+ */
+export function ensurePuterReady(): Promise<PuterClient> {
+  const win = puterWindow();
+  if (!win) return Promise.reject(new Error('OFFLINE'));
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return Promise.reject(new Error('OFFLINE'));
+  }
+  if (win.__puterSignIn) return win.__puterSignIn;
+
+  const ready = (async () => {
+    const puter = await loadPuter();
+    const auth = puter.auth;
+    // SDK versions differ on whether `auth` exists up front. With no auth surface at all, generation is
+    // attempted anyway: Puter may accept an anonymous call, and refusing would break a working path.
+    if (!auth || typeof auth.isSignedIn !== 'function') return puter;
+    if (auth.isSignedIn()) return puter;
+
+    if (typeof auth.signIn === 'function') {
+      try {
+        await auth.signIn();
+      } catch {
+        throw new Error('AUTH_CANCELLED');
+      }
+    }
+    // `isSignedIn` can still report false after a dismissed popup, depending on the SDK version.
+    if (!auth.isSignedIn()) throw new Error('AUTH_CANCELLED');
+    return puter;
+  })();
+
+  win.__puterSignIn = ready;
+  // Cleared on settle either way: a failure must be retryable, and a success does not need to be re-asked.
+  void ready
+    .catch(() => undefined)
+    .finally(() => {
+      win.__puterSignIn = undefined;
+    });
+
+  return ready;
+}
+
+const isImageElement = (value: unknown): value is HTMLImageElement =>
+  typeof value === 'object' &&
+  value !== null &&
+  'src' in (value as Record<string, unknown>) &&
+  'naturalWidth' in (value as Record<string, unknown>);
+
+/**
+ * Turn whatever Puter handed back into a loaded `HTMLImageElement`.
+ *
+ * The documented return is an `HTMLImageElement`, but it may not have finished loading when the promise settles,
+ * and some SDK versions wrap it (`{ image }`) or hand back a bare URL. All three are normalised here, and
+ * `crossOrigin` is requested explicitly so the CDN's CORS origin is used and the canvas stays untainted — a
+ * tainted canvas throws on `toDataURL` and would take the whole generation down with it.
+ */
+async function resolvePuterImage(result: unknown, signal?: AbortSignal): Promise<HTMLImageElement> {
+  if (signal?.aborted) throw new Error('Generation cancelled');
+
+  const wrapped = (result as { image?: unknown } | null)?.image;
+  const candidate = isImageElement(result) ? result : isImageElement(wrapped) ? wrapped : null;
+  const src = candidate?.src || (typeof result === 'string' ? result : '');
+
+  if (candidate && candidate.complete && (candidate.naturalWidth || candidate.width) > 0) return candidate;
+  if (!src) throw new Error('PUTER_EMPTY_RESPONSE');
+
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = candidate ?? new Image();
+    const cleanup = () => {
       img.onload = null;
       img.onerror = null;
+      signal?.removeEventListener('abort', onAbort);
     };
-    if (signal) {
-      if (signal.aborted) return reject(new Error('Generation cancelled'));
-      signal.addEventListener(
-        'abort',
-        () => {
-          cleanUp();
-          reject(new Error('Generation cancelled'));
-        },
-        { once: true }
-      );
-    }
+    const onAbort = () => {
+      cleanup();
+      reject(new Error('Generation cancelled'));
+    };
+    if (signal) signal.addEventListener('abort', onAbort, { once: true });
     img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth || img.width;
-        canvas.height = img.naturalHeight || img.height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Canvas context unavailable');
-        ctx.drawImage(img, 0, 0);
-        const dataUrl = canvas.toDataURL('image/png');
-        cleanUp();
-        resolve(dataUrl);
-      } catch (err) {
-        cleanUp();
-        reject(err);
-      }
+      cleanup();
+      resolve(img);
     };
     img.onerror = () => {
-      cleanUp();
-      reject(new Error('Image failed to load'));
+      cleanup();
+      reject(new Error('PUTER_IMAGE_LOAD_FAILED'));
     };
-    img.src = url;
+    if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+    img.src = src;
   });
 }
 
 /**
- * Generates a free AI image via Pollinations.ai (Flux) and converts it to a local Data URL
- * so canvas PDF/PNG export and offline project saving work without CORS tainting.
+ * Draw an image onto a canvas, capped at `maxPx` on its longest side.
+ *
+ * The cap is what keeps an inserted image from bloating a project save: Puter can hand back 2048 px art, and a
+ * page here is measured in CSS pixels, so anything past 1600 is bytes nobody can see. The longest side is what
+ * scales, so the aspect ratio survives.
+ */
+function drawCapped(img: HTMLImageElement, maxPx: number): HTMLCanvasElement {
+  const sourceW = img.naturalWidth || img.width;
+  const sourceH = img.naturalHeight || img.height;
+  const scale = Math.min(1, maxPx / Math.max(1, Math.max(sourceW, sourceH)));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(sourceW * scale));
+  canvas.height = Math.max(1, Math.round(sourceH * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas context unavailable');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+/**
+ * Encode a canvas for insertion.
+ *
+ * WebP at 0.9 for anything opaque — a photo compresses to roughly a third of the PNG it would otherwise be, and
+ * loses nothing a printer can resolve. PNG only when transparency has to survive: a background-removed cut-out or
+ * a sticker. Falls back to JPEG if the engine refuses the WebP encode (`toDataURL` silently returns PNG then).
+ */
+function canvasToDataUrl(canvas: HTMLCanvasElement, needsAlpha: boolean, quality = 0.9): string {
+  if (needsAlpha) return canvas.toDataURL('image/png');
+  const webp = canvas.toDataURL('image/webp', quality);
+  if (webp.startsWith('data:image/webp')) return webp;
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
+/**
+ * Does this canvas actually use its alpha channel?
+ *
+ * A pasted screenshot and a pasted die-cut sticker look identical in a `<img>`, but only the sticker must stay
+ * PNG — an opaque one would cost roughly three times the bytes for nothing. Reading the alpha channel is the
+ * only way to tell them apart, and it is cheap enough at the 1600 px cap this runs at.
+ */
+function canvasHasAlpha(canvas: HTMLCanvasElement): boolean {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return false;
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  // Fully opaque is 255; the tolerance absorbs the softer edge an anti-aliased cut-out leaves behind.
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] < 250) return true;
+  }
+  return false;
+}
+
+/**
+ * Re-encode an opaque data URL as WebP at 0.9, capped at `MAX_IMAGE_EDGE`.
+ *
+ * This is what keeps a project save small. Images live in the project as data URLs, so a 2048 px PNG costs
+ * megabytes of `localStorage` and the save fails quietly when the quota runs out.
+ *
+ * Failure is not fatal: if the engine cannot decode or encode, the original is returned unchanged. A slightly
+ * heavier project is a far better outcome than a lost generation.
+ */
+async function compressOpaqueImage(dataUrl: string): Promise<string> {
+  // SVG and GIF have their own storage trade-offs; leave them alone.
+  if (!/^data:image\/(png|jpe?g|webp);/i.test(dataUrl)) return dataUrl;
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('decode failed'));
+      el.src = dataUrl;
+    });
+    const longest = Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height);
+    // Already small and already WebP: re-encoding would only lose a generation of quality.
+    if (longest > 0 && longest <= MAX_IMAGE_EDGE && /^data:image\/webp;/.test(dataUrl)) return dataUrl;
+    return canvasToDataUrl(drawCapped(img, MAX_IMAGE_EDGE), false);
+  } catch {
+    return dataUrl;
+  }
+}
+
+/**
+ * Puter image → self-contained data URL, capped, cropped to the chosen ratio and encoded.
+ *
+ * A data URL rather than Puter's CDN URL is deliberate: the project save stores `src` verbatim, and the PNG and
+ * PDF exporters draw it on a canvas, which a remote image would either taint (throws) or blank out once offline.
+ */
+async function puterImageToDataUrl(
+  img: HTMLImageElement,
+  targetW: number,
+  targetH: number
+): Promise<string> {
+  const capped = drawCapped(img, MAX_IMAGE_EDGE);
+  const dataUrl = canvasToDataUrl(capped, false);
+  const sourceW = capped.width;
+  const sourceH = capped.height;
+  const sameRatio = Math.abs(sourceW / Math.max(1, sourceH) - targetW / targetH) < 0.002;
+  if (sameRatio) return dataUrl;
+  // Reuse the one crop implementation so a Puter image is framed exactly like a Gemini one.
+  return cropImageToRatio(dataUrl, targetW, targetH);
+}
+
+/** Quality for an imported image: high enough that a print does not show the compression, low enough to save. */
+const IMPORT_QUALITY = 0.92;
+
+/**
+ * Turn a pasted, dropped or browsed file into a data URL ready for the canvas.
+ *
+ * This exists so "Your Own AI" produces the same thing the generators do: one self-contained `dataUrl` that the
+ * project save, the PNG exporter and the PDF exporter can all use without a network. A blob URL or a FileReader
+ * string would be either revocable or un-capped, and an un-capped 4000 px screenshot is what makes a save fail.
+ *
+ * Caps the longest side at `MAX_IMAGE_EDGE`. Transparency is detected rather than assumed: a transparent image
+ * stays PNG (that alpha is what makes a die-cut sticker), everything else becomes WebP at 0.92 — the same shape
+ * of decision `canvasToDataUrl` makes for generated art, just measured instead of declared.
+ *
+ * Rejects with `NOT_AN_IMAGE` for a file the browser cannot decode, so the caller can say something useful.
+ */
+export async function fileToGeneratedImage(
+  file: File
+): Promise<{ dataUrl: string; width: number; height: number }> {
+  if (!file.type.startsWith('image/')) throw new Error('NOT_AN_IMAGE');
+
+  // `createImageBitmap` decodes without adding the blob to the document, but it is not universal; `Image` with an
+  // object URL is the fallback, and the URL is revoked either way so a big paste is not retained twice.
+  let img: HTMLImageElement;
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('NOT_AN_IMAGE'));
+      el.src = objectUrl;
+    });
+  } finally {
+    // Revoking immediately is safe: the element has already decoded by the time the promise settles.
+    URL.revokeObjectURL(objectUrl);
+  }
+
+  const canvas = drawCapped(img, MAX_IMAGE_EDGE);
+  const needsAlpha = canvasHasAlpha(canvas);
+  return {
+    dataUrl: canvasToDataUrl(canvas, needsAlpha, IMPORT_QUALITY),
+    width: canvas.width,
+    height: canvas.height,
+  };
+}
+
+/**
+ * Read the first image out of a paste event, or `null` when the paste carried no image.
+ *
+ * `clipboardData.items` is the only cross-browser way to see a copied *image* as opposed to copied text, and a
+ * paste from a chat window frequently carries both (a caption plus the picture). Taking the first image entry and
+ * ignoring text is what lets the same Ctrl+V that pastes text into an input still paste an image next to it.
+ */
+export function imageFileFromClipboard(data: DataTransfer | null): File | null {
+  if (!data) return null;
+  // `files` is populated by some browsers and `items` by others; both are checked, cheapest first.
+  for (const file of Array.from(data.files ?? [])) {
+    if (file.type.startsWith('image/')) return file;
+  }
+  for (const item of Array.from(data.items ?? [])) {
+    if (item.kind === 'file' && item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      if (file) return file;
+    }
+  }
+  return null;
+}
+
+/**
+ * The data URL a generated image should be inserted as, with the type that keeps it small.
+ *
+ * A background-removed cut-out must stay PNG (it is the alpha that makes it die-cut); everything else becomes
+ * WebP. Called from the modal's insert paths so a sticker keeps its transparency and a photo does not ship as a
+ * multi-megabyte PNG.
+ */
+export async function prepareImageForInsert(dataUrl: string, needsAlpha: boolean): Promise<string> {
+  if (needsAlpha) return dataUrl;
+  return compressOpaqueImage(dataUrl);
+}
+
+/**
+ * Generate a free AI image through Puter.js and return it as a local data URL.
+ *
+ * Why Puter: it is the only free image provider left that needs no key. Pollinations now answers 401/402 for
+ * anonymous calls and wants pollen credits, so every generation there degraded to a procedural fallback — the
+ * "free cloud AI" was, in practice, offline art with a spinner in front of it. Puter brokers several models
+ * behind one call and asks the browser to sign in once.
+ *
+ * The data URL (rather than Puter's CDN URL) is what makes the result usable: the project save stores `src`
+ * verbatim, and the PNG/PDF exporters draw it on a canvas, which a remote image would either taint or blank out
+ * once offline.
  */
 export async function generateCloudAIImage(
   prompt: string,
@@ -786,122 +1181,79 @@ export async function generateCloudAIImage(
     signal?: AbortSignal;
   }
 ): Promise<GeneratedImageResult> {
-  const styleEntry = AI_ART_STYLES.find((s) => s.id === options.style);
-  const typeEntry = AI_CREATION_TYPES.find((t) => t.id === (options.creationType || 'photo'));
-  const parts = [prompt.trim(), typeEntry?.suffix, styleEntry?.promptSuffix].filter(Boolean);
-  if (options.negativePrompt?.trim()) {
-    parts.push(`avoid: ${options.negativePrompt.trim()}`);
-  }
-  const fullPrompt = parts.join(', ');
+  // Assembled by the shared composer, so the string "Your Own AI" copies is exactly what is sent here — minus the
+  // aspect-ratio clause, which the canvas crop and the model options already handle.
+  const fullPrompt = composePrompt({
+    prompt,
+    creationType: options.creationType || 'photo',
+    style: options.style,
+    ratio: options.ratio,
+    negativePrompt: options.negativePrompt,
+  }).text;
 
-  const encoded = encodeURIComponent(fullPrompt);
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('OFFLINE');
 
-  // Pollinations Free Tier strictly requires 768x768 square; non-square or sizes > 768 return 402.
-  // We fetch at 768x768 (free & fast) and then crop to the user's requested aspect ratio (e.g. 800x600, 600x800, 960x540).
-  // Development goes through the Vite proxy (bypasses CORS & adblock); a static
-  // production build calls the CORS-enabled public endpoint directly.
-  // Pollinations retires models without notice (its /models list dropped `flux`
-  // in Nov 2026), so try the requested model first and fall back to whatever is
-  // still being served. The candidate list is flattened: the loop below already
-  // walks it until one answers.
-  const modelCandidates = Array.from(
-    new Set(
-      [options.cloudModel === 'gemini' ? 'flux' : options.cloudModel || 'flux', 'flux', 'sana'].filter(
-        Boolean
-      ) as string[]
-    )
-  );
-
-  const endpoints = modelCandidates.flatMap((model) =>
-    resolvePollinationsUrls(
-      `/prompt/${encoded}?model=${model}&width=768&height=768&seed=${options.seed}&nologo=true`
-    )
-  );
+  const puter = await ensurePuterReady();
+  const txt2img = puter.ai?.txt2img;
+  if (!txt2img) throw new Error('PUTER_UNAVAILABLE');
 
   const timeoutController = new AbortController();
-  const timeoutId = window.setTimeout(() => timeoutController.abort(), 45000);
-
+  const timeoutId = window.setTimeout(() => timeoutController.abort(), PUTER_GENERATION_TIMEOUT_MS);
+  const onUserAbort = () => timeoutController.abort();
   if (options.signal) {
     if (options.signal.aborted) {
       window.clearTimeout(timeoutId);
       throw new Error('Generation cancelled');
     }
-    options.signal.addEventListener('abort', () => timeoutController.abort(), { once: true });
+    options.signal.addEventListener('abort', onUserAbort, { once: true });
   }
 
-  try {
-    let rawSquareDataUrl: string | null = null;
-    let lastErr: Error = new Error('Cloud AI request failed');
+  // Try the requested preset, then the bare default, then whatever the SDK considers its fast model. A specific
+  // model id is best-effort — Puter's catalogue moves — so the bare call is always in the list.
+  const attempts: (string | undefined)[] =
+    options.cloudModel === 'gemini' ? [undefined] : [PUTER_MODEL_PRESET, undefined, PUTER_MODEL_FAST];
 
-    for (const url of endpoints) {
+  let lastErr: Error = new Error('PUTER_UNAVAILABLE');
+  try {
+    for (const model of attempts) {
+      if (timeoutController.signal.aborted) {
+        throw new Error(options.signal?.aborted ? 'Generation cancelled' : 'Request timed out');
+      }
       try {
-        const res = await fetch(url, { signal: timeoutController.signal });
-        if (res.status === 429) {
-          lastErr = new Error('RATE_LIMITED');
-          continue;
+        const result = model ? await txt2img(fullPrompt, { model }) : await txt2img(fullPrompt);
+        if (timeoutController.signal.aborted) {
+          throw new Error(options.signal?.aborted ? 'Generation cancelled' : 'Request timed out');
         }
-        if (!res.ok) {
-          // 401/403: Pollinations now wants a key for generation.
-          // 402: the key has no pollen credits. 5xx: upstream model outage.
-          lastErr = new Error(
-            res.status === 401 || res.status === 403
-              ? 'AUTH_REQUIRED'
-              : res.status === 402
-                ? 'PAYMENT_REQUIRED'
-                : res.status >= 500
-                  ? `UPSTREAM_${res.status}`
-                  : `HTTP_${res.status}`
-          );
-          continue;
+        const img = await resolvePuterImage(result, timeoutController.signal);
+        const dataUrl = await puterImageToDataUrl(img, options.ratio.width, options.ratio.height);
+
+        return {
+          dataUrl,
+          source: 'cloud',
+          modelLabel: model ? `Puter AI (${model})` : 'Puter Free AI',
+          width: options.ratio.width,
+          height: options.ratio.height,
+          seed: options.seed,
+          prompt,
+        };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Network error';
+        // A cancellation or a timeout is final: retrying would ignore the user's own click.
+        if (
+          message === 'Generation cancelled' ||
+          message === 'OFFLINE' ||
+          message === 'AUTH_CANCELLED' ||
+          message === 'Request timed out'
+        ) {
+          throw err;
         }
-        const blob = await res.blob();
-        if (!blob.type.startsWith('image/')) {
-          lastErr = new Error('INVALID_IMAGE_RESPONSE');
-          continue;
-        }
-        rawSquareDataUrl = await blobToDataUrl(blob);
-        if (rawSquareDataUrl) break;
-      } catch (e) {
-        if (options.signal?.aborted) throw new Error('Generation cancelled');
-        if (timeoutController.signal.aborted) throw new Error('Request timed out');
-        // If fetch failed due to network / CORS / proxy, try Image() loader fallback on direct URL
-        if (url.startsWith('https://')) {
-          try {
-            rawSquareDataUrl = await loadImageAsDataUrl(url, timeoutController.signal);
-            if (rawSquareDataUrl) break;
-          } catch {
-            // continue
-          }
-        }
-        lastErr = e instanceof Error ? e : new Error('Network error');
+        lastErr = err instanceof Error ? err : new Error('Network error');
       }
     }
-
-    if (!rawSquareDataUrl) {
-      throw lastErr;
-    }
-
-    // Adapt / Crop to requested aspect ratio if not 1:1 square
-    let finalDataUrl = rawSquareDataUrl;
-    if (options.ratio.width !== 768 || options.ratio.height !== 768) {
-      finalDataUrl = await cropImageToRatio(
-        rawSquareDataUrl,
-        options.ratio.width,
-        options.ratio.height
-      );
-    }
-
-    return {
-      dataUrl: finalDataUrl,
-      source: 'cloud',
-      modelLabel: 'Flux.1 (Free Cloud AI)',
-      width: options.ratio.width,
-      height: options.ratio.height,
-      seed: options.seed,
-      prompt,
-    };
+    throw lastErr;
   } finally {
     window.clearTimeout(timeoutId);
+    options.signal?.removeEventListener('abort', onUserAbort);
   }
 }
 
@@ -943,7 +1295,7 @@ export async function generateGeminiAIImage(
         const msg = errJson?.error?.message || '';
         if (msg.includes('limit: 0') || msg.includes('Quota exceeded') || res.status === 429) {
           lastError =
-            'Google AI Studio Free Tier has 0 quota for image generation on this key (requires a paid Google Cloud billing account). Switch to Flux for free generation!';
+            'This Google AI Studio key has no image-generation quota (it needs a billing-enabled project). Switch to Puter Free AI for keyless generation.';
         } else {
           lastError = msg || `Gemini HTTP ${res.status}`;
         }
@@ -965,10 +1317,12 @@ export async function generateGeminiAIImage(
     }
     const mime = imgPart.inlineData.mimeType || 'image/png';
     const rawDataUrl = `data:${mime};base64,${imgPart.inlineData.data}`;
-    const finalDataUrl =
+    const cropped =
       options.ratio.id !== '1:1'
         ? await cropImageToRatio(rawDataUrl, options.ratio.width, options.ratio.height)
         : rawDataUrl;
+    // Gemini answers with a PNG at whatever size it likes; re-encode so a project save stays small.
+    const finalDataUrl = await compressOpaqueImage(cropped);
 
     return {
       dataUrl: finalDataUrl,
@@ -1018,7 +1372,7 @@ export async function generateHybridAIImage(
       if (options.mode === 'cloud') {
         throw geminiErr;
       }
-      // If in hybrid mode, fall through to Flux or procedural
+      // If in hybrid mode, fall through to the keyless provider or procedural
     }
   }
 
@@ -1032,10 +1386,16 @@ export async function generateHybridAIImage(
 
     // Hybrid automatic fallback to Instant Procedural Artwork
     const procedural = generateProceduralArtwork(prompt, options);
+    // Hybrid's promise is that it never dead-ends, so every cloud failure lands here as procedural art. The
+    // notice says which kind of failure it was, because "could not be reached" is wrong for a cancelled sign-in.
     const reason =
-      message === 'RATE_LIMITED'
-        ? 'Free Cloud AI is temporarily busy — generated an Instant Procedural Artwork instead.'
-        : 'Cloud AI could not be reached — generated an Instant Procedural Artwork instead.';
+      message === 'OFFLINE'
+        ? 'You were offline — generated an Instant Procedural Artwork instead.'
+        : message === 'AUTH_CANCELLED'
+          ? 'Puter sign-in was cancelled — generated an Instant Procedural Artwork instead.'
+          : message === 'PUTER_TIMEOUT' || message === 'PUTER_UNAVAILABLE'
+            ? 'Puter could not be reached — generated an Instant Procedural Artwork instead.'
+            : 'Cloud AI could not be reached — generated an Instant Procedural Artwork instead.';
 
     return {
       ...procedural,

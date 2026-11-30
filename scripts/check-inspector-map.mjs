@@ -34,6 +34,12 @@ const TABLE_PANEL = readFile(new URL('../src/components/workspace/TablePanel.tsx
 const QR_PANEL = readFile(new URL('../src/components/workspace/QrPanel.tsx', import.meta.url), 'utf8');
 const COLOUR_PANEL = readFile(new URL('../src/components/workspace/ColourControlPanel.tsx', import.meta.url), 'utf8');
 const COLOUR_TYPES = readFile(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
+const TYPO_PANEL = readFile(new URL('../src/components/workspace/TypographyPanel.tsx', import.meta.url), 'utf8');
+const SHAPE_PANEL = readFile(new URL('../src/components/workspace/ShapePanel.tsx', import.meta.url), 'utf8');
+const BATCH_PICTURE = readFile(new URL('../src/components/workspace/BatchPicturePanel.tsx', import.meta.url), 'utf8');
+const BATCH_ARRANGE = readFile(new URL('../src/components/workspace/BatchArrangePanel.tsx', import.meta.url), 'utf8');
+const APP = readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+const TEXT_PANE = readFile(new URL('../src/components/canvas/TextControlsPanel.tsx', import.meta.url), 'utf8');
 const PANEL_LINES = PANEL.split('\n');
 const DRAWER = readFile(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
 const DOC = new URL('../docs/inspector-map.md', import.meta.url);
@@ -102,13 +108,16 @@ const CASES = [
   {
     id: 'page',
     element: 'Page (nothing selected)',
-    range: [1017, 1435],
+    range: [1007, 1213],
     probe: 'Seamless Background Pattern Generator',
+    // Only what the drawer should not own: the print pre-flight, brand kit management, and the gradient and
+    // pattern libraries. Size, orientation, margin presets and fill are the drawer's now — this card used to
+    // repeat all four beside it, which is what the screenshot that prompted this change showed.
     owns: [
       'Background gradient swatches',
       'Seamless background pattern generator',
-      'Per-side margins as four numbers',
       'Active brand kit card (apply / detach)',
+      'Print resolution check',
     ],
     moved: [
       'Page size',
@@ -122,21 +131,17 @@ const CASES = [
   {
     id: 'text',
     element: 'Text',
-    range: [1438, 2941],
+    range: [1214, 2719],
     probe: 'Tab stops with leaders',
     owns: [
       'Character / Paragraph / Effects switcher',
       'Quick styles bound to the brand kit',
       'Universal type (make every box like this one)',
-      'Font weight & size',
-      'Leading, tracking, word spacing, baseline shift',
       'Case & OpenType toggles, small caps, ordinals',
-      'Underline / strikethrough, script position, highlight',
+      'Underline / strikethrough, script position',
       'Text fill as gradient',
-      'Horizontal & vertical frame alignment',
-      'First-line indent, columns & gap',
-      'Lists, tab stops with leaders',
-      'Shrink to fit, fit box, hyphenation',
+      'Vertical frame alignment',
+      'Tab stops with leaders',
       'Drop cap',
       'Canva-style text effects',
       'Curved / circular text',
@@ -144,32 +149,51 @@ const CASES = [
       'Text drop shadow',
       'Frame inset, fill & border',
     ],
-    moved: ['Font family (Text drawer)', 'Text colour, highlight, stroke (Smart Colour panel)'],
+    // Step 3: the typography block. The bar keeps bold/italic/underline, the alignments and the size stepper —
+    // duplicating a control that is on screen at the same time would be two things to reconcile.
+    moved: [
+      'Font family (Text pane)',
+      'Text colour, highlight, stroke (Smart Colour panel)',
+      'Font weight & size',
+      'Leading, tracking, word spacing, baseline shift',
+      'Paragraph alignment (also on the text bar)',
+      'Lists (bullets, numbers)',
+      'First-line indent',
+      'Columns & gap',
+      'Hyphenation, shrink to fit',
+    ],
   },
   {
     id: 'shape',
     element: 'Shape',
-    range: [2944, 3761],
+    range: [2720, 3538],
     probe: 'Wavy Side Edge',
     owns: [
-      'Geometry picker (swap the shape)',
-      'Wavy side edge',
       'Diagram next step',
-      'PowerPoint quick shape styles',
-      'Fill mode: solid · gradient · pattern',
-      'Pattern background mode',
-      'Corner radius',
-      'Stroke width, dash, cap',
       'Drop shadow',
       'Outer glow',
+      'Stroke cap',
+    ],
+    // Step 4. What stayed is either once per project (a diagram, a shadow recipe) or belongs to a multi-selection.
+    moved: [
+      'Fill and frame colour (Smart Colour panel)',
+      'X/Y/W/H, rotation, opacity',
+      'Arrange',
+      'Align to page',
+      'Geometry picker (swap the shape)',
+      'Wavy side edge',
+      'PowerPoint quick shape styles',
+      'Fill mode: solid · gradient · pattern',
+      'Pattern background mode, ink and ground',
+      'Corner radius',
+      'Stroke width and dash',
       'Shape label',
     ],
-    moved: ['Fill and frame colour (Smart Colour panel)', 'X/Y/W/H, rotation, opacity', 'Arrange', 'Align to page'],
   },
   {
     id: 'sticker',
     element: 'Sticker',
-    range: [3763, 4160],
+    range: [3539, 3938],
     probe: 'Double Contour Ring',
     owns: [
       'Die-cut contour border',
@@ -184,7 +208,7 @@ const CASES = [
   {
     id: 'image',
     element: 'Picture',
-    range: [4163, 4944],
+    range: [3939, 4728],
     probe: 'Frame Fit, Zoom & Pan',
     owns: [
       'Print resolution at the placed size',
@@ -213,7 +237,10 @@ const CASES = [
   {
     id: 'table',
     element: 'Table',
-    range: [4946, 5131],
+    // The card is retired, not merely emptied: TablePanel covers every control it had and there is no reason
+    // for a second live copy. `retired` turns the usual "the probe is still there" check into "it stayed gone".
+    retired: 'Table Design & Themes',
+    range: null,
     probe: 'Table Themes',
     // Step 2: a table had no home on the left at all; `TablePanel` is it now.
     owns: [],
@@ -231,7 +258,8 @@ const CASES = [
   {
     id: 'qr',
     element: 'QR code',
-    range: [5133, 5221],
+    retired: 'QR Code Generator',
+    range: null,
     probe: 'QR Code Generator',
     // Step 2, same panel plan: content, presets and the ink/paper pair.
     owns: [],
@@ -246,10 +274,11 @@ const CASES = [
   {
     id: 'common',
     element: 'Any selection',
-    range: [5223, 5370],
+    range: [4729, 4882],
     probe: 'Blend Mode',
-    owns: ['Clip to shape', 'Blend mode'],
-    moved: ['Opacity slider', 'Rotation & flip', 'Lock'],
+    // Step 5: opacity and layer order are here now; blend mode and rotation stay.
+    owns: ['Blend mode'],
+    moved: ['Opacity slider', 'Rotation & flip', 'Lock', 'Clip to shape', 'Layer order'],
   },
 ];
 
@@ -284,7 +313,18 @@ const check = (name, condition, detail = '') => {
 
 /* ── the ranges still point at the sections ───────────────────────────────────────────── */
 
-for (const entry of CASES) {
+// A retired card is checked the other way round: the whole panel must no longer contain its heading. That is a
+// stronger claim than a range check, and it is the one that matters — a copy left behind is the bug this map
+// exists to prevent, not a shrinking line number.
+for (const entry of CASES.filter((c) => c.retired)) {
+  check(
+    `${entry.id}: the retired card stayed retired`,
+    !PANEL.includes(entry.retired),
+    `"${entry.retired}" is still in PropertiesPanel.tsx`
+  );
+}
+
+for (const entry of CASES.filter((c) => !c.retired)) {
   const [from, to] = entry.range;
   const slice = PANEL_LINES.slice(from - 1, to).join('\n');
   check(
@@ -306,13 +346,16 @@ for (const entry of CASES) {
 // Two rows may legitimately share a control: Clip to shape and Blend mode appear under "several selected" and
 // under "any selection" because they apply in both. Anything else listing the same control twice is a map bug.
 const SHARED_ALLOWED = new Set(['clip to shape', 'blend mode']);
+// "Clip to shape" is now on both sides: the Inspector's card is still there for a single element, and the
+// arrange panel offers it for a whole selection. It is one operation either way, so it is shared, not moved.
+const MOVED_EXCEPTIONS = new Set(['clip to shape']);
 const allOwned = CASES.flatMap((entry) => entry.owns.map((item) => item.toLowerCase()));
 const duplicates = [...new Set(allOwned.filter((item, i) => allOwned.indexOf(item) !== i))].filter(
   (item) => !SHARED_ALLOWED.has(item)
 );
 check('no capability is listed twice', duplicates.length === 0, duplicates.join(', '));
 const allMoved = CASES.flatMap((entry) => entry.moved.map((item) => item.toLowerCase()));
-const overlap = allOwned.filter((item) => allMoved.includes(item));
+const overlap = allOwned.filter((item) => allMoved.includes(item) && !MOVED_EXCEPTIONS.has(item));
 check('nothing is both moved and still owned', overlap.length === 0, overlap.join(', '));
 
 /* ── the drawer really does cover what we say it does ─────────────────────────────────── */
@@ -399,6 +442,199 @@ check(
   'an empty "owns" list and an empty "moved" list is an unstarted section, not a finished one'
 );
 
+/* ── step 3: typography ──────────────────────────────────────────────────────────────── */
+
+const TYPO_COVERAGE = [
+  ['weight', /aria-label="Font weight"/],
+  ['size', /aria-label="Font size"/],
+  ['leading', /title="Line height"/],
+  ['tracking', /title="Letter spacing"/],
+  ['word spacing', /label="Word space"/],
+  ['baseline', /label="Baseline"/],
+  ['alignment', /ALIGNMENTS\.map/],
+  ['lists', /Bulleted list/],
+  ['first-line indent', /aria-label="First-line indent"/],
+  ['columns', /columns: count/],
+  ['column gap', /columnGap/],
+  ['hyphenation', /aria-label="Hyphenate"/],
+  ['shrink to fit', /aria-label="Shrink to fit"/],
+];
+for (const [label, pattern] of TYPO_COVERAGE) {
+  check(`the typography panel covers ${label}`, pattern.test(TYPO_PANEL), label);
+}
+check(
+  'a change that moves the measure re-measures the box',
+  /resizeTextBox\(/.test(TYPO_PANEL) && /const remeasure/.test(TYPO_PANEL),
+  'columns and indent change the wrap; growing the frame by a guess would disagree with the canvas handles'
+);
+check(
+  'the Edit drawer shows typography for a selected text box',
+  /mode === 'selection' && bodyText && <TypographyPanel/.test(EDIT_PANEL),
+  ''
+);
+check(
+  'a WordArt headline keeps the WordArt panel',
+  /!\(primary as TextElement\)\.isWordArt/.test(EDIT_PANEL),
+  'five WordArt sections already exist; a second, plainer type block would be a rival'
+);
+check(
+  'the Text pane has a typography section of its own',
+  TEXT_PANE.includes("section === 'letters'") && /TypographyPanel[\s\S]{0,200}mode="styles"/.test(TEXT_PANE),
+  ''
+);
+// The bar and the panel must not both own bold/italic/underline: two controls for one property is the bug the
+// drawer is supposed to stop making.
+check(
+  'the panel does not duplicate the text bar\'s bold, italic and underline',
+  !/fontWeight.*toggle|toggleBold|fontStyle.*toggle|textDecoration.*toggle/.test(TYPO_PANEL),
+  'those are on TextActionBar, which is on screen at the same time'
+);
+
+/* ── page setup is the drawer's, once ───────────────────────────────────────────────── */
+
+// The screenshot that prompted this: with nothing selected, the drawer and the Inspector were both showing
+// Page size, Orientation, Margins and the canvas fill — four settings, twice, side by side. Two live copies of
+// one control is precisely what this map exists to remove, so the Inspector must not grow them back.
+const duplicated = [
+  ['page size', /setPageSize|PAGE_SIZES/],
+  ['orientation', /setPageOrientation/],
+  ['margin presets', /setPageMargins/],
+  ['canvas fill', /setPageBackgroundColor/],
+];
+for (const [label, pattern] of duplicated) {
+  check(
+    `the Inspector does not repeat the page's ${label}`,
+    !pattern.test(PANEL),
+    'it lives in the Edit drawer now — see the page row in this map'
+  );
+}
+check(
+  'the page card says where those four went',
+  /are in the[\s\S]{0,80}Page[\s\S]{0,60}panel on the left/.test(PANEL),
+  'removing a control without saying so reads as a missing feature'
+);
+
+/* ── step 5: several at once ────────────────────────────────────────────────────────── */
+
+for (const [label, pattern] of [
+  ['crop the batch to a ratio', /CROP_RATIO_PRESETS\.map/],
+  ['one filter for the batch', /FILTER_EFFECT_PRESETS\.map/],
+  ['one BorderArt for the batch', /BORDER_ART_OPTIONS\.map/],
+  ['export the batch as one PNG', /exportSelectionToPng\(/],
+  ['match the batch to one size', /Same size/],
+]) {
+  check(`the batch picture panel can ${label}`, pattern.test(BATCH_PICTURE), label);
+}
+// "Apply to all" has to mean one undo step: one map, one batch write, never a loop of single writes.
+check(
+  'every batch picture write is one batch, not a loop of single writes',
+  !/updateElement\(/.test(BATCH_PICTURE) &&
+    (BATCH_PICTURE.match(/updateElementsBatch\(/g) || []).length >= 3 &&
+    /const applyAll = \(updates: Partial<ImageElement>\) => \{[\s\S]{0,200}updateElementsBatch\(map\)/.test(BATCH_PICTURE),
+  'a batch that takes N undos to reverse is not a batch'
+);
+check(
+  'the batch picture panel never opens a colour popover',
+  !/<ColorInput[\s/>]/.test(BATCH_PICTURE),
+  'drawer colours are the Smart Colour panel'
+);
+check(
+  'frame colours are honest about editing one picture',
+  /opens the Smart Colour panel on the first picture/i.test(BATCH_PICTURE) || /first picture/i.test(BATCH_PICTURE),
+  'the panel writes borderArtColor on one element; saying so beats a silent partial batch'
+);
+
+for (const [label, pattern] of [
+  ['opacity for the whole selection', /Group opacity/],
+  ['layer order', /bringToFront/],
+  ['clip to a shape', /clipToShape/],
+]) {
+  check(`the arrange panel offers ${label}`, pattern.test(BATCH_ARRANGE), label);
+}
+check(
+  'group opacity is one batch write too',
+  /for \(const element of selection\) map\[element\.id\]/.test(BATCH_ARRANGE),
+  ''
+);
+check(
+  'per-kind colour is not faked with one swatch',
+  !/openColourControl/.test(BATCH_ARRANGE),
+  'a shape, a text box and a picture do not share a colour model'
+);
+check(
+  'the Edit drawer mounts both batch panels in arrange mode',
+  /mode === 'arrange' && batchImages && <BatchPicturePanel/.test(EDIT_PANEL) &&
+    /mode === 'arrange' && <BatchArrangePanel/.test(EDIT_PANEL),
+  ''
+);
+check(
+  'the batch picture tools only appear for two or more pictures',
+  /selected\.length >= 2 && selected\.every\(\(el\) => el\.type === 'image'\)/.test(EDIT_PANEL),
+  ''
+);
+
+/* ── the Inspector is on demand ─────────────────────────────────────────────────────── */
+
+// The panel starts collapsed (it returns null when closed), so its 5.1k lines were downloaded to show a
+// canvas nobody had asked for the Inspector on. Lazy is the whole point of the migration paying off.
+check(
+  'the Inspector is loaded when it opens, not before',
+  /const PropertiesPanel = React\.lazy\(/.test(APP) && /<Suspense[\s\S]{0,200}<PropertiesPanel \/>/.test(APP),
+  'a lazy component without a Suspense boundary is a crash, not an optimisation'
+);
+check(
+  '…and it is not also imported eagerly',
+  !/^import \{ PropertiesPanel \}/m.test(APP),
+  ''
+);
+
+/* ── step 4: shapes ─────────────────────────────────────────────────────────────────── */
+
+const SHAPE_COVERAGE = [
+  ['geometry', /SHAPE_CATALOG\.map/],
+  ['quick styles', /QUICK_STYLES\.map/],
+  ['fill mode', /FILL_TYPES\.map/],
+  ['gradient angle', /label="Angle"/],
+  ['pattern type', /PATTERN_CATALOG\.map/],
+  ['pattern scale and strength', /label="Tile size"[\s\S]{0,400}label="Strength"/],
+  ['corner radius', /label="Corner radius"/],
+  ['stroke width', /label="Width"/],
+  ['stroke dash', /DASHES\.map/],
+  ['wavy edge', /EDGES\.map/],
+  ['centre label', /aria-label="Centre label"/],
+];
+for (const [label, pattern] of SHAPE_COVERAGE) {
+  check(`the shape panel covers ${label}`, pattern.test(SHAPE_PANEL), label);
+}
+// The bug this step nearly shipped: "pattern ink" opened the panel on `fill`, which writes fillColor, so the
+// button would have looked live and changed nothing visible. Every colour button must name a role the panel
+// actually maps to a field.
+check(
+  'every colour button in the shape panel opens the panel on a real role',
+  [...SHAPE_PANEL.matchAll(/role: '(\w+)'/g)].every((m) =>
+    ['fill', 'stroke', 'patternInk', 'patternGround', 'patternGround2', 'label'].includes(m[1])
+  ),
+  [...SHAPE_PANEL.matchAll(/role: '(\w+)'/g)].map((m) => m[1]).join(', ')
+);
+// The element, not the word: the file's doc comment says why it avoids the popover.
+check(
+  'the shape panel never opens a colour popover',
+  !/<ColorInput[\s/>]/.test(SHAPE_PANEL) && SHAPE_PANEL.includes('openColourControl('),
+  'a drawer colour is the Smart Colour panel — check:colour-panel enforces it'
+);
+check(
+  'the Edit drawer shows the shape panel for a selected shape',
+  /mode === 'selection' && shape && <ShapePanel/.test(EDIT_PANEL),
+  ''
+);
+// The Neon quick style *sets* a glow, the way the Inspector's preset does — that is a recipe, not a control.
+// What must not appear is a glow switch or a glow size slider: those stay in the Inspector.
+check(
+  'shadow and glow are left in the Inspector on purpose',
+  !/label="Glow|label="Shadow|aria-label="Glow/.test(SHAPE_PANEL),
+  'once-per-project decisions, not arranging'
+);
+
 /* ── every element type has a row ─────────────────────────────────────────────────────── */
 
 const TYPES = ['text', 'shape', 'image', 'table', 'qr'];
@@ -448,7 +684,7 @@ const render = () => {
   for (const entry of CASES) {
     lines.push(
       row(
-        `**${entry.element}**<br>\`PropertiesPanel.tsx:${entry.range[0]}–${entry.range[1]}\``,
+        `**${entry.element}**<br>\`${entry.retired ? 'card retired' : `PropertiesPanel.tsx:${entry.range[0]}–${entry.range[1]}`}\``,
         entry.owns.length === 0
           ? '**moved — nothing left**'
           : entry.owns.map((item) => `· ${item}`).join('<br>'),
@@ -464,13 +700,13 @@ const render = () => {
   lines.push(row('---', '---', '---'));
   const verdict = [
     ['Page', 'yes, for setup', 'gradients, patterns, brand kit card, per-side margins'],
-    ['Text', 'no', 'weight/size, leading, tracking, lists, columns, effects, WordArt presets, frame'],
-    ['Shape', 'colour only', 'geometry, gradient/pattern fill, corner radius, stroke, shadow, glow'],
+    ['Text', 'half — typography is here', 'case/OpenType, script, drop cap, text effects, curved text, WordArt presets, frame'],
+    ['Shape', 'geometry, paint, outline, label', 'shadow, glow, stroke cap, diagram steps'],
     ['Picture', 'crop, mask, style, tone, shadow', 'print resolution, BorderArt frames, fit/zoom/pan, placeholder swap'],
-    ['Table', 'yes', 'nothing — the table card is now a duplicate to retire'],
-    ['QR', 'yes', 'nothing — size and position are the drawer’s too'],
+    ['Table', 'yes', 'nothing — the Inspector card is retired'],
+    ['QR', 'yes', 'nothing — the Inspector card is retired, size and position are the drawer’s too'],
     ['Sticker', 'colour only', 'contour border, finish, tilt, recolour, background removal'],
-    ['Several', 'arrange only', 'batch crop, batch BorderArt, batch filters, layer list, blend'],
+    ['Several', 'arrange, batch crop / filter / frame, opacity, layer order', 'blend, batch tone sliders, diagram connect'],
   ];
   for (const [element, alone, why] of verdict) lines.push(row(element, alone, why));
   lines.push('');
@@ -485,11 +721,27 @@ const render = () => {
   lines.push('   columns, border width; and for a QR its content, the four presets and the ink/paper pair. Both');
   lines.push('   colour them through the Smart Colour panel rather than a popover, which is what `check:colour-panel`');
   lines.push('   requires of anything in a drawer.');
-  lines.push('3. **Text, part two** — weight/size, leading, tracking and the paragraph switches, into the Text');
-  lines.push('   drawer beside the font list it already has.');
-  lines.push('4. **Shape** — geometry, fill mode, corner radius and stroke; the pieces people reach for daily.');
-  lines.push('5. **Multi-selection** — batch crop/BorderArt/filters, which only make sense with two or more');
-  lines.push('   selected and are the clearest argument for a drawer that knows about more than one object.');
+  lines.push('3. ~~**Text, part two**~~ — **done** (`TypographyPanel.tsx`): weight, size, the four spacing sliders,');
+  lines.push('   alignment, lists, first-line indent, columns and gap, hyphenation and shrink-to-fit. It lives in');
+  lines.push('   the Edit drawer for a selected text box and as a “Letters” section in the Text pane, and it');
+  lines.push('   re-measures the box when a change moves the measure. Bold/italic/underline and the size stepper');
+  lines.push('   stay on the contextual bar, which is on screen at the same time.');
+  lines.push('4. ~~**Shape**~~ — **done** (`ShapePanel.tsx`): the eighteen glyphs, the six quick styles, solid /');
+  lines.push('   gradient / pattern paint with angle and the shared swatches, outline width and dash, corner radius,');
+  lines.push('   the wavy edge and the centre label. Paint, frame, pattern ink, both grounds and the label open the');
+  lines.push('   Smart Colour panel on roles of their own — the first version pointed “pattern ink” at `fill`, which');
+  lines.push('   writes `fillColor` and would have looked live while changing nothing visible.');
+  lines.push('5. ~~**Multi-selection**~~ — **done** (`BatchPicturePanel.tsx`, `BatchArrangePanel.tsx`): crop the');
+  lines.push('   batch to one ratio, one filter, one BorderArt, export as a single PNG, match every picture to one');
+  lines.push('   size; and for any selection at all, group opacity, layer order and clip-to-shape. Colour stays');
+  lines.push('   per-kind — a shape, a text box and a picture do not share a colour model, and one swatch that');
+  lines.push('   silently wrote only the shapes would be worse than no button. Every press is one `updateElementsBatch`');
+  lines.push('   map, so a batch is one undo step.');
+  lines.push('');
+  lines.push('   The migration then paid its own bill: moving these in pushed the entry chunk past its 170 kB');
+  lines.push('   budget, so `PropertiesPanel` — 5.1k lines that render nothing while the panel is closed — is now');
+  lines.push('   lazy, along with the seven kind panels. The entry is 505 kB raw / 135 kB gzipped, down from 690 /');
+  lines.push('   174 at the start of this step, and the Inspector arrives only when it is opened.');
   lines.push('');
 
   lines.push('## Deliberately not moving');

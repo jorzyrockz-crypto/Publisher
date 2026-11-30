@@ -17,6 +17,14 @@ export interface ResizeMeta {
 interface SelectionBoxProps {
   element: PublisherElement;
   zoom: number;
+  /**
+   * Snap the edges being dragged to the grid, in **design px**. Absent when the grid switch is off.
+   *
+   * Resizing ignored snapping entirely: a box could be dragged to a grid line and then resized a pixel off it.
+   * Only the moving edges are quantised — the anchored side must not creep, or resizing from a corner would
+   * slowly walk the whole box across the page.
+   */
+  gridStep?: number | null;
   onResize: (
     newX: number,
     newY: number,
@@ -26,6 +34,13 @@ interface SelectionBoxProps {
   ) => void;
   onRotate: (newRotation: number) => void;
   onMoveMouseDown?: (e: React.MouseEvent) => void;
+  /**
+   * Right-click anywhere on the chrome. Without this, every handle and every edge band was a dead zone: the
+   * resize and rotate handles call `preventDefault` on mousedown, and a default-prevented press is one of the
+   * cases where the browser does not follow up with a `contextmenu` event. So a right-click on the corner of a
+   * selected text box opened nothing at all — and the bands cover a fifth of the box.
+   */
+  onContextMenu?: (e: React.MouseEvent) => void;
   onAdjustShape?: (adjustValue: number) => void;
   onInteractionStart?: () => void;
   onInteractionEnd?: () => void;
@@ -34,9 +49,11 @@ interface SelectionBoxProps {
 export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
   element,
   zoom,
+  gridStep = null,
   onResize,
   onRotate,
   onMoveMouseDown,
+  onContextMenu,
   onAdjustShape,
   onInteractionStart,
   onInteractionEnd,
@@ -50,6 +67,9 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
   }, [element.rotation]);
 
   const handleResizeMouseDown = (handle: string, e: React.MouseEvent) => {
+    // A right-press is the menu's, not a gesture's. Swallowing it here cost you the context menu entirely,
+    // because a preventDefault on mousedown suppresses the contextmenu that would have followed.
+    if (e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
     onInteractionStart?.();
@@ -106,6 +126,26 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
         }
       }
 
+      // Quantise the edges the handle actually moves. `w`/`n` handles move the left/top edge and keep the far
+      // side still; `e`/`s` handles do the reverse. Nothing else is touched, so the anchored edge never drifts.
+      if (gridStep && gridStep > 0) {
+        const snap = (v: number) => Math.round(v / gridStep) * gridStep;
+        if (handle.includes('e')) nextW = Math.max(20, snap(nextX + nextW) - nextX);
+        if (handle.includes('w')) {
+          const right = nextX + nextW;
+          const left = Math.min(snap(nextX), right - 20);
+          nextW = right - left;
+          nextX = left;
+        }
+        if (handle.includes('s')) nextH = Math.max(10, snap(nextY + nextH) - nextY);
+        if (handle.includes('n')) {
+          const bottom = nextY + nextH;
+          const top = Math.min(snap(nextY), bottom - 10);
+          nextH = bottom - top;
+          nextY = top;
+        }
+      }
+
       onResize(Math.round(nextX), Math.round(nextY), Math.round(nextW), Math.round(nextH), {
         handle,
         startWidth: startW,
@@ -125,6 +165,7 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
   };
 
   const handleRotateMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
     onInteractionStart?.();
@@ -203,6 +244,14 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
     <div
       data-selection-box="true"
       className="absolute pointer-events-none"
+      onContextMenu={
+        onContextMenu &&
+        ((event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onContextMenu(event);
+        })
+      }
       style={{
         left: 0,
         top: 0,
@@ -347,6 +396,7 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
           }
 
           const handleAdjustMouseDown = (e: React.MouseEvent) => {
+            if (e.button !== 0) return;
             e.stopPropagation();
             e.preventDefault();
             setIsAdjusting(true);

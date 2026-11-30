@@ -1,4 +1,3 @@
-import { publicAsset } from '../../utils/publicAsset';
 import type { FormatFilter } from './homeCatalog';
 
 /**
@@ -33,7 +32,7 @@ export const HOME_SHORTCUTS: HomeShortcut[] = [
     tone: 'amber',
     title: 'Tarpapel (3×2)',
     subtitle: 'Six taped A4 sheets',
-    art: publicAsset('home/mini-tarpapel.webp'),
+    art: './home/mini-tarpapel.webp',
     width: 300,
     height: 169,
     action: { kind: 'tarpapel' },
@@ -43,7 +42,7 @@ export const HOME_SHORTCUTS: HomeShortcut[] = [
     tone: 'teal',
     title: 'Reading Corner',
     subtitle: 'Book nook signs',
-    art: publicAsset('home/mini-reading.webp'),
+    art: './home/mini-reading.webp',
     width: 300,
     height: 173,
     action: { kind: 'template', group: 'Reading Corner' },
@@ -53,7 +52,7 @@ export const HOME_SHORTCUTS: HomeShortcut[] = [
     tone: 'violet',
     title: 'A4 Poster',
     subtitle: 'Print-ready sheet',
-    art: publicAsset('home/mini-poster.webp'),
+    art: './home/mini-poster.webp',
     width: 300,
     height: 399,
     action: { kind: 'template', group: 'Posters & Flyers', format: 'portrait', query: 'a4' },
@@ -63,7 +62,7 @@ export const HOME_SHORTCUTS: HomeShortcut[] = [
     tone: 'rose',
     title: 'Photo Collage',
     subtitle: 'Photos into a grid',
-    art: publicAsset('home/mini-collage.webp'),
+    art: './home/mini-collage.webp',
     width: 300,
     height: 304,
     action: { kind: 'template', group: 'Collages' },
@@ -73,7 +72,7 @@ export const HOME_SHORTCUTS: HomeShortcut[] = [
     tone: 'sky',
     title: 'Social Media',
     subtitle: '1080 square post',
-    art: publicAsset('home/mini-social.webp'),
+    art: './home/mini-social.webp',
     width: 300,
     height: 231,
     action: { kind: 'blank', spec: 'square' },
@@ -83,7 +82,7 @@ export const HOME_SHORTCUTS: HomeShortcut[] = [
     tone: 'slate',
     title: 'Blank Canvas',
     subtitle: 'Empty A4 sheet',
-    art: publicAsset('home/mini-blank.webp'),
+    art: './home/mini-blank.webp',
     width: 300,
     height: 161,
     action: { kind: 'blank', spec: 'a4' },

@@ -56,8 +56,11 @@ export const BrandBoardModal: React.FC = () => {
       className="fixed inset-0 z-50 bg-[#15232d]/35 backdrop-blur-[2px] flex items-center justify-center p-4 select-none"
       onClick={() => setIsBrandBoardModalOpen(false)}
     >
+      {/* Capped by the overlay's inset, not by `vh`: inside the 125 % shell `html` is zoomed and
+          `#root` is `100vw / 1.25`, but `vh` still measures the window — so a `max-h-[90vh]` card
+          overhung the bottom by the scale factor and took its footer buttons with it. */}
       <div
-        className="bg-white rounded-[15px] shadow-[0_20px_70px_rgba(21,35,45,0.22)] border border-[#e5e9ee] max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden"
+        className="bg-white rounded-[15px] shadow-[0_20px_70px_rgba(21,35,45,0.22)] border border-[#e5e9ee] max-w-3xl w-full max-h-full flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

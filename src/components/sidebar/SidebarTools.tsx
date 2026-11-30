@@ -13,7 +13,7 @@ import { SchoolClipartPanel } from './SchoolClipartPanel';
  * One list, two destinations, chosen by what the job needs rather than by taste.
  */
 
-type Tone = 'violet' | 'amber' | 'teal';
+type Tone = 'violet' | 'amber' | 'teal' | 'rose';
 
 interface ToolBannerProps {
   title: string;
@@ -48,6 +48,12 @@ const TONES: Record<Tone, { border: string; hover: string; title: string; glow: 
     title: 'text-[#0b5c56]',
     glow: 'shadow-[0_1px_2px_rgba(15,118,110,0.08)]',
   },
+  rose: {
+    border: 'border-[#f5dce2]',
+    hover: 'hover:border-[#eab8c5] hover:shadow-[0_6px_18px_-6px_rgba(190,55,85,0.3)]',
+    title: 'text-[#9f2948]',
+    glow: 'shadow-[0_1px_2px_rgba(190,55,85,0.08)]',
+  },
 };
 
 /**
@@ -66,7 +72,7 @@ const ToolBanner: React.FC<ToolBannerProps> = ({
 }) => {
   const t = TONES[tone];
   const artWidth = compact ? 58 : 84;
-  const src = `./tool-art/${art}-clay${theme === 'dark' ? '-dark' : ''}.webp`;
+  const src = art === 'bulk-certificates' ? './assets/tools/tool-bulk-certificates.svg' : `./tool-art/${art}-clay${theme === 'dark' ? '-dark' : ''}.webp`;
   return (
     <button
       type="button"
@@ -198,6 +204,15 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
           tone="teal"
           compact={compact}
           onClick={() => setView('storykit')}
+        />
+        <ToolBanner
+          title="Merge & Print"
+          hint="Lists, ticket numbers, 1–10 per sheet"
+          art="bulk-certificates"
+          theme={theme}
+          tone="rose"
+          compact={compact}
+          onClick={() => window.dispatchEvent(new CustomEvent('publisher:open-bulk-certificates'))}
         />
         <ToolBanner
           title="School Clipart"

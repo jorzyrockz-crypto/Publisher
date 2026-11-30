@@ -3,6 +3,8 @@ import { Crop, Eraser, ImageIcon, Loader2, RotateCw } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { CROP_RATIO_PRESETS, FILTER_EFFECT_PRESETS, computeAspectCropUpdates } from '../../utils/pictureEffects';
 import { removeImageBackground } from '../../utils/bgRemoval';
+import { DrawerCard as Card } from './DrawerCard';
+import { drawerChip as CHIP } from '../../constants/drawerStyles';
 import type { ImageElement } from '../../types/publisher';
 
 /**
@@ -39,27 +41,6 @@ const TONES = [
   { label: 'Blur', key: 'blur', min: 0, max: 10, def: 0, unit: 'px' },
   { label: 'Hue', key: 'hueRotate', min: 0, max: 360, def: 0, unit: '°' },
 ] as const;
-
-const CHIP = (active: boolean) =>
-  `h-7 rounded-[7px] border text-[10.5px] font-semibold transition cursor-pointer px-1.5 ${
-    active
-      ? 'bg-[#efeafd] border-[#d3c9f9] text-[#5c4bb8]'
-      : 'bg-white border-[#e5e9ee] text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8]'
-  }`;
-
-const LABEL = 'block text-[10.5px] font-bold uppercase tracking-[0.09em] text-[#6a7682] mb-1';
-
-const Card: React.FC<{ title: string; children: React.ReactNode; hint?: string }> = ({
-  title,
-  children,
-  hint,
-}) => (
-  <div className="space-y-1.5">
-    <p className={LABEL}>{title}</p>
-    <div className="space-y-2 p-2.5 rounded-[10px] border border-[#e5e9ee] bg-[#f8fafb]">{children}</div>
-    {hint && <p className="text-[10px] leading-snug text-[#9aa4af]">{hint}</p>}
-  </div>
-);
 
 export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
   const { updateElement, activePage } = usePublisher();

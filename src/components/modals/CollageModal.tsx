@@ -668,8 +668,11 @@ export const CollageModal: React.FC<CollageModalProps> = ({ initialMeta }) => {
       className="fixed inset-0 z-50 bg-[#15232d]/35 backdrop-blur-[2px] backdrop-blur-[2px] flex items-center justify-center p-3 select-none"
       onClick={() => setIsCollageModalOpen(false)}
     >
+      {/* Capped by the overlay's inset, not by `vh`: inside the 125 % shell `html` is zoomed and
+          `#root` is `100vw / 1.25`, but `vh` still measures the window — so a `max-h-[90vh]` card
+          overhung the bottom by the scale factor and took its footer buttons with it. */}
       <div
-        className="bg-white rounded-[15px] shadow-[0_20px_70px_rgba(21,35,45,0.22)] border border-[#e5e9ee] max-w-[96vw] w-[1360px] max-h-[95vh] flex flex-col overflow-hidden"
+        className="bg-white rounded-[15px] shadow-[0_20px_70px_rgba(21,35,45,0.22)] border border-[#e5e9ee] max-w-full w-[1360px] max-h-full flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -748,7 +751,7 @@ export const CollageModal: React.FC<CollageModalProps> = ({ initialMeta }) => {
         {/* Body */}
         <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
           {/* Left Column: Vibe Packs / Preset Layouts Switch + Bottom-Pinned Custom/Auto Card (3 cols) */}
-          <div className="lg:col-span-3 p-3.5 flex flex-col gap-3 max-h-[82vh]">
+          <div className="lg:col-span-3 p-3.5 flex flex-col gap-3 min-h-0">
             {/* Segmented Switch: Vibe Packs vs Preset Layouts */}
             <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl border border-[#e5e9ee] flex-shrink-0">
               <button
@@ -1039,7 +1042,7 @@ export const CollageModal: React.FC<CollageModalProps> = ({ initialMeta }) => {
 
           {/* Center Column: Interactive Stage & Top Quick Bar (6 cols) */}
           <div
-            className="lg:col-span-6 p-4 bg-slate-50/90 flex flex-col justify-between gap-2.5 max-h-[82vh]"
+            className="lg:col-span-6 p-4 bg-slate-50/90 flex flex-col justify-between gap-2.5 min-h-0"
             onDragOver={(e) => {
               if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
             }}
@@ -1493,7 +1496,7 @@ export const CollageModal: React.FC<CollageModalProps> = ({ initialMeta }) => {
           </div>
 
           {/* Right Column: Global vs Selected Slot Inspector + Backdrop (3 cols) */}
-          <div className="lg:col-span-3 p-3.5 space-y-3 overflow-y-auto max-h-[82vh] text-xs">
+          <div className="lg:col-span-3 p-3.5 space-y-3 overflow-y-auto max-h-[calc(100%-0px)] text-xs">
             {/* Scope Toggle */}
             <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl border border-[#e5e9ee]">
               <button

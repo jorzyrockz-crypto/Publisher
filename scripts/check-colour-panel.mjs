@@ -97,6 +97,34 @@ check('the host looks the element up on every render', host.includes('pool.find(
 check('a deleted element says so instead of writing nowhere', host.includes('is no longer on the page'));
 check('the page fill is resolved through the same panel', host.includes("request.kind === 'page-fill'"));
 check('shape fill and frame are two roles of one panel', host.includes('SHAPE_ROLES') && host.includes("role === 'stroke'"));
+// A role is a promise to write one field. Pointing "pattern ink" at `fill` would have written fillColor and
+// done nothing visible — the kind of failure that looks like the panel being broken. So: every shape role is
+// in the table, and every entry names a field that exists on ShapeElement.
+const fieldTable = host.slice(
+  host.indexOf('const SHAPE_COLOUR_FIELD'),
+  host.indexOf('};', host.indexOf('const SHAPE_COLOUR_FIELD'))
+);
+const shapeFields = read('src/types/publisher.ts')
+  .slice(read('src/types/publisher.ts').indexOf('export interface ShapeElement'))
+  .slice(0, 2000);
+const mappedRoles = [...fieldTable.matchAll(/^\s{2}(\w+): '([\w]+)',/gm)].map((m) => ({ role: m[1], field: m[2] }));
+// Only the shape block: TEXT_ROLES also has a `fill` and a `stroke`, and counting those would let a missing
+// shape role hide behind them.
+const shapeRoleBlock = host.slice(host.indexOf('const SHAPE_ROLES'), host.indexOf('] as const;', host.indexOf('const SHAPE_ROLES')));
+const shapeRoleIds = [...shapeRoleBlock.matchAll(/\{ id: '(\w+)', label: '/g)].map((m) => m[1]);
+check(
+  'every shape colour role maps to a field of its own',
+  shapeRoleIds.length === mappedRoles.length && new Set(mappedRoles.map((m) => m.field)).size === mappedRoles.length
+);
+check(
+  '…and every one of those fields exists on ShapeElement',
+  mappedRoles.every((entry) => new RegExp(`\\b${entry.field}\\??:`).test(shapeFields)),
+  mappedRoles.map((m) => `${m.role}→${m.field}`).join(', ')
+);
+check(
+  'the field is chosen from the table, not guessed from the role name',
+  host.includes('SHAPE_COLOUR_FIELD[request.role]')
+);
 check('text keeps three roles', host.includes('TEXT_ROLES') && host.includes("'highlight'"));
 check('a stroke gets a width when it had none', host.includes('textStrokeWidth = 2'));
 check('the role is part of the request, not local state', host.includes('openColourControl({') && !host.includes('useState'));

@@ -5,8 +5,6 @@ import {
   TextElement,
   ShapeElement,
   ImageElement,
-  TableElement,
-  QRElement,
   ConnectorElement,
   PageBackgroundPattern,
   BackgroundPatternType,
@@ -15,8 +13,6 @@ import {
   Page,
   PublisherElement,
 } from '../../types/publisher';
-import { PAGE_SIZES } from '../../constants/pageSizes';
-import { TABLE_THEMES } from '../../constants/tableThemes';
 import { FontSelector } from '../common/FontSelector';
 import { FloatingDropdown } from '../common/FloatingDropdown';
 import { ShapePreviewIcon } from '../common/ShapePreviewIcon';
@@ -74,7 +70,6 @@ import {
   Type,
   Square,
   Image as ImageIcon,
-  Table as TableIcon,
   AlignLeft,
   AlignCenter,
   AlignRight,
@@ -86,7 +81,6 @@ import {
   Sliders,
   Upload,
   Download,
-  QrCode,
   Lock,
   Unlock,
   FlipHorizontal2,
@@ -319,10 +313,6 @@ export const PropertiesPanel: React.FC = () => {
     autoConnectSelectedShapes,
     disconnectSelectedShapes,
     addConnectedDiagramStep,
-    setPageSize,
-    setPageOrientation,
-    setPageMargins,
-    setPageBackgroundColor,
     setPageBackgroundGradient,
     setPageBackgroundPattern,
     setIsBrandBoardModalOpen,
@@ -1028,32 +1018,17 @@ export const PropertiesPanel: React.FC = () => {
                 </span>
               </div>
 
-              {/* Page Size */}
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1.5">
-                  Page Size
-                </label>
-                <select
-                  className="w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:bg-white focus:ring-2 focus:ring-[#6e56cf]/20 focus:border-[#b3a4f2] font-medium transition cursor-pointer"
-                  value={
-                    // Name first: a 2 × 3 ft banner and a 12 × 18 in poster share 1152 × 1728 px.
-                    PAGE_SIZES.find((s) => s.name === project.pageSizeName)?.name ||
-                    PAGE_SIZES.find(
-                      (s) => s.width === activePage.width && s.height === activePage.height
-                    )?.name ||
-                    'custom'
-                  }
-                  onChange={(e) => setPageSize(e.target.value)}
-                >
-                  {PAGE_SIZES.map((size) => (
-                    <option key={size.name} value={size.name}>
-                      {size.displayName}
-                    </option>
-                  ))}
-                </select>
-                <div className="mt-1.5">
-                  <PagePrintCheck page={activePage} elements={activePage.elements} />
-                </div>
+              {/* Page size, orientation, margins and canvas fill live in the Edit drawer. This card keeps
+                  what is genuinely its own — the print check, the brand kit, gradients and patterns — and says
+                  where the rest went, rather than growing a second copy. Two live copies of "Margins" was the
+                  exact problem this migration exists to fix. */}
+              <div className="pt-2.5 border-t border-slate-100">
+                <PagePrintCheck page={activePage} elements={activePage.elements} />
+                <p className="mt-2 text-[10.5px] leading-snug text-slate-400">
+                  Page size, orientation, margins and the canvas fill are in the
+                  <span className="font-semibold text-slate-500"> Page </span>
+                  panel on the left.
+                </p>
                 <button
                   type="button"
                   onClick={() => setIsBrandBoardModalOpen(true)}
@@ -1062,205 +1037,6 @@ export const PropertiesPanel: React.FC = () => {
                   <Sparkles size={12} className="text-[#5c4bb8]" />
                   <span>Convert to Multi-Size Brand Board</span>
                 </button>
-              </div>
-
-              {/* Orientation */}
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1.5">
-                  Orientation
-                </label>
-                <div className="grid grid-cols-2 gap-1.5 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60">
-                  <button
-                    onClick={() => setPageOrientation('portrait')}
-                    className={`py-1 px-2 rounded-lg text-xs font-semibold transition-all ${
-                      activePage.orientation === 'portrait'
-                        ? 'bg-white text-[#5c4bb8] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Portrait
-                  </button>
-                  <button
-                    onClick={() => setPageOrientation('landscape')}
-                    className={`py-1 px-2 rounded-lg text-xs font-semibold transition-all ${
-                      activePage.orientation === 'landscape'
-                        ? 'bg-white text-[#5c4bb8] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Landscape
-                  </button>
-                </div>
-              </div>
-
-              {/* Margins */}
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1.5">
-                  Margins
-                </label>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    onClick={() =>
-                      setPageMargins({ top: 48, right: 48, bottom: 48, left: 48 })
-                    }
-                    className="py-1.5 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left font-medium text-[11px] transition shadow-2xs"
-                  >
-                    Normal (0.5")
-                  </button>
-                  <button
-                    onClick={() =>
-                      setPageMargins({ top: 24, right: 24, bottom: 24, left: 24 })
-                    }
-                    className="py-1.5 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left font-medium text-[11px] transition shadow-2xs"
-                  >
-                    Narrow (0.25")
-                  </button>
-                  <button
-                    onClick={() =>
-                      setPageMargins({ top: 96, right: 96, bottom: 96, left: 96 })
-                    }
-                    className="py-1.5 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left font-medium text-[11px] transition shadow-2xs"
-                  >
-                    Wide (1.0")
-                  </button>
-                  <button
-                    onClick={() => setPageMargins({ top: 0, right: 0, bottom: 0, left: 0 })}
-                    className="py-1.5 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left font-medium text-[11px] transition shadow-2xs"
-                  >
-                    None (0")
-                  </button>
-                </div>
-              </div>
-
-              {/* Active Brand Kit Card */}
-              <div className="pt-2.5 border-t border-slate-100 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-slate-600">
-                    Active Brand Kit
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsBrandKitModalOpen(true)}
-                    className="text-[10.5px] font-bold text-[#5c4bb8] hover:underline"
-                  >
-                    Edit / Switch
-                  </button>
-                </div>
-                <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/80 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-800 truncate">
-                        {activeBrandKit.name}
-                      </div>
-                      <div className="text-[10px] text-slate-400 truncate">
-                        {activeBrandKit.headingFont} + {activeBrandKit.bodyFont}
-                      </div>
-                    </div>
-                    {activeBrandKit.logoSrc && (
-                      <img
-                        src={activeBrandKit.logoSrc}
-                        alt="Brand Logo"
-                        className="w-7 h-7 object-contain rounded"
-                      />
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {[
-                      activeBrandKit.colors.primary,
-                      activeBrandKit.colors.secondary,
-                      activeBrandKit.colors.accent,
-                      activeBrandKit.colors.dark,
-                      activeBrandKit.colors.light,
-                    ].map((hex, i) => (
-                      <span
-                        key={i}
-                        className="w-4 h-4 rounded-full border border-slate-200/80 shadow-2xs"
-                        style={{ backgroundColor: hex }}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => applyBrandKit(activeBrandKit, 'all')}
-                    className="w-full py-1.5 px-2.5 rounded-lg bg-[#6e56cf] hover:bg-[#5c4bb8] text-white text-[11px] font-bold transition cursor-pointer"
-                  >
-                    Rebrand All Artboards ({project.pages.length})
-                  </button>
-                </div>
-              </div>
-
-              {/* Background Color */}
-              <div className="pt-2.5 border-t border-slate-100">
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1.5">
-                  Canvas Background
-                </label>
-                <div className="flex items-center gap-2">
-                  <ColorInput
-                    value={activePage.backgroundColor}
-                    onChange={(e) => setPageBackgroundColor(e.target.value)}
-                    className="w-7 h-7 rounded-full border border-slate-200 cursor-pointer overflow-hidden p-0 shadow-2xs"
-                    target="background"
-                    />
-                  <span className="font-mono text-[11px] text-slate-600 font-semibold">
-                    {activePage.backgroundColor.toUpperCase()}
-                  </span>
-                  <button
-                    onClick={() => {
-                      setPageBackgroundColor('#ffffff');
-                      setPageBackgroundGradient(undefined);
-                    }}
-                    className="ml-auto text-[11px] font-medium text-[#5c4bb8] hover:underline"
-                  >
-                    White
-                  </button>
-                </div>
-
-                {/* Unified Gradient Swatches for Page Background */}
-                <div className="mt-2.5">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[10.5px] font-semibold text-slate-500">
-                      Gradient Swatches
-                    </span>
-                    {activePage.backgroundGradient && (
-                      <button
-                        type="button"
-                        onClick={() => setPageBackgroundGradient(undefined)}
-                        className="text-[10px] font-semibold text-rose-600 hover:underline"
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-6 gap-1.5">
-                    {GRADIENT_SWATCHES.map((sw) => {
-                      const isSel =
-                        activePage.backgroundGradient?.color1 === sw.color1 &&
-                        activePage.backgroundGradient?.color2 === sw.color2;
-                      return (
-                        <button
-                          key={sw.id}
-                          type="button"
-                          title={sw.name}
-                          onClick={() =>
-                            setPageBackgroundGradient({
-                              color1: sw.color1,
-                              color2: sw.color2,
-                              angle: sw.angle,
-                            })
-                          }
-                          className={`h-6 rounded-lg border transition cursor-pointer ${
-                            isSel
-                              ? 'border-indigo-600 ring-2 ring-[#6e56cf]/30 scale-105'
-                              : 'border-slate-200 hover:scale-105'
-                          }`}
-                          style={{
-                            backgroundImage: buildLinearGradientCss(sw.color1, sw.color2, sw.angle),
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
               </div>
 
               {/* Seamless Background Pattern Generator */}
@@ -4943,282 +4719,12 @@ export const PropertiesPanel: React.FC = () => {
           </InspectorCard>
         )}
 
-        {/* Case 5: Table Properties & Themes */}
-        {selectedElement && selectedElement.type === 'table' && (
-          <InspectorCard className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3.5 shadow-2xs">
-            <div className="font-bold text-slate-800 flex items-center gap-1.5 pb-2 border-b border-slate-100">
-              <TableIcon size={14} className="text-[#5c4bb8]" />
-              <span>Table Design & Themes</span>
-            </div>
-
-            {/* Table Theme Swatches */}
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1.5">
-                Table Themes
-              </label>
-              <div className="grid grid-cols-2 gap-1.5">
-                {TABLE_THEMES.map((theme) => {
-                  const isActive = (selectedElement as TableElement).themeId === theme.id;
-                  return (
-                    <button
-                      key={theme.id}
-                      onClick={() =>
-                        updateElement(selectedElement.id, {
-                          themeId: theme.id,
-                          headerBg: theme.headerBg,
-                          headerColor: theme.headerColor,
-                          cellBg: theme.cellBg,
-                          altRowBg: theme.altRowBg,
-                          cellColor: theme.cellColor,
-                          borderColor: theme.borderColor,
-                          borderWidth: theme.borderWidth,
-                          bandedRows: true,
-                          showHeaderRow: true,
-                        })
-                      }
-                      className={`p-1.5 rounded-xl border text-left transition-all hover:scale-[1.02] ${
-                        isActive
-                          ? 'border-indigo-600 ring-2 ring-[#6e56cf]/30 bg-[#efeafd]'
-                          : 'border-slate-200 hover:border-slate-300 bg-slate-50/60'
-                      }`}
-                    >
-                      <div className="w-full h-5 rounded-md overflow-hidden border border-slate-200/70 flex flex-col mb-1">
-                        <div className="h-2 w-full" style={{ backgroundColor: theme.headerBg }} />
-                        <div className="h-1.5 w-full" style={{ backgroundColor: theme.cellBg }} />
-                        <div className="h-1.5 w-full" style={{ backgroundColor: theme.altRowBg }} />
-                      </div>
-                      <span className="text-[10px] font-semibold text-slate-700 truncate block">
-                        {theme.name}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Header Row & Banded Rows Toggles */}
-            <div className="space-y-2 pt-2 border-t border-slate-100">
-              <div
-                onClick={() =>
-                  updateElement(selectedElement.id, {
-                    showHeaderRow: (selectedElement as TableElement).showHeaderRow === false,
-                  })
-                }
-                className="flex items-center justify-between cursor-pointer"
-              >
-                <span className="text-[11px] font-semibold text-slate-700">Header Row</span>
-                <div
-                  className={`fluent-switch ${
-                    (selectedElement as TableElement).showHeaderRow !== false ? 'active' : ''
-                  }`}
-                >
-                  <div className="fluent-switch-knob" />
-                </div>
-              </div>
-
-              <div
-                onClick={() =>
-                  updateElement(selectedElement.id, {
-                    bandedRows: (selectedElement as TableElement).bandedRows === false,
-                  })
-                }
-                className="flex items-center justify-between cursor-pointer"
-              >
-                <span className="text-[11px] font-semibold text-slate-700">Banded Rows</span>
-                <div
-                  className={`fluent-switch ${
-                    (selectedElement as TableElement).bandedRows !== false ? 'active' : ''
-                  }`}
-                >
-                  <div className="fluent-switch-knob" />
-                </div>
-              </div>
-            </div>
-
-            {/* Add / Remove Rows & Columns */}
-            <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-100">
-              <button
-                onClick={() => {
-                  const tbl = selectedElement as TableElement;
-                  const newRow = Array.from({ length: tbl.cols }, (_, c) => `Data ${tbl.rows},${c + 1}`);
-                  updateElement(tbl.id, {
-                    rows: tbl.rows + 1,
-                    data: [...tbl.data, newRow],
-                    height: tbl.height + 36,
-                  });
-                }}
-                className="py-1 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#efeafd] hover:text-[#5c4bb8] text-[10px] font-semibold transition"
-              >
-                + Add Row
-              </button>
-              <button
-                onClick={() => {
-                  const tbl = selectedElement as TableElement;
-                  const newData = tbl.data.map((r, idx) => [
-                    ...r,
-                    idx === 0 ? `Header ${tbl.cols + 1}` : `Data ${idx},${tbl.cols + 1}`,
-                  ]);
-                  updateElement(tbl.id, {
-                    cols: tbl.cols + 1,
-                    data: newData,
-                  });
-                }}
-                className="py-1 px-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#efeafd] hover:text-[#5c4bb8] text-[10px] font-semibold transition"
-              >
-                + Add Col
-              </button>
-            </div>
-
-            {/* Custom Colors & Border */}
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
-              <div>
-                <label className="block text-[10px] font-semibold text-slate-500 mb-1">
-                  Header Fill
-                </label>
-                <ColorInput
-                  value={(selectedElement as TableElement).headerBg}
-                  onChange={(e) =>
-                    updateElement(selectedElement.id, { headerBg: e.target.value })
-                  }
-                  className="w-7 h-7 rounded-full border border-slate-200 cursor-pointer overflow-hidden p-0 shadow-2xs"
-                  target="background"
-                  />
-              </div>
-              <div>
-                <label className="block text-[10px] font-semibold text-slate-500 mb-1">
-                  Alt Row Fill
-                </label>
-                <ColorInput
-                  value={(selectedElement as TableElement).altRowBg || '#f1f5f9'}
-                  onChange={(e) =>
-                    updateElement(selectedElement.id, { altRowBg: e.target.value })
-                  }
-                  className="w-7 h-7 rounded-full border border-slate-200 cursor-pointer overflow-hidden p-0 shadow-2xs"
-                  target="background"
-                  />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-500 mb-1.5">
-                Table Border
-              </label>
-              <div className="flex items-center gap-2">
-                <ColorInput
-                  value={(selectedElement as TableElement).borderColor}
-                  onChange={(e) =>
-                    updateElement(selectedElement.id, { borderColor: e.target.value })
-                  }
-                  className="w-7 h-7 rounded-full border border-slate-200 cursor-pointer overflow-hidden p-0 shadow-2xs"
-                  target="stroke"
-                  />
-                <input
-                  type="number"
-                  min={0}
-                  max={6}
-                  value={(selectedElement as TableElement).borderWidth}
-                  onChange={(e) =>
-                    updateElement(selectedElement.id, {
-                      borderWidth: Number(e.target.value),
-                    })
-                  }
-                  className="w-14 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1 text-xs outline-none text-center font-medium"
-                />
-                <span className="text-slate-400 text-[11px]">px</span>
-              </div>
-            </div>
-          </InspectorCard>
-        )}
-
-        {/* Case 6: QR Code Properties */}
-        {selectedElement && selectedElement.type === 'qr' && (() => {
-          const qrEl = selectedElement as QRElement;
-          const isHttpLink = /^https?:\/\//i.test(qrEl.value.trim());
-
-          return (
-            <InspectorCard className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3.5 shadow-2xs">
-              <div className="font-bold text-slate-800 flex items-center justify-between pb-2 border-b border-slate-100">
-                <div className="flex items-center gap-1.5">
-                  <QrCode size={14} className="text-[#5c4bb8]" />
-                  <span>QR Code Generator</span>
-                </div>
-                {isHttpLink && (
-                  <a
-                    href={qrEl.value.trim()}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[10px] font-bold text-[#5c4bb8] hover:underline"
-                  >
-                    Test Link â†—
-                  </a>
-                )}
-              </div>
-
-              {/* Quick Format Presets */}
-              <div className="grid grid-cols-4 gap-1">
-                {[
-                  { label: 'URL', val: 'https://example.com' },
-                  { label: 'Wi-Fi', val: 'WIFI:T:WPA;S:GuestWiFi;P:password;;' },
-                  { label: 'Email', val: 'mailto:hello@example.com' },
-                  { label: 'Phone', val: 'tel:+15551234567' },
-                ].map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => updateElement(qrEl.id, { value: preset.val })}
-                    className="py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-[#efeafd] hover:border-[#d3c9f9] hover:text-[#5c4bb8] text-[10px] font-semibold transition"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-500 mb-1.5">
-                  URL or Text Content
-                </label>
-                <textarea
-                  rows={3}
-                  value={qrEl.value}
-                  onChange={(e) =>
-                    updateElement(qrEl.id, { value: e.target.value })
-                  }
-                  placeholder="https://example.com"
-                  className="w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs outline-none focus:bg-white focus:ring-2 focus:ring-[#6e56cf]/20 focus:border-[#b3a4f2] font-medium"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1.5">
-                    Foreground
-                  </label>
-                  <ColorInput
-                    value={qrEl.fgColor}
-                    onChange={(e) =>
-                      updateElement(qrEl.id, { fgColor: e.target.value })
-                    }
-                    className="w-7 h-7 rounded-full border border-slate-200 cursor-pointer overflow-hidden p-0 shadow-2xs"
-                    target="fill"
-                    />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-500 mb-1.5">
-                    Background
-                  </label>
-                  <ColorInput
-                    value={qrEl.bgColor}
-                    onChange={(e) =>
-                      updateElement(qrEl.id, { bgColor: e.target.value })
-                    }
-                    className="w-7 h-7 rounded-full border border-slate-200 cursor-pointer overflow-hidden p-0 shadow-2xs"
-                    target="fill"
-                    />
-                </div>
-              </div>
-            </InspectorCard>
-          );
-        })()}
+        {/* Table and QR used to have a card here each. Steps 2 and 4 of docs/inspector-map.md moved both to the
+            Edit drawer — a table's themes, rows, banding, colours and border, and a QR's content, four presets
+            and its ink/paper pair — and the inspector-map gate checks the drawer covers every control those
+            cards had. They are gone rather than hidden: two live copies of "Banded Rows" was the exact problem
+            the migration exists to fix. Everything below this point is the common geometry block, which the
+            right panel still owns for every element. */}
 
         {/* Selected Geometry, Opacity, Rotation & Lock */}
         {selectedElement && (

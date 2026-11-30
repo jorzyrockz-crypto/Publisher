@@ -14,6 +14,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Trash2,
+  Sparkles,
 } from 'lucide-react';
 
 const TAB_COLORS = [
@@ -50,6 +51,21 @@ export const DocumentTabsBar: React.FC = () => {
   } | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Open (or focus) the assistant tab.
+   *
+   * One assistant tab, not one per click: the tab strip is small, and a teacher pressing the button twice wants
+   * the assistant in front of them, not two of them side by side.
+   */
+  const openAssistantTab = () => {
+    const existing = workspaceTabs.find((t) => t.kind === 'assistant');
+    if (existing) {
+      switchWorkspaceTab(existing.id);
+      return;
+    }
+    createNewTab(undefined, { kind: 'assistant', assistantProvider: 'chatgpt' });
+  };
 
   useEffect(() => {
     const closeMenus = () => {
@@ -140,9 +156,15 @@ export const DocumentTabsBar: React.FC = () => {
                     className="w-2 h-2 rounded-full flex-shrink-0"
                     style={{ backgroundColor: t.tabColor || '#6e56cf' }}
                   />
-                  <span className="truncate">{projectBaseName(t.project.name)}</span>
+                  <span className="truncate">
+                    {t.kind === 'assistant' ? 'Your AI' : projectBaseName(t.project.name)}
+                  </span>
                 </span>
-                <span className="text-[10px] text-[#6a7682] tabular-nums">{t.project.pages.length}p</span>
+                {t.kind === 'assistant' ? (
+                  <Sparkles size={10} className="text-[#6e56cf]" />
+                ) : (
+                  <span className="text-[10px] text-[#6a7682] tabular-nums">{t.project.pages.length}p</span>
+                )}
               </button>
             );
           })}
@@ -156,6 +178,7 @@ export const DocumentTabsBar: React.FC = () => {
       >
         {workspaceTabs.map((tab) => {
           const isActive = tab.id === activeTabId;
+          const isAssistantTab = tab.kind === 'assistant';
           const displayName = projectBaseName(tab.project.name);
           const isEditing = editingTabId === tab.id;
           const accentColor = tab.tabColor || '#6e56cf';
@@ -205,15 +228,23 @@ export const DocumentTabsBar: React.FC = () => {
                   className="w-28 px-1 py-0 text-[11px] bg-white border border-[#b3a4f2] rounded outline-none text-[#161a22] font-semibold"
                 />
               ) : (
-                <span className="truncate">{displayName}</span>
+                <>
+                  {isAssistantTab && <Sparkles size={10} className="flex-shrink-0" />}
+                  <span className="truncate">
+                    {isAssistantTab ? 'Your AI' : displayName}
+                  </span>
+                </>
               )}
-              <span
-                className={`text-[9px] px-1 rounded tabular-nums ${
-                  isActive ? 'bg-white/80 text-[#5c4bb8]' : 'text-[#6a7682]'
-                }`}
-              >
-                {tab.project.pages.length}p
-              </span>
+              {/* A page count is meaningless for an assistant; it says what it is instead. */}
+              {!isAssistantTab && (
+                <span
+                  className={`text-[9px] px-1 rounded tabular-nums ${
+                    isActive ? 'bg-white/80 text-[#5c4bb8]' : 'text-[#6a7682]'
+                  }`}
+                >
+                  {tab.project.pages.length}p
+                </span>
+              )}
               <button
                 type="button"
                 onClick={(e) => {
@@ -229,8 +260,9 @@ export const DocumentTabsBar: React.FC = () => {
           );
         })}
 
-        {/* New Sheet Button */}
-        <div className="flex items-center px-1 flex-shrink-0">
+        {/* New Sheet Button, then the companion tab. Both live here because this strip is where a teacher
+            changes what the editor is showing — an assistant is one more thing it can show. */}
+        <div className="flex items-center gap-1 px-1 flex-shrink-0">
           <button
             type="button"
             onClick={() => createNewTab()}
@@ -238,6 +270,15 @@ export const DocumentTabsBar: React.FC = () => {
             title="New Sheet (Blank Publication)"
           >
             <Plus size={12} />
+          </button>
+          <button
+            type="button"
+            onClick={openAssistantTab}
+            className="h-5 px-1.5 rounded-[6px] border border-[#d3c9f9] bg-[#efeafd] hover:bg-[#e6e0fb] text-[#5c4bb8] flex items-center justify-center gap-1 text-[9.5px] font-bold transition cursor-pointer"
+            title="Open your own AI beside the document, as a tab"
+          >
+            <Sparkles size={9} />
+            <span>AI</span>
           </button>
         </div>
       </div>

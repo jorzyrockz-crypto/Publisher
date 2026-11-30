@@ -6,11 +6,8 @@ import {
   getSavedClipartFreeKey,
   saveClipartFreeKey,
 } from '../../utils/clipartSearch';
-import {
-  getPollinationsKey,
-  savePollinationsKey,
-} from '../../utils/apiEndpoints';
 import { clearWorkspaceStorage } from '../../utils/workspaceStorage';
+import { notify } from '../common/NotifyProvider';
 import {
   readUiScalePreference,
   resolveUiScale,
@@ -67,7 +64,6 @@ export const DesignerSettingsPanel: React.FC = () => {
       return '';
     }
   });
-  const [pollinationsKey, setPollinationsKey] = useState(() => getPollinationsKey());
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const flashNotice = (msg: string) => {
@@ -77,7 +73,6 @@ export const DesignerSettingsPanel: React.FC = () => {
 
   const handleSaveKeys = () => {
     saveClipartFreeKey(cfKey.trim());
-    savePollinationsKey(pollinationsKey.trim());
     try {
       if (geminiKey.trim()) {
         localStorage.setItem('studiopress_gemini_api_key', geminiKey.trim());
@@ -160,7 +155,7 @@ export const DesignerSettingsPanel: React.FC = () => {
 
         <div className="space-y-1.5">
           <div className="flex items-baseline justify-between">
-            <p className="text-[10.5px] font-semibold text-[#4a5661]">Display scale</p>
+            <p className="text-[10.5px] font-semibold text-[#4a5661]">Chrome scale</p>
             <p className="text-[10px] tabular-nums text-[#8a8fa3]">
               {detected} · {Math.round(appliedScale * 100)}%
             </p>
@@ -188,7 +183,8 @@ export const DesignerSettingsPanel: React.FC = () => {
             })}
           </div>
           <p className="text-[9.5px] leading-snug text-[#8a8fa3]">
-            Grows the chrome on a large screen; the artwork keeps its size.
+            Menus, rulers and buttons — the chrome only. The page keeps its size, and zooming the canvas never
+            moves this number.
           </p>
         </div>
       </div>
@@ -248,13 +244,12 @@ export const DesignerSettingsPanel: React.FC = () => {
             placeholder="Gemini API Key"
             className="w-full h-7 px-2.5 rounded-[8px] border border-[#e5e9ee] bg-[#f8fafb] text-[11px] text-[#161a22] outline-none focus:border-[#6e56cf]"
           />
-          <input
-            type="password"
-            value={pollinationsKey}
-            onChange={(e) => setPollinationsKey(e.target.value)}
-            placeholder="Pollinations API Key"
-            className="w-full h-7 px-2.5 rounded-[8px] border border-[#e5e9ee] bg-[#f8fafb] text-[11px] text-[#161a22] outline-none focus:border-[#6e56cf]"
-          />
+          {/* Free Cloud AI needs no key: Puter asks for one browser sign-in instead. Said here so nobody goes
+              looking for a field to paste something into. */}
+          <p className="text-[10.5px] leading-snug text-[#7b8794]">
+            <b className="text-[#4a5661]">Puter Free AI</b> needs no key — one browser sign-in the first time you
+            generate. Cloud AI and Offline Art work without anything saved here.
+          </p>
           <button
             type="button"
             onClick={handleSaveKeys}
@@ -287,13 +282,16 @@ export const DesignerSettingsPanel: React.FC = () => {
         <button
           type="button"
           onClick={async () => {
-            if (
-              !window.confirm(
-                'Reset StudioPress workspace and clear cached browser storage? Unsaved documents in this browser will be removed.'
-              )
-            ) {
-              return;
-            }
+            const confirmed = await notify.confirm({
+              tone: 'question',
+              destructive: true,
+              title: 'Reset the workspace?',
+              message:
+                'Cached browser storage is cleared and unsaved documents in this browser are removed. Saved project files are not touched.',
+              confirmLabel: 'Reset workspace',
+              cancelLabel: 'Keep everything',
+            });
+            if (!confirmed) return;
             await clearWorkspaceStorage({ resetCaches: true });
             window.location.reload();
           }}

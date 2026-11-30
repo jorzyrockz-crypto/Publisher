@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import React, { useCallback, useMemo, useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { snapPaperPosition } from '../../utils/artboardSnapping';
 import { ARTBOARD_GAP, MAX_ZOOM, MIN_ZOOM } from '../../constants/artboard';
@@ -15,6 +15,9 @@ import {
 import { useCanvasOcclusions } from '../../hooks/useCanvasOcclusions';
 import { useUiScale } from '../../hooks/useUiScale';
 import { liveUiScale } from '../../utils/uiScale';
+import { pxPerInchFor } from '../../utils/printSize';
+import { computeTarpapelSheetGeometry } from '../../utils/printUtils';
+import type { SheetRuler } from './Ruler';
 
 /** How long the canvas takes to settle the paper beside an open panel. Matches the panel's own fade. */
 const PANEL_FIT_MS = 160;
@@ -30,6 +33,7 @@ import { PageCanvas } from './PageCanvas';
 import { HorizontalRuler, VerticalRuler } from './Ruler';
 import { useCanvasTouchGestures } from '../../hooks/useCanvasTouchGestures';
 import { useLiveZoom } from '../../hooks/useLiveZoom';
+import { useNonPassiveTouch, useNonPassiveWheel } from '../../hooks/useNonPassiveWheel';
 import {
   Plus,
   Hand,
@@ -49,6 +53,8 @@ export const CanvasArea: React.FC = () => {
     toolMode,
     setToolMode,
     isRightPanelOpen,
+    isLeftPanelOpen,
+    printSettings,
     addPage,
     setIsBrandBoardModalOpen,
     setActivePageIndex,
@@ -64,7 +70,6 @@ export const CanvasArea: React.FC = () => {
     pageLimitReason,
   } = usePublisher();
 
-  const [cursorPos, setCursorPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
   const [isSpaceHeld, setIsSpaceHeld] = useState(false);
   const [spreadMode, setSpreadMode] = useState<'reading' | 'pairs'>('reading');
@@ -73,6 +78,7 @@ export const CanvasArea: React.FC = () => {
   /** Which paper is being carried, so the pasteboard can grow under it without it sticking. */
   const [draggingPage, setDraggingPage] = useState<number | null>(null);
   const lastOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const measureFrame = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const didInitialFitRef = useRef(false);
   /** Key of the view/page that was last auto-fitted, so a hand-set zoom is never stomped. */
@@ -176,22 +182,6 @@ export const CanvasArea: React.FC = () => {
 
   const effectivePanMode = toolMode === 'pan' || isSpaceHeld;
 
-  // The rulers follow the pointer; they do not need to do it more than once a frame.
-  const cursorFrameRef = useRef<number | null>(null);
-  const handleCursorMove = (x: number, y: number) => {
-    if (cursorFrameRef.current !== null) return;
-    cursorFrameRef.current = window.requestAnimationFrame(() => {
-      cursorFrameRef.current = null;
-      setCursorPos({ x, y });
-    });
-  };
-  useEffect(
-    () => () => {
-      if (cursorFrameRef.current !== null) cancelAnimationFrame(cursorFrameRef.current);
-    },
-    []
-  );
-
   // Zoom is painted straight onto the DOM while a gesture is in flight (see the hook); the
   // scroll position is anchored on the pointer so the artwork does not slide away.
   const { zoomLive, flush: flushZoom, currentZoom } = useLiveZoom({
@@ -200,18 +190,10 @@ export const CanvasArea: React.FC = () => {
     setZoom,
   });
 
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    // Grabbing the canvas mid-tween stops it — nothing fights a gesture in progress.
-    cancelFitAnimation(true);
-    if (!(e.ctrlKey || e.metaKey)) return;
-    e.preventDefault();
-    const delta = e.deltaY < 0 ? 0.08 : -0.08;
-    zoomLive(currentZoom() + delta, { clientX: e.clientX, clientY: e.clientY });
-  };
 
   // Fingers are turned into the mouse events every drag handler here already understands;
   // two fingers pinch-zoom and a long press opens the canvas menu. See the hook for details.
-  const touchGestures = useCanvasTouchGestures({
+  const { pinchMove: onNativePinchMove, ...touchGestures } = useCanvasTouchGestures({
     containerRef,
     zoom,
     setZoom,
@@ -445,6 +427,363 @@ export const CanvasArea: React.FC = () => {
     fitRafRef.current = null;
     if (interrupted) fitInterruptedRef.current = true;
   };
+
+  /**
+   * Ctrl/⌘ + wheel zooms the *workspace*, never the page.
+   *
+   * This runs as a native, non-passive listener (see `useNonPassiveWheel`) because React 19 attaches
+   * `wheel` to the root passively, which makes `preventDefault()` a no-op. The browser's page zoom was
+   * therefore winning the gesture and scaling the whole shell — chrome and all. Cancelling first is what
+   * makes the canvas the only thing that grows.
+   */
+  const handleWheel = useCallback(
+    (e: WheelEvent) => {
+      // Grabbing the canvas mid-tween stops it — nothing fights a gesture in progress.
+      cancelFitAnimation(true);
+      if (!(e.ctrlKey || e.metaKey)) return;
+      // The whole point: stop the browser's page zoom before it starts.
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.08 : -0.08;
+      zoomLive(currentZoom() + delta, { clientX: e.clientX, clientY: e.clientY });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentZoom, zoomLive]
+  );
+  useNonPassiveWheel(containerRef, handleWheel);
+
+  // The workspace wrapper, not the scroll viewport: the React touch handlers are bound there, so the
+  // native twin has to be too or a pinch that starts on the ruler is only half handled.
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const topStripRef = useRef<HTMLDivElement>(null);
+  const leftStripRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Where the active page sits inside each ruler strip, in layout px — the rulers' zero.
+   *
+   * Previously the strips carried a hardcoded `marginLeft/Top: 40px`, which is a guess at the pasteboard's
+   * padding. Measured on a 75 % Letter page, ruler `0"` landed 184 px (2.56 in) left of the paper and the
+   * error grew with zoom, because a fixed offset does not scale while the paper does.
+   *
+   * These are screen-space differences of the two real rectangles (`pageRect.left - hRulerRect.left`), so
+   * they hold at any zoom, at any scroll position, at any window size, and with either side panel open —
+   * the panels change the strips' rects and the page's rect by the same amount, and a difference of rects
+   * cancels that out where an assumption about padding would not.
+   *
+   * `uiScale` divides because rects are *visual* px (the shell is `zoom`ed) while the contents of the strip
+   * are laid out with `margin`/`left` in *layout* px.
+   */
+  const [rulerOrigin, setRulerOrigin] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [rulerTrack, setRulerTrack] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  /**
+   * The paper's own measured size, in layout px.
+   *
+   * This is the sheet as the browser actually painted it, so it is the truth the ruler's white band has to
+   * end on. Deriving the far edge from `pageLength * zoom` instead accumulates whatever the zoom arithmetic
+   * says and the paper does not, which shows up as the band ending a pixel or two short of the sheet.
+   */
+  const [rulerPaperSize, setRulerPaperSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  /** Pointer position over the paper, in the ruler's own coordinate space (layout px from the track). */
+  const [rulerCursor, setRulerCursor] = useState<{ x?: number; y?: number }>({});
+
+  /**
+   * The active page's sheet grid, when it is a tarpapel.
+   *
+   * A tarpapel is N A4 sheets glued together, so the ruler reads in sheets — every seam a major tick, every
+   * quarter sheet a minor one. `computeTarpapelMetrics` is the same function the exporter and the print modal
+   * use, so the grid on the ruler is the grid the sheets are actually cut on. It is `null` for anything that
+   * is not a tarpapel, and paper and banners keep their inch/foot ladders.
+   */
+  const sheetGrid = useMemo<{ x: SheetRuler; y: SheetRuler } | null>(() => {
+    if (printSettings.printMode !== 'tarpapel') return null;
+    const g = computeTarpapelSheetGeometry(activePage, printSettings);
+    return {
+      x: { sheetSize: g.tileWidthPx, count: g.cols, seams: g.seamXs },
+      y: { sheetSize: g.tileHeightPx, count: g.rows, seams: g.seamYs },
+    };
+  }, [printSettings, activePage]);
+
+  /** The paper the rulers measure: the active page in a multi-page view, the only page otherwise. */
+  const activePaperEl = useCallback(
+    (): HTMLElement | null =>
+      containerRef.current?.querySelector<HTMLElement>('[data-paper-active="true"]') ??
+      containerRef.current?.querySelector<HTMLElement>('[data-paper-canvas="true"]') ??
+      null,
+    []
+  );
+
+  const measureRulers = useCallback(() => {
+    const top = topStripRef.current;
+    const left = leftStripRef.current;
+    const paper = activePaperEl();
+    if (!top || !left || !paper) return;
+    const scale = uiScale > 0 ? uiScale : 1;
+    const paperRect = paper.getBoundingClientRect();
+    const topRect = top.getBoundingClientRect();
+    const leftRect = left.getBoundingClientRect();
+    const next = {
+      x: (paperRect.left - topRect.left) / scale,
+      y: (paperRect.top - leftRect.top) / scale,
+    };
+    setRulerOrigin((old) =>
+      Math.abs(old.x - next.x) < 0.5 && Math.abs(old.y - next.y) < 0.5 ? old : next
+    );
+    // The strip can change size without a window resize (a panel opening narrows the viewport), so the
+    // track length is measured in the same pass rather than derived from anything.
+    const track = { w: topRect.width / scale, h: leftRect.height / scale };
+    setRulerTrack((old) =>
+      Math.abs(old.w - track.w) < 0.5 && Math.abs(old.h - track.h) < 0.5 ? old : track
+    );
+    // The far edge of the white band, measured rather than derived: `paperRect` is the sheet itself.
+    const size = { w: paperRect.width / scale, h: paperRect.height / scale };
+    setRulerPaperSize((old) =>
+      Math.abs(old.w - size.w) < 0.5 && Math.abs(old.h - size.h) < 0.5 ? old : size
+    );
+  }, [activePaperEl, uiScale]);
+
+  // Measured rather than assumed: on every zoom, on scroll, when the page or view changes, and when the
+  // shell's own scale moves. A ruler that only measures on mount is a ruler that is right once.
+  useLayoutEffect(() => {
+    measureRulers();
+  }, [
+    measureRulers,
+    zoom,
+    viewMode,
+    project.activePageIndex,
+    spreadMode,
+    isEditingMaster,
+    rulerVisible,
+    activePage.width,
+    activePage.height,
+    isLeftPanelOpen,
+    isRightPanelOpen,
+  ]);
+
+  useEffect(() => {
+    const viewport = containerRef.current;
+    if (!viewport) return;
+    const pending = () => {
+      if (measureFrame.current !== null) return;
+      measureFrame.current = window.requestAnimationFrame(() => {
+        measureFrame.current = null;
+        measureRulers();
+      });
+    };
+    viewport.addEventListener('scroll', pending, { passive: true });
+    window.addEventListener('resize', pending);
+
+    // ResizeObserver on the two things whose size decides the origin: the ruler container and the paper.
+    // Toggling the left rail, opening the Inspector, a zoom change, a page-size/orientation change and a
+    // browser resize all move at least one of them, and a rect can change without an event that says so.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(pending);
+    for (const el of [viewport, topStripRef.current, leftStripRef.current, activePaperEl()]) {
+      if (el) observer?.observe(el);
+    }
+
+    return () => {
+      viewport.removeEventListener('scroll', pending);
+      window.removeEventListener('resize', pending);
+      observer?.disconnect();
+      if (measureFrame.current !== null) cancelAnimationFrame(measureFrame.current);
+    };
+    // Everything that decides *which* element is "the paper": the observed node is looked up once, when this
+    // effect runs. Switching from Artboard 1 to Artboard 2 does not re-render the two strips, but it does move
+    // `[data-paper-active]` onto a different DOM node — so without these the observer stayed bound to the
+    // artboard you had just left, and the new one could resize (a page-size change, the panel opening) with the
+    // ruler never hearing about it.
+  }, [
+    measureRulers,
+    activePaperEl,
+    zoom,
+    viewMode,
+    isLeftPanelOpen,
+    isRightPanelOpen,
+    spreadMode,
+    project.activePageIndex,
+    activePage.id,
+    isEditingMaster,
+    rulerVisible,
+    activePage.width,
+    activePage.height,
+  ]);
+
+  /**
+   * Re-measure while the view is *moving without an event*.
+   *
+   * Four things move the paper in Artboard view and only two of them are observed. A scroll or a resize raises
+   * one; a **wheel/pinch zoom** paints `--sp-zoom` straight onto the DOM for the length of the gesture and
+   * commits 180 ms later, and the **panel room** in single view animates `padding` for 160 ms — both move the
+   * paper on every frame while raising nothing the ruler listens to. Measuring once on the frame the movement
+   * started (which is what the pointer-move remap does) leaves `0"` behind the paper for the rest of it.
+   *
+   * So the workspace reports the motion itself: capture-phase `scroll` (a scroll event does not bubble, and the
+   * element that scrolls is the viewport inside it), `wheel` and `pointerdown` all start a short settle loop.
+   * The loop measures every frame until two consecutive frames agree — the true end of any transition — so it
+   * costs one cheap rect read per frame for ~200 ms after a gesture and nothing at all while the view is still.
+   * Idle `pointermove` deliberately does not start it: that is most of the frame budget and the paper is not
+   * moving.
+   */
+  const settleFrameRef = useRef<number | null>(null);
+  /** The last frame's geometry, so the loop knows when the movement has stopped. */
+  const settleLastRef = useRef('');
+  const settleRaf = useCallback(() => {
+    const top = topStripRef.current;
+    const left = leftStripRef.current;
+    const paper = activePaperEl();
+    if (!top || !left || !paper) {
+      settleFrameRef.current = null;
+      return;
+    }
+    const scale = uiScale > 0 ? uiScale : 1;
+    const paperRect = paper.getBoundingClientRect();
+    const topRect = top.getBoundingClientRect();
+    const leftRect = left.getBoundingClientRect();
+    const now = `${Math.round(paperRect.left)}:${Math.round(paperRect.top)}:${Math.round(paperRect.width)}:${Math.round(paperRect.height)}:${Math.round(topRect.left)}:${Math.round(leftRect.top)}`;
+    const settled = now === settleLastRef.current;
+    settleLastRef.current = now;
+
+    measureRulers();
+    // Re-map the hairline too: the paper moved, so the pointer's ruler coordinate did.
+    const point = cursorPointRef.current;
+    if (point) {
+      const nextX = (point.clientX - topRect.left) / scale;
+      const nextY = (point.clientY - leftRect.top) / scale;
+      setRulerCursor((old) =>
+        old.x !== undefined && Math.abs(old.x - nextX) < 0.5 && Math.abs(old.y! - nextY) < 0.5 ? old : { x: nextX, y: nextY }
+      );
+    }
+
+    if (settled) {
+      settleFrameRef.current = null;
+      return;
+    }
+    settleFrameRef.current = window.requestAnimationFrame(settleRaf);
+  }, [activePaperEl, measureRulers, uiScale]);
+  const startSettle = useCallback(() => {
+    settleLastRef.current = '';
+    if (settleFrameRef.current !== null) return;
+    settleFrameRef.current = window.requestAnimationFrame(settleRaf);
+  }, [settleRaf]);
+
+  useEffect(() => {
+    const viewport = containerRef.current;
+    if (!viewport) return;
+    const onMotion = () => startSettle();
+    // Capture, because the scroll happens on the viewport inside the workspace and `scroll` does not bubble.
+    // `mousedown` as well as `pointerdown`: carrying an artboard, dragging an element and the container's own
+    // scrollbars all move the paper from a press, and a drag delivers `mousemove` to nobody who measures.
+    workspaceRef.current?.addEventListener('scroll', onMotion, { capture: true, passive: true });
+    viewport.addEventListener('wheel', onMotion, { passive: true });
+    window.addEventListener('pointerdown', onMotion, { passive: true });
+    window.addEventListener('mousedown', onMotion, { passive: true });
+    window.addEventListener('pointerup', onMotion, { passive: true });
+    window.addEventListener('mouseup', onMotion, { passive: true });
+    return () => {
+      workspaceRef.current?.removeEventListener('scroll', onMotion, { capture: true });
+      viewport.removeEventListener('wheel', onMotion);
+      window.removeEventListener('pointerdown', onMotion);
+      window.removeEventListener('mousedown', onMotion);
+      window.removeEventListener('pointerup', onMotion);
+      window.removeEventListener('mouseup', onMotion);
+      if (settleFrameRef.current !== null) cancelAnimationFrame(settleFrameRef.current);
+      settleFrameRef.current = null;
+    };
+  }, [startSettle]);
+
+  /**
+   * The pointer in the ruler's coordinate space, tracked on the **workspace**, not on a page.
+   *
+   * It used to be computed in a page callback, which `PageCanvas` called with the pointer in that page's own
+   * design pixels. That is only ever correct for the page that raised the event, and it is raised by *no one* over an
+   * inactive artboard or the pasteboard between artboards — so in Artboard view the hairline froze at the last
+   * coordinate the active page happened to see and then sat there, stale, while the pointer wandered over its
+   * neighbours.
+   *
+   * Now the listener sits on `workspaceRef` and reads the pointer against the two ruler strips directly, so the
+   * hairline is wherever the pointer is: on the active artboard, on an inactive one, or in the gap between
+   * them. Both rects are *visual* px and the strips are laid out in *layout* px, so the difference divides by
+   * the interface scale exactly as `measureRulers` does.
+   */
+  const cursorFrameRef = useRef<number | null>(null);
+  /** The pointer this frame will map, kept so a move and the frame that follows it never disagree. */
+  const cursorPointRef = useRef<{ clientX: number; clientY: number } | null>(null);
+
+  const paintCursor = useCallback(() => {
+    cursorFrameRef.current = null;
+    const point = cursorPointRef.current;
+    const top = topStripRef.current;
+    const left = leftStripRef.current;
+    if (!point || !top || !left) return;
+    const scale = uiScale > 0 ? uiScale : 1;
+    const topRect = top.getBoundingClientRect();
+    const leftRect = left.getBoundingClientRect();
+    const nextX = (point.clientX - topRect.left) / scale;
+    const nextY = (point.clientY - leftRect.top) / scale;
+    setRulerCursor((old) => {
+      if (old.x === undefined || old.y === undefined) return { x: nextX, y: nextY };
+      // Sub-pixel movement is not worth a render; the hairline is 1.5 px wide.
+      if (Math.abs(old.x - nextX) < 0.5 && Math.abs(old.y - nextY) < 0.5) return old;
+      return { x: nextX, y: nextY };
+    });
+  }, [uiScale]);
+
+  /** One frame in flight at most — a pointer at 1000 Hz must not queue 1000 renders. */
+  const scheduleCursor = useCallback(
+    (clientX: number, clientY: number) => {
+      cursorPointRef.current = { clientX, clientY };
+      if (cursorFrameRef.current !== null) return;
+      cursorFrameRef.current = window.requestAnimationFrame(paintCursor);
+    },
+    [paintCursor]
+  );
+
+  const handleWorkspacePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      scheduleCursor(e.clientX, e.clientY);
+    },
+    [scheduleCursor]
+  );
+
+  const handleWorkspacePointerLeave = useCallback(() => {
+    // Leaving the workspace retires the hairline. A pointer that left while a frame was queued must not get
+    // one painted for it a millisecond later, so the queued point is dropped as well.
+    cursorPointRef.current = null;
+    if (cursorFrameRef.current !== null) {
+      cancelAnimationFrame(cursorFrameRef.current);
+      cursorFrameRef.current = null;
+    }
+    setRulerCursor((old) => (old.x === undefined && old.y === undefined ? old : {}));
+  }, []);
+
+  /**
+   * A view that moves under a cursor that is not moving still moves the hairline.
+   *
+   * Scrolling is observed (the scroll listener below) and so is the paper's size, but two ways the view moves
+   * raise no event the ruler hears: a scroll gesture can still be delivering a frame after the last pointer
+   * move, and the panel room in single view animates `padding` for 160 ms — so one measure on the pointer's
+   * last frame reported the *first* frame of that motion and the ruler lagged behind the paper for the
+   * remainder. Re-mapping from the last known pointer while the view is settling keeps `0"` on the paper.
+   */
+  const remapCursor = useCallback(() => {
+    const point = cursorPointRef.current;
+    if (point) scheduleCursor(point.clientX, point.clientY);
+  }, [scheduleCursor]);
+
+  useLayoutEffect(() => {
+    remapCursor();
+  }, [remapCursor, rulerOrigin.x, rulerOrigin.y, uiScale]);
+
+  useEffect(
+    () => () => {
+      if (cursorFrameRef.current !== null) cancelAnimationFrame(cursorFrameRef.current);
+    },
+    []
+  );
+
+  useNonPassiveTouch(workspaceRef, {
+    onMove: (event) => {
+      onNativePinchMove(event);
+    },
+  });
 
   /**
    * Move zoom and scroll together, and report where it actually settled. Zoom is painted through
@@ -707,39 +1046,54 @@ export const CanvasArea: React.FC = () => {
       {rulerVisible && (
         <div className="flex h-5 w-full bg-white/90 border-b border-slate-200 z-20 flex-shrink-0 shadow-2xs">
           <div className="w-5 h-5 border-r border-slate-200 flex items-center justify-center bg-slate-50 text-[8px] font-mono font-medium text-slate-400 flex-shrink-0">
-            in
+            {sheetGrid ? 'sheet' : pxPerInchFor(activePage) < 96 ? 'ft' : 'in'}
           </div>
-          <div className="flex-1 overflow-hidden relative">
-            <div style={{ marginLeft: '40px' }}>
-              <HorizontalRuler
-                width={activePage.width}
-                zoom={zoom}
-                layoutScale={1 / uiScale}
-                cursorX={cursorPos.x}
-                onAddGuide={(pos) => addGuide('horizontal', pos)}
-              />
-            </div>
+          <div ref={topStripRef} data-ruler-strip="horizontal" className="flex-1 overflow-hidden relative">
+            {/*
+              No offset here on purpose. The ruler's zero is the page's own left edge, measured by
+              `measureRulers` — a fixed strip offset is what put zero 2.56 inches left of the paper.
+            */}
+            <HorizontalRuler
+              trackLength={rulerTrack.w}
+              pageLength={activePage.width}
+              zoom={zoom}
+              inverseLayoutScale={1 / uiScale}
+              pxPerInch={pxPerInchFor(activePage)}
+              measuredPageLength={rulerPaperSize.w}
+              sheet={sheetGrid?.x}
+              origin={rulerOrigin.x}
+              cursorX={rulerCursor.x}
+              onAddGuide={(pos) => addGuide('horizontal', pos)}
+            />
           </div>
         </div>
       )}
 
       {/* Main Workspace Area: Left Ruler + Scrollable Pasteboard Canvas */}
       <div
+        ref={workspaceRef}
         className="flex flex-1 w-full h-full overflow-hidden relative"
         data-canvas-workspace="true"
+        // The ruler's hairline follows the pointer wherever it is in the workspace — the active artboard, an
+        // inactive one, the pasteboard between them — and retires when the pointer leaves.
+        onPointerMove={handleWorkspacePointerMove}
+        onPointerLeave={handleWorkspacePointerLeave}
         {...touchGestures}
       >
         {rulerVisible && (
-          <div className="w-5 bg-white/90 border-r border-slate-200 z-10 flex-shrink-0 overflow-hidden relative shadow-2xs">
-            <div style={{ marginTop: '40px' }}>
-              <VerticalRuler
-                height={activePage.height}
-                zoom={zoom}
-                layoutScale={1 / uiScale}
-                cursorY={cursorPos.y}
-                onAddGuide={(pos) => addGuide('vertical', pos)}
-              />
-            </div>
+          <div ref={leftStripRef} data-ruler-strip="vertical" className="w-5 bg-white/90 border-r border-slate-200 z-10 flex-shrink-0 overflow-hidden relative shadow-2xs">
+            <VerticalRuler
+              trackLength={rulerTrack.h}
+              pageLength={activePage.height}
+              zoom={zoom}
+              inverseLayoutScale={1 / uiScale}
+              pxPerInch={pxPerInchFor(activePage)}
+              measuredPageLength={rulerPaperSize.h}
+              sheet={sheetGrid?.y}
+              origin={rulerOrigin.y}
+              cursorY={rulerCursor.y}
+              onAddGuide={(pos) => addGuide('vertical', pos)}
+            />
           </div>
         )}
 
@@ -749,7 +1103,6 @@ export const CanvasArea: React.FC = () => {
           data-canvas-viewport="true"
           // Divided by the interface scale: the chrome grows on a big screen, the artwork does not.
           style={{ ['--sp-zoom' as string]: zoom / uiScale }}
-          onWheel={handleWheel}
           onMouseDown={handleWorkspaceMouseDown}
           className={`flex-1 h-full overflow-auto relative ${
             viewMode !== 'artboard' || isEditingMaster
@@ -791,7 +1144,7 @@ export const CanvasArea: React.FC = () => {
                   </button>
                 </div>
               )}
-              <PageCanvas onCursorMove={handleCursorMove} />
+              <PageCanvas />
             </div>
           )}
 
@@ -833,11 +1186,7 @@ export const CanvasArea: React.FC = () => {
                       onBeginDrag={(event) => handleArtboardDragStart(idx, event)}
                     />
 
-                    <PageCanvas
-                      page={pg}
-                      pageIndex={idx}
-                      onCursorMove={handleCursorMove}
-                    />
+                    <PageCanvas page={pg} pageIndex={idx} />
                   </div>
                 );
               })}
@@ -919,7 +1268,6 @@ export const CanvasArea: React.FC = () => {
                     <PageCanvas
                       page={pg}
                       pageIndex={idx}
-                      onCursorMove={handleCursorMove}
                     />
                   </div>
                 );
@@ -989,7 +1337,6 @@ export const CanvasArea: React.FC = () => {
                           <PageCanvas
                             page={pg}
                             pageIndex={idx}
-                            onCursorMove={handleCursorMove}
                           />
                         </div>
                       </React.Fragment>
