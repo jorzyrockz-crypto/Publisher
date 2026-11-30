@@ -487,7 +487,12 @@ export function polishPage(page: Page, category: TemplateCategory, hint = ''): P
   else if (best === safeComposed) TEMPLATE_POLISH_STATS.composed += 1;
   else TEMPLATE_POLISH_STATS.keptOriginal += 1;
 
-  return best;
+  // Enforce safe-area placement after candidate selection too: a higher aesthetic score
+  // must never reintroduce essential text beyond the configured page margins.
+  return {
+    ...best,
+    elements: alignToGrid(best, best.elements, TEMPLATE_POLISH_STATS),
+  };
 }
 
 /** Every word on the page, used to pick artwork the copy actually suits. */
