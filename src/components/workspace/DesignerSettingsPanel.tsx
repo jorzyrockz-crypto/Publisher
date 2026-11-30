@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
-import { readIccProfileFile } from '../../utils/iccProfiles';
 import {
   getSavedClipartFreeKey,
   saveClipartFreeKey,
@@ -101,6 +100,7 @@ export const DesignerSettingsPanel: React.FC = () => {
     setProfileBusy(true);
     setProfileError(null);
     try {
+      const { readIccProfileFile } = await import('../../utils/iccProfiles');
       const profile = await readIccProfileFile(file);
       const expectedSpace = project.colorMode === 'cmyk' ? 'CMYK'
         : project.colorMode === 'grayscale' ? 'GRAY' : 'RGB';
