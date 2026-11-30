@@ -73,6 +73,32 @@ try {
   assert.ok(ranked.some((item) => item.id === 'composition-editorial'), 'editorial reframe should appear in ranked suggestions');
   assert.ok(ranked.some((item) => item.id === 'composition-centered'), 'centered showcase should appear in ranked suggestions');
   assert.ok(ranked.every((item) => item.page.elements.length >= page.elements.length), 'suggestions must retain all original page elements');
+  const memoPage = {
+    ...page,
+    id: 'formal-memo',
+    name: 'Office Memorandum',
+    elements: [
+      makeText('memo-title', 'OFFICE MEMORANDUM', 70, 70, 650, 48, 28),
+      makeText('memo-subject', 'SUBJECT: Submission of Reports', 70, 150, 650, 32, 17),
+      makeText('memo-body', 'All concerned personnel are requested to submit the required reports on or before the stated deadline.', 70, 220, 650, 100, 15, { fontWeight: '400' }),
+    ],
+  };
+  const memoRanked = rankDesignCandidates(memoPage, null, { limit: 12, feedback: {} });
+  assert.ok(memoRanked.every((item) => item.id === 'document-tidy'),
+    'formal documents must not receive poster, collage, bento or editorial transformations');
+
+  const posterPage = {
+    ...page,
+    id: 'festival-poster',
+    name: 'Community Festival Event Poster',
+  };
+  const posterRanked = rankDesignCandidates(posterPage, null, { limit: 12, feedback: {} });
+  const posterEligible = new Set([
+    'wave-hero', 'playful', 'swiss-grid', 'photo-collage', 'hero-overlay', 'document-tidy',
+  ]);
+  assert.ok(posterRanked.every((item) => posterEligible.has(item.id)),
+    'event posters must not receive product bento or generic editorial reframe suggestions');
+
   const certificatePage = {
     ...page,
     id: 'formal-certificate',
@@ -105,6 +131,7 @@ try {
   console.log('PASS editorial and centered variants enter the ranked Design Ideas list');
   console.log('PASS ranked suggestions preserve original page content');
   console.log('PASS Swiss Grid is available and photo collage is conditional on an existing photo');
+  console.log('PASS formal documents and event posters receive purpose-appropriate suggestions');
   console.log('PASS certificate suggestions stay formal and preserve required certificate content');
 } finally {
   await server.close();
