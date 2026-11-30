@@ -5004,6 +5004,19 @@ export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) =>
   }
   const { project } = enhanceProject(tpl.project, tpl.category, tpl.thumbnailColor);
   // Then the design pass: artwork, margins, rhythm and contrast (see utils/templatePolish).
-  // The gallery thumbnail renders this project, so what you see is what you get.
-  return { ...tpl, project: polishProject(project, tpl.category) };
+  // Editorial composition may introduce fresh native text boxes, so stamp roles once more
+  // on the final page tree — the exact tree used by the gallery and opened in the editor.
+  const polished = polishProject(project, tpl.category);
+  return {
+    ...tpl,
+    project: {
+      ...polished,
+      pages: polished.pages.map((page) => ({
+        ...page,
+        elements: page.elements.map((el) =>
+          el.type === 'text' ? { ...el, fontRole: el.fontRole ?? inferFontRole(el) } : el,
+        ),
+      })),
+    },
+  };
 });
