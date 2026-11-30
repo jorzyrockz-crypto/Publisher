@@ -3,7 +3,9 @@ import {
   AIDesignAdvice,
   DesignRecommendation,
   generateDesignRecommendations,
+  buildPrestigeFrameLayout,
 } from './designRecommendations';
+import { classifyPagePurpose } from './designIntent';
 import { composeDesignForTarget } from './designBlueprints';
 import { LayoutScore, describeScore, scoreElements } from './layoutScore';
 import {
@@ -58,6 +60,8 @@ function withElements(page: Page, elements: PublisherElement[]): Page {
 
 /** Same content, deliberately re-composed in named styles rather than merely recoloured. */
 function composeVariants(page: Page): Array<{ id: string; title: string; subtitle: string; page: Page }> {
+  // A certificate is a formal artifact, not a blank canvas for generic poster recipes.
+  if (classifyPagePurpose(page) === 'certificate') return [];
   const styles = [
     { id: 'composition-editorial', style: 'editorial' as const, title: 'Editorial Reframe', subtitle: 'A clear left-aligned hierarchy with measured supporting copy' },
     { id: 'composition-centered', style: 'centered' as const, title: 'Centered Showcase', subtitle: 'A balanced, centered composition with a stronger focal point' },
@@ -149,7 +153,41 @@ export function rankDesignCandidates(
   const limit = options?.limit ?? 6;
   const feedback = options?.feedback ?? getFeedback();
 
-  const recommendations = generateDesignRecommendations(page, advice);
+  const purpose = classifyPagePurpose(page);
+  let recommendations = generateDesignRecommendations(page, advice);
+
+  if (purpose === 'certificate') {
+    // Keep the certificate's information architecture intact. Offer only certificate-native
+    // treatments; never surface playful, bento, hero, collage or editorial poster recipes.
+    const certificatePalettes = [
+      {
+        id: 'certificate-classic',
+        title: 'Classic Academic',
+        subtitle: 'Navy ink, warm paper and a restrained gold accent',
+        palette: { bg: '#fdfbf7', text: '#1e293b', muted: '#475569', primary: '#1e3a8a', accent: '#b8873b', headingFont: 'Playfair Display', bodyFont: 'Plus Jakarta Sans' },
+      },
+      {
+        id: 'certificate-modern',
+        title: 'Modern Formal',
+        subtitle: 'Clean white space, charcoal type and a fine blue rule',
+        palette: { bg: '#ffffff', text: '#172033', muted: '#475569', primary: '#243b53', accent: '#4f7cac', headingFont: 'Montserrat', bodyFont: 'Plus Jakarta Sans' },
+      },
+      {
+        id: 'certificate-heritage',
+        title: 'Heritage Prestige',
+        subtitle: 'Ivory paper, deep forest ink and muted antique gold',
+        palette: { bg: '#fbf8f0', text: '#26352d', muted: '#58665c', primary: '#29483b', accent: '#ad8745', headingFont: 'Playfair Display', bodyFont: 'Plus Jakarta Sans' },
+      },
+    ];
+    recommendations = certificatePalettes.map((variant) => ({
+      id: variant.id,
+      title: variant.title,
+      subtitle: variant.subtitle,
+      category: 'color-dark' as const,
+      badge: 'Certificate',
+      previewPage: buildPrestigeFrameLayout(page, variant.palette),
+    }));
+  }
 
   // These are structural alternatives built from the user's own elements, not palette clones.
   // Surface them beside the named recipes so Design Ideas can offer more than the fixed presets.
