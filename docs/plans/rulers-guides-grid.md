@@ -270,16 +270,57 @@ P2 touches templates, so it should not share a PR with behaviour.
 
 ---
 
+---
+
+## Settled: the unit is the product's own
+
+The biggest error in the current ruler is not the 40 px offset, it is that **it counts the wrong thing**.
+Each publication type is measured the way it is bought, and the ruler has to speak that language:
+
+| type | the product is | major tick | minor tick | why |
+|---|---|---|---|---|
+| **Tarpaulin** | a banner, **sold per foot** — "4 × 8", priced per sq ft, eyelets per foot | **1 foot** (`1'` … `8'`) | 6 in, then 1 in when zoomed in | feet is the ordering unit; inches are the subdivision, the way a tape measure works |
+| **Tarpapel** | **N sheets of a named paper**, glued | **the A4 sheet** (the seam) | ¼ sheet | a tarpapel is never ordered in feet — feet are the *result*. The teacher lays out against sheets |
+| **Paper** | a printed page | **1 inch** | ¼ in | Letter/A4, margin presets already in inches |
+
+A tarpaulin's numbers in design px make the present bug plain (`pageSizes.ts`, `pxPerInch: 48`):
+
+| | design px |
+|---|---|
+| 1 inch | **48** |
+| 1 foot (12 in) | 576 |
+| 4 × 8 ft | 2 304 × 4 608 |
+
+`Ruler.tsx` hardcodes `step = 96`, so every tick it labels `1"` on a banner is really **two inches**, and
+a foot tick would land every 96 px instead of 576. The same constant is also why a tarpapel's seams
+cannot be ticked: a seam is `printableW = 11.19 in` of a *different* paper, so the tick ladder has to be
+derived from the sheet, not from the page.
+
+### What follows from it
+
+1. **The tick ladder is a function of the type**, not a constant. `tickUnit(page)` returns
+   `{ unitIn, majors, label }` — feet for a banner, sheet-index for a tarpapel, inches for paper — and the
+   step is chosen so major labels stay ≥ 56 layout px apart at the current zoom (a 4 ft banner at 25 %
+   gets `1'`, at 240 % it gets 6 in).
+2. **The tile overlay and the ruler share the ladder.** The seams the overlay draws and the majors the
+   ruler ticks must be the same numbers. Today they disagree because the overlay computes its own
+   metrics from `DEFAULT_PRINT_SETTINGS` (`paperSize: 'auto'`), which for the Champs banner produces a
+   33.8 in "sheet" and a 256 × 79 cm poster — **three times** the real 84 × 39 cm A4 3 × 2.
+3. **The readout follows the type too**: a tarpaulin reports `4 × 8 ft (48 × 96 in) · 32 sq ft`, a
+   tarpapel reports `3 × 2 A4 · 84.0 × 38.8 cm · 6 sheets`, paper reports `8.5 × 11 in`.
+
 ## Open questions
 
-1. **Units on the ruler.** Default to inches (the school prints use inches, and the margin presets are
-   in inches), with cm available — or default to cm, since A4 and tarpaulin orders in the Philippines are
-   metric? My instinct is **inches for paper, cm for tarpaulin**, chosen by the publication type, which is
-   the same "dynamic by type" rule you asked for.
-2. **Tarpaulin hem.** 30 mm is the common weld; some shops do 25 mm and some 40. Does that need to be a
-   setting, or a sensible default with an override?
+1. ~~Units on the ruler.~~ **Settled:** per type — feet for tarpaulin (the product is sold per foot),
+   the A4 sheet for tarpapel, inches for paper. Inches survive as the subdivision everywhere.
+2. **Tarpaulin hem.** 30 mm is the common weld; some shops do 25 mm and some 40. Default with an
+   override, and expressed in **inches** on the page (≈1.2 in) even though the ruler majors in feet.
 3. **Should the 27 out-of-margin text boxes be treated as bugs to fix, or as intentional edge-to-edge
    design?** If any of them are deliberate, the margin box needs an "ignore" flag per element rather
    than a tolerance.
 4. **Guides scope default.** Per page (today) or per document? I would default *document* and let a page
    opt out, since a column grid is a property of the design, not of page 3.
+5. **Tarpaulin origin.** Feet marked from the top-left corner, or from the centre? Centre matters for a
+   banner whose content is centred, and some shops mark eyelets from the centre.
+6. **Tarpapel seam labels.** `SHEET 2` in words, or a bare tick at each seam? Words take room on a 20 px
+   strip; a bare tick needs the overlay legend to say what it is.
