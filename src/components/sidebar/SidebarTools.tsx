@@ -7,7 +7,7 @@ import { SchoolClipartPanel } from './SchoolClipartPanel';
 /**
  * Tools — the jobs that begin with material, not with a blank page.
  *
- * Collage Maker and Tarpaulin Printer open as modals: they are self-contained jobs with their own
+ * Collage Maker and Tarpapel Printer open as modals: they are self-contained jobs with their own
  * preview and their own exit. Story Kit is different — it is a library you pick from while the page
  * stays visible — so it opens *in place*, as a panel inside this sidebar with a way back to Tools.
  * One list, two destinations, chosen by what the job needs rather than by taste.
@@ -188,7 +188,7 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
           onClick={() => setIsCollageModalOpen(true)}
         />
         <ToolBanner
-          title="Tarpaulin Printer"
+          title="Tarpapel Printer"
           hint={compact ? 'A4 sheets' : 'Any design, on A4 sheets'}
           art="tarpapel"
           theme={theme}

@@ -19,7 +19,9 @@
  *
  *   npm run check:modals
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 let passed = 0;
 const failures = [];
@@ -284,14 +286,6 @@ check(
 );
 check('the greedy pattern is gone', !/\[\^}\]\+/.test(bulk), '`[^}]+` reintroduces the trailing-space key');
 
-/* ── report ─────────────────────────────────────────────────────────────────────────── */
-if (failures.length) {
-  console.log(`\n${failures.length} modal check(s) failed:\n`);
-  for (const failure of failures) console.log(`  ✗ ${failure}`);
-  console.log(`\n${passed} passed, ${failures.length} failed\n`);
-  process.exit(1);
-}
-
 /* ── every modal fits the visible window, at any UI scale ──────────────────────────── */
 
 /**
@@ -333,11 +327,195 @@ if (failures.length) {
   );
 
   // A capped card is only useful if something inside scrolls; otherwise the cap just hides the footer.
-  const unscrollable = overlays.filter(
+  //
+  // Scoped to the overlays that actually cap a card (`max-h-`). The other two are full-bleed surfaces — the
+  // splash screen and the toast/alert overlay — which have no card to cap and therefore nothing to scroll. The
+  // rule is narrowed by the property that makes it meaningful, not by a list of filenames that a new file could
+  // simply not be added to.
+  const capped = overlays.filter((file) => /max-h-/.test(readFileSync(file, 'utf8')));
+  const unscrollable = capped.filter(
     (file) => !/overflow-y-auto|overflow-auto/.test(readFileSync(file, 'utf8'))
   );
   check('every modal has a scrolling region inside its cap', unscrollable.length === 0, unscrollable.join(', '));
 }
 
 
+/* ── the first-run guides ──────────────────────────────────────────────────────────────── */
+/*
+ * Three tools carry a guide; the rest deliberately do not. A guide is a claim that the tool cannot be understood
+ * by looking at it, and that claim is only worth making three times.
+ *
+ * What is asserted is what a guide can get wrong: a bullet list that grew into a manual, a picture that was never
+ * shipped, an id that collides (which would silence two guides with one checkbox), and a guide that exists in the
+ * data with no tool mounting it — the failure mode where the file looks complete and nothing renders.
+ */
+const { TOOL_GUIDES } = await import('../src/constants/toolGuides.ts');
+const guides = Object.entries(TOOL_GUIDES);
+const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
+
+check('three tools have a guide, and only three', guides.length === 3, guides.map(([k]) => k).join(', '));
+
+const expectedGuides = ['collage', 'tarpapel', 'merge-print'];
+check(
+  'the guides are the three tools that need one',
+  expectedGuides.every((id) => guides.some(([key]) => key === id)),
+  guides.map(([key]) => key).join(', ')
+);
+
+check(
+  'every guide is short enough to read in one look',
+  guides.every(([, g]) => g.bullets.length === 3),
+  guides.filter(([, g]) => g.bullets.length !== 3).map(([k]) => `${k}: ${TOOL_GUIDES[k].bullets.length}`).join(', ')
+);
+
+check(
+  'every bullet is one line of instruction',
+  guides.every(([, g]) => g.bullets.every((b) => b.length > 12 && b.length <= 80)),
+  guides
+    .flatMap(([k, g]) => g.bullets.filter((b) => b.length < 12 || b.length > 80).map((b) => `${k}: ${b}`))
+    .join(' · ')
+);
+
+check(
+  'every guide names the tool and says what it is for',
+  guides.every(([, g]) => g.title.trim().length > 3 && g.purpose.trim().length > 20),
+  guides.filter(([, g]) => g.title.trim().length <= 3 || g.purpose.trim().length <= 20).map(([k]) => k).join(', ')
+);
+
+check(
+  'guide ids are unique, so one checkbox cannot silence two tools',
+  new Set(guides.map(([, g]) => g.id)).size === guides.length,
+  guides.map(([, g]) => g.id).join(', ')
+);
+
+check(
+  'every guide declares an image that is actually shipped',
+  guides.every(([, g]) => existsSync(join(PUBLIC_DIR, g.image.replace(/^\.\//, '')))),
+  guides.filter(([, g]) => !existsSync(join(PUBLIC_DIR, g.image.replace(/^\.\//, '')))).map(([k]) => k).join(', ')
+);
+
+check(
+  'every guide image says what it shows',
+  guides.every(([, g]) => (g.imageAlt ?? '').trim().length > 10),
+  guides.filter(([, g]) => (g.imageAlt ?? '').trim().length <= 10).map(([k]) => k).join(', ')
+);
+
+// The guide is data; a guide nobody mounts is a file, not a feature.
+const mounted = {
+  collage: 'src/components/modals/CollageModal.tsx',
+  tarpapel: 'src/components/modals/TarpapelModal.tsx',
+  'merge-print': 'src/components/modals/BulkCertificateModal.tsx',
+};
+const unmounted = Object.entries(mounted).filter(
+  ([key, file]) => !readFileSync(file, 'utf8').includes(`TOOL_GUIDES['${key}']`) && !readFileSync(file, 'utf8').includes(`TOOL_GUIDES.${key}`)
+);
+check('every guide is mounted by its tool', unmounted.length === 0, unmounted.map(([k]) => k).join(', '));
+
+// "Don't show this again" is only acceptable if there is a way back.
+const noWaysBack = Object.values(mounted).filter(
+  (file) => !/aria-label="Show the guide"/.test(readFileSync(file, 'utf8'))
+);
+check('every guided tool can reopen its guide', noWaysBack.length === 0, noWaysBack.join(', '));
+
+
+/*
+ * ── The guide card's behaviour ─────────────────────────────────────────────────────────────────────────
+ *
+ * Three things about the card are easy to break by tidying and invisible in a screenshot: the banner has to
+ * contain square art rather than crop it, every way out has to honour the checkbox, and Escape has to belong to
+ * the guide rather than to the tool underneath.
+ */
+
+// `cover` in a 4:1.4 band cut half the height off the square clay renders — including the grid the Collage
+// picture exists to show.
+const cropped = guides.filter(([, g]) => (g.imageFit ?? 'contain') === 'cover');
+check('square art is contained, never cropped to the band', cropped.length === 0, cropped.map(([k]) => k).join(', '));
+
+// A field sampled from the art, not the neutral grey, which read as a letterbox.
+check(
+  'every banner field is a colour sampled from its art',
+  guides.every(([, g]) => /^#[0-9a-f]{6}$/i.test(g.imageBg ?? '')),
+  guides.filter(([, g]) => !/^#[0-9a-f]{6}$/i.test(g.imageBg ?? '')).map(([k]) => k).join(', ')
+);
+
+const guideCard = readFileSync('src/components/common/ToolGuide.tsx', 'utf8');
+const overlayOnly = guideCard.slice(guideCard.indexOf('export const ToolGuideOverlay'), guideCard.indexOf('export const GuideGate'));
+
+// Three exits — the ✕, the scrim, the button — and exactly one of them may own the tick logic. If any exit calls
+// `onDismiss` directly, a ticked checkbox is dropped on the floor by that exit.
+// The ✕'s handler is written *before* its `aria-label`, so the props to inspect are the ones leading up to the
+// label rather than the ones following it.
+const labelAt = overlayOnly.indexOf('aria-label="Close the guide"');
+const xHandler = labelAt < 0 ? undefined : /onClick=\{(\w+)\}(?![\s\S]*onClick)/.exec(overlayOnly.slice(Math.max(0, labelAt - 400), labelAt))?.[1];
+const scrimHandler = /fixed inset-0 z-\[140\][\s\S]{0,500}?onClick=\{(\w+)\}/.exec(overlayOnly)?.[1];
+const directDismiss = /onClick=\{onDismiss\}/.test(overlayOnly);
+check(
+  'the ✕ and the scrim both go through the same dismiss as the button',
+  xHandler === 'close' && scrimHandler === 'close' && !directDismiss,
+  `x=${xHandler} scrim=${scrimHandler} direct=${directDismiss}`
+);
+check(
+  'only the shared dismiss remembers the checkbox',
+  (overlayOnly.match(/onDismiss\(\)/g) ?? []).length === 1,
+  String((overlayOnly.match(/onDismiss\(\)/g) ?? []).length)
+);
+
+// Escape is claimed on the capture phase because TarpapelModal already listens there and would close the tool.
+check(
+  'Escape closes the guide before the tool can take the key',
+  /addEventListener\('keydown', onKey, true\)/.test(guideCard) && /stopImmediatePropagation/.test(guideCard),
+  'no capture-phase Escape'
+);
+
+check(
+  'the guide stacks its footer rather than fitting two controls into one 208 px row',
+  /space-y-2\.5 border-t/.test(guideCard) && /w-full px-3\.5 py-2 rounded-xl bg-\[#5c4bb8\]/.test(guideCard),
+  'footer is still a single row'
+);
+
+// Escape: the guide claims it, and the tool underneath stands down. Registration order cannot be relied on —
+// the tool's listener is the older one when the guide is raised mid-session with the "?" — so the guard is the
+// check, not the phase.
+check(
+  'the guide holds the Escape claim while it is on screen',
+  /setGuideOpen\(true\)/.test(guideCard) && /setGuideOpen\(false\)/.test(guideCard),
+  'guide never raises the claim'
+);
+check(
+  'a tool that closes itself on Escape stands down while a guide is up',
+  /e\.key === 'Escape' && !isAGuideOpen\(\)/.test(tarpapel),
+  'TarpapelModal would close the tool from under the guide'
+);
+
+// Notifications are z-[300] against the guide's z-[140]: a card above the guide owns Escape, not the guide.
+check(
+  'the guide does not swallow Escape meant for a notification above it',
+  /alertdialog/.test(guideCard),
+  'a stuck confirm card would block the tool underneath'
+);
+
+// One name for the tool, in every place a teacher can read it.
+const NAME_FILES = [
+  'src/components/sidebar/SidebarTools.tsx',
+  'src/components/workspace/TopBar.tsx',
+  'src/components/modals/TarpapelModal.tsx',
+  'src/components/statusbar/DisplayPopover.tsx',
+];
+const stillTarpaulin = NAME_FILES.filter((file) => /Tarpaulin Printer|Print as Tarpaulin|'Tarpaulin tiles'/.test(readFileSync(file, 'utf8')));
+check('the tool is called Tarpapel Printer everywhere the reader sees it', stillTarpaulin.length === 0, stillTarpaulin.join(', '));
+
 console.log(`Modals: ${passed} checks passed — Merge & Print follows Tarpapel and Collage.`);
+
+/* ── report ─────────────────────────────────────────────────────────────────────────── */
+
+/*
+ * Last, deliberately. This used to sit halfway up the file, which meant every check below it — the
+ * window-fit assertions and the guide card's — could fail while the script printed the success line and
+ * exited 0. A gate that cannot fail is not a gate.
+ */
+if (failures.length) {
+  console.log(`\n${failures.length} modal check(s) failed:\n`);
+  for (const failure of failures) console.log(`  ✗ ${failure}`);
+  console.log(`\n${passed} passed, ${failures.length} failed\n`);
+  process.exit(1);
+}

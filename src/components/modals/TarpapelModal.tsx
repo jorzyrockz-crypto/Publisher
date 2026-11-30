@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Download, Image as ImageIcon, Printer, Search, Sparkles, X } from 'lucide-react';
+import { Check, Download, HelpCircle, Image as ImageIcon, Printer, Search, Sparkles, X } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import type { DocumentProject, ImageElement, Page } from '../../types/publisher';
 import { TEMPLATES } from '../../constants/templates';
@@ -11,10 +11,13 @@ import {
   type PrintSettings,
 } from '../../utils/printUtils';
 import { exportTarpapelPdf } from '../../utils/pdfExport';
+import { GuideGate } from '../common/ToolGuide';
+import { TOOL_GUIDES } from '../../constants/toolGuides';
+import { isAGuideOpen } from '../../utils/toolGuides';
 import { printTarpapelPoster } from '../../utils/printTarpapel';
 
 /**
- * Print as Tarpaulin.
+ * Print as Tarpapel.
  *
  * Every design in the workarea is a source: any page of any open tab, any wall-sized gallery
  * template, or a file from disk. The modal does the choosing and the previewing; the printing is
@@ -103,6 +106,11 @@ const FIELD =
 const LABEL = 'block text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#7b8794] mb-1';
 
 export const TarpapelModal: React.FC = () => {
+  /**
+   * The first-run guide. `guideRequest` is bumped by the "?" in the header, which is what reopens a guide the
+   * reader has switched off — without it "don't show this again" would be a one-way door.
+   */
+  const [guideRequest, setGuideRequest] = useState(0);
   const {
     project,
     workspaceTabs,
@@ -205,7 +213,9 @@ export const TarpapelModal: React.FC = () => {
   useEffect(() => {
     if (!isTarpapelModalOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      // A guide on top of this tool owns Escape. Closing the tool from under the card the reader is looking at
+      // would take the workspace away with it — see `isAGuideOpen`.
+      if (e.key === 'Escape' && !isAGuideOpen()) {
         e.stopPropagation();
         setIsTarpapelModalOpen(false);
       }
@@ -363,7 +373,7 @@ export const TarpapelModal: React.FC = () => {
       onClick={() => setIsTarpapelModalOpen(false)}
     >
       <div
-        className="w-full max-w-5xl h-full max-h-[820px] overflow-hidden bg-white rounded-2xl shadow-2xl border border-[#e5e9ee] flex flex-col"
+        className="relative w-full max-w-5xl h-full max-h-[820px] overflow-hidden bg-white rounded-2xl shadow-2xl border border-[#e5e9ee] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -373,7 +383,7 @@ export const TarpapelModal: React.FC = () => {
           </div>
           <div className="min-w-0">
             <h2 className="text-[13.5px] font-bold text-[#161a22] leading-tight">
-              Print as Tarpaulin
+              Print as Tarpapel
             </h2>
             <p className="text-[10.5px] text-[#7b8794] leading-tight">
               Any design in the workarea, printed on ordinary sheets and glued into one poster.
@@ -389,6 +399,15 @@ export const TarpapelModal: React.FC = () => {
           </div>
           <button
             type="button"
+            onClick={() => setGuideRequest((n) => n + 1)}
+            className="w-8 h-8 rounded-lg text-[#8a94a0] hover:bg-[#f4f6f9] flex items-center justify-center cursor-pointer"
+            aria-label="Show the guide"
+            title="How this tool works"
+          >
+            <HelpCircle size={15} />
+          </button>
+          <button
+            type="button"
             onClick={() => setIsTarpapelModalOpen(false)}
             className="w-8 h-8 rounded-lg text-[#8a94a0] hover:bg-[#f4f6f9] flex items-center justify-center cursor-pointer"
             aria-label="Close"
@@ -396,6 +415,13 @@ export const TarpapelModal: React.FC = () => {
             <X size={16} />
           </button>
         </div>
+
+        {/* The guide rides above the workspace; the tool is already loaded behind it. */}
+        <GuideGate
+          guide={TOOL_GUIDES.tarpapel}
+          open={isTarpapelModalOpen}
+          reopenSignal={guideRequest}
+        />
 
         <div className="flex-1 min-h-0 flex flex-col md:flex-row">
           {/* Left rail: source + sheet controls */}

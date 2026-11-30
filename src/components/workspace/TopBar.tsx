@@ -76,7 +76,7 @@ export const TopBar: React.FC = () => {
     { label: 'WordArt Gallery', icon: '✨', action: () => setIsWordArtModalOpen(true) },
     { label: 'Export to PDF', icon: '📄', action: () => exportToPdf(project) },
     {
-      label: 'Print as Tarpaulin',
+      label: 'Print as Tarpapel',
       icon: '🧷',
       action: () => setIsTarpapelModalOpen(true),
     },
