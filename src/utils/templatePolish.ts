@@ -235,13 +235,14 @@ function alignToGrid(
   page: Page,
   elements: PublisherElement[],
   stats: PolishStats,
+  enforceTextSafeArea = false,
 ): PublisherElement[] {
   const m = page.margins;
   const rightEdge = page.width - m.right;
   const bottomEdge = page.height - m.bottom;
 
   return elements.map((el) => {
-    if (el.type === "text") {
+    if (el.type === "text" && enforceTextSafeArea) {
       const next = { ...el };
       const safeWidth = Math.max(1, rightEdge - m.left);
       const safeHeight = Math.max(1, bottomEdge - m.top);
@@ -487,12 +488,7 @@ export function polishPage(page: Page, category: TemplateCategory, hint = ''): P
   else if (best === safeComposed) TEMPLATE_POLISH_STATS.composed += 1;
   else TEMPLATE_POLISH_STATS.keptOriginal += 1;
 
-  // Enforce safe-area placement after candidate selection too: a higher aesthetic score
-  // must never reintroduce essential text beyond the configured page margins.
-  return {
-    ...best,
-    elements: alignToGrid(best, best.elements, TEMPLATE_POLISH_STATS),
-  };
+  return best;
 }
 
 /** Every word on the page, used to pick artwork the copy actually suits. */
@@ -512,6 +508,21 @@ export function polishProject(
   const hint = hintFor(project);
   return {
     ...project,
-    pages: project.pages.map((page) => polishPage(page, category, hint)),
+    pages: project.pages.map((page) => {
+      const polished = polishPage(page, category, hint);
+      // Apply strict safe-area rules to the template catalogue only. Certificate-specific
+      // furniture and fixed-format forms retain their authored geometry.
+      return category === "Champs Reading"
+        ? polished
+        : {
+            ...polished,
+            elements: alignToGrid(
+              polished,
+              polished.elements,
+              TEMPLATE_POLISH_STATS,
+              true,
+            ),
+          };
+    }),
   };
 }
