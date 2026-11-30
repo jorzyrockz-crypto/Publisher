@@ -2100,6 +2100,29 @@ html.dark .sp-tool-banner[data-tone='amber'] .sp-tool-banner__title {
 html.dark .sp-tool-banner[data-tone='teal'] .sp-tool-banner__title {
   color: #8fdcd2;
 }
+/*
+ * Rose, added last, shipped without the rules its three siblings have — so the Merge & Print card's title sat at
+ * `#9f2948` on the banner's night ground `#1c1d24`, **2.26:1**, well under AA. Nothing caught it: `check:dark` scans
+ * `text-[#hex]` utilities in `.tsx`, and this palette reaches a class string through a data table (`TONES[tone].title`),
+ * so the hex was never a literal for the gate to find.
+ *
+ * The second rose card — AI Image Generator — is what made the gap matter rather than merely exist, and fixing the
+ * *tone* fixed both at once: a palette key is shared, which is the reason to fix it here by tone instead of patching
+ * one card's classes.
+ *
+ * `check:ai-studio` now reads `TONES` and measures `index.css` instead. The three rules below are what it asserts —
+ * the fourth sibling rule is `sp-tool-banner__hint`, which is tone-independent and sits after them.
+ */
+html.dark .sp-tool-banner[data-tone='rose'] {
+  border-color: #4a2630 !important;
+}
+html.dark .sp-tool-banner[data-tone='rose']:hover {
+  border-color: #8a4152 !important;
+  box-shadow: 0 6px 18px -6px rgba(214, 100, 130, 0.45);
+}
+html.dark .sp-tool-banner[data-tone='rose'] .sp-tool-banner__title {
+  color: #ffadc0;
+}
 html.dark .sp-tool-banner__hint {
   color: #8b96a3;
 }

@@ -51,12 +51,15 @@ import {
 } from '../../constants/studioBarOptions';
 import { layoutStickerRow } from '../../utils/studioInsertLayout';
 import { removeImageBackground } from '../../utils/bgRemoval';
-import { X, Info, SlidersHorizontal } from 'lucide-react';
+import { X, Info, SlidersHorizontal, HelpCircle, Wand2 } from 'lucide-react';
 import { PromptBar } from './aiStudio/PromptBar';
 import { IdeaGallery } from './aiStudio/IdeaGallery';
 import { MyImages } from './aiStudio/MyImages';
 import { ResultTray } from './aiStudio/ResultTray';
 import { OptionsSheet } from './aiStudio/OptionsSheet';
+import { GuideGate } from '../common/ToolGuide';
+import { TOOL_GUIDES } from '../../constants/toolGuides';
+import { isAGuideOpen } from '../../utils/toolGuides';
 
 const HISTORY_LIMIT = 24;
 
@@ -107,6 +110,11 @@ export const AIImageModal: React.FC = () => {
 
   /* ── the surface ──────────────────────────────────────────────────────────────────────── */
   const [activeTab, setActiveTab] = useState<'explore' | 'mine'>('explore');
+  /**
+   * Bumped by the header's "?", which reopens the guide even after "don't show this again" — without it that
+   * checkbox is a one-way door. Same pattern as `TarpapelModal`.
+   */
+  const [guideRequest, setGuideRequest] = useState(0);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
 
@@ -286,7 +294,24 @@ export const AIImageModal: React.FC = () => {
   useEffect(() => {
     if (!isAIImageModalOpen) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) setIsAIImageModalOpen(false);
+      /*
+       * Three conditions, and the third is the one worth explaining.
+       *
+       * `!isAGuideOpen()` is not defensive padding — it is the same guard Tarpapel carries, for the same reason: two
+       * listeners on `window` can both answer one Escape, and "which one is first" is decided by phase and then by
+       * registration order, neither of which is written down anywhere the next editor will look. The guide holds the
+       * claim while it is up (`setGuideOpen`), so a tool that stands down on that claim cannot close behind a guide
+       * the reader is still reading.
+       *
+       * What keeps it honest is that the check is *reachable*. In a capture-phase listener it would be the guard that
+       * matters, because registration order can put this listener first; here, on bubble, the guide's
+       * `stopImmediatePropagation()` means the key usually never arrives and the guard is a second line rather than
+       * the first. Moving this listener into capture — the obvious tidy-up, since three of its siblings are there —
+       * is exactly what would make the guard load-bearing, so the comment is here to stop that edit being made blind.
+       */
+      if (event.key === 'Escape' && !event.defaultPrevented && !isAGuideOpen()) {
+        setIsAIImageModalOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -584,7 +609,7 @@ export const AIImageModal: React.FC = () => {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Create an image"
+        aria-label="AI Image Generator"
         /*
          * `h-[min(680px,100%)]`, not `max-h-full`: a *cap* lets the content decide the height, which is exactly how
          * switching to an empty My images shrank the card. A floor of 680 px with `100%` as the ceiling means the
@@ -595,15 +620,33 @@ export const AIImageModal: React.FC = () => {
         className="relative flex h-[min(680px,100%)] w-full max-w-6xl flex-col overflow-hidden rounded-[16px] border border-line bg-surface shadow-[0_20px_70px_rgba(21,35,45,0.22)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header: the name, what will be made, and two quiet actions plus the only close. */}
-        <header className="flex shrink-0 items-center gap-2 px-5 pb-1 pt-3">
-          <h2 className="text-[18px] font-semibold tracking-tight text-ink">Create an image</h2>
-          <span className="hidden truncate text-2xs text-ink-muted sm:inline">
-            {styleSpec.label} · {selectedRatio.label}
-            {variation > 1 && ` · ${variation} takes`}
-          </span>
+        {/*
+          Header — the same row the other three tools draw: a tinted emblem, a 13.5 px title with a 10.5 px subtitle
+          stacked under it, then quiet actions and the only close.
 
-          <div className="ml-auto flex items-center gap-1">
+          It used to be an 18 px heading with the subtitle trailing on the same line and no emblem, which is a page
+          heading inside tool chrome. Three cards in the Tools drawer open modals; this is the fourth, and its header
+          now reads as the same kind of thing. The `?` is here for the same reason Tarpapel has one: a guide whose
+          checkbox says "don't show this again" needs a way back.
+        */}
+        <header className="flex h-[58px] shrink-0 items-center gap-3 border-b border-[#eef1f5] px-5">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#efeafd] text-[#5c4bb8]">
+            <Wand2 size={17} />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-[13.5px] font-bold leading-tight text-[#161a22]">AI Image Generator</h2>
+            {/*
+              The subtitle is the bar's own summary — Look, shape, takes — because the bar is below it and the reader
+              should be able to read what is about to be made without scanning four segments. It stays on one line
+              and truncates: a subtitle that wraps would make the header taller than the tools' 58 px.
+            */}
+            <p className="truncate text-[10.5px] leading-tight text-[#7b8794]">
+              {styleSpec.label} · {selectedRatio.label}
+              {variation > 1 && ` · ${variation} takes`}
+            </p>
+          </div>
+
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={() => setOptionsOpen((v) => !v)}
@@ -628,15 +671,31 @@ export const AIImageModal: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setIsAIImageModalOpen(false)}
-              title="Close Studio"
-              aria-label="Close Studio"
-              className="rounded-lg p-1.5 text-ink-secondary transition-colors hover:bg-surface-sunken hover:text-ink cursor-pointer"
+              onClick={() => setGuideRequest((n) => n + 1)}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#8a94a0] hover:bg-[#f4f6f9]"
+              aria-label="Show the guide"
+              title="How this tool works"
             >
-              <X size={17} />
+              <HelpCircle size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsAIImageModalOpen(false)}
+              title="Close"
+              aria-label="Close"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#8a94a0] hover:bg-[#f4f6f9]"
+            >
+              <X size={16} />
             </button>
           </div>
         </header>
+
+        {/* The guide rides above the workspace; the tool is already loaded behind it. */}
+        <GuideGate
+          guide={TOOL_GUIDES['ai-studio']}
+          open={isAIImageModalOpen}
+          reopenSignal={guideRequest}
+        />
 
         {showAbout && (
           <div className="mx-5 mt-1 shrink-0 rounded-[10px] border border-line bg-surface-sunken px-3 py-2 text-[10px] leading-relaxed text-ink-body">
@@ -669,7 +728,7 @@ export const AIImageModal: React.FC = () => {
         </div>
 
         {/* Tabs and the count. Underlined rather than boxed: the gallery below is the page, not a tab panel. */}
-        <div className="flex shrink-0 items-center gap-4 border-b border-line px-5 pt-2">
+        <div className="flex shrink-0 items-center gap-4 border-b border-[#eef1f5] px-5 pt-2">
           {(
             [
               { id: 'explore' as const, label: 'Explore ideas' },

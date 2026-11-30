@@ -15,7 +15,7 @@ export const BarSegment: React.FC<{ label: string; value: string; chevron?: bool
   chevron,
 }) => (
   <span className="flex min-w-0 flex-col leading-tight">
-    <span className="text-2xs font-medium text-ink-muted">{label}</span>
+    <span className="text-2xs font-medium text-[#7b8794]">{label}</span>
     <span className="flex items-center gap-1 text-meta font-semibold text-ink">
       <span className="max-w-[88px] truncate md:max-w-[112px]">{value}</span>
       {chevron && <ChevronDown size={11} className="shrink-0 text-ink-faint" aria-hidden />}

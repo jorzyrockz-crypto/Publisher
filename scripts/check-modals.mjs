@@ -364,8 +364,14 @@ check('the greedy pattern is gone', !/\[\^}\]\+/.test(bulk), '`[^}]+` reintroduc
 
 /* ── the first-run guides ──────────────────────────────────────────────────────────────── */
 /*
- * Three tools carry a guide; the rest deliberately do not. A guide is a claim that the tool cannot be understood
- * by looking at it, and that claim is only worth making three times.
+ * Four tools carry a guide; the rest deliberately do not. A guide is a claim that the tool cannot be understood
+ * by looking at it.
+ *
+ * It was three, and the claim was that it was "only worth making three times". The generator makes it four: it is the
+ * one tool here that begins with nothing — no photos, no class list, no design — and its two decisions (a Look with a
+ * preview, an engine that decides how many takes you get) are exactly the kind of thing a first-time reader cannot
+ * infer by looking. The count is asserted rather than derived on purpose: adding a fifth should be an argument, not a
+ * discovery.
  *
  * What is asserted is what a guide can get wrong: a bullet list that grew into a manual, a picture that was never
  * shipped, an id that collides (which would silence two guides with one checkbox), and a guide that exists in the
@@ -375,11 +381,11 @@ const { TOOL_GUIDES } = await import('../src/constants/toolGuides.ts');
 const guides = Object.entries(TOOL_GUIDES);
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
-check('three tools have a guide, and only three', guides.length === 3, guides.map(([k]) => k).join(', '));
+check('four tools have a guide, and only four', guides.length === 4, guides.map(([k]) => k).join(', '));
 
-const expectedGuides = ['collage', 'tarpapel', 'merge-print'];
+const expectedGuides = ['ai-studio', 'collage', 'tarpapel', 'merge-print'];
 check(
-  'the guides are the three tools that need one',
+  'the guides are the four tools that need one',
   expectedGuides.every((id) => guides.some(([key]) => key === id)),
   guides.map(([key]) => key).join(', ')
 );

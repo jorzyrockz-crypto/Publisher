@@ -221,7 +221,7 @@ const IdeaCard: React.FC<{
       ) : (
         /* The notebook card: the reference's one text tile, and the fallback when artwork is missing. */
         <span className="block px-3.5 py-3.5">
-          <span className="block text-2xs font-semibold uppercase tracking-wider text-ink-muted">
+          <span className="block text-2xs font-semibold uppercase tracking-wider text-[#7b8794]">
             {entry.category === 'stickers' ? 'Sticker' : 'Idea'}
           </span>
           <span className="mt-1 block text-body leading-snug text-ink-body">

@@ -87,7 +87,7 @@ export const LookMenu: React.FC<LookMenuProps> = ({
         <>
           <LookThumb spec={current} />
           <span className="flex min-w-0 flex-col leading-tight">
-            <span className="text-2xs font-medium text-ink-muted">Look</span>
+            <span className="text-2xs font-medium text-[#7b8794]">Look</span>
             <span className="max-w-[88px] truncate text-meta font-semibold text-ink md:max-w-[112px]">
               {current.label}
             </span>
@@ -111,7 +111,7 @@ export const LookMenu: React.FC<LookMenuProps> = ({
               className={index === 0 ? '' : 'mt-2 border-t border-line-soft pt-2'}
             >
               <div className="flex items-baseline justify-between gap-2 px-0.5">
-                <h4 className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-muted">
+                <h4 className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#7b8794]">
                   {shelf.label}
                 </h4>
                 <span className="shrink-0 text-[9px] tabular-nums text-ink-faint">{styles.length}</span>
@@ -172,7 +172,7 @@ const LookTile: React.FC<{
         </span>
       )}
     </span>
-    <span className="line-clamp-2 block text-[9px] leading-tight text-ink-muted">{spec.bestFor}</span>
+    <span className="line-clamp-2 block text-[9px] leading-tight text-[#7b8794]">{spec.bestFor}</span>
     {spec.needsCloud && (
       <span className="mt-0.5 block text-[9px] font-semibold text-amber-700">Cloud AI only</span>
     )}

@@ -518,21 +518,64 @@ if (trayEl) {
 /* 9. closing: a backdrop click must not, the × and Escape must */
 {
   const closeCallsBefore = calls.close;
+  /* The tools' header shape: a tinted emblem, the name, and a way back into the guide. */
+  const header = q('header');
+  check(
+    'the header wears the other tools\' emblem',
+    Boolean(header?.querySelector('div.bg-\\[\\#efeafd\\]')) || /efeafd/.test(header?.innerHTML ?? ''),
+    'emblem'
+  );
+  check(
+    'the header is named for what the tool is',
+    text().includes('AI Image Generator'),
+    'header name'
+  );
+  check(
+    'the header offers a way back into its guide',
+    Boolean(qa('button').find((b) => b.getAttribute('aria-label') === 'Show the guide')),
+    'guide button'
+  );
+
   const overlay = q('[data-studio-overlay]');
   await click(overlay);
   check('a click on the dimmed backdrop leaves the studio open', calls.close === closeCallsBefore, 'backdrop');
 
-  const closeBtn = qa('button').find((b) => b.getAttribute('aria-label') === 'Close Studio');
-  check('the header still offers one close', Boolean(closeBtn), 'Close Studio');
+  /* `Close`, not `Close Studio`: the other three tools label theirs `Close`, and "Studio" was a word this dialog used
+     for itself and nowhere else in the app. */
+  const closeBtn = qa('button').find((b) => b.getAttribute('aria-label') === 'Close');
+  check('the header still offers one close', Boolean(closeBtn), 'Close');
   if (closeBtn) {
     await click(closeBtn);
     check('the × closes the studio', calls.close === closeCallsBefore + 1, `${calls.close} closes`);
   }
 
+  /*
+   * Escape, with the guide up — the sequence `isAGuideOpen` exists for.
+   *
+   * Measured, not assumed. The console order for one press was "guide: claiming escape" and nothing from the studio,
+   * with the close counter unchanged: the guide takes Escape in capture and calls `stopImmediatePropagation()`, so the
+   * studio's bubble listener never runs. That means `!defaultPrevented` alone already protects the studio here, and
+   * removing `!isAGuideOpen()` changes nothing this harness can observe — checked by mutation, both ways, and both
+   * pass. The guard is therefore *not* demonstrated by this file, and the check below does not pretend to.
+   *
+   * What is checked is the contract the reader can see: one Escape closes the guide and leaves the tool standing
+   * behind it, and a second closes the tool. The 1→1→2 counter is the × above (+1) plus that second key (+1).
+   */
+  const guideUp = () => Boolean(q('[aria-labelledby^="tool-guide"]'));
+  const studioUp = () => Boolean(q('[data-studio-overlay]'));
+  check('the first open raised the guide', guideUp(), 'guide card');
+
   await actFn(async () => {
     dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   });
-  check('Escape closes the studio too', calls.close === closeCallsBefore + 2, `${calls.close} closes`);
+  check('one Escape closes the guide', !guideUp(), 'guide card still up');
+  check('and leaves the studio standing', studioUp(), `overlay ${studioUp()}, closes ${calls.close} (was ${closeCallsBefore})`);
+
+  await actFn(async () => {
+    dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  });
+  /* +1 for the × above, +1 for this key — the guide's Escape contributed nothing, as the previous block showed. */
+  check('then the same key closes the studio', calls.close === closeCallsBefore + 2, `${calls.close} closes (before ${closeCallsBefore})`);
 }
 
 /* report */

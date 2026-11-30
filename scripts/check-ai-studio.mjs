@@ -25,6 +25,12 @@ const check = (name, condition, detail = '') => {
 };
 
 const read = (path) => readFileSync(path, 'utf8');
+/*
+ * Comments are stripped before any structural scan, and that matters here more than usual: several doc blocks quote
+ * the broken shape they explain, so a raw regex finds the bug inside the explanation and reports the fix as the bug.
+ * A gate reads code.
+ */
+const stripComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const MODAL = 'src/components/modals/AIImageModal.tsx';
 const BAR = 'src/components/modals/aiStudio/PromptBar.tsx';
 const OPTIONS = 'src/components/modals/aiStudio/OptionsSheet.tsx';
@@ -491,13 +497,7 @@ check(
    * browser drops `right` and opens the panel rightward from the segment's left edge. Variation, three segments along,
    * then ran 270-odd px to the right and off the card, which clips it — the sheared panel in the bug report.
    */
-  /*
-   * Comments are stripped first, and that matters here more than usual: the doc block above the component *quotes* the
-   * broken class to explain it, so a raw regex finds `left-0 right-0` in the explanation and reports the fix as the bug.
-   * A gate reads code.
-   */
-  const stripComments = (source) =>
-    source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  /* `stripComments` is defined at the top — the doc block here quotes the broken class, so this block needs it. */
   const popover = stripComments(read('src/components/modals/aiStudio/Popover.tsx'));
   check(
     'a menu panel is anchored to one edge, never both',
@@ -682,12 +682,24 @@ check(
 );
 check(
   'and Escape still does, so the dialog is not mouse-only',
-  /event\.key === 'Escape'[^\n]{0,80}setIsAIImageModalOpen\(false\)/.test(modal),
+  /*
+   * Multi-line on purpose: the binding is now three conditions across three lines (`!event.defaultPrevented` and
+   * `!isAGuideOpen()` joined `event.key === 'Escape'`), and the old `[^\n]{0,80}` could only ever have matched a
+   * one-liner. Scanning for the two halves inside the same listener reads the intent — the key is Escape, and what it
+   * does is close the studio — without pinning the formatting of a guard that may legitimately grow again.
+   */
+  /event\.key === 'Escape'[\s\S]{0,240}?setIsAIImageModalOpen\(false\)/.test(stripComments(modal)),
   'Escape binding'
 );
 check(
   'the header names the studio and holds the only close',
-  /Create an image<\/h2>/.test(modal) && /aria-label="Close Studio"/.test(modal),
+  /*
+   * The name is "AI Image Generator" now — the same words as the Tools card that opens it, so the card and the thing
+   * it opens agree, and "Studio" is left to the internal `AIImageModal` filename rather than the interface. The close
+   * button drops " Studio" with it: the other three tools label theirs `Close`, and a label that says more than its
+   * three siblings do is a label that will drift.
+   */
+  /AI Image Generator<\/h2>/.test(modal) && /aria-label="Close"/.test(modal),
   'header'
 );
 
@@ -703,6 +715,61 @@ check(
   /composePrompt\(\{/.test(modal) && /composed\.full/.test(modal),
   'composed.full'
 );
+
+/* ── 10. every Tools-card tone is legible in the dark ───────────────────────────────── */
+
+/*
+ * `check:dark` scans `text-[#hex]` utilities in `.tsx`, which means it cannot see a colour that reaches the DOM
+ * through a data table. `TONES` is exactly that shape: `text-[#9f2948]` lives in a value, not in a className literal,
+ * so a tone can ship with no dark rule at all and the gate stays green. That is how the rose card went out at 2.26:1
+ * — the fourth tone arrived after the three that had rules, and nothing connected the two facts.
+ *
+ * So the palette is read from the component and the rules from the stylesheet, and each tone is asked for what its
+ * siblings already have: a dark ground override, a dark hover, and a dark title colour that clears AA on the card's
+ * night ground. Contrast is measured rather than eyeballed, because a hex that *looks* pale is not a measurement.
+ */
+{
+  const tonesSource = stripComments(read('src/components/sidebar/SidebarTools.tsx'));
+  const tonesBlock = tonesSource.slice(tonesSource.indexOf('const TONES'), tonesSource.indexOf('};', tonesSource.indexOf('const TONES')));
+  const toneEntries = [...tonesBlock.matchAll(/^\s{2}(\w+):\s*\{([\s\S]*?)\n\s{2}\}/gm)].map((m) => ({
+    name: m[1],
+    title: (m[2].match(/title:\s*'text-\[#([0-9a-fA-F]{6})\]'/) || [])[1],
+  }));
+  check('the Tools cards are read from their palette, all of them', toneEntries.length === 4 && toneEntries.every((t) => t.title), `${toneEntries.length} tones`);
+  check(
+    'and the palette still names rose, the one that shipped broken',
+    toneEntries.some((t) => t.name === 'rose'),
+    toneEntries.map((t) => t.name).join(', ')
+  );
+
+  const css = stripComments(read('src/index.css'));
+  /** The banner's night ground — what every tool title has to be read against. */
+  const GROUND = '#1c1d24';
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const lum = (h) =>
+    hex(h)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+      .reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+
+  for (const tone of toneEntries) {
+    const base = new RegExp(`html\\.dark \\.sp-tool-banner\\[data-tone='${tone.name}'\\]\\s*\\{`).test(css);
+    const hover = new RegExp(`html\\.dark \\.sp-tool-banner\\[data-tone='${tone.name}'\\]:hover\\s*\\{`).test(css);
+    const titleRule = new RegExp(
+      `html\\.dark \\.sp-tool-banner\\[data-tone='${tone.name}'\\] \\.sp-tool-banner__title\\s*\\{\\s*color:\\s*(#[0-9a-fA-F]{6})`
+    ).exec(css);
+    check(`the ${tone.name} card has a dark border`, base, `${tone.name} base rule`);
+    check(`the ${tone.name} card has a dark hover`, hover, `${tone.name} hover rule`);
+    check(
+      `the ${tone.name} title clears AA on the night ground`,
+      Boolean(titleRule) && contrast(titleRule[1], GROUND) >= 4.5,
+      titleRule ? `${titleRule[1]} on ${GROUND} = ${contrast(titleRule[1], GROUND).toFixed(2)}:1` : 'no dark title colour'
+    );
+  }
+}
 
 /* ── report ─────────────────────────────────────────────────────────────────────────── */
 

@@ -1,7 +1,7 @@
 import type { ToolGuide as ToolGuideData } from '../components/common/ToolGuide';
 
 /**
- * The first-run guides for the three modal tools that need one.
+ * The first-run guides for the four modal tools that need one.
  *
  * Deliberately short. A guide is not documentation: it is the three things a teacher cannot guess by looking at
  * the tool, on the screen that appears once. Everything else is discoverable, or belongs in the label beside the
@@ -19,7 +19,31 @@ import type { ToolGuide as ToolGuideData } from '../components/common/ToolGuide'
  * thing that picture is explaining. Matching the field to each render's own background lets the subject sit in
  * its own colour instead of in a grey letterbox.
  */
-export const TOOL_GUIDES: Record<'collage' | 'tarpapel' | 'merge-print', ToolGuideData> = {
+export const TOOL_GUIDES: Record<
+  'ai-studio' | 'collage' | 'tarpapel' | 'merge-print',
+  ToolGuideData
+> = {
+  /**
+   * The generator. It joined the Tools list last and is the one tool here that begins with nothing — no photos, no
+   * list, no design — so its three bullets are about the two choices a first-time reader cannot see: that a Look has
+   * a preview, and that the engine decides how many takes you get.
+   */
+  'ai-studio': {
+    id: 'ai-studio',
+    title: 'AI Image Generator',
+    purpose: 'Describe a picture, and put it on the page.',
+    image: './tool-art/ai-studio-clay.webp',
+    imageAlt: 'A clay render of an easel holding a painted picture, with a star-tipped wand',
+    imageFit: 'contain',
+    imageBg: '#efeae1',
+    bullets: [
+      'Type what you want, then pick a Look — its preview shows the result.',
+      'Offline Art draws five takes, Cloud AI three.',
+      'Insert one picture, or send the whole batch to the page as stickers.',
+    ],
+    action: 'Describe my picture',
+  },
+
   collage: {
     id: 'collage',
     title: 'Collage Maker',

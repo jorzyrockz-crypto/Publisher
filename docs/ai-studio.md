@@ -1,6 +1,6 @@
-# The Create studio
+# The AI Image Generator
 
-The AI Image Studio (`src/components/modals/AIImageModal.tsx`) was a three-column form: prompt, engine and style in
+The AI Image Generator (`src/components/modals/AIImageModal.tsx`) was a three-column form: prompt, engine and style in
 a left column, one preview in a middle column, a prompt-library strip on the right, and a second tab for a workflow
 that could not work — every provider worth offering refuses to be framed, so that tab's main control could only say
 why its column was empty.
@@ -10,7 +10,8 @@ It is now one bar and one gallery.
 ## The shape
 
 ```
-Create an image   Watercolour Wash · Square (1:1)        Options  ⓘ About  ✕
+ ⬒  AI Image Generator                        Options  ⓘ About  ?  ✕
+    Watercolour Wash · Square (1:1) · 3 takes
  ╭────────────────────────────────────────────────────────────────────────────╮
  │ Describe your image… │ Kind ▾ │ Size ▾ │ Look ▾ │ Variation ▾ │  Create →   │
  ╰────────────────────────────────────────────────────────────────────────────╯
@@ -19,6 +20,17 @@ Create an image   Watercolour Wash · Square (1:1)        Options  ⓘ About  �
  ▌▌▌ the masonry gallery — 2 / 3 / 4 columns, scrolling ───────────────────────
  ░ frosted dock ░ thumbnails · Puter AI · 768×768 · seed 428193 · actions ─────
 ```
+
+**The header is the other three tools' header**, not a fourth design. Same `58px` row, same tinted `36px` emblem
+(`#efeafd` behind `#5c4bb8`), the name at `13.5px` bold `#161a22`, and the spec line stacked under it as a `10.5px`
+subtitle rather than trailing the name on the same line. The tool is named for the card that opens it — **AI Image
+Generator**, the same four words in the Tools sidebar and in the dialog title — so there is no second name to learn.
+The `?` reopens the first-run guide; `×` is `Close`, like its siblings, not `Close Studio`.
+
+**The chrome's hexes are the tools' hexes** (`#161a22`, `#7b8794`, `#eef1f5`, `#efeafd`, `#5c4bb8`, `#8a94a0`,
+`#f4f6f9`) rather than the studio's own tokens, because `index.css` remaps every one of them under `html.dark` with a
+`:not([data-paper-canvas="true"] *)` guard — checked before adopting, so the dark theme is not a later surprise. The
+`aiStudio/*` files keep their tokens: this is a header and a set of dividers, not a rewrite of the workspace.
 
 The shell is the same card as the other three modals — `fixed inset-0`, `p-4`, a `max-h-full` cap rather than a `vh`
 one, because inside the 125 % shell `html` is zoomed and `vh` still measures the window. **It does not close on a

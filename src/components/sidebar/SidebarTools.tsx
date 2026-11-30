@@ -11,6 +11,11 @@ import { SchoolClipartPanel } from './SchoolClipartPanel';
  * preview and their own exit. Story Kit is different — it is a library you pick from while the page
  * stays visible — so it opens *in place*, as a panel inside this sidebar with a way back to Tools.
  * One list, two destinations, chosen by what the job needs rather than by taste.
+ *
+ * Six cards now, and the split is four modal jobs (AI Image Generator, Collage Maker, Tarpapel Printer, Merge & Print)
+ * to two in-place libraries (Story Kit, School Clipart). The generator joined the modal half rather than the library
+ * half because it is a job with its own preview and its own exit — and because it already *was* a modal, reached from
+ * a tile strip in Visuals. Nothing about the dialog changed to put it here; it only gained a door.
  */
 
 type Tone = 'violet' | 'amber' | 'teal' | 'rose';
@@ -129,7 +134,7 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
   showLabel = true,
   onImmersiveChange,
 }) => {
-  const { setIsCollageModalOpen, setIsTarpapelModalOpen, theme } = usePublisher();
+  const { setIsCollageModalOpen, setIsTarpapelModalOpen, setIsAIImageModalOpen, theme } = usePublisher();
   const [view, setView] = useState<'tools' | 'storykit' | 'clipart'>('tools');
 
   useEffect(() => {
@@ -178,6 +183,21 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
         </div>
       )}
       <div className="space-y-1.5">
+        {/*
+          First, because it is the only job in this list that begins with nothing. Collage, Tarpapel and Merge & Print
+          all begin with material the teacher has already made; this one begins with a sentence. It is also the entry
+          the drawer was missing most, and a list whose broadest job sits at the bottom is a list ordered by the order
+          it was written in.
+        */}
+        <ToolBanner
+          title="AI Image Generator"
+          hint={compact ? 'Picture maker' : 'Posters, stickers, handouts'}
+          art="ai-studio"
+          theme={theme}
+          tone="rose"
+          compact={compact}
+          onClick={() => setIsAIImageModalOpen(true)}
+        />
         <ToolBanner
           title="Collage Maker"
           hint={compact ? 'Photo grid' : 'Photos into a grid'}
