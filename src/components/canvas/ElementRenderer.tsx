@@ -1474,6 +1474,8 @@ const ImageRenderer: React.FC<{
   const [thumbFailed, setThumbFailed] = useState(false);
   const imageSrc = assetVariant === 'thumb' && !thumbFailed ? assetFor(element.src, 'thumb') : element.src;
   const placeholderInputRef = useRef<HTMLInputElement>(null);
+  // Compact certificate logo slots need a smaller icon and single-line label.
+  const isCompactPlaceholder = element.width < 80 || element.height < 80;
   const getFilterStyle = () => {
     const filters: string[] = [];
     if (element.brightness !== undefined && element.brightness !== 100) {
@@ -1983,17 +1985,17 @@ const ImageRenderer: React.FC<{
               }}
             />
 
-            <div className="relative z-10 flex flex-col items-center gap-1.5 px-2 text-center">
+            <div className={`relative z-10 flex flex-col items-center text-center ${isCompactPlaceholder ? 'gap-1 px-1' : 'gap-1.5 px-2'}`}>
               <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-xs ${
+                className={`${isCompactPlaceholder ? 'w-7 h-7' : 'w-9 h-9'} rounded-xl flex items-center justify-center shadow-xs ${
                   isDropTarget
                     ? 'bg-indigo-600 text-white scale-110 transition-transform'
                     : 'bg-white/95 border border-slate-200 text-indigo-600'
                 }`}
               >
-                {isDropTarget ? <Upload size={17} /> : <ImagePlus size={17} />}
+                {isDropTarget ? <Upload size={isCompactPlaceholder ? 14 : 17} /> : <ImagePlus size={isCompactPlaceholder ? 14 : 17} />}
               </div>
-              <span className="text-[11px] font-bold tracking-tight">
+              <span className={`${isCompactPlaceholder ? 'text-[9px] leading-none whitespace-nowrap' : 'text-[11px]'} font-bold tracking-tight`}>
                 {isDropTarget ? 'Drop Image to Fill' : element.name || 'Picture Placeholder'}
               </span>
               {!isDropTarget && element.width >= 110 && element.height >= 95 && (
