@@ -1739,6 +1739,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               return {
                 ...el,
                 accentColor:
+                  typeof el.accentColor === 'string' &&
                   el.accentColor.toLowerCase() === prevScheme.accent.toLowerCase()
                     ? newScheme.accent
                     : newScheme.primary,
