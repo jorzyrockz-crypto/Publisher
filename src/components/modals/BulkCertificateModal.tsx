@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import type { Page, TextElement } from '../../types/publisher';
-import { inferFontRole } from '../../utils/fontCustomization';
+import { fitTextToBox } from '../../utils/designBlueprints';
 import { renderPageModelToCanvas } from '../../utils/canvasRenderer';
 import { resolveMasterElementsForPdf } from '../../utils/pdfExport';
 
@@ -56,7 +56,12 @@ type Preset = 1 | 2 | 4 | 8;
 type PaperName = 'Letter' | 'A4' | 'Folio';
 type OrientationName = 'auto' | 'portrait' | 'landscape';
 
-/** A field is a text box on the page that a column will fill. */
+/**
+ * A field is a text box on the page that a column will fill.
+ *
+ * The label is the column heading and can be renamed; `sampleText` is what the box says as authored, which is
+ * what the pill shows — so "Field 1 · Juan Miguel A. Dela Cruz" always answers "which box is this column?".
+ */
 type SelectedField = { id: string; elementId: string; label: string; sampleText: string };
 
 /**
@@ -128,12 +133,17 @@ const readable = (element: TextElement) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** What job this box looks like it does, so the column header reads "Name" instead of "Field 3". */
-const labelFor = (element: TextElement, fallbackIndex: number): string => {
+/**
+ * What job this box looks like it does, as a *suggestion* for the column heading — never as a decision.
+ *
+ * This is only ever a pre-filled, editable name. It cannot select a box (that was the bug), and it never
+ * overrides what the user types.
+ */
+const suggestLabel = (element: TextElement): string => {
   const words = `${element.name || ''} ${readable(element)}`;
   const rules: [RegExp, string][] = [
     [/name|awardee|recipient|student|pupil|learner/i, 'Name'],
-    [/award|citation|honou?r|achievement|excellence|merit|outstanding|title/i, 'Award'],
+    [/award|citation|honou?r|achievement|excellence|merit|outstanding/i, 'Award'],
     [/section|grade|class|level|strand/i, 'Section'],
     [/date|school year|s\.?y\.?\s/i, 'Date'],
     [/school|institution|division|district/i, 'School'],
@@ -141,8 +151,12 @@ const labelFor = (element: TextElement, fallbackIndex: number): string => {
     [/certificate|recognition|diploma/i, 'Title'],
   ];
   for (const [pattern, label] of rules) if (pattern.test(words)) return label;
-  return `Field ${fallbackIndex + 1}`;
+  return 'Field';
 };
+
+/** The heading for a new field: the suggestion, or "Field N" when the box gives nothing away. */
+const labelForNew = (element: TextElement, ordinal: number): string =>
+  suggestLabel(element) === 'Field' ? `Field ${ordinal}` : suggestLabel(element);
 
 /** A first value worth showing before anyone has typed: the box's own words, minus the braces. */
 const sampleFor = (element: TextElement) => readable(element) || 'Sample';
@@ -188,6 +202,8 @@ export const BulkCertificateModal: React.FC = () => {
   const [rows, setRows] = useState<Row[]>([]);
   const [activeRow, setActiveRow] = useState(0);
   const nextRowId = useRef(0);
+  /** Never reused. Parsing the label broke as soon as the user renamed a column — `Award` has no number. */
+  const nextOrdinal = useRef(1);
 
   /* paste panel */
   const [pasteOpen, setPasteOpen] = useState(false);
@@ -226,18 +242,6 @@ export const BulkCertificateModal: React.FC = () => {
 
   /* ── opening ───────────────────────────────────────────────────────────────────────── */
 
-  /**
-   * The smart default: the certificate's name box is almost always a script face at display size. Selecting it
-   * on open means a one-field merge works without understanding fields at all — paste a list, press Next.
-   */
-  const defaultField = useCallback((): TextElement | undefined => {
-    const scripty = textBoxes.find((element) => inferFontRole(element) === 'script');
-    const named = textBoxes.find(
-      (element) => /{{\s*(name|recipient|awardee)/i.test(element.text) || /name|recipient/i.test(element.name || '')
-    );
-    return scripty ?? named ?? textBoxes[0];
-  }, [textBoxes]);
-
   const resetRows = useCallback((fieldCount: number) => {
     nextRowId.current = 0;
     setRows(
@@ -250,14 +254,19 @@ export const BulkCertificateModal: React.FC = () => {
     setActiveRow(0);
   }, []);
 
+  /**
+   * Opening the dialog selects nothing.
+   *
+   * It used to guess: the script face, or the box whose name said "name". On a real certificate that guess
+   * landed on "Republic of the Philippines" — the one line that is *never* per-recipient — and a merge built
+   * on it put the school's name in every name column. Fields come from the user clicking the box they want;
+   * zero is a legitimate, and now the starting, answer.
+   */
   useEffect(() => {
     const show = () => {
-      const first = defaultField();
-      const initial: SelectedField[] = first
-        ? [{ id: first.id, elementId: first.id, label: labelFor(first, 0), sampleText: sampleFor(first) }]
-        : [];
-      setFields(initial);
-      resetRows(initial.length);
+      setFields([]);
+      nextOrdinal.current = 1;
+      resetRows(0);
       setStep(0);
       setSheetIndex(0);
       setProgress(0);
@@ -268,26 +277,41 @@ export const BulkCertificateModal: React.FC = () => {
     };
     window.addEventListener('publisher:open-bulk-certificates', show);
     return () => window.removeEventListener('publisher:open-bulk-certificates', show);
-  }, [defaultField, resetRows]);
+  }, [resetRows]);
 
   /* ── fields ↔ columns ──────────────────────────────────────────────────────────────── */
 
+  /**
+   * Add a column for this box.
+   *
+   * The ordinal is `max(existing ordinals) + 1`, not `length + 1`: remove field 1 of two and the next box must
+   * be 3, or a certificate would end up with two boxes both labelled 2 — one in the heading row, one as a pill,
+   * and neither telling you which is which.
+   */
   const addField = (element: TextElement) => {
-    setFields((old) =>
-      old.some((field) => field.elementId === element.id)
-        ? old
-        : [
-            ...old,
-            {
-              id: element.id,
-              elementId: element.id,
-              label: labelFor(element, old.length),
-              sampleText: sampleFor(element),
-            },
-          ]
-    );
+    setFields((old) => {
+      if (old.some((field) => field.elementId === element.id)) return old;
+      const next = nextOrdinal.current;
+      nextOrdinal.current += 1;
+      return [
+        ...old,
+        {
+          id: element.id,
+          elementId: element.id,
+          label: labelForNew(element, next),
+          sampleText: sampleFor(element),
+        },
+      ];
+    });
     setRows((old) => old.map((row) => ({ ...row, values: [...row.values, ''] })));
   };
+
+  /** Rename a column. The pill is editable so "Field 1" can become "Learner". */
+  const renameField = (index: number, label: string) =>
+    setFields((old) => old.map((field, i) => (i === index ? { ...field, label } : field)));
+
+  /** Renaming to nothing is allowed while typing; the heading falls back to the ordinal. */
+  const headingFor = (field: SelectedField, index: number) => field.label.trim() || `Field ${index + 1}`;
 
   const removeField = (index: number) => {
     setFields((old) => old.filter((_, i) => i !== index));
@@ -381,12 +405,15 @@ export const BulkCertificateModal: React.FC = () => {
   /**
    * Merge a row into the real page.
    *
-   * A selected box takes its column's value: the whole box if it is plain text, or just the `{{tags}}` inside
-   * it if it carries any. An unselected box keeps its own words, but its placeholders are cleared — printing
-   * `{{name}}` by accident is worse than printing nothing.
+   * Only boxes the user *selected* are written to. Everything else keeps its authored words — including
+   * "Republic of the Philippines", which a merge must never touch, and which the old guessed-default used to
+   * replace with a recipient's name.
    *
-   * `row === null` means "Template": the page comes back exactly as authored, braces and all. Showing the tag
-   * names instead would read like content that is about to print.
+   * A selected box takes its column's value: the whole box if it is plain text, or just the `{{tags}}` inside it
+   * if it carries any. Its type is then fitted to the box with `fitTextToBox`, so a long name shrinks instead of
+   * spilling — the same estimator the font tools use, measured against the box a person can see.
+   *
+   * `row === null` means "Template": the page comes back exactly as authored, braces and all.
    */
   const buildPage = useCallback(
     (row: Row | null): Page => {
@@ -395,17 +422,30 @@ export const BulkCertificateModal: React.FC = () => {
       const elements = activePage.elements.map((element) => {
         if (element.type !== 'text' || element.locked) return { ...element };
         const column = columnOf.get(element.id);
-        if (column === undefined) return { ...element, text: element.text.replace(PLACEHOLDER, '') };
+        // Not one of the user's fields: leave it exactly as designed.
+        if (column === undefined) return { ...element };
 
         const value = row.values[column] ?? '';
-        const text = element.text.match(PLACEHOLDER)
+        const authored = element.text.match(PLACEHOLDER)
           ? element.text.replace(PLACEHOLDER, () => value)
           : value;
-        return { ...element, text, autoFit: autoFit ? ('shrink' as const) : element.autoFit };
+        // Fit inside the frame the user is pointing at. Never grows past the authored size; only shrinks.
+        const fitted = fitTextToBox(
+          authored,
+          element.fontFamily,
+          element.fontWeight,
+          element.fontSize,
+          Math.min(element.fontSize, 9),
+          Math.max(8, element.width - element.padding * 2),
+          Math.max(8, element.height - element.padding * 2),
+          element.lineHeight,
+          element.letterSpacing ?? 0
+        ).fontSize;
+        return { ...element, text: authored, fontSize: fitted, autoFit: element.autoFit };
       });
       return { ...activePage, id: `bulk-${activePage.id}`, elements };
     },
-    [activePage, fields, autoFit]
+    [activePage, fields]
   );
 
   /* ── the sheet ─────────────────────────────────────────────────────────────────────── */
@@ -647,12 +687,14 @@ export const BulkCertificateModal: React.FC = () => {
 
   /* ── geometry for the preview overlay ──────────────────────────────────────────────── */
 
-  const aspect = activePage.width / Math.max(1, activePage.height);
+  // Height as a multiple of width — the ratio a fitted box needs. This read `width / height` and was then
+  // *multiplied* by it, so every portrait certificate previewed at 320 × 247 instead of 320 × 414: squashed,
+  // and the overlays (which were positioned from `scale`) were squashed with it.
+  const pageRatio = activePage.height / Math.max(1, activePage.width);
   const fitW = Math.max(0, stage.w - 24);
   const fitH = Math.max(0, stage.h - 24);
-  const previewW = fitW && fitH ? Math.min(fitW, fitH * aspect) : 320;
-  const scale = previewW / Math.max(1, activePage.width);
-  const previewH = previewW * aspect;
+  const previewW = fitW && fitH ? Math.min(fitW, fitH / pageRatio) : 320;
+  const previewH = previewW * pageRatio;
 
   const currentRow = activeRow >= 0 ? rows[activeRow] : undefined;
   const fieldIndex = new Map(fields.map((field, index) => [field.elementId, index]));
@@ -740,120 +782,10 @@ export const BulkCertificateModal: React.FC = () => {
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           {step === 0 ? (
             <>
-              {/* ── left: the real certificate ─────────────────────────────────────── */}
-              <div className="flex min-h-0 flex-col border-b border-[#eef1f5] bg-[#f7f9fb] md:basis-[55%] md:border-b-0 md:border-r">
-                <div className="flex shrink-0 items-center gap-2 border-b border-[#eef1f5] px-4 py-2">
-                  <span className="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#9aa4b0]">
-                    {activePage.name}
-                  </span>
-                  <div className="flex-1" />
-                  <span className="rounded-full bg-[#efeafd] px-2 py-0.5 text-[9.5px] font-bold text-[#5c4bb8]">
-                    {fields.length} {fields.length === 1 ? 'field' : 'fields'}
-                  </span>
-                </div>
-
-                <div ref={stageRef} className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-3">
-                  <div
-                    className="relative shrink-0 rounded-[3px] bg-white shadow-[0_3px_14px_rgba(21,35,45,0.14)]"
-                    style={{ width: previewW, height: previewH }}
-                  >
-                    {pageUrl ? (
-                      <img
-                        src={pageUrl}
-                        alt={`${activePage.name} preview`}
-                        className="absolute inset-0 h-full w-full select-none"
-                        draggable={false}
-                      />
-                    ) : (
-                      <div className="absolute inset-0 flex items-center justify-center text-[10px] text-[#b0b8c1]">
-                        Rendering…
-                      </div>
-                    )}
-
-                    {/* click targets, at the real boxes and the real rotation */}
-                    {textBoxes.map((element) => {
-                      const index = fieldIndex.get(element.id);
-                      const on = index !== undefined;
-                      return (
-                        <button
-                          key={element.id}
-                          type="button"
-                          onClick={() => toggleField(element)}
-                          title={on ? `${index + 1}. ${readable(element)} — click to remove` : 'Click to add as dynamic field'}
-                          aria-pressed={on}
-                          aria-label={on ? `Remove field: ${readable(element) || 'text'}` : `Add field: ${readable(element) || 'text'}`}
-                          className={`group absolute cursor-pointer rounded-[2px] ring-2 transition ${
-                            on
-                              ? 'bg-[#5c4bb8]/8 ring-[#5c4bb8]'
-                              : 'ring-transparent hover:bg-[#5c4bb8]/10 hover:ring-[#8b7ce0]'
-                          }`}
-                          style={{
-                            left: element.x * scale,
-                            top: element.y * scale,
-                            width: Math.max(6, element.width * scale),
-                            height: Math.max(6, element.height * scale),
-                            transform: element.rotation ? `rotate(${element.rotation}deg)` : undefined,
-                          }}
-                        >
-                          {on && (
-                            <span className="absolute -left-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#5c4bb8] text-[9px] font-bold text-white shadow-sm">
-                              {index + 1}
-                            </span>
-                          )}
-                          {!on && (
-                            <span className="pointer-events-none absolute -top-6 left-0 hidden whitespace-nowrap rounded bg-[#161a22] px-1.5 py-0.5 text-[9px] font-medium text-white group-hover:block">
-                              Click to add as dynamic field
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* row stepper — the live data preview */}
-                <div className="flex shrink-0 items-center gap-2 border-t border-[#eef1f5] bg-white px-3 py-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveRow(-1)}
-                    aria-pressed={activeRow === -1}
-                    className={`h-7 shrink-0 rounded-lg px-2 text-[10.5px] font-bold transition ${
-                      activeRow === -1 ? 'bg-[#efeafd] text-[#5c4bb8]' : 'text-[#5b6673] hover:bg-[#f4f6f9]'
-                    }`}
-                  >
-                    Template
-                  </button>
-                  <div className="flex flex-1 items-center justify-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setActiveRow((index) => Math.max(-1, index - 1))}
-                      disabled={activeRow <= -1}
-                      aria-label="Previous row"
-                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#5b6673] hover:bg-[#f4f6f9] disabled:opacity-40"
-                    >
-                      <ChevronLeft size={13} />
-                    </button>
-                    <span className="min-w-[92px] text-center text-[10.5px] font-bold text-[#3d4854]">
-                      {activeRow < 0 ? 'Previewing: Template' : `Row ${activeRow + 1} / ${rows.length}`}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setActiveRow((index) => Math.min(rows.length - 1, index + 1))}
-                      disabled={activeRow >= rows.length - 1}
-                      aria-label="Next row"
-                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#5b6673] hover:bg-[#f4f6f9] disabled:opacity-40"
-                    >
-                      <ChevronRight size={13} />
-                    </button>
-                  </div>
-                  <span className="shrink-0 text-[9.5px] text-[#a8b2bd]">
-                    {currentRow ? currentRow.values.filter(Boolean).join(' · ').slice(0, 22) : 'as designed'}
-                  </span>
-                </div>
-              </div>
-
-              {/* ── right: the data table ──────────────────────────────────────────── */}
-              <div className="flex min-h-0 flex-col md:basis-[45%]">
+              {/* ── left: the data ───────────────────────────────────────────────────
+                  Controls and data on the left, the live visual on the right — the same shape Step 2 has, so
+                  the two steps read as one dialog rather than two screens that happen to share a header. */}
+              <div className="flex min-h-0 flex-col border-b border-[#eef1f5] md:basis-[42%] md:border-b-0 md:border-r">
                 <div className="flex shrink-0 items-center gap-2 border-b border-[#eef1f5] px-4 py-2">
                   <span className="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#9aa4b0]">
                     Data · {fields.length} {fields.length === 1 ? 'column' : 'columns'}
@@ -923,30 +855,49 @@ export const BulkCertificateModal: React.FC = () => {
                   )}
 
                   {fields.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-[#d3c9f9] bg-[#faf9ff] p-6 text-center">
+                    <div className="rounded-xl border border-dashed border-[#d3c9f9] bg-[#faf9ff] p-5">
                       <p className="text-[11.5px] font-bold text-[#4a3f9e]">No fields yet</p>
-                      <p className="mx-auto mt-1 max-w-[240px] text-[10.5px] leading-relaxed text-[#7b8794]">
-                        Click the name on the certificate to your left, or any other text that changes from one
-                        recipient to the next.
+                      <p className="mt-1 text-[10.5px] leading-relaxed text-[#7b8794]">
+                        Click any text on the certificate preview
+                        <ArrowRight size={10} className="mx-0.5 inline-block align-middle" />
+                        to highlight the fields you want to bulk-fill (e.g., learner name, award, or date).
+                      </p>
+                      <p className="mt-2 text-[10px] leading-relaxed text-[#9aa4b0]">
+                        Nothing else on the certificate is touched — the school's name on the header stays exactly
+                        as designed.
                       </p>
                     </div>
                   ) : (
                     <>
-                      {/* field chips, numbered to match the badges on the artwork */}
-                      <div className="flex flex-wrap gap-1">
+                      {/* field chips, numbered to match the badges on the artwork. The authored words sit
+                          underneath, so a column can always be traced back to the box it fills. */}
+                      <div className="flex flex-wrap gap-1.5">
                         {fields.map((field, index) => (
                           <span
                             key={field.id}
-                            className="inline-flex items-center gap-1 rounded-full border border-[#d3c9f9] bg-[#efeafd] py-0.5 pl-1 pr-1.5 text-[10px] font-bold text-[#4a3f9e]"
+                            className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#d3c9f9] bg-[#efeafd] py-0.5 pl-1 pr-1 text-[10px] font-bold text-[#4a3f9e]"
                           >
-                            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#5c4bb8] text-[8.5px] text-white">
+                            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#5c4bb8] text-[8.5px] text-white">
                               {index + 1}
                             </span>
-                            {field.label}
+                            <input
+                              value={field.label}
+                              onChange={(event) => renameField(index, event.target.value)}
+                              aria-label={`Rename field ${index + 1}`}
+                              title="Rename this column"
+                              className="min-w-[36px] max-w-[92px] flex-1 rounded bg-transparent px-0.5 text-[10px] font-bold text-[#4a3f9e] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#8b7ce0]"
+                              style={{ width: `${Math.max(4, field.label.length + 1)}ch` }}
+                            />
+                            <span
+                              className="max-w-[112px] truncate text-[9.5px] font-medium text-[#8b7ce0]"
+                              title={field.sampleText}
+                            >
+                              · {field.sampleText}
+                            </span>
                             <button
                               type="button"
                               onClick={() => removeField(index)}
-                              aria-label={`Remove field ${field.label}`}
+                              aria-label={`Remove field ${headingFor(field, index)}`}
                               className="cursor-pointer rounded-full p-0.5 text-[#8b7ce0] hover:bg-[#e5ddfb]"
                             >
                               <X size={9} />
@@ -961,12 +912,12 @@ export const BulkCertificateModal: React.FC = () => {
                             <tr className="bg-[#f7f9fb]">
                               <th className="w-7 px-1 py-1" />
                               <th className="w-5" />
-                              {fields.map((field) => (
+                              {fields.map((field, index) => (
                                 <th
                                   key={field.id}
                                   className="truncate px-1 py-1 text-left text-[9.5px] font-bold uppercase tracking-[0.05em] text-[#7b8794]"
                                 >
-                                  {field.label}
+                                  {headingFor(field, index)}
                                 </th>
                               ))}
                               <th className="w-6" />
@@ -1003,7 +954,7 @@ export const BulkCertificateModal: React.FC = () => {
                                       value={row.values[column] ?? ''}
                                       onChange={(event) => patchCell(row.id, column, event.target.value)}
                                       onPaste={(event) => pasteAtCell(event, rowIndex, column)}
-                                      aria-label={`Row ${rowIndex + 1}, ${field.label}`}
+                                      aria-label={`Row ${rowIndex + 1}, ${headingFor(field, column)}`}
                                       placeholder={field.sampleText}
                                       className={`h-6 w-full min-w-0 rounded border px-1 text-[11px] text-[#202833] focus:outline-none ${
                                         (row.values[column] ?? '').trim()
@@ -1063,6 +1014,133 @@ export const BulkCertificateModal: React.FC = () => {
                   <p className={`text-[10px] leading-snug ${ready ? 'text-[#7b8794]' : 'text-[#b45309]'}`}>
                     {ready ? hint : `Wait: ${hint}`}
                   </p>
+                </div>
+              </div>
+
+              {/* ── right: the real certificate ───────────────────────────────────── */}
+              <div className="flex min-h-0 flex-col border-b border-[#eef1f5] bg-[#f7f9fb] md:basis-[58%] md:border-b-0">
+                <div className="flex shrink-0 items-center gap-2 border-b border-[#eef1f5] px-4 py-2">
+                  <span className="text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#9aa4b0]">
+                    {activePage.name}
+                  </span>
+                  <div className="flex-1" />
+                  <span className="rounded-full bg-[#efeafd] px-2 py-0.5 text-[9.5px] font-bold text-[#5c4bb8]">
+                    {fields.length} {fields.length === 1 ? 'field' : 'fields'}
+                  </span>
+                </div>
+
+                <div ref={stageRef} className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-3">
+                  {/* The tight, page-sized wrapper.
+                      Overlays are positioned in **percentages of the page**, inside this box and nothing else.
+                      They used to be pixels computed from the stage's fitted width, hung off a container that
+                      also carried padding — so every target inherited the stage's letterbox and drifted off the
+                      artwork. Percentages against the page cannot drift: whatever width this box ends up, 50 %
+                      is the middle of the sheet. */}
+                  <div
+                    data-bulk-page="true"
+                    className="relative shrink-0 overflow-hidden rounded-[3px] bg-white shadow-[0_3px_14px_rgba(21,35,45,0.14)]"
+                    style={{ width: previewW, height: previewH }}
+                  >
+                    {pageUrl ? (
+                      <img
+                        src={pageUrl}
+                        alt={`${activePage.name} preview`}
+                        className="pointer-events-none absolute inset-0 h-full w-full select-none"
+                        draggable={false}
+                      />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center text-[10px] text-[#b0b8c1]">
+                        Rendering…
+                      </div>
+                    )}
+
+                    {/* One overlay per editable text box, exactly on its authored frame. */}
+                    {textBoxes.map((element) => {
+                      const index = fieldIndex.get(element.id);
+                      const on = index !== undefined;
+                      const snippet = readable(element).slice(0, 46) || 'text';
+                      return (
+                        <button
+                          key={element.id}
+                          type="button"
+                          data-field-overlay={element.id}
+                          data-field-state={on ? 'selected' : 'idle'}
+                          onClick={() => toggleField(element)}
+                          title={on ? `${index + 1}. ${snippet} — click to remove` : `${snippet} — click to select`}
+                          aria-pressed={on}
+                          aria-label={on ? `Remove field: ${snippet}` : `Add field: ${snippet}`}
+                          className={`group absolute transition ${
+                            on
+                              ? 'cursor-pointer border-2 border-[#5c4bb8] bg-[#5c4bb8]/12 shadow-[0_0_0_1px_rgba(255,255,255,0.9)]'
+                              : 'cursor-pointer border border-dashed border-[rgba(99,102,241,0.35)] hover:border-2 hover:border-solid hover:border-[#6e56cf] hover:bg-[#6e56cf]/12'
+                          }`}
+                          style={{
+                            // Exact percentages of the page: no stage arithmetic to get wrong.
+                            left: `${(element.x / activePage.width) * 100}%`,
+                            top: `${(element.y / activePage.height) * 100}%`,
+                            width: `${(element.width / activePage.width) * 100}%`,
+                            height: `${(element.height / activePage.height) * 100}%`,
+                            transform: element.rotation ? `rotate(${element.rotation}deg)` : undefined,
+                            transformOrigin: 'center center',
+                          }}
+                        >
+                          {on && (
+                            <span className="absolute -left-px -top-px flex h-[15px] min-w-[15px] items-center justify-center rounded-br-[3px] rounded-tl-[3px] bg-[#5c4bb8] px-[3px] text-[9px] font-bold leading-none text-white shadow-sm">
+                              {index + 1}
+                            </span>
+                          )}
+                          <span
+                            className={`pointer-events-none absolute left-0 z-10 hidden whitespace-nowrap rounded bg-[#161a22] px-1.5 py-0.5 text-[9px] font-medium text-white shadow-sm group-hover:block ${
+                              // Below the box when the box is near the top, so the tooltip is never clipped.
+                              (element.y / activePage.height) * 100 < 6 ? 'top-full mt-1' : '-top-5'
+                            }`}
+                          >
+                            {on ? `${index + 1} · click to remove` : 'Click to select'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* row stepper — the live data preview */}
+                <div className="flex shrink-0 items-center gap-2 border-t border-[#eef1f5] bg-white px-3 py-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveRow(-1)}
+                    aria-pressed={activeRow === -1}
+                    className={`h-7 shrink-0 rounded-lg px-2 text-[10.5px] font-bold transition ${
+                      activeRow === -1 ? 'bg-[#efeafd] text-[#5c4bb8]' : 'text-[#5b6673] hover:bg-[#f4f6f9]'
+                    }`}
+                  >
+                    Template
+                  </button>
+                  <div className="flex flex-1 items-center justify-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setActiveRow((index) => Math.max(-1, index - 1))}
+                      disabled={activeRow <= -1}
+                      aria-label="Previous row"
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#5b6673] hover:bg-[#f4f6f9] disabled:opacity-40"
+                    >
+                      <ChevronLeft size={13} />
+                    </button>
+                    <span className="min-w-[92px] text-center text-[10.5px] font-bold text-[#3d4854]">
+                      {activeRow < 0 ? 'Previewing: Template' : `Row ${activeRow + 1} / ${rows.length}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveRow((index) => Math.min(rows.length - 1, index + 1))}
+                      disabled={activeRow >= rows.length - 1}
+                      aria-label="Next row"
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-[#5b6673] hover:bg-[#f4f6f9] disabled:opacity-40"
+                    >
+                      <ChevronRight size={13} />
+                    </button>
+                  </div>
+                  <span className="shrink-0 text-[9.5px] text-[#a8b2bd]">
+                    {currentRow ? currentRow.values.filter(Boolean).join(' · ').slice(0, 22) : 'as designed'}
+                  </span>
                 </div>
               </div>
             </>

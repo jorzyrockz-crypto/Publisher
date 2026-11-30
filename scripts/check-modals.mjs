@@ -64,9 +64,12 @@ check(
   /h-\[58px\]/.test(bulk) && /rounded-xl bg-\[#efeafd\] text-\[#5c4bb8\]/.test(bulk)
 );
 check('the footer never moves and holds the final actions', /h-\[58px\][^>]*border-t/.test(bulk) && /Save PDF/.test(bulk));
+// Data left, live certificate right — in both steps, and narrower on the left in both. Step 1 is 42/58 so
+// the artwork has room to be clicked; step 2 is 34/rest for the sheet.
 check(
   'the layout is a rail beside a stage, not one long column',
-  /md:basis-\[55%\]/.test(bulk) && /md:basis-\[34%\]/.test(bulk) && /md:flex-row/.test(bulk)
+  /md:basis-\[42%\]/.test(bulk) && /md:basis-\[58%\]/.test(bulk) && /md:basis-\[34%\]/.test(bulk) && /md:flex-row/.test(bulk),
+  'data left, certificate right'
 );
 
 /* ── two steps, named as the brief names them ───────────────────────────────────────── */
@@ -95,10 +98,15 @@ check(
   !/Slot \$\{slot \+ 1\}/.test(bulk) && !/>\s*Certificate\s*</.test(bulk),
   'the old preview was a grid of boxes labelled "Certificate"'
 );
+// Percentages of the *page* box, not pixel offsets from a padded container: that was the misalignment.
 check(
-  'the real page is what the overlay is measured against',
-  /const scale = previewW \/ Math\.max\(1, activePage\.width\)/.test(bulk),
-  ''
+  'the overlay is measured in page percentages, on a box that is exactly the page',
+  /data-bulk-page="true"/.test(bulk) &&
+    /left: `\$\{\(element\.x \/ activePage\.width\) \* 100\}%`/.test(bulk) &&
+    /top: `\$\{\(element\.y \/ activePage\.height\) \* 100\}%`/.test(bulk) &&
+    /width: `\$\{\(element\.width \/ activePage\.width\) \* 100\}%`/.test(bulk) &&
+    /height: `\$\{\(element\.height \/ activePage\.height\) \* 100\}%`/.test(bulk),
+  'a padded parent makes every box sit a few pixels off the words'
 );
 check(
   'every unlocked text box gets a click target',
@@ -111,16 +119,32 @@ check(
   'a click toggles the field',
   /onClick=\{\(\) => toggleField\(element\)\}/.test(bulk) && /const toggleField =/.test(bulk)
 );
-check('the hover says what the click does', /Click to add as dynamic field/.test(bulk));
+check('the hover says what the click does', /Click to select/.test(bulk) && /click to remove/.test(bulk));
+check(
+  'the artwork does not swallow the clicks aimed at it',
+  /pointer-events-none/.test(bulk),
+  'the <img> sits above the overlays'
+);
 check(
   'selected boxes carry a numbered badge',
-  /rounded-full bg-\[#5c4bb8\] text-\[9px\] font-bold text-white/.test(bulk) && /\{index \+ 1\}/.test(bulk),
+  /rounded-full bg-\[#5c4bb8\] text-\[8\.5px\] text-white/.test(bulk) && /\{index \+ 1\}/.test(bulk),
   'the number has to match the column header'
 );
 check(
-  'the smart default picks a script face or a name box',
-  /inferFontRole\(element\) === 'script'/.test(bulk) && /inferFontRole/.test(bulk) && /name\|recipient/i.test(bulk),
-  'a one-field merge has to work without the user understanding fields'
+  'the three states are drawn differently',
+  /data-field-state=/.test(bulk) && /border-dashed/.test(bulk) && /border-2/.test(bulk),
+  'idle, hover and selected have to be tellable apart at a glance'
+);
+// What replaced the smart default: nothing is guessed. The dialog opens empty and says so.
+check(
+  'nothing is picked for the user when the dialog opens',
+  /setFields\(\[\]\)/.test(bulk) && !/inferFontRole/.test(bulk) && !/defaultField/.test(bulk),
+  'preselecting a guessed box is what the user rejected'
+);
+check(
+  'the empty state says what the click does',
+  /Click any text on the certificate preview/.test(bulk),
+  'an empty table with no instruction is a dead end'
 );
 
 /* ── the live data preview ──────────────────────────────────────────────────────────── */
@@ -132,14 +156,20 @@ check(
   ''
 );
 check(
-  'auto-fit rides on the merged page',
-  /autoFit: autoFit \? \('shrink' as const\)/.test(bulk)
+  'each merged box is fitted to its own frame',
+  /fitTextToBox\(/.test(bulk) && /element\.width - element\.padding \* 2/.test(bulk),
+  'a long name has to shrink; a short one must not'
+);
+check(
+  'an unpicked box is passed through untouched',
+  /if \(column === undefined\) return \{ \.\.\.element \};/.test(bulk),
+  'this is what keeps "Republic of the Philippines" from becoming a learner name'
 );
 
 /* ── columns come from fields ───────────────────────────────────────────────────────── */
 check(
   'the table is generated from the selected fields',
-  /fields\.map\(\(field, column\) =>/.test(bulk) && /fields\.map\(\(field\) => \(\s*<th/.test(bulk),
+  /fields\.map\(\(field, column\) =>/.test(bulk) && /fields\.map\(\(field, index\) => \(\s*<th/.test(bulk),
   'a fixed table with a mapping screen above it is the flow this replaced'
 );
 check(

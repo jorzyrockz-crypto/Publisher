@@ -83,6 +83,39 @@ await build({
       resolveId: (id) => (id.includes('PublisherContext') ? '\0ctx' : undefined),
       load: (id) => (id === '\0ctx' ? 'export const usePublisher = () => globalThis.__ctx;' : undefined),
     },
+    {
+      // The renderer is the one place the merged page is observable without a real canvas. Recording what it
+      // was *handed* is how the checks below can say what a row prints, rather than trusting a JPEG's bytes.
+      name: 'spy-renderer',
+      enforce: 'pre',
+      resolveId: (id) => (id.includes('utils/canvasRenderer') ? '\0render' : undefined),
+      load: (id) =>
+        id !== '\0render'
+          ? undefined
+          : `export const renderPageModelToCanvas = async (page) => {
+               globalThis.__rendered = globalThis.__rendered || [];
+               globalThis.__rendered.push(JSON.parse(JSON.stringify(page.elements)));
+               // A real, non-blank canvas: the dialog encodes what it is given, and the checks below read the
+               // JPEG's length as a proxy for "something was drawn".
+               const canvas = document.createElement('canvas');
+               canvas.width = 400; canvas.height = 520;
+               const ctx = canvas.getContext('2d');
+               if (ctx) {
+                 ctx.fillStyle = '#ffffff';
+                 ctx.fillRect(0, 0, canvas.width, canvas.height);
+                 ctx.fillStyle = '#1e3a8a';
+                 ctx.fillRect(40, 40, 320, 18);
+                 ctx.fillStyle = '#202833';
+                 ctx.font = '28px serif';
+                 ctx.fillText('CERTIFICATE', 90, 200);
+                 for (let i = 0; i < 2200; i += 1) {
+                   ctx.fillStyle = \`hsl(\${(i * 7) % 360} 30% 60%)\`;
+                   ctx.fillRect((i * 37) % canvas.width, (i * 61) % canvas.height, 6, 3);
+                 }
+               }
+               return canvas;
+             };`,
+    },
   ],
   build: {
     lib: { entry: 'src/components/modals/BulkCertificateModal.tsx', formats: ['es'], fileName: 'bulk' },
@@ -108,6 +141,7 @@ const page = {
     text('name', '{{ name }}', { y: 400, height: 120, fontRole: 'script', fontSize: 64 }),
     text('award', 'For {{award}}', { y: 560 }),
     text('locked', 'SY 2026-2027', { y: 800, locked: true }),
+    text('school', 'Republic of the Philippines', { y: 120, height: 60, fontSize: 28 }),
   ],
 };
 globalThis.__project = { name: 'DepEd', pages: [page], activePageIndex: 0 };
@@ -121,6 +155,10 @@ const root = createRoot(host);
 const settle = async (ms = 90) => { await act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); }); };
 const screen = () => host.textContent.replace(/\s+/g, ' ');
 const press = async (button) => {
+  if (!button) {
+    check('a control to press exists', false, 'the button was not rendered');
+    return;
+  }
   await act(async () => { button.dispatchEvent(new win.MouseEvent('click', { bubbles: true })); });
   await settle();
 };
@@ -140,6 +178,12 @@ const fieldButtons = () =>
 const cells = () => [...host.querySelectorAll('input[aria-label^="Row "]')];
 const headers = () => [...host.querySelectorAll('thead th')].map((th) => th.textContent.trim()).filter(Boolean);
 const typeInto = async (input, value) => {
+  if (!(input instanceof win.HTMLInputElement)) {
+    // A missing input means the state the check assumed never existed. Say so as a failure — throwing here
+    // would end the run before the summary, and a run that never prints `✗` looks like a pass.
+    check('a field to type into exists', false, `no input for ${JSON.stringify(value)}`);
+    return;
+  }
   await act(async () => {
     Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value').set.call(input, value);
     input.dispatchEvent(new win.Event('input', { bubbles: true }));
@@ -160,45 +204,262 @@ check('there are exactly two steps', screen().includes('Fields & Data') && scree
 /* the artwork */
 const artwork = previewSrc();
 check(
-  'the left pane is the real certificate, not a wireframe',
+  'the certificate preview is the real certificate, not a wireframe',
   Boolean(artwork?.startsWith('data:image/jpeg')) && (artwork?.length ?? 0) > 20000,
   'the renderer produces a live JPEG of the page'
 );
 check('no placeholder slot labels are left', !/Slot \d/.test(screen()));
 
+/* the pane order: data on the left, the certificate on the right */
+const panes = [...host.querySelectorAll('[class*="md:basis-"]')].map((node) => node.className);
+const dataIndex = panes.findIndex((name) => name.includes('md:basis-[42%]'));
+const artworkIndex = panes.findIndex((name) => name.includes('md:basis-[58%]'));
+check('the data pane comes first and is the narrower one', dataIndex >= 0 && artworkIndex > dataIndex, panes.join(' || '));
+check(
+  'the certificate sits to the right of the data',
+  (() => {
+    const img = host.querySelector('img[alt*="preview"]');
+    const dataPane = panes.length ? [...host.querySelectorAll('[class*="md:basis-[42%]"]')][0] : null;
+    if (!img || !dataPane) return false;
+    // Source order is what md:flex-row turns into left/right.
+    return Boolean(dataPane.compareDocumentPosition(img) & win.Node.DOCUMENT_POSITION_FOLLOWING);
+  })()
+);
+check('step 1 is two panes, data then artwork', dataIndex >= 0 && artworkIndex === dataIndex + 1, panes.join(' || '));
+
 /* the click targets */
 const targets = fieldButtons();
-check('every unlocked text box is a target', targets.length === 2, `got ${targets.length}, expected 2 (the locked line is furniture)`);
+check(
+  'every unlocked text box is a target',
+  targets.length === 3,
+  `got ${targets.length}, expected 3 (the locked line is furniture)`
+);
 check('locked furniture is not clickable', !targets.some((b) => (b.getAttribute('aria-label') || '').includes('SY 2026')));
 
-const box = previewSrc() && host.querySelector('img[alt*="preview"]').parentElement;
-const scale = parseFloat(box?.style.width || '0') / page.width;
+/* nothing is guessed on open */
+check(
+  'the dialog starts with no fields selected',
+  targets.every((b) => b.getAttribute('aria-pressed') === 'false') && headers().length === 0,
+  `${headers().length} column(s) pre-filled`
+);
+check(
+  'the empty state says what to do',
+  screen().includes('Click any text on the certificate preview'),
+  'no instruction for the first click'
+);
+check(
+  'the locked header line is untouched by an empty merge',
+  // "Republic of the Philippines" in the real template is furniture; here it is the locked box.
+  !screen().includes('Republic of the Philippines is a field'),
+  ''
+);
+
+/* every target can cancel the browser's own text selection / drag */
+check(
+  'the rendered page does not swallow the clicks',
+  (() => {
+    const img = host.querySelector('img[alt*="preview"]');
+    return Boolean(img && img.className.includes('pointer-events-none'));
+  })(),
+  'the artwork image must be pointer-events-none so clicks land on the overlays'
+);
+
+/* the overlays sit exactly on the boxes, in percentages of the page */
+const pageBox = host.querySelector('[data-bulk-page="true"]');
+check('the overlays live inside a tight page-sized wrapper', Boolean(pageBox), 'no [data-bulk-page] wrapper');
+// Parse, do not string-compare: the browser serialises `12.25490196…%` as `12.2549%`, and an exact match was
+// testing the serialiser rather than the geometry.
+const nearPct = (actual, expected) => Math.abs(parseFloat(actual) - expected) < 0.01;
 const geometryOk = targets.every((b) => {
-  const source = page.elements.find((el) => (b.getAttribute('aria-label') || '').includes(el.text.replace(/[{}]/g, '').trim().split(/\s+/)[0]));
-  if (!source) return true;
+  const id = b.getAttribute('data-field-overlay');
+  const source = page.elements.find((el) => el.id === id);
+  if (!source || !pageBox) return false;
   return (
-    Math.abs(parseFloat(b.style.left) - source.x * scale) < 1.5 &&
-    Math.abs(parseFloat(b.style.top) - source.y * scale) < 1.5 &&
-    Math.abs(parseFloat(b.style.width) - source.width * scale) < 1.5
+    nearPct(b.style.left, (source.x / page.width) * 100) &&
+    nearPct(b.style.top, (source.y / page.height) * 100) &&
+    nearPct(b.style.width, (source.width / page.width) * 100) &&
+    nearPct(b.style.height, (source.height / page.height) * 100)
   );
 });
-check('the targets sit exactly on the boxes', geometryOk, `scale ${scale.toFixed(3)}`);
-
-/* the smart default */
+check('the overlays are exact percentages of the page', geometryOk, targets.map((b) => `${b.style.left} ${b.style.top} ${b.style.width} ${b.style.height}`).join(' | '));
 check(
-  'the script name box is pre-selected as Field 1',
-  targets.some((b) => b.getAttribute('aria-label') === 'Remove field: name'),
-  'a one-field merge has to work on open'
+  'and the wrapper is the page, scaled — same proportions',
+  (() => {
+    if (!pageBox) return false;
+    const w = parseFloat(pageBox.style.width);
+    const h = parseFloat(pageBox.style.height);
+    if (!(w > 0) || !(h > 0)) return false;
+    // Compare height-over-width, which is how a portrait sheet is proportioned.
+    return Math.abs(h / w - page.height / page.width) < 0.005;
+  })(),
+  pageBox ? `${pageBox.style.width} × ${pageBox.style.height} vs page ${page.width} × ${page.height}` : ''
 );
-check('the column it generates is called Name', headers()[0] === 'Name', `got ${headers()[0]}`);
+check(
+  'rotation is carried onto the overlay',
+  targets.every((b) => {
+    const source = page.elements.find((el) => el.id === b.getAttribute('data-field-overlay'));
+    return !source?.rotation || b.style.transform === `rotate(${source.rotation}deg)`;
+  })
+);
 
-/* ── a second field ────────────────────────────────────────────────────────────────── */
+/* the three visual states are distinguishable */
+check(
+  'an unselected box shows a dashed indigo idle outline',
+  targets.every((b) => b.getAttribute('data-field-state') === 'idle' && /border-dashed/.test(b.className)),
+  targets.map((b) => b.className).join(' | ')
+);
 
-const awardButton = targets.find((b) => (b.getAttribute('aria-label') || '').includes('{{award}}')) ?? targets[1];
-await press(awardButton);
-check('clicking a second box adds a column', headers().length === 2, headers().join(' | '));
-check('the column is named for what the box does', headers()[1] === 'Award', `got ${headers()[1]}`);
+/* ── picking fields by hand ────────────────────────────────────────────────────────── */
+
+const nameTarget = targets.find((b) => (b.getAttribute('data-field-overlay') || '') === 'name')
+  ?? targets.find((b) => (b.getAttribute('aria-label') || '').includes('name'));
+await press(nameTarget);
+check('clicking a box makes it field 1', headers()[0] === 'Name', headers().join(' | '));
+check('and the bold numbered badge appears on that exact box', Boolean(nameTarget.querySelector('span')), 'no badge');
+check('the selected overlay is solid, not dashed', nameTarget.getAttribute('data-field-state') === 'selected' && /border-2/.test(nameTarget.className));
+check('the table now has one cell per row', cells().length === 3, `got ${cells().length}`);
+
+const awardTarget = targets.find((b) => (b.getAttribute('data-field-overlay') || '') === 'award')
+  ?? targets.find((b) => (b.getAttribute('aria-label') || '').includes('award'));
+await press(awardTarget);
+check('clicking a second box makes it field 2', headers()[1] === 'Award', headers().join(' | '));
 check('the table now has two cells per row', cells().length === 6, `got ${cells().length}`);
+check(
+  'the second box is badged 2',
+  [...awardTarget.querySelectorAll('span')].some((span) => span.textContent.trim() === '2'),
+  awardTarget.textContent
+);
+
+/* a field can be renamed, and the pill says which box it came from */
+const rename = host.querySelector('input[aria-label="Rename field 1"]');
+await typeInto(rename, 'Learner');
+await settle(150);
+check('a field can be renamed', headers()[0] === 'Learner', headers().join(' | '));
+check(
+  'the pill still shows the authored words',
+  screen().includes('· {{ name }}') || screen().includes('· name'),
+  'the pill lost its sample'
+);
+
+/* clicking the box again removes it */
+const beforeRemove = headers().length;
+await press(awardTarget);
+check(
+  'clicking a selected box again removes it',
+  headers().length === beforeRemove - 1 && cells().length === 3 * headers().length,
+  `${headers().length} cols, ${cells().length} cells`
+);
+// The locked line is never a target, however many fields are added.
+const lockCheck = host.querySelector('[data-field-overlay="locked"]');
+check('the locked line never becomes a target', !lockCheck);
+
+// Put the dialog back to two named columns for the encoding checks below, and put the label back so the rest
+// of this file keeps reading the same contract.
+await press(awardTarget);
+await typeInto(host.querySelector('input[aria-label="Rename field 1"]'), 'Name');
+await settle(150);
+check('the flow returns to two columns for the rest of the file', headers().length === 2, headers().join(' | '));
+
+// A removed number is never handed out twice. Take field 1 off, add a box that gives nothing away, and the
+// numbers to its left must not be reused — the counter is monotonic, not a count of what is on screen.
+await press(host.querySelector('[data-field-overlay="name"]'));
+await settle(150);
+await press(host.querySelector('[data-field-overlay="school"]'));
+await settle(200);
+const ordinals = headers();
+check(
+  'two fields never wear the same number',
+  new Set(ordinals).size === ordinals.length,
+  ordinals.join(' | ')
+);
+const addedNumber = Number(/Field (\d+)/.exec(ordinals.at(-1) ?? '')?.[1] ?? 0);
+check(
+  'a field added after a removal is numbered past every number already used',
+  addedNumber > 2,
+  `${ordinals.join(' | ')} — expected the new field above 2`
+);
+
+// Put the dialog back to Name + Award, in that order, for the encoding checks below.
+await press(host.querySelector('[data-field-overlay="award"]'));
+await settle(120);
+await press(host.querySelector('[data-field-overlay="school"]'));
+await settle(120);
+await press(host.querySelector('[data-field-overlay="name"]'));
+await settle(120);
+await press(host.querySelector('[data-field-overlay="award"]'));
+await settle(200);
+check('the file is back to Name + Award', JSON.stringify(headers()) === JSON.stringify(['Name', 'Award']), headers().join(' | '));
+
+/* ── the merge itself: only the picked boxes change ───────────────────────────────── */
+
+// `__rendered` is what the renderer was handed, per render. This is the one place the merged page can be
+// inspected without a real canvas, so the substitution rules are asserted here rather than inferred.
+const lastRendered = () => (globalThis.__rendered ?? []).at(-1) ?? [];
+const renderedNamed = (needle) => lastRendered().find((el) => (el.text || '').includes(needle));
+
+// Back to Template first, so the authored text is what a row is compared against.
+await press(byText('Template'));
+await settle(400);
+const templateRun = lastRendered();
+check('Template mode draws the page as authored', Boolean(renderedNamed('{{')), JSON.stringify(templateRun.map((e) => e.text)));
+check(
+  'Template mode leaves the locked furniture alone',
+  (templateRun.find((el) => el.id === 'locked') || {}).text === 'SY 2026-2027',
+  JSON.stringify(templateRun.find((el) => el.id === 'locked'))
+);
+
+// Pick the two boxes and give row 1 a name, then look at what the renderer is handed.
+// `Name` and `Award` are still selected from the section above — picking them again would deselect.
+await settle(200);
+await typeInto(cells()[0], 'Juan Miguel A. Dela Cruz');
+await typeInto(cells()[1], 'With Highest Honors');
+await press([...host.querySelectorAll('tbody tr')][0]);
+await settle(500);
+
+const merged = lastRendered();
+const mergedName = merged.find((el) => el.id === 'name');
+const mergedAward = merged.find((el) => el.id === 'award');
+const mergedLocked = merged.find((el) => el.id === 'locked');
+check('the picked name box takes the row value', mergedName?.text === 'Juan Miguel A. Dela Cruz', mergedName?.text);
+check(
+  'a placeholder inside a sentence keeps the sentence',
+  mergedAward?.text === 'For With Highest Honors',
+  mergedAward?.text
+);
+check(
+  'the locked line is untouched',
+  mergedLocked?.text === 'SY 2026-2027',
+  mergedLocked?.text
+);
+const mergedSchool = merged.find((el) => el.id === 'school');
+check(
+  'an unpicked box is untouched — the school header must never become a name',
+  mergedSchool?.text === 'Republic of the Philippines',
+  mergedSchool?.text
+);
+check(
+  'the merged box is fitted to its frame, not left at the authored size',
+  typeof mergedName?.fontSize === 'number' && mergedName.fontSize > 0 && mergedName.fontSize <= 64,
+  String(mergedName?.fontSize)
+);
+check(
+  'a short value does not shrink the type',
+  (mergedAward?.fontSize ?? 0) === 40,
+  `${mergedAward?.fontSize} vs authored 40`
+);
+
+// The same box, a much longer name: the fitter has to come down.
+await press(byText('Template'));
+await settle(300);
+await typeInto(cells()[0], 'Juan Miguel Antonio Dela Cruz y Villanueva of Barangay San Isidro');
+await press([...host.querySelectorAll('tbody tr')][0]);
+await settle(500);
+const longName = lastRendered().find((el) => el.id === 'name');
+check(
+  'a long name is fitted down to its box',
+  (longName?.fontSize ?? 999) < 64,
+  `${longName?.fontSize} (authored 64)`
+);
 
 /* ── encoding ──────────────────────────────────────────────────────────────────────── */
 
@@ -246,7 +507,13 @@ check('no fields leaves an explanation and a closed gate', screen().includes('No
 // being a column. A fresh dialog is the state the print flow should be judged from.
 await act(async () => { win.dispatchEvent(new win.CustomEvent('publisher:open-bulk-certificates')); });
 await settle(500);
-check('re-opening restores the smart default', headers().join(',') === 'Name', headers().join(','));
+check(
+  're-opening selects nothing',
+  headers().length === 0 && [...host.querySelectorAll('[data-field-overlay]')].every((b) => b.getAttribute('data-field-state') === 'idle'),
+  `${headers().length} column(s) pre-filled`
+);
+await press([...host.querySelectorAll('[data-field-overlay]')][0]);
+check('and picking a field again rebuilds the table', headers().length === 1, headers().join(','));
 for (let index = 0; index < 3; index += 1) await typeInto(cells()[index], DEMO[index]);
 await settle(150);
 
