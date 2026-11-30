@@ -48,7 +48,18 @@ export interface LayoutScore {
   metrics: LayoutMetrics;
   issues: LayoutIssue[];
   highlights: string[];
+  /** The raw counts behind `metrics.collisions`, so a caller can ask "did this *add* an overlap?". */
+  collisionCounts: { overlaps: number; offPage: number; outOfMargins: number };
 }
+
+/**
+ * What kind of page this is, where the kind changes what "good" means. A poster is read
+ * headline-first; a certificate is a lockup of two large lines (the title and the recipient)
+ * over small formal copy, and judging it by headline dominance calls a correct certificate flat.
+ * Today the profile is consulted by hierarchy only; whitespace and alignment are the same for
+ * every kind of page.
+ */
+export type LayoutProfile = 'poster' | 'certificate' | 'document';
 
 const WEIGHTS: Record<keyof LayoutMetrics, number> = {
   alignment: 0.16,
@@ -62,7 +73,20 @@ const WEIGHTS: Record<keyof LayoutMetrics, number> = {
 };
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+/** Neighbour tests in rhythm and collisions: boxes this close are touching. */
 const EDGE_TOLERANCE = 2;
+/**
+ * Two edges are on the same line only this close. Any looser and 69 / 71 / 72 / 73 / 74 — five
+ * different positions, none of them a column — chain into "aligned".
+ */
+const ALIGN_TOLERANCE = 1;
+/**
+ * Two *shared* lines this close apart are the amateur tell: things that almost line up read
+ * worse than things that deliberately do not, because the eye finds the near-miss and cannot
+ * unsee it. Exported because the tidy-up's reach is this same number: what the scorer withholds
+ * credit for is, by construction, exactly what the tidy-up fixes.
+ */
+export const NEAR_MISS_TOLERANCE = 6;
 
 /**
  * Something that covers (nearly) the whole page is a background, not content: it should not
@@ -74,36 +98,106 @@ function isPageBackground(el: PublisherElement, pageW: number, pageH: number): b
   return el.width * el.height >= pageW * pageH * 0.85 && el.width >= pageW * 0.9;
 }
 
-/** Left / centre / right and top / middle / bottom edges of every box. */
-function edgesOf(el: PublisherElement) {
+/** Left / centre / right and top / middle / bottom edges of every box — the edges alignment is judged on. */
+export function edgesOf(el: PublisherElement) {
   return {
     x: [el.x, el.x + el.width / 2, el.x + el.width],
     y: [el.y, el.y + el.height / 2, el.y + el.height],
   };
 }
 
-/** Fraction of elements that share a corresponding x- or y-edge with another box. */
-function scoreAlignment(elements: PublisherElement[]): number {
-  if (elements.length < 2) return 1;
+/** A position on one axis that several boxes put an edge on. */
+export interface SharedEdgeLine {
+  position: number;
+  memberIds: Set<string>;
+}
 
-  let matched = 0;
-  elements.forEach((el, index) => {
-    const own = edgesOf(el);
-    const sharesX = own.x.some((value) =>
-      elements.some((other, otherIndex) => {
-        if (otherIndex === index) return false;
-        return edgesOf(other).x.some((candidate) => Math.abs(candidate - value) <= EDGE_TOLERANCE);
-      })
-    );
-    const sharesY = own.y.some((value) =>
-      elements.some((other, otherIndex) => {
-        if (otherIndex === index) return false;
-        return edgesOf(other).y.some((candidate) => Math.abs(candidate - value) <= EDGE_TOLERANCE);
-      })
-    );
-    if (sharesX || sharesY) matched += 1;
+/**
+ * The lines the boxes actually share on one axis — the single definition of "aligned" that both
+ * the score and the tidy-up use, so they cannot disagree about what a column is.
+ *
+ * Membership is measured from the line's first member, not chained from the previous one: with
+ * a chain, every box within a pixel of its neighbour joins one long "line" and a row of boxes
+ * at 69, 71, 72, 73, 74 counts as a column. A line needs two boxes; one box on its own is a
+ * position, not an alignment.
+ */
+export function sharedEdgeLines(
+  elements: PublisherElement[],
+  axis: 'x' | 'y',
+  tolerance = ALIGN_TOLERANCE
+): SharedEdgeLine[] {
+  const hits: Array<{ value: number; id: string }> = [];
+  elements.forEach((el) => {
+    edgesOf(el)[axis].forEach((value) => hits.push({ value, id: el.id }));
   });
-  return clamp01(matched / elements.length);
+  hits.sort((a, b) => a.value - b.value);
+
+  const lines: SharedEdgeLine[] = [];
+  for (const hit of hits) {
+    const current = lines[lines.length - 1];
+    if (current && hit.value - current.position <= tolerance) {
+      current.memberIds.add(hit.id);
+    } else {
+      lines.push({ position: hit.value, memberIds: new Set([hit.id]) });
+    }
+  }
+  return lines.filter((line) => line.memberIds.size >= 2);
+}
+
+/** What the alignment metric found, in enough detail to say what to snap. */
+export interface AlignmentReport {
+  score: number;
+  /**
+   * Boxes the eye reads as *almost* on a line: on a shared line that has a near-duplicate line
+   * beside it, or sitting just off a line other boxes share.
+   */
+  nearMissed: string[];
+  sharedLines: number;
+}
+
+/**
+ * Fraction of boxes that sit on a line other boxes also sit on. A box on a near-miss pair of
+ * lines gets no credit, and so does a lone box a few pixels off a line others share: both are
+ * the thing a designer sees first and fixes first.
+ */
+export function alignmentReport(elements: PublisherElement[]): AlignmentReport {
+  if (elements.length < 2) return { score: 1, nearMissed: [], sharedLines: 0 };
+
+  const nearMissed = new Set<string>();
+  const credited = new Set<string>();
+  let sharedLines = 0;
+  const linesByAxis = { x: [] as SharedEdgeLine[], y: [] as SharedEdgeLine[] };
+
+  // Credit first, on both axes: a box on a shared line anywhere is aligned.
+  (['x', 'y'] as const).forEach((axis) => {
+    const lines = sharedEdgeLines(elements, axis);
+    linesByAxis[axis] = lines;
+    sharedLines += lines.length;
+    lines.forEach((line, index) => {
+      const neighbour = lines.some((other, otherIndex) =>
+        otherIndex !== index && Math.abs(other.position - line.position) <= NEAR_MISS_TOLERANCE
+      );
+      line.memberIds.forEach((id) => {
+        if (neighbour) nearMissed.add(id);
+        else credited.add(id);
+      });
+    });
+  });
+
+  // Then, for boxes with no credit anywhere: a box just off a shared line is almost on it —
+  // which is the near-miss, not an alignment.
+  elements.forEach((el) => {
+    if (credited.has(el.id) || nearMissed.has(el.id)) return;
+    const justOff = (['x', 'y'] as const).some((axis) =>
+      edgesOf(el)[axis].some((edge) =>
+        linesByAxis[axis].some((line) => Math.abs(line.position - edge) <= NEAR_MISS_TOLERANCE)
+      )
+    );
+    if (justOff) nearMissed.add(el.id);
+  });
+
+  nearMissed.forEach((id) => credited.delete(id));
+  return { score: clamp01(credited.size / elements.length), nearMissed: [...nearMissed], sharedLines };
 }
 
 /** Gaps between aligned neighbours, not arbitrary pairs in unrelated columns. */
@@ -179,7 +273,7 @@ function scoreRhythm(elements: PublisherElement[]): number {
 }
 
 /** One clear first thing to read. */
-function scoreHierarchy(elements: PublisherElement[]): number {
+function scoreHierarchy(elements: PublisherElement[], profile: LayoutProfile = 'poster'): number {
   const texts = elements.filter((el): el is TextElement => el.type === 'text');
   if (texts.length === 0) return 0.6;
 
@@ -204,6 +298,17 @@ function scoreHierarchy(elements: PublisherElement[]): number {
 
   const sizes = texts.map((el) => el.fontSize).sort((a, b) => b - a);
   if (sizes.length === 1) return 0.75;
+
+  // A certificate is two large lines over small formal copy: the title and the recipient's name
+  // are meant to be near each other in size, so the question is whether *both* clear the body,
+  // not whether the first beats the second.
+  if (profile === 'certificate' && sizes.length >= 3) {
+    const rest = sizes.slice(2);
+    const middle = Math.floor(rest.length / 2);
+    const median = rest.length % 2 ? rest[middle] : (rest[middle - 1] + rest[middle]) / 2;
+    if (median > 0) return ratioScore(Math.min(sizes[0], sizes[1]) / median);
+  }
+
   return ratioScore(sizes[0] / Math.max(1, sizes[1]));
 }
 
@@ -260,15 +365,26 @@ export function coveredArea(elements: PublisherElement[], pageW: number, pageH: 
   return area;
 }
 
-/** Room to breathe: 35–72% of the page covered is the comfortable band for print. */
-function scoreWhitespace(elements: PublisherElement[], pageW: number, pageH: number): number {
+/**
+ * Room to breathe. Over ~72% ink a page reads crowded; under ~12% it reads unfinished. Between
+ * those is comfortable — and that band has to be wide, because a text-led letter poster with a
+ * headline, a paragraph and a date is ~19% ink and is *not* short of air. (The floor used to be
+ * 35%, which called every text-led poster "could breathe more" and, worse, labelled a sparse page
+ * "Too crowded" because the label only looked at the metric and not at which side it failed.)
+ */
+const WHITESPACE_LOW = 0.12;
+const WHITESPACE_HIGH = 0.72;
+
+function scoreWhitespace(
+  elements: PublisherElement[],
+  pageW: number,
+  pageH: number
+): { score: number; coverage: number } {
   const pageArea = Math.max(1, pageW * pageH);
   const coverage = clamp01(coveredArea(elements, pageW, pageH) / pageArea);
-  const low = 0.35;
-  const high = 0.72;
-  if (coverage >= low && coverage <= high) return 1;
-  if (coverage < low) return clamp01(coverage / low);
-  return clamp01(1 - (coverage - high) / (1 - high));
+  if (coverage >= WHITESPACE_LOW && coverage <= WHITESPACE_HIGH) return { score: 1, coverage };
+  if (coverage < WHITESPACE_LOW) return { score: clamp01(coverage / WHITESPACE_LOW), coverage };
+  return { score: clamp01(1 - (coverage - WHITESPACE_HIGH) / (1 - WHITESPACE_HIGH)), coverage };
 }
 
 /**
@@ -544,17 +660,20 @@ function scoreMeasure(elements: TextElement[]): number {
 
 export function scoreElements(
   elements: PublisherElement[],
-  page: Pick<Page, 'width' | 'height' | 'margins'> & { backgroundColor?: string }
+  page: Pick<Page, 'width' | 'height' | 'margins'> & { backgroundColor?: string },
+  profile: LayoutProfile = 'poster'
 ): LayoutScore {
   const visible = elements.filter((el) => el.visible !== false);
   const textElements = visible.filter((el): el is TextElement => el.type === 'text');
   const background = page.backgroundColor || '#ffffff';
 
   const content = visible.filter((el) => !isPageBackground(el, page.width, page.height));
-  const alignment = scoreAlignment(content);
+  const alignmentResult = alignmentReport(content);
+  const alignment = alignmentResult.score;
   const rhythm = scoreRhythm(content);
-  const hierarchy = scoreHierarchy(content);
-  const whitespace = scoreWhitespace(visible, page.width, page.height);
+  const hierarchy = scoreHierarchy(content, profile);
+  const whitespaceResult = scoreWhitespace(visible, page.width, page.height);
+  const whitespace = whitespaceResult.score;
   const contrastResult = scoreContrast(visible, background, textElements);
   const collisionResult = scoreCollisions(visible, page.width, page.height, page.margins);
   const balance = scoreBalance(visible, page.width, page.height);
@@ -604,10 +723,13 @@ export function scoreElements(
     });
   }
   if (alignment < 0.6) {
+    const near = alignmentResult.nearMissed.length;
     issues.push({
       id: 'alignment',
-      label: 'Edges do not line up',
-      detail: 'Most boxes share no edge with anything else; pick two edges and snap everything to them.',
+      label: near > 0 ? 'Edges nearly line up' : 'Edges do not line up',
+      detail: near > 0
+        ? `${near} object${near === 1 ? '' : 's'} sit a few pixels off a shared edge — the eye catches the near-miss; snap them onto it.`
+        : 'Most boxes share no edge with anything else; pick two edges and snap everything to them.',
       severity: 'warn',
     });
   }
@@ -628,10 +750,15 @@ export function scoreElements(
     });
   }
   if (whitespace < 0.55) {
+    // Which side failed decides what to say: a sparse page is not crowded, and calling it so
+    // sent people off to drop content from a page that needed more.
+    const sparse = whitespaceResult.coverage < WHITESPACE_LOW;
     issues.push({
       id: 'whitespace',
-      label: whitespace < 0.4 ? 'Too crowded' : 'Could breathe more',
-      detail: 'Objects cover an uncomfortable share of the page; drop something or give the rest room.',
+      label: sparse ? 'Mostly empty' : 'Too crowded',
+      detail: sparse
+        ? `Content covers only ${Math.round(whitespaceResult.coverage * 100)}% of the page; it reads unfinished — let the headline grow or bring in a picture.`
+        : 'Objects cover an uncomfortable share of the page; drop something or give the rest room.',
       severity: 'warn',
     });
   }
@@ -673,11 +800,22 @@ export function scoreElements(
 
   const grade: LayoutGrade = total >= 85 ? 'A' : total >= 72 ? 'B' : total >= 58 ? 'C' : 'D';
 
-  return { total, grade, metrics, issues, highlights };
+  return {
+    total,
+    grade,
+    metrics,
+    issues,
+    highlights,
+    collisionCounts: {
+      overlaps: collisionResult.count,
+      offPage: collisionResult.offPage,
+      outOfMargins: collisionResult.outOfMargins,
+    },
+  };
 }
 
-export function scoreLayout(page: Page): LayoutScore {
-  return scoreElements(page.elements || [], page);
+export function scoreLayout(page: Page, profile: LayoutProfile = 'poster'): LayoutScore {
+  return scoreElements(page.elements || [], page, profile);
 }
 
 /** One line you can put on a card: the score, and the single most useful thing about it. */

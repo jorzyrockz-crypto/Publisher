@@ -181,6 +181,12 @@ const GROUPS_2026_12_IDEAS: WhatsNewGroup = {
       detail:
         'Ask for ideas and the studio ranks alternatives for this page — an editorial composition, a centred lockup, a Swiss grid — and tells you what each one does before you commit to it. Your text, your photographs and your artwork travel with the suggestion, so what you are choosing between is your page laid out differently, not a different page.',
     },
+    {
+      icon: 'screen',
+      title: 'Redesign, tidy, or leave it — the panel says which',
+      detail:
+        'Design Ideas now reads what kind of page you are on — a memo, a certificate, an event poster — and first tells you what it needs: a new structure when text overlaps or falls off the page, a tighten-up when things almost line up, or nothing at all when it already works. Only suggestions that suit the document, keep every word and object, and actually beat what you have are shown, each with how many points it gains you.',
+    },
   ],
 };
 
