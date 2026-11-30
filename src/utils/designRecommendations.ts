@@ -14,6 +14,7 @@ import {
 import { classifyElements, fitTextToBox } from './designBlueprints';
 import { GOOGLE_FONTS_CATALOG } from '../constants/fonts';
 import { ensureContrast, mixHex, relativeLuminance } from './documentPalette';
+import { classifyPagePurpose } from './designIntent';
 
 /**
  * The Design Ideas panel's layout recipes.
@@ -2243,6 +2244,37 @@ export function generateDesignRecommendations(
   page: Page,
   advice?: AIDesignAdvice | null
 ): DesignRecommendation[] {
+  if (classifyPagePurpose(page) === 'certificate') {
+    const formalDirections = [
+      {
+        id: 'certificate-classic',
+        title: 'Classic Academic',
+        subtitle: 'Navy ink, warm paper and a restrained gold accent',
+        palette: { bg: '#fdfbf7', text: '#1e293b', muted: '#475569', primary: '#1e3a8a', accent: '#b8873b', headingFont: DISPLAY, bodyFont: BODY },
+      },
+      {
+        id: 'certificate-modern',
+        title: 'Modern Formal',
+        subtitle: 'Clean white space, charcoal type and a fine blue rule',
+        palette: { bg: '#ffffff', text: '#172033', muted: '#475569', primary: '#243b53', accent: '#4f7cac', headingFont: GEO, bodyFont: BODY },
+      },
+      {
+        id: 'certificate-heritage',
+        title: 'Heritage Prestige',
+        subtitle: 'Ivory paper, deep forest ink and muted antique gold',
+        palette: { bg: '#fbf8f0', text: '#26352d', muted: '#58665c', primary: '#29483b', accent: '#ad8745', headingFont: DISPLAY, bodyFont: BODY },
+      },
+    ];
+    return formalDirections.map((direction) => ({
+      id: direction.id,
+      title: direction.title,
+      subtitle: direction.subtitle,
+      category: 'color-dark',
+      badge: 'Certificate',
+      previewPage: buildPrestigeFrameLayout(page, direction.palette),
+    }));
+  }
+
   const recs: DesignRecommendation[] = [
     {
       id: 'wave-hero',
