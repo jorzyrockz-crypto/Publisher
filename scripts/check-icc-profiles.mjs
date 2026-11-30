@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { parseIccProfile, ICC_PROFILE_MAX_BYTES } from '../src/utils/iccProfiles.ts';
 
 function makeProfile(space = 'RGB ', description = 'Studio Test'): ArrayBuffer {
-  const bytes = new Uint8Array(160);
+  const bytes = new Uint8Array(168);
   const view = new DataView(bytes.buffer);
   const ascii = (offset, value) => {
     for (let i = 0; i < value.length; i += 1) bytes[offset + i] = value.charCodeAt(i);
@@ -20,7 +20,7 @@ function makeProfile(space = 'RGB ', description = 'Studio Test'): ArrayBuffer {
   view.setUint32(128, 1, false);
   ascii(132, 'desc');
   view.setUint32(136, 144, false);
-  view.setUint32(140, 16, false);
+  view.setUint32(140, 24, false);
   ascii(144, 'desc');
   view.setUint32(152, description.length + 1, false);
   ascii(156, description);
