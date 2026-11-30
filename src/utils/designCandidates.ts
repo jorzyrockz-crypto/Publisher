@@ -235,6 +235,14 @@ export function rankDesignCandidates(
     return toCandidate(labelled, isAdvice ? 'advice' : 'blueprint', feedback, false);
   });
 
+  // Composed layouts are subject to the same purpose gate as named recipes. Otherwise
+  // an editorial/centred reframe could sneak back in after the recipe filter above.
+  if (allowed) {
+    for (let index = candidates.length - 1; index >= 0; index -= 1) {
+      if (!allowed.has(candidates[index].id)) candidates.splice(index, 1);
+    }
+  }
+
   const tidy = documentVariant(page);
   if (tidy) {
     candidates.push(
