@@ -23,6 +23,7 @@ import {
 } from './designFeedback';
 import {
   REFINEMENT_UPLIFT,
+  TIDY_ID,
   diagnosePage,
   isEligible,
   layoutProfileFor,
@@ -394,7 +395,7 @@ export function rankDesignCandidates(
     candidates.push(
       toCandidate(
         {
-          id: 'document-tidy',
+          id: TIDY_ID,
           title: 'Your page, tightened',
           subtitle: 'Your own layout, snapped to the margins and to shared edges',
           why: `Your layout, kept — ${tidy.moved} object${tidy.moved === 1 ? '' : 's'} snapped onto the margins and the lines their neighbours share.`,
@@ -418,7 +419,7 @@ export function rankDesignCandidates(
   });
 
   // A tidy that does not move the score has not tightened anything; it is not worth a card.
-  candidates = candidates.filter((candidate) => candidate.id !== 'document-tidy' || candidate.uplift > 0);
+  candidates = candidates.filter((candidate) => candidate.id !== TIDY_ID || candidate.uplift > 0);
 
   // Worth it. The bar is set by what the page needs:
   //   redesign   anything that beats the page (an empty page has no baseline worth comparing to,
@@ -430,12 +431,12 @@ export function rankDesignCandidates(
     if (verdict === 'redesign' && !empty) candidates = candidates.filter((candidate) => candidate.uplift > 0);
     if (verdict === 'refine') {
       candidates = candidates.filter((candidate) =>
-        candidate.id === 'document-tidy' ? candidate.uplift > 0 : candidate.uplift >= REFINEMENT_UPLIFT
+        candidate.id === TIDY_ID ? candidate.uplift > 0 : candidate.uplift >= REFINEMENT_UPLIFT
       );
     }
     if (verdict === 'leave-alone') {
       candidates = candidates
-        .filter((candidate) => candidate.id !== 'document-tidy')
+        .filter((candidate) => candidate.id !== TIDY_ID)
         .sort((a, b) => b.rank - a.rank)
         .slice(0, ALTERNATIVES_WHEN_GOOD)
         .map((candidate) => ({ ...candidate, alternative: true }));

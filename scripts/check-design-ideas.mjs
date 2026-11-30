@@ -9,6 +9,7 @@
  *                 shelf is filtered by what would actually make it better.
  */
 import { createServer } from 'vite';
+import { DOCUMENTS } from './fixtures/design-documents.mjs';
 
 const server = await createServer({
   server: { middlewareMode: true },
@@ -31,7 +32,14 @@ try {
   const { rankDesignCandidates, candidateVariants, contentLoss, introducesHarm } = await server.ssrLoadModule('/src/utils/designCandidates.ts');
   const { generateDesignRecommendations } = await server.ssrLoadModule('/src/utils/designRecommendations.ts');
   const { scoreLayout, scoreElements, alignmentReport, sharedEdgeLines } = await server.ssrLoadModule('/src/utils/layoutScore.ts');
-  const { classifyPagePurpose, diagnosePage } = await server.ssrLoadModule('/src/utils/designIntent.ts');
+  const {
+    ELIGIBLE_LAYOUTS,
+    REFINEMENT_UPLIFT,
+    classifyPagePurpose,
+    diagnosePage,
+    isEligible,
+    onlyTidyIsEligible,
+  } = await server.ssrLoadModule('/src/utils/designIntent.ts');
 
   const makeText = (id, text, x, y, width, height, fontSize, extra = {}) => ({
     id, type: 'text', name: id, x, y, width, height, rotation: 0, zIndex: 5,
@@ -188,7 +196,6 @@ try {
     certificateRanked.filter((item) => item.id.startsWith('certificate-')).length === 3);
   // The eligibility set in designIntent names the certificate ids by hand; this is what keeps
   // that list honest if a fourth treatment is ever added to the generator.
-  const { ELIGIBLE_LAYOUTS } = await server.ssrLoadModule('/src/utils/designIntent.ts');
   const eligibleCertificateIds = ELIGIBLE_LAYOUTS.certificate;
   check('the certificate eligibility set is exactly what the generator builds for a certificate',
     eligibleCertificateIds instanceof Set &&
@@ -324,6 +331,96 @@ try {
     candidateVariants(crowdedPoster).every((variant) => contentLoss(crowdedPoster, variant).length === 0));
   check('composition variants keep every element of a certificate, signatures and seal included',
     candidateVariants(certificatePage).every((variant) => contentLoss(certificatePage, variant).length === 0));
+
+  // ── the six documents ──────────────────────────────────────────────────────────────────────
+  // The situations the decision layer is held to as it evolves (scripts/fixtures/design-documents.mjs).
+  // Each is checked in both modes — the default shelf and "show alternatives anyway" — and the
+  // principle the café menu and the flyer defend is asserted by name:
+  //
+  //     purpose suitability does not automatically mean design improvement.
+  //
+  // The empty-shelf reason is derived from the eligibility set, not from "purpose !== general".
+  const purposes = Object.keys(ELIGIBLE_LAYOUTS);
+  check('onlyTidyIsEligible: true exactly for the purposes that allow nothing but a tidy-up',
+    purposes.every((p) => onlyTidyIsEligible(p) === (ELIGIBLE_LAYOUTS[p] instanceof Set && ELIGIBLE_LAYOUTS[p].size === 0)));
+  check('onlyTidyIsEligible: at least one purpose allows nothing but a tidy-up, most still allow other layouts',
+    purposes.some(onlyTidyIsEligible) && purposes.filter(onlyTidyIsEligible).length < purposes.length);
+
+  for (const doc of DOCUMENTS) {
+    const label = doc.label;
+    const diagnosis = diagnosePage(doc.page);
+    const ids = (list) => list.map((c) => `${c.id}:${c.uplift}`).join(',');
+    const shelf = rankDesignCandidates(doc.page, null, { limit: 8, feedback: {} });
+    const everything = rankDesignCandidates(doc.page, null, { limit: 8, feedback: {}, showAll: true });
+    const expect = doc.expect || {};
+
+    check(`${label}: read as ${doc.purpose}`, diagnosis.purpose === doc.purpose, diagnosis.purpose);
+    check(`${label}: verdict is ${doc.verdict}`, diagnosis.verdict === doc.verdict, `${diagnosis.verdict} — ${diagnosis.headline}`);
+    if (doc.headline) check(`${label}: the headline is the damage itself`, diagnosis.headline === doc.headline, diagnosis.headline);
+    if (expect.issue) check(`${label}: the issue named is "${expect.issue}"`, diagnosis.score.issues.some((issue) => issue.id === expect.issue),
+      JSON.stringify(diagnosis.score.issues.map((issue) => issue.id)));
+
+    // Safe and eligible in both modes — the safety gate never comes off.
+    check(`${label}: nothing offered loses an element or a word, even with the bar dropped`,
+      everything.every((c) => contentLoss(doc.page, c.page).length === 0),
+      everything.map((c) => `${c.id}:${contentLoss(doc.page, c.page).join('/')}`).join(','));
+    check(`${label}: nothing offered adds an overlap or pushes something off the trim, even with the bar dropped`,
+      everything.every((c) => !introducesHarm(diagnosis.score, c.score)));
+    check(`${label}: everything offered suits a ${doc.purpose}, even with the bar dropped`,
+      everything.every((c) => isEligible(doc.purpose, c.id)), ids(everything));
+
+    // The verdict's bar.
+    if (doc.verdict === 'refine') {
+      check(`${label}: refine — every recipe beats the page by ${REFINEMENT_UPLIFT}+, the tidy-up by more than nothing`,
+        shelf.every((c) => (c.id === 'document-tidy' ? c.uplift > 0 : c.uplift >= REFINEMENT_UPLIFT)), ids(shelf));
+    }
+    if (doc.verdict === 'leave-alone') {
+      check(`${label}: leave-alone — one to three alternatives, each labelled, none claiming to beat the page, no tidy-up`,
+        shelf.length >= 1 && shelf.length <= 3 && shelf.every((c) => c.alternative && c.uplift <= 0) && !shelf.some((c) => c.id === 'document-tidy'),
+        shelf.map((c) => `${c.id}:${c.alternative}:${c.uplift}`).join(','));
+      check(`${label}: leave-alone — "show alternatives anyway" reveals more, unlabelled`,
+        everything.length > shelf.length && everything.every((c) => !c.alternative), `${everything.length} vs ${shelf.length}`);
+    }
+    if (doc.verdict === 'redesign') {
+      check(`${label}: redesign — everything shown beats the page`, shelf.length > 0 && shelf.every((c) => c.uplift > 0), ids(shelf));
+    }
+
+    // What is specific to this document.
+    if (expect.tidy) {
+      const tidy = shelf.find((c) => c.id === 'document-tidy');
+      check(`${label}: the tidy-up is offered`, expect.tidy.present === Boolean(tidy), ids(shelf));
+      if (tidy && expect.tidy.present) {
+        check(`${label}: the tidy-up gains at least ${expect.tidy.upliftAtLeast} points`, tidy.uplift >= expect.tidy.upliftAtLeast, String(tidy.uplift));
+        if (expect.tidy.oneColumn) {
+          const columns = new Set(tidy.page.elements.filter((el) => el.type === 'text').map((el) => el.x));
+          check(`${label}: the tidy-up leaves one column`, columns.size === 1, [...columns].join(','));
+        }
+      }
+    }
+    if (expect.shelfEmpty) {
+      check(`${label}: the default shelf is empty — nothing beats this page by enough`, shelf.length === 0, ids(shelf));
+      // An empty shelf must say which of the two reasons applied, and the reason must be the true one.
+      const reason = onlyTidyIsEligible(doc.purpose) ? 'nothing else suits it' : 'nothing here beats your page by enough';
+      check(`${label}: an empty shelf says the true reason — "${reason}"`, shelf.length === 0 && (onlyTidyIsEligible(doc.purpose) === Boolean(expect.onlyTidy)), reason);
+    }
+    if (expect.onlyTidy) {
+      check(`${label}: nothing but the user's own page, tightened, is ever offered, even with the bar dropped`,
+        everything.every((c) => c.id === 'document-tidy'), ids(everything));
+    }
+    if (expect.onlyIds) {
+      check(`${label}: only the formal treatments (and the user's own page, tightened) are ever offered`,
+        everything.every((c) => c.id === 'document-tidy' || expect.onlyIds.includes(c.id)), ids(everything));
+    }
+    if (expect.requiredContent) {
+      check(`${label}: recipient, citation, signatures, rules and seal survive every suggestion`,
+        everything.every((c) => expect.requiredContent.every((id) => c.page.elements.some((el) => el.id === id))));
+    }
+    if (expect.purposeSuitableButInferior) {
+      // The principle: layouts of the right kind exist, and every one of them is worse than the page.
+      check(`${label}: PURPOSE SUITABILITY IS NOT IMPROVEMENT — suitable layouts exist and every one scores below the page`,
+        everything.length > 0 && everything.every((c) => c.uplift <= 0), ids(everything));
+    }
+  }
 
   // ── collision counts are exposed for the do-no-harm rule ─────────────────────────────────
   check('collision counts are reported alongside the score',

@@ -38,6 +38,15 @@ The panel leads with the verdict banner (headline + reason), so "Your page is al
 is an answer the panel can give. "Show alternatives anyway" drops the uplift bar for a user who
 wants a different direction; it never drops the safety gate.
 
+**Eligible is not better.** A layout can be the right *kind* of layout for a café menu — in its
+eligibility set — and still score below the menu the user already has. Eligibility decides what
+may be offered; uplift decides whether it is worth offering. The six documents below hold the
+panel to that: on the café menu and the on-grid flyer, suitable layouts exist and every one of
+them is shown, if at all, with a negative chip — never as an improvement. An empty shelf says
+which of the two reasons applied: "nothing else suits this document" only when the purpose
+allows nothing but a tidy-up (`onlyTidyIsEligible`), otherwise "nothing here beats your page by
+enough".
+
 ## 1. `layoutScore` — a designer's eye, written down
 
 `scoreElements(elements, page, profile)` scores a page 0–100 and returns the reasons. The

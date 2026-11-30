@@ -268,8 +268,30 @@ export const ELIGIBLE_LAYOUTS: Partial<Record<PagePurpose, Set<string> | null>> 
   product: new Set(['bento', 'split-left', 'split-right', 'swiss-grid', 'hero-overlay', 'dark']),
 };
 
-/** True when a suggestion of this id may be offered for a page of this purpose. */
+/** The id "Your page, tightened" is ranked under. */
+export const TIDY_ID = 'document-tidy';
+
+/**
+ * True when a suggestion of this id may be offered for a page of this purpose.
+ *
+ * The user's own page, tightened, is always eligible: it never changes what the document is.
+ * That rule lives here rather than in the ranking's ordering, so a caller asking "may this be
+ * offered?" gets the same answer the shelf gives.
+ */
 export function isEligible(purpose: PagePurpose, id: string): boolean {
+  if (id === TIDY_ID) return true;
   const allowed = ELIGIBLE_LAYOUTS[purpose];
   return !allowed || allowed.has(id);
 }
+
+/**
+ * True for a purpose that allows nothing but the user's own page, tightened (a memo, a form).
+ * This is the only case where an empty shelf can honestly say "nothing else suits this
+ * document" — for every other purpose, suitable layouts exist and an empty shelf means they
+ * were not *better*, which is a different thing to tell the user.
+ */
+export function onlyTidyIsEligible(purpose: PagePurpose): boolean {
+  const allowed = ELIGIBLE_LAYOUTS[purpose];
+  return allowed instanceof Set && allowed.size === 0;
+}
+

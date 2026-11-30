@@ -8,15 +8,18 @@
  * shelf, does applying a card hand the engine's page to the editor, does dismissing record a
  * signal, and does an empty shelf say why instead of showing nothing.
  *
- * The context, the canvas renderer and the vision critic are stubbed: this is a check about the
- * panel's decisions, not about drawing. Everything that decides — designIntent, layoutScore,
- * designCandidates, designRecommendations, designFeedback — is the real module.
+ * The six documents are the same fixtures `check:design-ideas` runs the engine against
+ * (scripts/fixtures/design-documents.mjs), so the panel and the engine are held to the same
+ * pages. The context, the canvas renderer and the vision critic are stubbed: this is a check
+ * about the panel's decisions, not about drawing. Everything that decides — designIntent,
+ * layoutScore, designCandidates, designRecommendations, designFeedback — is the real module.
  *
  *   npm run check:design-ideas-live
  */
 import { createRequire } from 'node:module';
 import { mkdirSync as ensureDir } from 'node:fs';
 import { join } from 'node:path';
+import { DOCUMENTS, EMPTY_PAGE } from './fixtures/design-documents.mjs';
 
 const require = createRequire(import.meta.url);
 const failures = [];
@@ -44,62 +47,14 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.sessionStorage = win.sessionStorage;
 globalThis.localStorage = win.localStorage;
 
-/* ── pages the panel will be shown ─────────────────────────────────────────────────────── */
+/* ── the pages the panel will be shown: the six documents, plus an empty one ──────────────── */
 
-const text = (id, t, x, y, w, h, fs, extra = {}) => ({
-  id, type: 'text', name: id, x, y, width: w, height: h, rotation: 0, zIndex: 5,
-  text: t, fontFamily: 'Plus Jakarta Sans', fontSize: fs, fontWeight: 'bold', fontStyle: 'normal',
-  color: '#172033', textAlign: 'left', verticalAlign: 'top', columns: 1, columnGap: 0, lineHeight: 1.2, padding: 0, ...extra,
-});
-const base = { width: 816, height: 1056, backgroundColor: '#ffffff', margins: { top: 48, right: 48, bottom: 48, left: 48 } };
-
-const PAGES = {
-  clean: {
-    ...base, id: 'clean', name: 'Fun Run 2026',
-    elements: [
-      text('k', 'FUN RUN 2026', 48, 48, 720, 24, 14, { letterSpacing: 2 }),
-      text('h', 'RUN FOR A CAUSE', 48, 96, 720, 112, 56),
-      text('d', 'Join us for a morning of running, community and charity. All proceeds go to the local school library fund.', 48, 240, 480, 120, 18, { fontWeight: '400' }),
-      text('dt', 'MARCH 14, 2026 · 6:00 AM', 48, 936, 420, 24, 16),
-    ],
-  },
-  messy: {
-    ...base, id: 'messy', name: 'Fun Run 2026',
-    elements: [
-      text('k', 'FUN RUN 2026', 73, 61, 600, 28, 14),
-      text('h', 'RUN FOR A CAUSE', 71, 128, 620, 100, 48),
-      text('d', 'Join us for a morning of running, community and charity. All proceeds go to the local school library fund.', 74, 253, 580, 120, 18, { fontWeight: '400' }),
-      text('dt', 'MARCH 14, 2026 · 6:00 AM', 69, 871, 420, 30, 15),
-      text('loc', 'Rizal Memorial Park', 72, 903, 300, 26, 13),
-    ],
-  },
-  empty: { ...base, id: 'empty', name: 'Untitled', elements: [] },
-  certificate: {
-    ...base, id: 'cert', name: 'Certificate of Recognition',
-    elements: [
-      text('title', 'CERTIFICATE OF RECOGNITION', 100, 120, 616, 64, 38, { textAlign: 'center', fontFamily: 'Playfair Display' }),
-      text('intro', 'is proudly presented to', 100, 220, 616, 28, 16, { textAlign: 'center', fontStyle: 'italic', fontWeight: '400' }),
-      text('name', 'Maria Santos', 100, 270, 616, 60, 36, { textAlign: 'center' }),
-      text('cite', 'For outstanding leadership and service to the school community.', 140, 360, 536, 80, 16, { textAlign: 'center', fontWeight: '400' }),
-      text('sig1', 'Mrs. Ana Reyes\nPrincipal', 100, 880, 240, 52, 13, { textAlign: 'center' }),
-      text('sig2', 'Mr. Jose Cruz\nPTA President', 476, 880, 240, 52, 13, { textAlign: 'center' }),
-      { id: 'l1', type: 'line', name: 'Line', x: 100, y: 870, width: 240, height: 2, rotation: 0, zIndex: 2, strokeColor: '#777', strokeWidth: 1 },
-      { id: 'l2', type: 'line', name: 'Line', x: 476, y: 870, width: 240, height: 2, rotation: 0, zIndex: 2, strokeColor: '#777', strokeWidth: 1 },
-      { id: 'seal', type: 'image', name: 'Seal', x: 370, y: 560, width: 80, height: 80, rotation: 0, zIndex: 3, src: 'data:image/png;base64,AA==', isSticker: true },
-    ],
-  },
-  memo: {
-    ...base, id: 'memo', name: 'Office Memorandum',
-    elements: [
-      text('mt', 'OFFICE MEMORANDUM', 48, 48, 720, 40, 28),
-      text('ms', 'SUBJECT: Submission of Reports', 48, 112, 720, 28, 17),
-      text('mb', 'All concerned personnel are requested to submit the required reports on or before the stated deadline.', 48, 160, 720, 100, 14, { fontWeight: '400' }),
-    ],
-  },
-};
+const PAGES = Object.fromEntries(DOCUMENTS.map((doc) => [doc.id, doc.page]));
+const EXPECT = Object.fromEntries(DOCUMENTS.map((doc) => [doc.id, doc]));
+PAGES.empty = EMPTY_PAGE;
 
 // What the panel is shown, and what it handed to the editor.
-globalThis.__pub = { page: PAGES.clean, applied: [] };
+globalThis.__pub = { page: PAGES['flyer-on-grid'], applied: [] };
 
 /* ── build the panel the way the app builds it ──────────────────────────────────────── */
 
@@ -198,13 +153,17 @@ const upliftOf = (card) => {
   return chip ? Number(chip.replace(/[^\d+-]/g, '')) : null;
 };
 const banner = () => host.querySelector('[data-verdict]');
+// Every flow below opens with: the panel's verdict is the fixture's expected verdict.
+const expectVerdict = (id) => check(`${EXPECT[id].label}: the panel shows the fixture's verdict`,
+  banner()?.getAttribute('data-verdict') === EXPECT[id].verdict, `${banner()?.getAttribute('data-verdict')} vs ${EXPECT[id].verdict}`);
 
 /* ── a page that already works is told so, and shown alternatives as alternatives ───── */
 
-await show(PAGES.clean);
+await show(PAGES['flyer-on-grid']);
 check('the verdict banner leads the panel', Boolean(banner()), 'no [data-verdict] element');
-check('an aligned page with nothing flagged is told to leave it', banner()?.getAttribute('data-verdict') === 'leave-alone', banner()?.getAttribute('data-verdict'));
-check('the banner says why in a sentence', /nothing to fix/i.test(banner()?.textContent || ''), banner()?.textContent);
+expectVerdict('flyer-on-grid');
+check('an on-grid flyer with nothing flagged is told to leave it', banner()?.getAttribute('data-verdict') === 'leave-alone', banner()?.getAttribute('data-verdict'));
+check('the banner says why, with the score', /96\/100, nothing to fix/i.test(banner()?.textContent || ''), banner()?.textContent);
 const cleanCards = cards();
 check('at most three alternatives are shown', cleanCards.length > 0 && cleanCards.length <= 3, String(cleanCards.length));
 check('every one is labelled an alternative, not an improvement', cleanCards.every((c) => chips(c).some((t) => /^Alternative/.test(t))));
@@ -220,7 +179,8 @@ check('a way back to only what is worth applying is offered', Boolean(button('ba
 
 /* ── a page that nearly lines up is told to tighten, and the tidy-up is the answer ──── */
 
-await show(PAGES.messy);
+await show(PAGES['poster-nearly-aligned']);
+expectVerdict('poster-nearly-aligned');
 check('an almost-aligned page is told to refine', banner()?.getAttribute('data-verdict') === 'refine', banner()?.getAttribute('data-verdict'));
 check('the banner names the near-miss', /nearly line up/i.test(banner()?.textContent || ''), banner()?.textContent);
 const messyCards = cards();
@@ -241,7 +201,7 @@ await act(async () => {
 });
 await settle(80);
 check('clicking a card applies exactly that candidate', globalThis.__pub.applied.length === 1, String(globalThis.__pub.applied.length));
-check('the applied page keeps every original element', globalThis.__pub.applied[0] && PAGES.messy.elements.every((el) => globalThis.__pub.applied[0].elements.some((x) => x.id === el.id)));
+check('the applied page keeps every original element', globalThis.__pub.applied[0] && PAGES['poster-nearly-aligned'].elements.every((el) => globalThis.__pub.applied[0].elements.some((x) => x.id === el.id)));
 check('the card confirms it was applied', /Applied/i.test(screen()));
 
 // Dismissing records a signal.
@@ -258,7 +218,19 @@ await show(PAGES.empty);
 check('an empty page is told it is empty', banner()?.getAttribute('data-verdict') === 'redesign' && /empty/i.test(banner()?.textContent || ''), banner()?.textContent);
 check('an empty page is offered structures to start from', cards().length > 0, String(cards().length));
 
+// A damaged page: the banner is the damage, every card beats the page, and no "show everything" toggle.
+await show(PAGES['poster-overlapping']);
+expectVerdict('poster-overlapping');
+check('overlapping text is a redesign, and the banner says so', /text is overlapping/i.test(banner()?.textContent || ''), banner()?.textContent);
+const brokenCards = cards();
+check('a redesign shelf is not empty', brokenCards.length > 0, String(brokenCards.length));
+check('every card on a redesign page beats the page it replaces',
+  brokenCards.every((c) => { const up = upliftOf(c); return up !== null && up > 0; }), brokenCards.map(upliftOf).join(','));
+check('no card on a redesign page is labelled an alternative', brokenCards.every((c) => !chips(c).some((t) => /^Alternative/.test(t))));
+check('a redesign page offers no way to drop the bar — nothing is being held back', !button('see every safe suggestion'));
+
 await show(PAGES.certificate);
+expectVerdict('certificate');
 check('a certificate is read as one', /Read as a certificate/i.test(banner()?.textContent || ''), banner()?.textContent);
 check('a certificate is offered only its three formal treatments',
   cards().length === 3 && cards().every((c) => /Classic Academic|Modern Formal|Heritage Prestige/.test(c.textContent)),
@@ -269,6 +241,7 @@ check('a filtered-out category says so rather than going blank', /No layout sugg
 await press(button('All'));
 
 await show(PAGES.memo);
+expectVerdict('memo');
 check('a memo is read as a formal document', /Read as a formal document/i.test(banner()?.textContent || ''), banner()?.textContent);
 check('an empty shelf on a memo explains that only its own layout may be offered',
   cards().length === 0 && /formal document keeps its own structure/i.test(screen()), screen().slice(0, 300));
@@ -278,6 +251,23 @@ await press(memoShowEverything);
 check('dropping the bar on a memo changes nothing and says so — not "unsafe"',
   cards().length === 0 && /even with the bar dropped, nothing else suits it/i.test(screen()) && !/lost content|unsafe/i.test(screen()),
   screen().slice(0, 400));
+
+// The principle, in the UI: product-suitable layouts exist, every one is worse than the menu,
+// and the panel says so — first by showing nothing, then by showing them with negative chips.
+await show(PAGES['cafe-menu']);
+expectVerdict('cafe-menu');
+check('a café menu is read as a product page', /Read as a product page/i.test(banner()?.textContent || ''), banner()?.textContent);
+check('nothing beats the menu by enough, so the shelf is empty and says why',
+  cards().length === 0 && /nothing here beats your page by enough/i.test(screen()), `cards=${cards().length} :: ${screen().slice(-400)}`);
+const menuShowEverything = button('Show alternatives anyway');
+check('the empty shelf offers to show alternatives anyway', Boolean(menuShowEverything));
+await press(menuShowEverything);
+const menuCards = cards();
+check('dropping the bar reveals the product-suitable layouts', menuCards.length > 0, String(menuCards.length));
+check('every revealed layout scores BELOW the page — suitability is not improvement',
+  menuCards.every((c) => { const up = upliftOf(c); return up !== null && up < 0; }), menuCards.map(upliftOf).join(','));
+check('none of them is labelled an alternative or an improvement', menuCards.every((c) => !chips(c).some((t) => /^Alternative/.test(t))));
+check('a way back to only what is worth applying is offered', Boolean(button('back to only what is worth applying')));
 
 await act(async () => {
   root.unmount();

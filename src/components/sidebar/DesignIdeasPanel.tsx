@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { ElementRenderer } from '../canvas/ElementRenderer';
 import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
@@ -17,7 +17,7 @@ import {
 } from '../../utils/designFeedback';
 import { critiqueDesign, DesignCritique, storedCriticKey } from '../../utils/designCritic';
 import { LayoutScore } from '../../utils/layoutScore';
-import { PURPOSE_LABEL, PageDiagnosis, diagnosePage } from '../../utils/designIntent';
+import { PURPOSE_LABEL, PageDiagnosis, diagnosePage, onlyTidyIsEligible } from '../../utils/designIntent';
 import { X, Sparkles, Wand2, Settings2, Check, ScanEye, Gauge } from 'lucide-react';
 
 /** The score, as a badge: green A, blue B, amber C, red D. */
@@ -62,8 +62,9 @@ export const DesignIdeasPanel: React.FC = () => {
   const [feedback, setFeedback] = useState(() => getFeedback());
   // The shelf shows what is worth applying for this page. "Show alternatives anyway" drops that
   // bar on a page that has been told to leave it — a different direction is a legitimate want,
-  // it is just not an improvement.
-  const [showAll, setShowAll] = useState(false);
+  // it is just not an improvement. The choice is recorded against the page it was made for, so a
+  // new page starts from its own verdict's bar without an effect to reset anything.
+  const [showAllFor, setShowAllFor] = useState<string | null>(null);
   const [apiKeyDraft, setApiKeyDraft] = useState(() => {
     try {
       return localStorage.getItem(GEMINI_KEY_STORAGE) || '';
@@ -75,11 +76,9 @@ export const DesignIdeasPanel: React.FC = () => {
   // What the page is and what it needs — decided before anything is offered.
   const diagnosis = useMemo(() => diagnosePage(activePage), [activePage]);
 
-  // "Show alternatives anyway" is a statement about *this* page; a new page gets the verdict's bar.
   const activePageId = activePage?.id;
-  useEffect(() => {
-    setShowAll(false);
-  }, [activePageId]);
+  const showAll = showAllFor !== null && showAllFor === activePageId;
+  const setShowAll = (value: boolean) => setShowAllFor(value ? activePageId ?? null : null);
 
   // Suggestions arrive ranked by how well they score as layouts, nudged by what this user has
   // actually kept before — and only after they have passed the purpose, safety and worth-it gates.
@@ -96,14 +95,15 @@ export const DesignIdeasPanel: React.FC = () => {
 
   const pageScore = diagnosis.score;
 
-  // Why the shelf is empty, most specific reason first: a filtered-out category, then the page's
-  // purpose, then the dropped bar, then its verdict — never a bare "no suggestions".
+  // Why the shelf is empty, most specific reason first: a filtered-out category; a purpose that
+  // allows nothing but a tidy-up (the only case where "nothing else suits it" is true); the bar
+  // having been dropped; then the verdict — never a bare "no suggestions".
   const emptyShelf = (): { headline: string; detail: string } => {
     if (category !== 'all' && ranked.length > 0) {
       const label = category === 'layouts' ? 'layout' : category === 'photo' ? 'photo' : 'theme';
       return { headline: `No ${label} suggestions for this page — switch to All.`, detail: '' };
     }
-    if (diagnosis.purpose !== 'general') {
+    if (onlyTidyIsEligible(diagnosis.purpose)) {
       return {
         headline: `A ${PURPOSE_LABEL[diagnosis.purpose]} keeps its own structure.`,
         detail: showAll
@@ -382,7 +382,7 @@ export const DesignIdeasPanel: React.FC = () => {
         {ranked.length > 0 && diagnosis.verdict !== 'redesign' && (
           <button
             type="button"
-            onClick={() => setShowAll((value) => !value)}
+            onClick={() => setShowAll(!showAll)}
             className="w-full text-left text-[9px] text-slate-400 hover:text-slate-600 cursor-pointer"
             title={showAll ? 'Hide what does not improve the page' : 'Drop the bar: show every safe, eligible layout'}
           >
