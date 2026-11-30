@@ -156,6 +156,31 @@ export function rankDesignCandidates(
   const purpose = classifyPagePurpose(page);
   let recommendations = generateDesignRecommendations(page, advice);
 
+  // A document's purpose is an eligibility rule, not a styling preference. A memo should
+  // never become a playful poster just because that recipe happens to score well geometrically.
+  // When no purpose-appropriate redesign exists, the panel should prefer a quiet tidy (or no
+  // suggestion) over filling the shelf with attractive but wrong transformations.
+  const eligibleLayouts: Partial<Record<typeof purpose, Set<string>>> = {
+    'formal-document': new Set(),
+    'event-poster': new Set([
+      'wave-hero', 'playful', 'swiss-grid', 'photo-collage', 'hero-overlay',
+    ]),
+    editorial: new Set([
+      'split-left', 'split-right', 'swiss-grid', 'photo-collage', 'hero-overlay',
+    ]),
+    product: new Set([
+      'bento', 'split-left', 'split-right', 'swiss-grid', 'hero-overlay', 'dark',
+    ]),
+  };
+  const allowed = eligibleLayouts[purpose];
+  if (allowed) {
+    recommendations = recommendations.filter((rec) =>
+      rec.id === 'ai-custom-vibe'
+        ? allowed.has(advice?.preferredLayout || '')
+        : allowed.has(rec.id)
+    );
+  }
+
   if (purpose === 'certificate') {
     // Keep the certificate's information architecture intact. Offer only certificate-native
     // treatments; never surface playful, bento, hero, collage or editorial poster recipes.
