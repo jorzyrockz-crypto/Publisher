@@ -1,3 +1,4 @@
+import { composePrompt } from './aiPromptBuilder';
 export type AIEngineMode = 'hybrid' | 'cloud' | 'procedural';
 /**
  * Which generator answers a Cloud request.
@@ -169,7 +170,11 @@ export interface GeneratedImageResult {
   dataUrl: string;
   originalDataUrl?: string;
   bgRemoved?: boolean;
-  source: 'cloud' | 'procedural';
+  /**
+   * Where the image came from. `imported` is an image the teacher made in their own AI (Gemini, ChatGPT, …) and
+   * pasted or dropped in — it is not generated here, so nothing may claim it was.
+   */
+  source: 'cloud' | 'procedural' | 'imported';
   modelLabel?: string;
   width: number;
   height: number;
@@ -998,11 +1003,29 @@ function drawCapped(img: HTMLImageElement, maxPx: number): HTMLCanvasElement {
  * loses nothing a printer can resolve. PNG only when transparency has to survive: a background-removed cut-out or
  * a sticker. Falls back to JPEG if the engine refuses the WebP encode (`toDataURL` silently returns PNG then).
  */
-function canvasToDataUrl(canvas: HTMLCanvasElement, needsAlpha: boolean): string {
+function canvasToDataUrl(canvas: HTMLCanvasElement, needsAlpha: boolean, quality = 0.9): string {
   if (needsAlpha) return canvas.toDataURL('image/png');
-  const webp = canvas.toDataURL('image/webp', 0.9);
+  const webp = canvas.toDataURL('image/webp', quality);
   if (webp.startsWith('data:image/webp')) return webp;
-  return canvas.toDataURL('image/jpeg', 0.9);
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
+/**
+ * Does this canvas actually use its alpha channel?
+ *
+ * A pasted screenshot and a pasted die-cut sticker look identical in a `<img>`, but only the sticker must stay
+ * PNG — an opaque one would cost roughly three times the bytes for nothing. Reading the alpha channel is the
+ * only way to tell them apart, and it is cheap enough at the 1600 px cap this runs at.
+ */
+function canvasHasAlpha(canvas: HTMLCanvasElement): boolean {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return false;
+  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  // Fully opaque is 255; the tolerance absorbs the softer edge an anti-aliased cut-out leaves behind.
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] < 250) return true;
+  }
+  return false;
 }
 
 /**
@@ -1054,6 +1077,74 @@ async function puterImageToDataUrl(
   return cropImageToRatio(dataUrl, targetW, targetH);
 }
 
+/** Quality for an imported image: high enough that a print does not show the compression, low enough to save. */
+const IMPORT_QUALITY = 0.92;
+
+/**
+ * Turn a pasted, dropped or browsed file into a data URL ready for the canvas.
+ *
+ * This exists so "Your Own AI" produces the same thing the generators do: one self-contained `dataUrl` that the
+ * project save, the PNG exporter and the PDF exporter can all use without a network. A blob URL or a FileReader
+ * string would be either revocable or un-capped, and an un-capped 4000 px screenshot is what makes a save fail.
+ *
+ * Caps the longest side at `MAX_IMAGE_EDGE`. Transparency is detected rather than assumed: a transparent image
+ * stays PNG (that alpha is what makes a die-cut sticker), everything else becomes WebP at 0.92 — the same shape
+ * of decision `canvasToDataUrl` makes for generated art, just measured instead of declared.
+ *
+ * Rejects with `NOT_AN_IMAGE` for a file the browser cannot decode, so the caller can say something useful.
+ */
+export async function fileToGeneratedImage(
+  file: File
+): Promise<{ dataUrl: string; width: number; height: number }> {
+  if (!file.type.startsWith('image/')) throw new Error('NOT_AN_IMAGE');
+
+  // `createImageBitmap` decodes without adding the blob to the document, but it is not universal; `Image` with an
+  // object URL is the fallback, and the URL is revoked either way so a big paste is not retained twice.
+  let img: HTMLImageElement;
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('NOT_AN_IMAGE'));
+      el.src = objectUrl;
+    });
+  } finally {
+    // Revoking immediately is safe: the element has already decoded by the time the promise settles.
+    URL.revokeObjectURL(objectUrl);
+  }
+
+  const canvas = drawCapped(img, MAX_IMAGE_EDGE);
+  const needsAlpha = canvasHasAlpha(canvas);
+  return {
+    dataUrl: canvasToDataUrl(canvas, needsAlpha, IMPORT_QUALITY),
+    width: canvas.width,
+    height: canvas.height,
+  };
+}
+
+/**
+ * Read the first image out of a paste event, or `null` when the paste carried no image.
+ *
+ * `clipboardData.items` is the only cross-browser way to see a copied *image* as opposed to copied text, and a
+ * paste from a chat window frequently carries both (a caption plus the picture). Taking the first image entry and
+ * ignoring text is what lets the same Ctrl+V that pastes text into an input still paste an image next to it.
+ */
+export function imageFileFromClipboard(data: DataTransfer | null): File | null {
+  if (!data) return null;
+  // `files` is populated by some browsers and `items` by others; both are checked, cheapest first.
+  for (const file of Array.from(data.files ?? [])) {
+    if (file.type.startsWith('image/')) return file;
+  }
+  for (const item of Array.from(data.items ?? [])) {
+    if (item.kind === 'file' && item.type.startsWith('image/')) {
+      const file = item.getAsFile();
+      if (file) return file;
+    }
+  }
+  return null;
+}
+
 /**
  * The data URL a generated image should be inserted as, with the type that keeps it small.
  *
@@ -1090,15 +1181,15 @@ export async function generateCloudAIImage(
     signal?: AbortSignal;
   }
 ): Promise<GeneratedImageResult> {
-  const styleEntry = AI_ART_STYLES.find((s) => s.id === options.style);
-  const typeEntry = AI_CREATION_TYPES.find((t) => t.id === (options.creationType || 'photo'));
-  // Prompt assembly is unchanged from the old provider: what the user typed, then what the creation type
-  // implies (a sticker needs white background and bold outlines), then the style, then what to avoid.
-  const parts = [prompt.trim(), typeEntry?.suffix, styleEntry?.promptSuffix].filter(Boolean);
-  if (options.negativePrompt?.trim()) {
-    parts.push(`avoid: ${options.negativePrompt.trim()}`);
-  }
-  const fullPrompt = parts.join(', ');
+  // Assembled by the shared composer, so the string "Your Own AI" copies is exactly what is sent here — minus the
+  // aspect-ratio clause, which the canvas crop and the model options already handle.
+  const fullPrompt = composePrompt({
+    prompt,
+    creationType: options.creationType || 'photo',
+    style: options.style,
+    ratio: options.ratio,
+    negativePrompt: options.negativePrompt,
+  }).text;
 
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('OFFLINE');
 
