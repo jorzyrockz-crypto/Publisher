@@ -82,24 +82,31 @@ function edgesOf(el: PublisherElement) {
   };
 }
 
-/** Fraction of elements that share at least one edge with another element. */
+/** Fraction of elements that share a corresponding x- or y-edge with another box. */
 function scoreAlignment(elements: PublisherElement[]): number {
   if (elements.length < 2) return 1;
-  const seen: number[] = [];
-  elements.forEach((el) => {
-    const e = edgesOf(el);
-    [...e.x, ...e.y].forEach((v) => seen.push(v));
-  });
+
+  const edgeMatches = (values: number[], ownIndex: number) =>
+    values.some((value, index) =>
+      index !== ownIndex && Math.abs(value - values[ownIndex]) <= EDGE_TOLERANCE
+    );
 
   let matched = 0;
-  elements.forEach((el) => {
-    const e = edgesOf(el);
-    const own = [...e.x, ...e.y];
-    const shares = own.some((v) => {
-      const sameEdge = seen.filter((other) => Math.abs(other - v) <= EDGE_TOLERANCE).length;
-      return sameEdge >= 2; // this value, plus at least one other box
-    });
-    if (shares) matched += 1;
+  elements.forEach((el, index) => {
+    const own = edgesOf(el);
+    const sharesX = own.x.some((value) =>
+      elements.some((other, otherIndex) => {
+        if (otherIndex === index) return false;
+        return edgesOf(other).x.some((candidate) => Math.abs(candidate - value) <= EDGE_TOLERANCE);
+      })
+    );
+    const sharesY = own.y.some((value) =>
+      elements.some((other, otherIndex) => {
+        if (otherIndex === index) return false;
+        return edgesOf(other).y.some((candidate) => Math.abs(candidate - value) <= EDGE_TOLERANCE);
+      })
+    );
+    if (sharesX || sharesY) matched += 1;
   });
   return clamp01(matched / elements.length);
 }
