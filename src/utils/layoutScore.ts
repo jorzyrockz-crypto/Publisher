@@ -182,7 +182,7 @@ function scoreHierarchy(elements: PublisherElement[]): number {
  * Area actually covered by visible content. Overlapping objects are one patch of ink, not
  * several: summing their boxes made layered cards and text over photos look artificially crowded.
  */
-function coveredArea(elements: PublisherElement[], pageW: number, pageH: number): number {
+export function coveredArea(elements: PublisherElement[], pageW: number, pageH: number): number {
   const rectangles = elements
     .filter((el) => el.visible !== false && !isPageBackground(el, pageW, pageH))
     .map((el) => ({
