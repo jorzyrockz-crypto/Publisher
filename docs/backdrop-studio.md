@@ -97,6 +97,27 @@ teacher's photograph on the next Apply would be data loss.
 `scope: 'all'` writes to every page **in one `commitProject`**, so a five-page handout comes back with one Undo
 rather than five.
 
+## The preview is painted in the commit, not a frame after it
+
+The tool's promise is *apply once you like what you see*, which holds only if what is on screen is current. The paint
+used to be a `useEffect` — React runs those after the commit, late enough that the browser may already have painted
+the frame the click produced. On the real pipeline (jsdom over a real rasteriser) a motif switch measured **11.4 ms
+median**, and the painting itself was 5.6 ms: the frame it was deferred by was the cost, not the work.
+
+It now runs from the canvas's **ref callback**. React invokes ref callbacks during the commit, before paint, and again
+whenever the callback's identity changes — so a new preview config repaints the canvas *in* the same commit that marks
+the chip as pressed. That is the correct place for it, unlike the render-phase side effect it replaced: no ref is read
+or written during render, and the canvas is an element this component owns, so mutating its bitmap changes nothing
+React renders.
+
+The canvas also declares `width`/`height` from `previewSize`, so the first frame is never a 300 × 150 flash before the
+painter sizes it.
+
+**Why this is gated by a source check.** jsdom defers React's flush whether or not `act()` is used, so both the effect
+and the ref callback look identical to a DOM read taken after settling — "the bitmap changed before the dispatch
+returned" is not observable there. `check:backdrop-studio` reads the wiring instead, and reverting the paint to an
+effect fails three checks by name.
+
 ## The preview shows your page, not just the ground
 
 The left column is two layers: the draft backdrop painted into a canvas at the page's aspect, and — over it — the
@@ -158,7 +179,7 @@ lock and the replace rule instead of writing its own unlocked, stacking element.
 one page under `active`, every page under `all`, each page's own geometry, the lock default, the replace rule, and
 the photograph-is-not-a-backdrop case. Each rule was mutation-tested — breaking it fails the check by name.
 
-`scripts/probe-backdrop-studio.mjs` (55) runs the modal in jsdom against a **recording** 2D context, so it can tell
+`scripts/probe-backdrop-studio.mjs` (62) runs the modal in jsdom against a **recording** 2D context, so it can tell
 "drew a backdrop" from "drew nothing": it asserts the painter issued real drawing calls, filled the canvas edge to
 edge, used the palette it was handed, sized the preview to the page's aspect rather than a square, passed the
 chosen scope and lock through to the context action, and raised a receipt — while the studio stayed open.
