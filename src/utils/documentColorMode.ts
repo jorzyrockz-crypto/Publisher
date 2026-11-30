@@ -2,7 +2,10 @@ import type { DocumentColorMode, DocumentProject } from '../types/publisher';
 
 type ColorChannels = { r: number; g: number; b: number; a: number };
 
-const COLOR_PROPERTY = /(?:color|colour)$/i;
+// WordArt and text gradients store their paint in numbered fields such as
+// textGradientColor2, fillColor1 and fillColor2. Include those stops so a
+// document-wide mode switch treats gradient paint the same as solid paint.
+const COLOR_PROPERTY = /(?:color|colour)\d*$/i;
 const COLOR_PATTERN = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const RGB_PATTERN = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i;
 
