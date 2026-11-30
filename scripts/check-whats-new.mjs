@@ -199,6 +199,11 @@ const REQUIRED_TOPICS = [
     why: 'the tarpapel measures differently now',
   },
   {
+    topic: 'bulk certificates',
+    pattern: /\bbulk\b[\s\S]{0,60}\bcertificates?\b|\bcertificates?\b[\s\S]{0,60}\bbulk\b/i,
+    why: 'a new way to print a class set, and the only place cut lines are explained',
+  },
+  {
     topic: 'templates that fit',
     pattern: /\btemplates?\b/i,
     why: 'twenty-seven boxes moving is visible on every template page',

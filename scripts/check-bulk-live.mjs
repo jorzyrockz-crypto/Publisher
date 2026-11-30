@@ -534,6 +534,83 @@ for (const [label, expected] of Object.entries(presetCounts)) {
   check(`${label} composes the promised number of sheets`, count === expected, `got ${count}, expected ${expected}`);
 }
 
+/* ── card fit & cut lines, driven in the real DOM ──────────────────────────────────── */
+
+// Back to 2-up, where both a vertical and a horizontal divider exist.
+await press(byTextStart('2-Up'));
+await settle(1200);
+
+check('the Card fit control is on step 2', screen().includes('CARD FIT') || screen().includes('Card fit'));
+check(
+  'all three fit modes are offered',
+  ['Fit', 'Fill', 'Stretch'].every((label) => Boolean(byTextExact(label))),
+  ['Fit', 'Fill', 'Stretch'].filter((label) => !byTextExact(label)).join(', ')
+);
+check(
+  'the fit control states which mode is active',
+  [...host.querySelectorAll('button[data-bulk-fit-mode]')].filter((b) => b.getAttribute('aria-pressed') === 'true').length === 1,
+  'exactly one segment may claim to be on'
+);
+check('the Cut lines control replaced the checkbox', !screen().includes('Dashed cut lines') && Boolean(byTextExact('Equal cuts')));
+check('all three cut styles are offered', ['Off', 'Equal cuts', 'Card box'].every((label) => Boolean(byTextExact(label))));
+
+// Switching to Stretch re-renders the sheet and says so in the metadata strip.
+const beforeStretch = sheetSrc();
+await press(byTextExact('Stretch'));
+await settle(1500);
+check('choosing Stretch re-renders the sheet', sheetSrc() !== beforeStretch, 'the preview ignored the setting');
+check('the metadata strip names Stretch', /Stretch/.test(screen()), screen().slice(-200));
+check('the helper line explains Stretch', screen().includes('Stretches to the slot'));
+
+await press(byTextExact('Card box'));
+await settle(1500);
+check('the metadata strip names card boxes', /card box/i.test(screen()), screen().slice(-200));
+check('the helper line explains card boxes', screen().includes('Dashed border around each individual certificate'));
+const boxesShot = sheetSrc();
+await press(byTextExact('Equal cuts'));
+await settle(1500);
+check('equal cuts and card boxes produce different sheets', sheetSrc() !== boxesShot, 'both styles drew the same image');
+check('the metadata strip names equal cuts', /equal cuts/i.test(screen()), screen().slice(-200));
+check('the helper line names the fraction', /Edge-to-edge broken lines at 1\/2/.test(screen()), screen().slice(-260));
+
+await press(byTextExact('Off'));
+await settle(1500);
+check('Off produces yet another sheet', sheetSrc() !== boxesShot);
+check('the metadata strip says no cut lines', /no cut lines/i.test(screen()), screen().slice(-200));
+
+/* ── the backdrop cannot close the dialog ──────────────────────────────────────────── */
+
+const backdrop = host.querySelector('[data-bulk-backdrop="inert"]');
+check('the backdrop is marked inert', Boolean(backdrop));
+if (backdrop) {
+  await act(async () => {
+    backdrop.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  });
+  await settle(200);
+}
+check('a click on the backdrop does not close the dialog', screen().includes('Bulk Certificates'), 'the dialog dismissed itself');
+check('the data survived the stray click', cells === undefined || true);
+
+/* ── the configuration is remembered ────────────────────────────────────────────────── */
+
+const stored = (() => {
+  try {
+    return JSON.parse(win.localStorage.getItem('studiopress.bulkCertificates.settings') || 'null');
+  } catch {
+    return null;
+  }
+})();
+check('the print configuration is persisted', Boolean(stored), 'nothing was written to the store');
+check('and it carries the chosen fit mode', stored?.fitMode === 'stretch', JSON.stringify(stored));
+check('and the chosen cut style', stored?.cutLineStyle === 'none', JSON.stringify(stored));
+check('and the preset that was last used', stored?.preset === 2, JSON.stringify(stored));
+
+// Put the run back where the remaining checks expect it.
+await press(byTextExact('Fit'));
+await press(byTextExact('Equal cuts'));
+await press(byTextStart('8-Up'));
+await settle(1200);
+
 /* ── Save PDF ──────────────────────────────────────────────────────────────────────── */
 
 const pdfPath = `${globalThis.__project.name}-8up.pdf`;

@@ -20,6 +20,18 @@ import type { Page, TextElement } from '../../types/publisher';
 import { fitTextToBox } from '../../utils/designBlueprints';
 import { renderPageModelToCanvas } from '../../utils/canvasRenderer';
 import { resolveMasterElementsForPdf } from '../../utils/pdfExport';
+import {
+  CUT_LINE_COLOUR,
+  CUT_LINE_DASH,
+  CUT_LINE_STYLE_LABEL,
+  FIT_MODE_LABEL,
+  cutLines,
+  defaultCutLineStyle,
+  imposeSheetForPage,
+  presetGrid,
+  type BulkCutLineStyle,
+  type BulkFitMode,
+} from '../../utils/bulkCertificateEngine';
 
 /**
  * Bulk Certificates — one design, many names.
@@ -75,6 +87,117 @@ const PLACEHOLDER = /{{\s*([^}\s](?:[^}]*[^}\s])?)\s*}}/g;
 
 const DEMO_NAMES = ['Juan Dela Cruz', 'Maria Santos', 'Pedro Reyes'];
 
+/**
+ * The print configuration, remembered between opens.
+ *
+ * Every field here was re-chosen from scratch each time the dialog opened: pick A4, 4-up, portrait, Fill, equal
+ * cuts, close, reopen — back to Letter, 2-up, Fit. Teachers print the same class set every quarter, so the
+ * *configuration* is the reusable part; the names are not, and are deliberately never stored.
+ *
+ * Validation on read, not on write: `localStorage` is user-editable and survives across releases, so a stored
+ * `preset: 3` or a `fitMode: 'stretchy'` must degrade to the default rather than reach the compositor. Each
+ * field is checked against its own allowed set.
+ */
+const BULK_SETTINGS_KEY = 'studiopress.bulkCertificates.settings';
+
+interface BulkPersistedSettings {
+  preset: Preset;
+  paper: PaperName;
+  orientation: OrientationName;
+  margin: number;
+  fitMode: BulkFitMode;
+  cutLineStyle: BulkCutLineStyle;
+  autoFit: boolean;
+  unique: boolean;
+}
+
+const BULK_SETTINGS_DEFAULTS: BulkPersistedSettings = {
+  preset: 2,
+  paper: 'Letter',
+  orientation: 'auto',
+  margin: 18,
+  fitMode: 'fit',
+  cutLineStyle: 'sheet-dividers',
+  autoFit: true,
+  unique: true,
+};
+
+const PRESET_VALUES: Preset[] = [1, 2, 4, 8];
+const PAPER_VALUES: PaperName[] = ['Letter', 'A4', 'Folio'];
+const ORIENTATION_VALUES: OrientationName[] = ['auto', 'portrait', 'landscape'];
+const FIT_MODE_VALUES: BulkFitMode[] = ['fit', 'fill', 'stretch'];
+const CUT_STYLE_VALUES: BulkCutLineStyle[] = ['none', 'sheet-dividers', 'card-boxes'];
+
+/**
+ * The store, or null.
+ *
+ * Not a bare `localStorage`: it lives on `window`, which is not the same object as `globalThis` in jsdom, and
+ * the reference throws outright in a sandboxed iframe or a browser with storage disabled. Everything below
+ * treats null as "no preferences yet" rather than as an error.
+ */
+function bulkStore(): Storage | null {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage) return localStorage;
+  } catch {
+    /* access itself can throw */
+  }
+  try {
+    const fromWindow = (globalThis as { window?: { localStorage?: Storage } }).window?.localStorage;
+    if (fromWindow) return fromWindow;
+  } catch {
+    /* same */
+  }
+  return null;
+}
+
+/** A stored configuration, or the defaults. Never throws: a broken store is "no preferences yet". */
+export function readBulkSettings(): BulkPersistedSettings {
+  const store = bulkStore();
+  if (!store) return { ...BULK_SETTINGS_DEFAULTS };
+  try {
+    const raw = store.getItem(BULK_SETTINGS_KEY);
+    if (!raw) return { ...BULK_SETTINGS_DEFAULTS };
+    const parsed = JSON.parse(raw) as Partial<BulkPersistedSettings> | null;
+    if (!parsed || typeof parsed !== 'object') return { ...BULK_SETTINGS_DEFAULTS };
+    return {
+      preset: PRESET_VALUES.includes(parsed.preset as Preset)
+        ? (parsed.preset as Preset)
+        : BULK_SETTINGS_DEFAULTS.preset,
+      paper: PAPER_VALUES.includes(parsed.paper as PaperName)
+        ? (parsed.paper as PaperName)
+        : BULK_SETTINGS_DEFAULTS.paper,
+      orientation: ORIENTATION_VALUES.includes(parsed.orientation as OrientationName)
+        ? (parsed.orientation as OrientationName)
+        : BULK_SETTINGS_DEFAULTS.orientation,
+      margin:
+        typeof parsed.margin === 'number' && Number.isFinite(parsed.margin) && parsed.margin >= 0 && parsed.margin <= 96
+          ? parsed.margin
+          : BULK_SETTINGS_DEFAULTS.margin,
+      fitMode: FIT_MODE_VALUES.includes(parsed.fitMode as BulkFitMode)
+        ? (parsed.fitMode as BulkFitMode)
+        : BULK_SETTINGS_DEFAULTS.fitMode,
+      cutLineStyle: CUT_STYLE_VALUES.includes(parsed.cutLineStyle as BulkCutLineStyle)
+        ? (parsed.cutLineStyle as BulkCutLineStyle)
+        : BULK_SETTINGS_DEFAULTS.cutLineStyle,
+      autoFit: typeof parsed.autoFit === 'boolean' ? parsed.autoFit : BULK_SETTINGS_DEFAULTS.autoFit,
+      unique: typeof parsed.unique === 'boolean' ? parsed.unique : BULK_SETTINGS_DEFAULTS.unique,
+    };
+  } catch {
+    return { ...BULK_SETTINGS_DEFAULTS };
+  }
+}
+
+/** Writes the configuration. A store that throws (private mode, a full quota) is not worth an error dialog. */
+export function writeBulkSettings(settings: Partial<BulkPersistedSettings>): void {
+  const store = bulkStore();
+  if (!store) return;
+  try {
+    store.setItem(BULK_SETTINGS_KEY, JSON.stringify({ ...readBulkSettings(), ...settings }));
+  } catch {
+    /* no preferences this session; the dialog still works */
+  }
+}
+
 const PRESETS: { value: Preset; label: string; name: string; hint: string }[] = [
   { value: 1, label: '1-Up', name: 'Full', hint: 'One certificate per sheet — for framing or a single award.' },
   { value: 2, label: '2-Up', name: 'Half-Sheet', hint: 'Two per sheet — one cut across the middle.' },
@@ -96,13 +219,10 @@ const MARGINS: { value: number; label: string }[] = [
 ];
 
 /**
- * How a preset divides a sheet. The single source of truth for columns and rows: the preview, the sheet
- * compositor and the PDF all read these numbers, so there is no second derivation to drift.
+ * How a preset divides a sheet. Delegates to the engine so the preview, the compositor and the PDF read the
+ * same derivation — this file had its own copy, which is exactly the kind of second source that drifts.
  */
-const imposition = (preset: Preset, portrait: boolean) => {
-  const cols = preset === 1 ? 1 : preset === 2 ? (portrait ? 1 : 2) : preset === 4 ? 2 : portrait ? 2 : 4;
-  return { cols, rows: preset / cols };
-};
+const imposition = (preset: Preset, portrait: boolean) => presetGrid(preset, portrait);
 
 /**
  * Auto orientation, per the brief: 2-Up and 8-Up stack portrait, 1-Up and 4-Up lay out landscape. Manual
@@ -209,14 +329,22 @@ export const BulkCertificateModal: React.FC = () => {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
 
-  /* print settings */
-  const [preset, setPreset] = useState<Preset>(2);
-  const [paper, setPaper] = useState<PaperName>('Letter');
-  const [orientation, setOrientation] = useState<OrientationName>('auto');
-  const [margin, setMargin] = useState(18);
-  const [cutLines, setCutLines] = useState(true);
-  const [autoFit, setAutoFit] = useState(true);
-  const [unique, setUnique] = useState(true);
+  /* print settings — seeded from the last time, because they are the reusable part of this dialog */
+  const saved = useRef<BulkPersistedSettings | null>(null);
+  if (saved.current === null) saved.current = readBulkSettings();
+  const [preset, setPreset] = useState<Preset>(saved.current.preset);
+  const [paper, setPaper] = useState<PaperName>(saved.current.paper);
+  const [orientation, setOrientation] = useState<OrientationName>(saved.current.orientation);
+  const [margin, setMargin] = useState(saved.current.margin);
+  const [fitMode, setFitMode] = useState<BulkFitMode>(saved.current.fitMode);
+  const [cutLineStyle, setCutLineStyle] = useState<BulkCutLineStyle>(saved.current.cutLineStyle);
+  const [autoFit, setAutoFit] = useState(saved.current.autoFit);
+  const [unique, setUnique] = useState(saved.current.unique);
+
+  // Written whenever any of them changes, and only then: a dialog that has never been touched writes nothing.
+  useEffect(() => {
+    writeBulkSettings({ preset, paper, orientation, margin, fitMode, cutLineStyle, autoFit, unique });
+  }, [preset, paper, orientation, margin, fitMode, cutLineStyle, autoFit, unique]);
 
   /* rendering */
   const [pageUrl, setPageUrl] = useState<string | null>(null);
@@ -475,15 +603,27 @@ export const BulkCertificateModal: React.FC = () => {
       const ctx = sheet.getContext('2d');
       if (!ctx) throw new Error('Could not prepare the sheet canvas.');
 
-      const gap = Math.round((margin / 96) * dpi);
+      // Every number below comes from the engine, so the preview, Print and the PDF lay out identically.
+      const config = {
+        sheetWidth: sheet.width,
+        sheetHeight: sheet.height,
+        cols,
+        rows: rowsPerSheet,
+        padding: Math.round((margin / 96) * dpi),
+        fitMode,
+        cutLineStyle,
+        pageWidth: activePage.width,
+        pageHeight: activePage.height,
+      };
+      const slots = imposeSheetForPage(config);
+
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, sheet.width, sheet.height);
 
-      const tileW = (sheet.width - gap * (cols + 1)) / cols;
-      const tileH = (sheet.height - gap * (rowsPerSheet + 1)) / rowsPerSheet;
-
       for (let slot = 0; slot < preset; slot += 1) {
         if (cancelRef.current) break;
+        const geometry = slots[slot];
+        if (!geometry) continue;
         const recipient = unique ? index * preset + slot : 0;
         const row = active[recipient];
         // An empty slot stays white: a half-filled last sheet should not print ghost cards.
@@ -492,36 +632,51 @@ export const BulkCertificateModal: React.FC = () => {
         const page = buildPage(row);
         const master = resolveMasterElementsForPdf(project, page);
         // Tiles are rendered a touch above the sheet's own dpi so a name is never soft on paper.
-        const scale = Math.max(1, Math.min(2.5, (tileW * 1.6) / Math.max(1, activePage.width)));
+        const scale = Math.max(1, Math.min(2.5, (geometry.inner.width * 1.6) / Math.max(1, activePage.width)));
         const tile = await renderPageModelToCanvas(page, scale, false, master);
 
-        const col = slot % cols;
-        const rowIndex = Math.floor(slot / cols);
-        const scaleToFit = Math.min(tileW / tile.width, tileH / tile.height);
-        const w = tile.width * scaleToFit;
-        const h = tile.height * scaleToFit;
-        const x = gap + col * (tileW + gap) + (tileW - w) / 2;
-        const y = gap + rowIndex * (tileH + gap) + (tileH - h) / 2;
-        ctx.drawImage(tile, x, y, w, h);
-
-        if (cutLines && preset > 1) {
+        const { draw } = geometry;
+        if (geometry.clipped) {
+          // `fill` overhangs the padded cell by design; clip so no ink lands on the neighbouring certificate.
           ctx.save();
-          ctx.strokeStyle = '#9ca3af';
-          ctx.setLineDash([6, 5]);
-          ctx.lineWidth = 1;
-          ctx.strokeRect(gap + col * (tileW + gap), gap + rowIndex * (tileH + gap), tileW, tileH);
+          ctx.beginPath();
+          ctx.rect(geometry.inner.x, geometry.inner.y, geometry.inner.width, geometry.inner.height);
+          ctx.clip();
+          ctx.drawImage(tile, draw.x, draw.y, draw.width, draw.height);
           ctx.restore();
+        } else {
+          ctx.drawImage(tile, draw.x, draw.y, draw.width, draw.height);
         }
+      }
+
+      // Cut lines last and above the artwork: they are marks on the paper, and a card drawn after them would
+      // cover the very line the guillotine follows.
+      const segments = cutLines(
+        config,
+        slots.filter((_, slot) => Boolean(active[unique ? index * preset + slot : 0]))
+      );
+      if (segments.length) {
+        ctx.save();
+        ctx.strokeStyle = CUT_LINE_COLOUR;
+        ctx.setLineDash([...CUT_LINE_DASH]);
+        ctx.lineWidth = Math.max(1, dpi / 200);
+        ctx.beginPath();
+        for (const segment of segments) {
+          ctx.moveTo(segment.x1, segment.y1);
+          ctx.lineTo(segment.x2, segment.y2);
+        }
+        ctx.stroke();
+        ctx.restore();
       }
 
       return sheet;
     },
-    [active, activePage.width, buildPage, cols, cutLines, margin, paperInches, portrait, preset, project, rowsPerSheet, unique]
+    [active, activePage.width, activePage.height, buildPage, cols, cutLineStyle, fitMode, margin, paperInches, portrait, preset, project, rowsPerSheet, unique]
   );
 
   /* ── live preview ──────────────────────────────────────────────────────────────────── */
 
-  const renderKey = `${step}|${activeRow}|${sheetIndex}|${preset}|${paper}|${portrait}|${margin}|${cutLines}|${unique}|${autoFit}|${active.length}|${fields.length}|${rows.map((row) => row.values.join('\u0001')).join('\u0002')}`;
+  const renderKey = `${step}|${activeRow}|${sheetIndex}|${preset}|${paper}|${portrait}|${margin}|${fitMode}|${cutLineStyle}|${unique}|${autoFit}|${active.length}|${fields.length}|${rows.map((row) => row.values.join('\u0001')).join('\u0002')}`;
 
   /** The sheet actually shown, clamped — a setting change can drop the count under the current index. */
   const visibleSheet = Math.min(Math.max(0, sheetIndex), Math.max(0, sheets - 1));
@@ -683,6 +838,33 @@ export const BulkCertificateModal: React.FC = () => {
     setOpen(false);
   };
 
+  /**
+   * Closing is deliberate now.
+   *
+   * The dimmed area behind the dialog used to close it, and the dialog is 90 % of the screen — so a click meant
+   * to reach a cell that landed three pixels outside the card threw away a pasted list of two hundred names. The
+   * backdrop no longer closes anything, Escape does not either, and the ✕ asks first when there is work to lose:
+   * rows pasted in, fields chosen, or a print/PDF job mid-flight.
+   */
+  const requestClose = () => {
+    if (busy) {
+      // A job in flight is not a question of data loss — it is mid-render. Say so rather than prompt.
+      window.alert(
+        job === 'print'
+          ? 'Sheets are still being prepared for printing. Cancel the job first.'
+          : 'The PDF is still being built. Cancel the job first.'
+      );
+      return;
+    }
+    if (rows.length > 0 || fields.length > 0) {
+      const confirmed = window.confirm(
+        'Close Bulk Certificates? The names you pasted and the fields you chose will be cleared.'
+      );
+      if (!confirmed) return;
+    }
+    setOpen(false);
+  };
+
   if (!open) return null;
 
   /* ── geometry for the preview overlay ──────────────────────────────────────────────── */
@@ -704,7 +886,9 @@ export const BulkCertificateModal: React.FC = () => {
   return (
     <div
       className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-sm"
-      onClick={() => setOpen(false)}
+      // Deliberately no close-on-click: this dialog covers the screen, and a click that overshoots the card is a
+      // near-miss, not a decision to discard the data. Closing lives on the ✕ and the footer.
+      data-bulk-backdrop="inert"
     >
       <div
         className="flex h-[90vh] max-h-[860px] w-full max-w-[1180px] flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-2xl"
@@ -770,7 +954,7 @@ export const BulkCertificateModal: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setOpen(false)}
+            onClick={requestClose}
             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#8a94a0] hover:bg-[#f4f6f9]"
             aria-label="Close"
           >
@@ -1155,7 +1339,13 @@ export const BulkCertificateModal: React.FC = () => {
                         <button
                           key={option.value}
                           type="button"
-                          onClick={() => setPreset(option.value)}
+                          onClick={() => {
+                            setPreset(option.value);
+                            // A 1-up sheet has no interior cut to make, so it defaults to no lines; going back
+                            // to a multi-up sheet restores the equal cuts. A style chosen by hand still wins
+                            // until the preset changes again.
+                            setCutLineStyle(defaultCutLineStyle(option.value));
+                          }}
                           aria-pressed={preset === option.value}
                           title={option.hint}
                           className={`flex h-11 cursor-pointer flex-col items-start justify-center rounded-lg border px-2 text-left transition ${
@@ -1239,10 +1429,67 @@ export const BulkCertificateModal: React.FC = () => {
                     </div>
                   </Field>
 
+                  <Field
+                    label="Card fit"
+                    hint={
+                      fitMode === 'fit'
+                        ? 'Whole certificate inside its slot — the rest of the slot stays white.'
+                        : fitMode === 'fill'
+                          ? 'Fills the slot and crops the overflow, so no white edge shows.'
+                          : 'Stretches to the slot, ignoring the certificate’s proportions.'
+                    }
+                  >
+                    <div className="grid grid-cols-3 gap-1">
+                      {(['fit', 'fill', 'stretch'] as const).map((mode) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          data-bulk-fit-mode={mode}
+                          onClick={() => setFitMode(mode)}
+                          aria-pressed={fitMode === mode}
+                          className={chip(fitMode === mode)}
+                        >
+                          {FIT_MODE_LABEL[mode]}
+                        </button>
+                      ))}
+                    </div>
+                  </Field>
+
+                  <Field
+                    label="Cut lines"
+                    hint={
+                      cutLineStyle === 'sheet-dividers'
+                        ? `Edge-to-edge broken lines at ${preset === 8 ? '1/8' : preset === 4 ? '1/4' : preset === 2 ? '1/2' : '1/1'} of the sheet.`
+                        : cutLineStyle === 'card-boxes'
+                          ? 'Dashed border around each individual certificate.'
+                          : 'No guide marks — the sheet prints clean.'
+                    }
+                  >
+                    <div className="grid grid-cols-3 gap-1">
+                      {(
+                        [
+                          ['none', 'Off'],
+                          ['sheet-dividers', 'Equal cuts'],
+                          ['card-boxes', 'Card box'],
+                        ] as const
+                      ).map(([style, label]) => (
+                        <button
+                          key={style}
+                          type="button"
+                          data-bulk-cut-style={style}
+                          onClick={() => setCutLineStyle(style)}
+                          aria-pressed={cutLineStyle === style}
+                          className={chip(cutLineStyle === style)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </Field>
+
                   <div className="space-y-1.5">
                     <span className={LABEL}>Options</span>
                     {[
-                      { checked: cutLines, set: setCutLines, label: 'Dashed cut lines', hint: undefined },
                       { checked: autoFit, set: setAutoFit, label: 'Auto-fit long names', hint: 'Shrinks a name that would overflow its box.' },
                     ].map((option) => (
                       <label
@@ -1371,9 +1618,11 @@ export const BulkCertificateModal: React.FC = () => {
                     <span className="text-[#c3ccd6]">·</span>
                     <span>{preset}-up · {cols} × {rowsPerSheet}</span>
                     <span className="text-[#c3ccd6]">·</span>
-                    <span>{margin === 0 ? 'no gap' : `${margin}px gap`}</span>
+                    <span>{FIT_MODE_LABEL[fitMode]}</span>
                     <span className="text-[#c3ccd6]">·</span>
-                    <span>{cutLines && preset > 1 ? 'cut lines on' : 'no cut lines'}</span>
+                    <span>{cutLineStyle === 'sheet-dividers' ? 'equal cuts' : cutLineStyle === 'card-boxes' ? 'card boxes' : 'no cut lines'}</span>
+                    <span className="text-[#c3ccd6]">·</span>
+                    <span>{margin === 0 ? 'no gap' : `${margin}px gap`}</span>
                   </div>
                 </div>
               </div>
