@@ -86,11 +86,6 @@ function edgesOf(el: PublisherElement) {
 function scoreAlignment(elements: PublisherElement[]): number {
   if (elements.length < 2) return 1;
 
-  const edgeMatches = (values: number[], ownIndex: number) =>
-    values.some((value, index) =>
-      index !== ownIndex && Math.abs(value - values[ownIndex]) <= EDGE_TOLERANCE
-    );
-
   let matched = 0;
   elements.forEach((el, index) => {
     const own = edgesOf(el);
