@@ -52,21 +52,6 @@ export const DocumentTabsBar: React.FC = () => {
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  /**
-   * Open (or focus) the assistant tab.
-   *
-   * One assistant tab, not one per click: the tab strip is small, and a teacher pressing the button twice wants
-   * the assistant in front of them, not two of them side by side.
-   */
-  const openAssistantTab = () => {
-    const existing = workspaceTabs.find((t) => t.kind === 'assistant');
-    if (existing) {
-      switchWorkspaceTab(existing.id);
-      return;
-    }
-    createNewTab(undefined, { kind: 'assistant', assistantProvider: 'chatgpt' });
-  };
-
   useEffect(() => {
     const closeMenus = () => {
       setContextMenu(null);
@@ -260,8 +245,10 @@ export const DocumentTabsBar: React.FC = () => {
           );
         })}
 
-        {/* New Sheet Button, then the companion tab. Both live here because this strip is where a teacher
-            changes what the editor is showing — an assistant is one more thing it can show. */}
+        {/* New Sheet. An assistant can still be one of the tabs — an existing assistant tab is untouched, and
+            the tab strip still shows its Sparkles — but there is no button here to make a new one. Removed on
+            request: the strip is where a teacher changes what the editor is showing, and it is also the
+            narrowest thing in the chrome. */}
         <div className="flex items-center gap-1 px-1 flex-shrink-0">
           <button
             type="button"
@@ -270,15 +257,6 @@ export const DocumentTabsBar: React.FC = () => {
             title="New Sheet (Blank Publication)"
           >
             <Plus size={12} />
-          </button>
-          <button
-            type="button"
-            onClick={openAssistantTab}
-            className="h-5 px-1.5 rounded-[6px] border border-[#d3c9f9] bg-[#efeafd] hover:bg-[#e6e0fb] text-[#5c4bb8] flex items-center justify-center gap-1 text-[9.5px] font-bold transition cursor-pointer"
-            title="Open your own AI beside the document, as a tab"
-          >
-            <Sparkles size={9} />
-            <span>AI</span>
           </button>
         </div>
       </div>
