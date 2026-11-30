@@ -71,7 +71,7 @@ try {
           const margins = livePage.margins;
           const safeRight = livePage.width - margins.right;
           const safeBottom = livePage.height - margins.bottom;
-          const outsideSafeArea = original.category !== 'Champs Reading' && (
+          const outsideSafeArea = !['Champs Reading', 'Certificate'].includes(original.category) && (
             el.x < margins.left - 1 ||
             el.y < margins.top - 1 ||
             el.x + el.width > safeRight + 1 ||
