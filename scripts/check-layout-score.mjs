@@ -87,6 +87,28 @@ try {
   const uneven = scoreElements([box('a', 80, 80), box('b', 80, 130)], page).metrics.rhythm;
   check('8px spacing scores better than 10px spacing', aligned > uneven, `${aligned} vs ${uneven}`);
 
+  const threeItemStack = scoreElements([
+    box('stack-a', 80, 80),
+    box('stack-b', 80, 128),
+    box('stack-c', 80, 176),
+  ], page).metrics.rhythm;
+  check(
+    'three-item stacks score adjacent gaps without counting the long outer gap',
+    threeItemStack === 1,
+    String(threeItemStack),
+  );
+
+  const threeItemRow = scoreElements([
+    box('row-a', 80, 80, 40, 40),
+    box('row-b', 128, 80, 40, 40),
+    box('row-c', 176, 80, 40, 40),
+  ], page).metrics.rhythm;
+  check(
+    'three-item rows score adjacent gaps without counting the long outer gap',
+    threeItemRow === 1,
+    String(threeItemRow),
+  );
+
   const separate = scoreElements([box('a', 80, 80), box('b', 420, 128)], page).metrics.rhythm;
   check('unrelated isolated objects do not invent a spacing gap', separate === 0.8, String(separate));
   const unionArea = coveredArea([
