@@ -1301,13 +1301,19 @@ export async function renderPageModelToCanvas(
   page: Page,
   scale = 2,
   transparent = false,
-  masterElements: PublisherElement[] = []
+  masterElements: PublisherElement[] = [],
+  colorMode: DocumentColorMode = 'rgb'
 ): Promise<HTMLCanvasElement> {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(page.width * scale);
   canvas.height = Math.round(page.height * scale);
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
+
+  // Apply document-wide colour mode at the final paint stage so gradients, WordArt,
+  // SVG/data-URI artwork, images, patterns and ordinary shapes all share one conversion.
+  // Canvas filter is non-destructive: the source document values remain untouched.
+  if (colorMode === 'grayscale') ctx.filter = 'grayscale(1)';
 
   ctx.save();
   ctx.scale(scale, scale);
