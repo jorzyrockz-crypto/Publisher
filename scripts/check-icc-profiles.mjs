@@ -54,6 +54,13 @@ const invalidTagTable = new Uint8Array(makeProfile());
 new DataView(invalidTagTable.buffer).setUint32(128, 9999, false);
 assert.throws(() => parseIccProfile(invalidTagTable.buffer), /tag table/);
 
+const outsideDeclaredSize = new Uint8Array(180);
+outsideDeclaredSize.set(new Uint8Array(makeProfile()));
+const outsideView = new DataView(outsideDeclaredSize.buffer);
+outsideView.setUint32(136, 168, false);
+outsideView.setUint32(140, 12, false);
+assert.equal(parseIccProfile(outsideDeclaredSize.buffer).description, 'RGB ICC profile', 'tag data outside declared profile size must be ignored');
+
 assert.equal(ICC_PROFILE_MAX_BYTES, 4 * 1024 * 1024);
 assert.throws(() => parseIccProfile(new ArrayBuffer(32)), /too small/);
 
