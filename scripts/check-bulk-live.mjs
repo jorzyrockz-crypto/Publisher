@@ -125,6 +125,19 @@ await build({
   },
 });
 
+// A second entry, same bundle: the app's own dialog card, so the closing question can be answered here rather
+// than trusted to a source check. `emptyOutDir` stays off so the first bundle survives.
+await build({
+  configFile: false,
+  logLevel: 'error',
+  build: {
+    lib: { entry: 'src/components/common/NotifyProvider.tsx', formats: ['es'], fileName: 'notify' },
+    outDir,
+    emptyOutDir: false,
+    rollupOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },
+  },
+});
+
 /* A certificate shaped like the real thing: a locked line of furniture, a script name box with a placeholder,
  * and an award line with the placeholder inside a sentence. */
 const text = (id, body, extra = {}) => ({
@@ -653,6 +666,107 @@ await settle(400);
 check('going back keeps the rows', cells().length === 3 * headers().length, `${cells().length} cells for ${headers().length} column(s)`);
 check('going back keeps the fields', headers().length === 1);
 check('no error was raised along the way', alerts.length === 0, alerts.join('; '));
+
+/* ── closing asks in the app's own card, not the browser's ─────────────────────────── */
+
+/**
+ * The ✕ used to open a `window.confirm`, which is a grey system sheet headed with the site's domain. It now
+ * opens `NotifyProvider`'s alertdialog. What matters is not that a card exists but that the answer *works*:
+ * Cancel must leave every row where it was, and the confirm must actually close.
+ *
+ * The modal is mounted on its own here (the harness drives the component, not the app shell), so the provider
+ * is mounted beside it — the same pair the root renders.
+ */
+const { NotifyProvider, notify } = await import(`file://${join(outDir, 'notify.js')}`);
+const notices = win.document.createElement('div');
+win.document.body.appendChild(notices);
+const noticeRoot = createRoot(notices);
+
+await act(async () => {
+  noticeRoot.render(React.createElement(NotifyProvider, null, null));
+});
+await settle(80);
+
+const alertDialog = () => notices.querySelector('[role="alertdialog"]');
+const byNoticeText = (label) =>
+  [...notices.querySelectorAll('button')].find((b) => b.textContent.replace(/\s+/g, ' ').trim() === label);
+
+let answered = null;
+await act(async () => {
+  void notify
+    .confirm({
+      tone: 'question',
+      destructive: true,
+      title: 'Close Merge & Print?',
+      message: 'The list you pasted and the fields you chose will be cleared.',
+      confirmLabel: 'Close and clear',
+      cancelLabel: 'Keep editing',
+    })
+    .then((value) => {
+      answered = value;
+    });
+});
+await settle(120);
+
+check('a question renders the app’s own card', Boolean(alertDialog()), 'no alertdialog in the document');
+check('the card is a modal dialog', alertDialog()?.getAttribute('aria-modal') === 'true');
+check('the title names the question', notices.textContent.includes('Close Merge & Print?'));
+check('the body explains the loss', notices.textContent.includes('will be cleared'));
+check(
+  'it is not the browser’s dialog',
+  globalThis.window.confirm === win.confirm && typeof win.confirm === 'function',
+  'window.confirm must be untouched — the app never calls it'
+);
+check(
+  'the safe answer takes focus',
+  notices.ownerDocument.activeElement === byNoticeText('Keep editing'),
+  'focus on the destructive button is how Enter deletes things'
+);
+check('the destructive answer is labelled, not just "OK"', Boolean(byNoticeText('Close and clear')));
+
+await press(byNoticeText('Keep editing'));
+await settle(120);
+check('cancel answers false', answered === false, String(answered));
+check('and the card is gone', !alertDialog());
+
+answered = null;
+await act(async () => {
+  void notify.confirm({ title: 'Close?', confirmLabel: 'Close and clear' }).then((v) => {
+    answered = v;
+  });
+});
+await settle(120);
+await press(byNoticeText('Close and clear'));
+await settle(120);
+check('confirm answers true', answered === true, String(answered));
+
+// Escape answers the safe way, and a notice is an acknowledgement rather than a choice.
+answered = null;
+await act(async () => {
+  void notify.confirm({ title: 'Close?' }).then((v) => {
+    answered = v;
+  });
+});
+await settle(120);
+await act(async () => {
+  win.document.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+});
+await settle(120);
+check('Escape cancels rather than agrees', answered === false, String(answered));
+
+await act(async () => {
+  void notify.notice({ tone: 'error', title: 'Your browser blocked the print window', message: 'Allow pop-ups.' });
+});
+await settle(120);
+check('a notice renders one card', Boolean(alertDialog()));
+check('a notice has no Cancel to argue with', !byNoticeText('Cancel'));
+check('a notice is acknowledged with OK', Boolean(byNoticeText('OK')));
+await press(byNoticeText('OK'));
+await settle(120);
+check('acknowledging closes it', !alertDialog());
+
+await act(async () => { noticeRoot.unmount(); });
+notices.remove();
 
 /* ── the three workflows the brief names, driven end to end ─────────────────────────── */
 

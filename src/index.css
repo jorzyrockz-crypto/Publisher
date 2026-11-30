@@ -2298,6 +2298,49 @@ html.dark .home-blooms {
     radial-gradient(28vw 28vw at 92% 84%, color-mix(in srgb, var(--sp-brand-coral) 12%, transparent) 0%, transparent 74%);
 }
 
+/* The app's own notification.
+
+   A dialog that arrives over the work rather than a system sheet centre-stage. The card rises 4 px and fades
+   in one breath; nothing scales, because a dialog that grows is a dialog you wait for. The scrim is a wash of
+   ink at 24% — enough to separate the card from artwork behind it, not enough to black out the page you were
+   looking at, since the point is to answer one question and go back to it. */
+.sp-notify-scrim {
+  background-color: color-mix(in srgb, var(--sp-ink) 24%, transparent);
+  animation: spNotifyScrim 120ms ease-out both;
+}
+
+.sp-notify-card {
+  animation: spNotifyCard 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes spNotifyScrim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spNotifyCard {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* A notification is information, not decoration: under reduced motion it simply exists. */
+@media (prefers-reduced-motion: reduce) {
+  .sp-notify-scrim,
+  .sp-notify-card {
+    animation: none;
+  }
+}
+
 /* Home release banner.
 
    The banner is the release's own clay render, cropped to the hero, so the pill has to be legible over a

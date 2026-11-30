@@ -9,6 +9,7 @@ import {
   savePollinationsKey,
 } from '../../utils/apiEndpoints';
 import { clearWorkspaceStorage } from '../../utils/workspaceStorage';
+import { notify } from '../common/NotifyProvider';
 import {
   readUiScalePreference,
   resolveUiScale,
@@ -278,13 +279,16 @@ export const DesignerSettingsPanel: React.FC = () => {
         <button
           type="button"
           onClick={async () => {
-            if (
-              !window.confirm(
-                'Reset StudioPress workspace and clear cached browser storage? Unsaved documents in this browser will be removed.'
-              )
-            ) {
-              return;
-            }
+            const confirmed = await notify.confirm({
+              tone: 'question',
+              destructive: true,
+              title: 'Reset the workspace?',
+              message:
+                'Cached browser storage is cleared and unsaved documents in this browser are removed. Saved project files are not touched.',
+              confirmLabel: 'Reset workspace',
+              cancelLabel: 'Keep everything',
+            });
+            if (!confirmed) return;
             await clearWorkspaceStorage({ resetCaches: true });
             window.location.reload();
           }}

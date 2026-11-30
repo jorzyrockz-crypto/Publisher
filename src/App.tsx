@@ -14,6 +14,7 @@ const PropertiesPanel = React.lazy(() =>
 );
 import { StatusBar } from './components/statusbar/StatusBar';
 import { CinematicSplashScreen } from './components/common/CinematicSplashScreen';
+import { NotifyProvider } from './components/common/NotifyProvider';
 import { HomeScreen } from './components/home/HomeScreen';
 // Heavy overlay dialogs are code-split so the initial bundle only ships the
 // editor shell (top bar + tool rail + canvas + inspector). Each chunk loads on first open.
@@ -205,7 +206,12 @@ export const AppContent: React.FC = () => {
 export default function App() {
   return (
     <PublisherProvider>
-      <AppContent />
+      {/* The app's own dialogs. Everything that used to be `window.alert` / `window.confirm` — closing a
+          dialog with pasted data, a failed export, a pop-up blocker — is answered by one card here, in the
+          app's type, colours and focus rules, instead of a system sheet headed with the site's domain. */}
+      <NotifyProvider>
+        <AppContent />
+      </NotifyProvider>
     </PublisherProvider>
   );
 }
