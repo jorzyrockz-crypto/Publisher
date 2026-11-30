@@ -129,8 +129,11 @@ export const ShortcutsModal: React.FC = () => {
       className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4"
       onClick={() => setIsOpen(false)}
     >
+      {/* Capped by the overlay's inset, not by `vh`: inside the 125 % shell `html` is zoomed and
+          `#root` is `100vw / 1.25`, but `vh` still measures the window — so a `max-h-[90vh]` card
+          overhung the bottom by the scale factor and took its footer buttons with it. */}
       <div
-        className="w-full max-w-2xl max-h-[80vh] overflow-hidden bg-white rounded-2xl shadow-2xl border border-[#e5e9ee] flex flex-col"
+        className="w-full max-w-2xl max-h-full overflow-hidden bg-white rounded-2xl shadow-2xl border border-[#e5e9ee] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 px-5 py-4 border-b border-[#e5e9ee]">

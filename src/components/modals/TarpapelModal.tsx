@@ -363,7 +363,7 @@ export const TarpapelModal: React.FC = () => {
       onClick={() => setIsTarpapelModalOpen(false)}
     >
       <div
-        className="w-full max-w-5xl h-[88vh] max-h-[820px] overflow-hidden bg-white rounded-2xl shadow-2xl border border-[#e5e9ee] flex flex-col"
+        className="w-full max-w-5xl h-full max-h-[820px] overflow-hidden bg-white rounded-2xl shadow-2xl border border-[#e5e9ee] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

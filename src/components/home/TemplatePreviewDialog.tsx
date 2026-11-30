@@ -32,8 +32,10 @@ export const TemplatePreviewDialog: React.FC<{
       aria-modal="true"
       aria-label={`${template.name} preview`}
     >
+      {/* Capped by the overlay's `p-4`, not by `vh`: inside the 125 % shell `html` is zoomed while `vh` still
+          measures the window, so `max-h-[88vh]` let the card overhang the bottom edge. */}
       <div
-        className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-tile border border-line bg-surface shadow-elevated"
+        className="flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-tile border border-line bg-surface shadow-elevated"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
