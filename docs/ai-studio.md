@@ -99,20 +99,60 @@ is a decision the author makes rather than a crop nobody noticed.
 
 ## Gates
 
-- `npm run check:ai-studio` — 76 checks: the bar's five segments and its pill, the engine clamp, the palette's scope,
+- `npm run check:ai-studio` — 87 checks: the bar's five segments and its pill, the engine clamp, the palette's scope,
   `allSettled`, the tray's keyboard scoping, the dock's position and glass, the measured clearance under it, the
   backdrop that does not close, every idea's thumbnail existing on disk, every library `artStyle` resolving, all
   sixteen Looks, every Look sample resolving to a file in `public/`, the nine drawn previews declaring their 2:1
   viewBox and staying under 3 KB, and the picker's framing contract (the 76 px sunken tile, `contain` for a subject
-  that must not be trimmed, a two-column grid that scrolls instead of growing).
-- `scripts/probe-ai-studio.mjs` — 51 runtime checks in jsdom: the gallery renders real URLs, all sixteen Look tiles
+  that must not be trimmed, a two-column grid that scrolls instead of growing), every menu panel anchored to one
+  edge with the right edge per segment, the studio card's pinned height, and the gallery's no-crop rule plus the
+  400 px floor on every kit thumb.
+- `scripts/probe-ai-studio.mjs` — 56 runtime checks in jsdom: the gallery renders real URLs, all sixteen Look tiles
   render with a preview and the right fit, a Look sets Kind, the
   engine clamp lands in one click, an Offline Art batch produces three takes and lands in the dock below the gallery,
   insert-all places every one inside the page margins, the tray refuses ArrowRight while the prompt has focus, a
-  backdrop click leaves the studio open, × and `Escape` both close it, and every menu panel is walked up its own
-  ancestor chain to prove nothing between it and the pill has an `overflow` that would clip it.
+  backdrop click leaves the studio open, × and `Escape` both close it, switching to My images does not remount the
+  card or change its pinned height, and every menu panel is walked up its own ancestor chain to prove nothing between
+  it and the pill has an `overflow` that would clip it.
 - `check-modals` now follows a modal's own relative imports when looking for its scroll region, because the scrolling
   area moved into `aiStudio/` sub-components.
+
+## A dropdown cannot hang off two edges
+
+The bar's menus carried `absolute right-0 left-0` and hoped. Those two properties do not constrain a panel's width —
+they over-constrain its position, and with a fixed `w-64` on the box the browser resolves the contradiction by dropping
+`right`. So every panel opened rightward from its segment's *left* edge. For Kind, at the far left, that is fine. For
+Variation, three segments along and next to Create, a 256 px panel started ~270 px in and ran off the end of the card,
+which clipped it — the sheared panel in the bug report, with "up to three at a time" cut mid-sentence.
+
+The panel now takes an `align` prop and sets **one** edge: `left` grows rightward, `right` grows leftward. Kind, Size and
+Look grow right; Variation grows left. There is no runtime auto-detection, because this is a five-segment bar whose
+contents are known, and a layout that resolves differently depending on where the panel happens to land is worse than
+one that is decided.
+
+## The card does not resize when the view changes
+
+Explore ideas and My images are two views of one body, and the body's height used to be whatever the current view
+contained. Switching to an empty My images therefore shrank the whole dialog and moved the tab row and the bar under the
+pointer, mid-click. The card is now `h-[min(680px,100%)]` — a floor with the overlay as its ceiling, so it is as tall as
+the overlay allows and never a pixel taller. `100%` rather than `vh`, because the 125 % shell zooms `html` and sizes
+`#root` to `100vw / 1.25` while `vh` still measures the window.
+
+## The gallery looked worse than the art it was drawing
+
+Two arithmetic problems, both invisible in a build log:
+
+1. The kit thumbs were **160 px** on the long edge — cut for the sidebar's ~96 px tiles. The gallery draws them at
+   268 px (four columns) to 549 px (two), so every idea was a 1.7× upscale at best and 3.4× on a retina screen. They are
+   now **400 px** (`npm run packs:thumbs`), which is a downscale at every breakpoint.
+2. The card asked for `max-h-[280px] w-full object-cover`, which stretched a 160 px-wide source to fill a 267–324 px box
+   and then cropped everything outside a 280 px band. It is now `w-full h-auto` with **no** `object-fit` and **no**
+   height cap: the box takes the picture's own ratio, so a wide backdrop stays wide and a sticker stays whole.
+
+A height cap was tried twice — a fixed `320px`, then `56%` of the scroll area — and both were removed. At two columns
+the reading-nook backdrop is ~735 px tall, and any cap small enough to fit cropped away the cushions and rug the card is
+named after. A masonry column is *supposed* to hold pictures of different heights; the area scrolls, and the dock's
+clearance is already reserved as bottom padding.
 
 ## A dropdown cannot live in a scroll box
 

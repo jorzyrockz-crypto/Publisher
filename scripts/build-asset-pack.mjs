@@ -4,7 +4,7 @@
  * the built-in pack) and the Eco-Campaign & Fiesta Awards kit (shipped as a `.zip` you import).
  *
  * Source art lives in `.pack-src/<id>.png` (generated, not committed). This turns each piece into
- * the two sizes the picker needs — a 160px thumb and a full-size WebP — and writes the pack's
+ * the two sizes anyone needs — a 400px gallery thumb and a full-size WebP — and writes the pack's
  * `manifest.json` from the table below, so the manifest cannot drift from the files:
  *
  *   public/asset-packs/storybook-reading-v1/
@@ -739,8 +739,27 @@ function paint(srcFile, dstFile, trimBorder = false) {
   ]);
 }
 
+/**
+ * The gallery rendition: 400 px on the long edge, in a `thumbs/` folder beside the full cut.
+ *
+ * `-resize 400x400>` only ever shrinks — the `>` guard stops a small source being blown up into a big, soft file.
+ * Lanczos because these are illustrations with hard ink lines and a cheaper filter turns a cross-hatched border into
+ * grey mush; 82 because the whole shelf at that size is ~1.2 MB, which is inside the budget, and the difference
+ * between 78 and 82 is where the watercolour gradients stop banding.
+ */
+const THUMB_LONG_EDGE = 400;
 function thumb(srcFile, dstFile) {
-  run([srcFile, '-resize', '160x160', '-strip', '-quality', '72', dstFile]);
+  run([
+    srcFile,
+    '-resize',
+    `${THUMB_LONG_EDGE}x${THUMB_LONG_EDGE}>`,
+    '-filter',
+    'Lanczos',
+    '-strip',
+    '-quality',
+    '82',
+    dstFile,
+  ]);
 }
 
 /**

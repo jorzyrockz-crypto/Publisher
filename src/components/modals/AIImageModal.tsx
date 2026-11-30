@@ -15,6 +15,12 @@
  *   1. An imported picture is never described as generated. `source: 'imported'` drives its label everywhere.
  *   2. Everything the modal inserts goes through `addImage` with real geometry, so an inserted picture is an ordinary
  *      element the teacher can move, restyle and delete like any other.
+ *
+ * The card is a fixed height, and that is deliberate. Explore ideas and My images are two views of the same body, but
+ * the two bodies were never the same height: the gallery fills four columns of masonry and My images — on a first
+ * visit — is an empty state. Switching tabs resized the whole dialog, which is a jarring thing to do to a surface that
+ * is supposed to feel like one place, and it moved the tab row and the bar under the pointer mid-click. A body that
+ * always occupies the same box makes the switch a swap of contents rather than a resize of the window.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
@@ -579,7 +585,14 @@ export const AIImageModal: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-label="Create an image"
-        className="relative flex max-h-full w-full max-w-6xl flex-col overflow-hidden rounded-[16px] border border-line bg-surface shadow-[0_20px_70px_rgba(21,35,45,0.22)]"
+        /*
+         * `h-[min(680px,100%)]`, not `max-h-full`: a *cap* lets the content decide the height, which is exactly how
+         * switching to an empty My images shrank the card. A floor of 680 px with `100%` as the ceiling means the
+         * modal is as tall as its overlay allows and never a pixel taller — no viewport units, so the 125 % shell
+         * still measures it against the box the overlay gives it rather than the window. 680 px is roughly the
+         * gallery's own natural height, so the common case neither scrolls the page nor leaves a dead band.
+         */
+        className="relative flex h-[min(680px,100%)] w-full max-w-6xl flex-col overflow-hidden rounded-[16px] border border-line bg-surface shadow-[0_20px_70px_rgba(21,35,45,0.22)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header: the name, what will be made, and two quiet actions plus the only close. */}

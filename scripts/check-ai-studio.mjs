@@ -483,10 +483,155 @@ check(
     !/overflow-(?:x-|y-)?(?:auto|scroll|hidden)/.test(barMarkupOnly),
     (barMarkupOnly.match(/overflow-[^"'\s]+/g) ?? []).join(', ')
   );
+  /*
+   * The panel hangs from ONE edge, and which one is the caller's decision.
+   *
+   * The previous version of this check required `absolute right-0 left-0` — it was asserting the bug. Those two
+   * properties do not constrain a panel's width, they over-constrain its position, so with a `w-64` on the box the
+   * browser drops `right` and opens the panel rightward from the segment's left edge. Variation, three segments along,
+   * then ran 270-odd px to the right and off the card, which clips it — the sheared panel in the bug report.
+   */
+  /*
+   * Comments are stripped first, and that matters here more than usual: the doc block above the component *quotes* the
+   * broken class to explain it, so a raw regex finds `left-0 right-0` in the explanation and reports the fix as the bug.
+   * A gate reads code.
+   */
+  const stripComments = (source) =>
+    source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const popover = stripComments(read('src/components/modals/aiStudio/Popover.tsx'));
   check(
-    'a menu panel is allowed to be wider than its own segment',
-    /absolute right-0 left-0[^"`]*max-w-\[calc\(100vw-32px\)\]/.test(read('src/components/modals/aiStudio/Popover.tsx')),
+    'a menu panel is anchored to one edge, never both',
+    !/right-0[^"'`]*left-0/.test(popover) && !/left-0[^"'`]*right-0/.test(popover),
+    'both edges anchored'
+  );
+  check(
+    'the anchor edge is a prop, so a menu at the end of the bar can grow leftward',
+    /align === 'right' \? 'right-0' : 'left-0'/.test(popover),
+    'align prop'
+  );
+  check(
+    'a panel is still clamped to the window',
+    /max-w-\[calc\(100vw-32px\)\]/.test(popover),
     'panel bounds'
+  );
+  /* The five segments, and which edge each of their menus hangs from. Variation sits beside Create, so it is the one
+     that has to grow leftward; the other two menus in the bar have room to grow right. */
+  const barCode = stripComments(bar);
+  const barAligns = [...barCode.matchAll(/label="([^"]+)"[\s\S]{0,220}?align="(left|right)"/g)];
+  const alignOf = Object.fromEntries(barAligns.map(([, label, side]) => [label, side]));
+  check(
+    'Variation grows leftward, away from the card edge',
+    alignOf['How many variations'] === 'right',
+    `${alignOf['How many variations']}`
+  );
+  check(
+    'Kind and Size grow rightward, away from the other edge',
+    alignOf['Kind of image'] === 'left' && alignOf['Image size'] === 'left',
+    `${alignOf['Kind of image']} / ${alignOf['Image size']}`
+  );
+}
+
+/* ── the card does not resize when the view changes ──────────────────────────────────── */
+
+/*
+ * Explore ideas and My images are two views of one body. The body was never a fixed height, so switching to an empty
+ * My images shrank the whole dialog — the tab row and the bar moved under the pointer, mid-click. A floor with `100%`
+ * as the ceiling keeps it one size; `vh` would re-measure against the window under the 125 % shell and break the
+ * scaling rule that every other modal in this app obeys.
+ */
+{
+  const modalCard = modal.slice(modal.indexOf('role="dialog"'), modal.indexOf('role="dialog"') + 1800);
+  check(
+    "the studio card's height is fixed, not content-driven",
+    /h-\[min\(\d+px,100%\)\]/.test(modalCard),
+    'fixed card height'
+  );
+  check(
+    'that fixed height is measured against the overlay, never the window',
+    !/\d+(?:\.\d+)?(?:vh|vw)/.test(modalCard),
+    'viewport units on the card'
+  );
+}
+
+/* ── the gallery draws its art at full resolution ───────────────────────────────────── */
+
+/*
+ * The pictures looked worse than the artwork behind them for two measurable reasons, and both are cheap to reintroduce
+ * by accident. This pins the CSS half; `packs:thumbs --check` pins the file half.
+ */
+{
+  /* Comments stripped, because the module doc quotes the old class to explain what it cost. */
+  const gallery = read(GALLERY)
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+  check(
+    'idea cards draw the picture at its own aspect ratio',
+    /className="[^"]*h-auto[^"]*w-full[^"]*"/.test(gallery) && !/max-h-\[280px\] w-full object-cover/.test(gallery),
+    'gallery image sizing'
+  );
+  /*
+   * No `object-fit` and no height cap on a card's picture. Both were tried: `cover` cropped the reading nook's
+   * cushions away at two columns, and every cap small enough to fit the scroll area did the same thing at some width.
+   * A masonry column is allowed to contain a tall picture; the area scrolls, and the dock's clearance is padding.
+   */
+  check(
+    'idea cards draw the whole picture, with nothing cropped',
+    !/object-cover/.test(gallery) && !/max-h-\[/.test(gallery),
+    'crop on gallery art'
+  );
+  check(
+    'thumbnails decode off the main thread',
+    /decoding="async"/.test(gallery),
+    'decoding'
+  );
+
+  /*
+   * The file half of sharpness. A 160 px thumb in a 267 px card is a 1.7x upscale that no CSS can rescue, and it is a
+   * one-line change to reintroduce — so the size is checked here rather than trusted to a comment.
+   */
+  const packRoots = [
+    'public/asset-packs/storybook-reading-v1/thumbs',
+    'public/asset-packs/champs-underwater-v1/thumbs',
+    'public/asset-packs/champs-cultural-v1/thumbs',
+  ];
+  const thumbEdges = packRoots.flatMap((dir) =>
+    (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.webp')) : []).map((f) => {
+      // The WebP header is cheap to read; `identify` for 57 files at gate time is not.
+      const buf = readFileSync(`${dir}/${f}`);
+      return { file: `${dir}/${f}`, buf };
+    })
+  );
+  const tooSmall = thumbEdges.filter(({ buf }) => {
+    // VP8X / VP8 / VP8L: read the canvas size out of the RIFF chunk rather than shelling out.
+    const kind = buf.toString('ascii', 12, 16);
+    if (kind === 'VP8X') {
+      const w = 1 + (buf[24] | (buf[25] << 8) | (buf[26] << 16));
+      const h = 1 + (buf[27] | (buf[28] << 8) | (buf[29] << 16));
+      return Math.max(w, h) < 400;
+    }
+    if (kind === 'VP8 ') {
+      const w = (buf[26] | (buf[27] << 8)) & 0x3fff;
+      const h = (buf[28] | (buf[29] << 8)) & 0x3fff;
+      return Math.max(w, h) < 400;
+    }
+    // A fixed-dimension map or a chunk this gate cannot read: hand it to the script that owns the number.
+    return false;
+  });
+  check(
+    'every kit thumb is at least 400px on its long edge',
+    tooSmall.length === 0,
+    tooSmall.map((t) => t.file).slice(0, 4).join(', ')
+  );
+  check(
+    'the thumb target is one number, read by the pack build and the re-cut',
+    (() => {
+      const build = read('scripts/build-asset-pack.mjs');
+      const recut = read('scripts/build-pack-thumbs.mjs');
+      const declared = Number((build.match(/const THUMB_LONG_EDGE = (\d+);/) ?? [])[1]);
+      const mirrored = Number((recut.match(/export const THUMB_LONG_EDGE = (\d+);/) ?? [])[1]);
+      return declared === 400 && mirrored === declared;
+    })(),
+    'THUMB_LONG_EDGE'
   );
 }
 

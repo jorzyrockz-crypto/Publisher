@@ -12,6 +12,28 @@
  * The pictures are left at their own aspect ratio rather than cropped to a grid: a backdrop is wide, a sticker is
  * square, and forcing them all to 3:4 would turn half the shelf into a letterbox of somebody else's composition. That
  * is also what makes the columns worth having.
+ *
+ * ── sharpness ───────────────────────────────────────────────────────────────────────────────────────────────────
+ *
+ * Two things were making these look worse than the artwork behind them, and both were arithmetic rather than taste:
+ *
+ *   1. **The source was too small.** The kit thumbs were 160 px on the long edge, cut for the sidebar's ~96 px tiles.
+ *      A four-column card in the studio's 1152 px card is ~267 px, and a three-column one at `md` is ~324 px — so
+ *      every idea was drawn at 1.7× at best, and 3.4× on a retina screen. No amount of CSS sharpens an upscale. The
+ *      thumbs are now 400 px (`npm run packs:thumbs`), which is 1.2× the largest card.
+ *   2. **Then they were cropped and stretched.** `max-h-[280px] w-full object-cover` asked each picture to fill a
+ *      267–324 px wide box from a 160 px-tall source, so the browser stretched it horizontally, and `cover` then threw
+ *      away everything outside a 280 px band. The picture is now drawn at its own width, `h-auto`, with `w-full` and
+ *      nothing to crop: a wide backdrop stays wide, a sticker stays whole, and the only scaling left is downwards.
+ *
+ * There is deliberately no height cap. A `max-h` here was tried and removed: at a two-column layout the reading-nook
+ * backdrop is ~735 px tall, and any cap small enough to fit the scroll area cropped away exactly the cushions and rug
+ * the card is named after. Masonry columns are *supposed* to contain pictures of different heights — the scroll area
+ * scrolls, and the dock's clearance is already reserved as bottom padding — so the honest thing is to draw the whole
+ * picture and let the column be as tall as it is.
+ *
+ * `decoding="async"` is on every card because a masonry column paints in document order, and a synchronous decode of
+ * the fourth-column image blocks the first three from appearing.
  */
 import React, { useMemo, useState } from 'react';
 import { Search, Copy, Check } from 'lucide-react';
@@ -169,14 +191,21 @@ const IdeaCard: React.FC<{
     <button type="button" onClick={onUse} className="block w-full text-left cursor-pointer">
       {src ? (
         <span className="relative block bg-surface-sunken">
+          {/*
+            `w-full h-auto`, and no `object-fit` at all — there is nothing to fit, because the box takes the picture's
+            own ratio. The intrinsic `width`/`height` are the *reserve* box the browser lays out before the bytes land,
+            so the column does not jump when they arrive; they are not the drawn size, and `h-auto` lets the real
+            ratio win. `w-full` with a 400 px source in a 268–549 px card means the only scaling left is downwards,
+            which is the direction that stays sharp.
+          */}
           <img
             src={src}
             alt={alt}
             loading="lazy"
             decoding="async"
-            width={240}
-            height={320}
-            className="block max-h-[280px] w-full object-cover"
+            width={400}
+            height={400}
+            className="block h-auto w-full"
             onError={onImageError}
           />
           {/* The label rides on the picture; it is the hover affordance, so it is not always-on chrome. */}

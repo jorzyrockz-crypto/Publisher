@@ -79,6 +79,7 @@ export const LookMenu: React.FC<LookMenuProps> = ({
   return (
     <Popover
       label="Art style"
+      align="left"
       open={open}
       onOpenChange={onOpenChange}
       panelClassName="w-[340px]"

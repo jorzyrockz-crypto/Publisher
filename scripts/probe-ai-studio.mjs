@@ -200,6 +200,36 @@ check(
     qa('[data-studio-bar] button').some((b) => b.textContent?.trim() === 'Create'),
   `${qa('[data-studio-bar] [aria-haspopup="dialog"]').length} menus`
 );
+/*
+ * The card's height is declared, so switching tabs cannot resize the dialog. jsdom has no layout, so this reads the
+ * declaration rather than measuring — the point is that the box is pinned by `h-[min(…,100%)]` and not by whatever the
+ * current view happens to contain.
+ */
+const studioCard = q('[role="dialog"]');
+check(
+  'the studio card pins its height instead of following its content',
+  Boolean(studioCard) && /h-\[min\(\d+px,100%\)\]/.test(studioCard.className),
+  studioCard?.className
+);
+
+/* Switching to My images keeps the same card element — a resize would have been a remount or a second body. */
+const cardBeforeSwitch = q('[role="dialog"]');
+const myImagesTab = qa('button').find((b) => b.textContent?.trim().startsWith('My images'));
+if (myImagesTab) {
+  await click(myImagesTab);
+  check(
+    'switching to My images does not remount the card',
+    Boolean(q('[role="dialog"]')) && q('[role="dialog"]') === cardBeforeSwitch,
+    'card identity'
+  );
+  check(
+    'the card keeps its pinned height after the switch',
+    /h-\[min\(\d+px,100%\)\]/.test(q('[role="dialog"]').className),
+    q('[role="dialog"]').className
+  );
+  await click(qa('button').find((b) => b.textContent?.trim() === 'Explore ideas'));
+}
+
 check(
   'the gallery comes before the result dock in the body',
   Boolean(q('[data-idea-gallery]')) &&
@@ -228,6 +258,18 @@ const openLook = qa('button').find((b) => b.getAttribute('aria-label') === 'Art 
 await click(openLook);
 const cartoon = qa('[aria-pressed]').find((b) => b.textContent?.includes('Cartoon Cute'));
 check('the Look menu lists styles', Boolean(cartoon));
+
+/*
+ * Every open panel names its anchor edge, and the value is one of the two. `data-align` is on the panel itself, so this
+ * reads the built tree rather than the source: a panel that set both edges would have no single answer here.
+ */
+const openPanels = () => qa('[role="dialog"]').filter((d) => d.hasAttribute('data-align'));
+check('an open menu panel declares which edge it hangs from', openPanels().length >= 1, `${openPanels().length}`);
+check(
+  'no panel is anchored to both edges',
+  openPanels().every((d) => ['left', 'right'].includes(d.getAttribute('data-align'))),
+  openPanels().map((d) => d.getAttribute('data-align')).join(', ')
+);
 
 /*
  * Sixteen Looks, all rendered, each with a preview that resolves. The count is a runtime fact rather than a source

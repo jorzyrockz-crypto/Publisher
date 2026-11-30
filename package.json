@@ -8,6 +8,8 @@
     "build": "tsc -b && vite build",
     "assets:thumbs": "node scripts/build-asset-thumbs.mjs",
     "assets:thumbs:check": "node scripts/build-asset-thumbs.mjs --check",
+    "packs:thumbs": "node scripts/build-pack-thumbs.mjs",
+    "packs:thumbs:check": "node scripts/build-pack-thumbs.mjs --check",
     "assets:identity": "node scripts/build-identity.mjs",
     "check:identity": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-identity.mjs",
     "lint": "oxlint",

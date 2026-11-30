@@ -143,6 +143,7 @@ export const PromptBar: React.FC<PromptBarProps> = ({
         {/* Kind */}
         <Popover
           label="Kind of image"
+          align="left"
           open={openMenu === 'kind'}
           onOpenChange={(o) => setOpenMenu(o ? 'kind' : null)}
           panelClassName="w-56"
@@ -166,6 +167,7 @@ export const PromptBar: React.FC<PromptBarProps> = ({
         {/* Size — the glyph is the shape of the output, so the choice can be read without the words. */}
         <Popover
           label="Image size"
+          align="left"
           open={openMenu === 'size'}
           onOpenChange={(o) => setOpenMenu(o ? 'size' : null)}
           panelClassName="w-60"
@@ -206,6 +208,9 @@ export const PromptBar: React.FC<PromptBarProps> = ({
         {/* Variation */}
         <Popover
           label="How many variations"
+          /* Last segment before Create: growing rightward ran this panel off the card's clipped edge, which is the
+             screenshot that started this. Leftward puts its right edge on the segment's and keeps it whole. */
+          align="right"
           open={openMenu === 'variation'}
           onOpenChange={(o) => setOpenMenu(o ? 'variation' : null)}
           panelClassName="w-64"

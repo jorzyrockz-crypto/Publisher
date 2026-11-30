@@ -7,6 +7,22 @@
  *
  * The trigger owns the button; this owns the panel. `aria-expanded` and `aria-haspopup` are set by the caller on the
  * trigger so a disabled segment can be described as disabled instead of as a menu that will not open.
+ *
+ * ── why the panel hangs from a named edge ────────────────────────────────────────────────────────────────────────
+ *
+ * It used to carry `left-0 right-0` and hope. Those two properties and a fixed `w-64` are contradictory: width wins,
+ * and the panel opens rightward from its segment's *left* edge. For Kind at the far left that is fine; for Variation,
+ * three segments along, a 256 px panel started 270-odd px in and ran off the end of the card — which clips it,
+ * because the card is `overflow-hidden`. The screenshot that prompted the fix is that panel, cut vertically through
+ * its own first row, with "up to three at a time" chopped mid-sentence.
+ *
+ * So the edge is a decision the caller makes, and the panel is clamped to the window as a last resort:
+ *
+ *   · `left`  — the panel starts where the segment does and grows rightward. Right for Kind, Size and Options-sheet.
+ *   · `right` — the panel ends where the segment does and grows leftward. Right for anything in the second half of
+ *               the bar, which is where Variation lives next to Create.
+ *
+ * `max-w-[calc(100vw-32px)]` remains as the backstop for a window narrower than the menu itself.
  */
 import React, { useEffect, useRef } from 'react';
 
@@ -19,6 +35,14 @@ export interface PopoverProps {
   children: React.ReactNode;
   /** Panel width; the Look menu is wider than the Size menu. */
   panelClassName?: string;
+  /**
+   * Which edge of the trigger the panel is anchored to.
+   *
+   * `left` grows rightward from the segment's left edge; `right` grows leftward from its right edge. There is no
+   * auto-detection: this is a five-segment bar whose contents are known, so guessing at runtime would buy nothing
+   * and lose the one property that matters — that the same bar lays out the same way every time it opens.
+   */
+  align?: 'left' | 'right';
   disabled?: boolean;
 }
 
@@ -29,6 +53,7 @@ export const Popover: React.FC<PopoverProps> = ({
   trigger,
   children,
   panelClassName = 'w-64',
+  align = 'left',
   disabled = false,
 }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -71,12 +96,12 @@ export const Popover: React.FC<PopoverProps> = ({
         <div
           role="dialog"
           aria-label={label}
-          /*
-           * `left-0` is a fallback, not a preference: the panel is right-aligned to its segment, but a menu opened on
-           * Kind at the far left of the bar would otherwise hang off the pill. `max-w-[calc(100vw-32px)]` keeps it on
-           * screen on a narrow window, where the 340 px Look menu is wider than half the bar.
-           */
-          className={`absolute right-0 left-0 top-[calc(100%+8px)] z-20 max-w-[calc(100vw-32px)] rounded-[var(--radius-feature)] border border-line bg-surface p-2 shadow-elevated ${panelClassName}`}
+          data-align={align}
+          /* One edge only, chosen by the caller. Setting both was the bug: they do not constrain the width, they
+             just leave the box over-constrained, and the browser resolves that by dropping `right`. */
+          className={`absolute top-[calc(100%+8px)] z-20 max-w-[calc(100vw-32px)] rounded-[var(--radius-feature)] border border-line bg-surface p-2 shadow-elevated ${
+            align === 'right' ? 'right-0' : 'left-0'
+          } ${panelClassName}`}
         >
           {children}
         </div>
