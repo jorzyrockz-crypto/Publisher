@@ -17,7 +17,7 @@
  *   npm run check:design-ideas-live
  */
 import { createRequire } from 'node:module';
-import { mkdirSync as ensureDir } from 'node:fs';
+import { mkdirSync as ensureDir, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DOCUMENTS, EMPTY_PAGE } from './fixtures/design-documents.mjs';
 
@@ -47,6 +47,9 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.sessionStorage = win.sessionStorage;
 globalThis.localStorage = win.localStorage;
 
+// Where the panel keeps what it has learned about this user's taste (src/utils/designFeedback.ts).
+const FEEDBACK_KEY = 'studiopress_design_feedback_v1';
+
 /* ── the pages the panel will be shown: the six documents, plus an empty one ──────────────── */
 
 const PAGES = Object.fromEntries(DOCUMENTS.map((doc) => [doc.id, doc.page]));
@@ -56,7 +59,29 @@ PAGES.empty = EMPTY_PAGE;
 // What the panel is shown, and what it handed to the editor.
 globalThis.__pub = { page: PAGES['flyer-on-grid'], applied: [] };
 
-/* ── build the panel the way the app builds it ──────────────────────────────────────── */
+// The two things not under test, stubbed at build time; everything that decides is the real module.
+// Drawing: a placeholder per element is enough to count cards and see ids. The vision critic needs
+// a key and a network; the panel must simply keep the local score.
+const stubRenderer = {
+  name: 'stub-renderer',
+  enforce: 'pre',
+  resolveId: (id) => (id.includes('canvas/ElementRenderer') ? '\0el' : undefined),
+  load: (id) =>
+    id !== '\0el'
+      ? undefined
+      : `import React from 'react';
+         export const ElementRenderer = ({ element }) => React.createElement('div', { 'data-el': element.type, 'data-id': element.id });`,
+};
+const stubCritic = {
+  name: 'stub-critic',
+  enforce: 'pre',
+  resolveId: (id) => (id.includes('utils/designCritic') ? '\0critic' : undefined),
+  load: (id) =>
+    id !== '\0critic'
+      ? undefined
+      : `export const storedCriticKey = () => '';
+         export const critiqueDesign = async () => null;`,
+};
 
 const React = (await import('react')).default;
 const { createRoot } = await import('react-dom/client');
@@ -83,28 +108,8 @@ await build({
                applyDesignRecommendation: (page) => { globalThis.__pub.applied.push(page); },
              });`,
     },
-    {
-      // Drawing is not under test; a placeholder per element is enough to count cards and see ids.
-      name: 'stub-renderer',
-      enforce: 'pre',
-      resolveId: (id) => (id.includes('canvas/ElementRenderer') ? '\0el' : undefined),
-      load: (id) =>
-        id !== '\0el'
-          ? undefined
-          : `import React from 'react';
-             export const ElementRenderer = ({ element }) => React.createElement('div', { 'data-el': element.type, 'data-id': element.id });`,
-    },
-    {
-      // The vision critic needs a key and a network; the panel must simply keep the local score.
-      name: 'stub-critic',
-      enforce: 'pre',
-      resolveId: (id) => (id.includes('utils/designCritic') ? '\0critic' : undefined),
-      load: (id) =>
-        id !== '\0critic'
-          ? undefined
-          : `export const storedCriticKey = () => '';
-             export const critiqueDesign = async () => null;`,
-    },
+    stubRenderer,
+    stubCritic,
   ],
   build: {
     lib: { entry: 'src/components/sidebar/DesignIdeasPanel.tsx', formats: ['es'], fileName: 'panel' },
@@ -128,6 +133,8 @@ const settle = async (ms = 60) => {
 const show = async (page) => {
   globalThis.__pub.page = page;
   globalThis.__pub.applied = [];
+  // Each flow starts with nothing learned, so no flow inherits another's signals.
+  win.localStorage.removeItem(FEEDBACK_KEY);
   await act(async () => {
     root.render(React.createElement(DesignIdeasPanel, { key: page.id }));
   });
@@ -269,8 +276,206 @@ check('every revealed layout scores BELOW the page — suitability is not improv
 check('none of them is labelled an alternative or an improvement', menuCards.every((c) => !chips(c).some((t) => /^Alternative/.test(t))));
 check('a way back to only what is worth applying is offered', Boolean(button('back to only what is worth applying')));
 
+/* ── "Show alternatives anyway" belongs to the page it was chosen on ──────────────────────── */
+// PropertiesPanel mounts <DesignIdeasPanel /> once, un-keyed, so switching pages re-renders the
+// same component. Every flow above remounts per document; this one does not.
+const renderInPlace = async (page) => {
+  globalThis.__pub.page = page;
+  await act(async () => {
+    root.render(React.createElement(DesignIdeasPanel, { key: 'one-mounted-panel' }));
+  });
+  await settle(120);
+};
+globalThis.__pub.applied = [];
+win.localStorage.removeItem(FEEDBACK_KEY);
+await renderInPlace(PAGES['flyer-on-grid']);
+expectVerdict('flyer-on-grid');
+await press(button('see every safe suggestion'));
+const droppedOnFlyer = cards().length;
+check('flyer: the bar drops in place — every safe suggestion is shown', droppedOnFlyer > 3, String(droppedOnFlyer));
+check('flyer: the toggle now offers a way back', Boolean(button('back to only what is worth applying')));
+await renderInPlace(PAGES['cafe-menu']);
+expectVerdict('cafe-menu');
+check('a new page never inherits the dropped bar — the menu starts from its own verdict',
+  cards().length === 0 && Boolean(button('Show alternatives anyway')) && !button('back to only what is worth applying'),
+  screen().slice(-300));
+await renderInPlace(PAGES['poster-overlapping']);
+expectVerdict('poster-overlapping');
+check('a page told to redesign shows its cards and no bar to drop',
+  cards().length > 0 && !button('see every safe suggestion') && !button('back to only what is worth applying'));
+await renderInPlace(PAGES['flyer-on-grid']);
+expectVerdict('flyer-on-grid');
+check('coming back, the flyer remembers its own choice — the choice is per page, not per panel',
+  cards().length === droppedOnFlyer && Boolean(button('back to only what is worth applying')), String(cards().length));
+check('switching pages applied nothing and recorded nothing',
+  globalThis.__pub.applied.length === 0 && !win.localStorage.getItem(FEEDBACK_KEY));
+
 await act(async () => {
   root.unmount();
+});
+
+/* ── the real context: applying a card is one undo step, and the document round-trips ───────── */
+// Everything above stubs the context. Here the real PublisherProvider is mounted around the real
+// panel, so undo and redo are the app's own; and the document is saved and opened with the app's
+// own file functions, not a JSON.stringify of this check's invention.
+const realEntryDir = join(process.cwd(), 'node_modules', '.cache', 'design-ideas-live-real-entry');
+const realOutDir = join(process.cwd(), 'node_modules', '.cache', 'design-ideas-live-real');
+ensureDir(realEntryDir, { recursive: true });
+const realEntry = join(realEntryDir, 'entry.ts');
+writeFileSync(
+  realEntry,
+  [
+    `export { PublisherProvider, usePublisher } from '${join(process.cwd(), 'src/context/PublisherContext.tsx')}';`,
+    `export { DesignIdeasPanel } from '${join(process.cwd(), 'src/components/sidebar/DesignIdeasPanel.tsx')}';`,
+    `export { saveProjectToFile, loadProjectFromFile } from '${join(process.cwd(), 'src/utils/imageExport.ts')}';`,
+  ].join('\n')
+);
+await build({
+  configFile: false,
+  logLevel: 'error',
+  plugins: [stubRenderer, stubCritic],
+  build: {
+    lib: { entry: realEntry, formats: ['es'], fileName: 'real' },
+    outDir: realOutDir,
+    emptyOutDir: true,
+    rollupOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },
+  },
+});
+const { PublisherProvider, usePublisher, DesignIdeasPanel: RealPanel, saveProjectToFile, loadProjectFromFile } =
+  await import(`file://${join(realOutDir, 'real.js')}`);
+
+// jsdom has no object URLs and no downloads: capture the file the save would have downloaded.
+let savedBlob = null;
+let savedName = '';
+const captureUrl = (blob) => {
+  savedBlob = blob;
+  return 'blob:saved';
+};
+win.URL.createObjectURL = captureUrl;
+win.URL.revokeObjectURL = () => {};
+URL.createObjectURL = captureUrl;
+URL.revokeObjectURL = () => {};
+win.HTMLAnchorElement.prototype.click = function click() {
+  savedName = this.download;
+};
+globalThis.FileReader = win.FileReader;
+
+const realHost = win.document.createElement('div');
+win.document.body.appendChild(realHost);
+const realRoot = createRoot(realHost);
+let ctx = null;
+const Probe = () => {
+  ctx = usePublisher();
+  return React.createElement(RealPanel);
+};
+await act(async () => {
+  realRoot.render(React.createElement(PublisherProvider, null, React.createElement(Probe)));
+});
+await settle(300);
+check('the real provider mounts around the real panel', Boolean(ctx) && typeof ctx.undo === 'function' && typeof ctx.applyDesignRecommendation === 'function');
+
+const poster = DOCUMENTS.find((doc) => doc.id === 'poster-nearly-aligned');
+const fixtureProject = {
+  id: 'proj-fixture',
+  name: 'Nearly aligned poster',
+  version: 1,
+  width: poster.page.width,
+  height: poster.page.height,
+  // The fixture exactly as the engine sees it — only the page id is the editor's business.
+  pages: [{ ...JSON.parse(JSON.stringify(poster.page)), id: 'page-fixture' }],
+  activePageIndex: 0,
+};
+await act(async () => {
+  ctx.createNewTab(fixtureProject);
+});
+await settle(300);
+
+const rcards = () => [...realHost.querySelectorAll('[role="button"]')];
+const rbanner = () => realHost.querySelector('[data-verdict]');
+const rpress = async (el) => {
+  if (!el) return false;
+  await act(async () => {
+    el.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true }));
+    el.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  });
+  await settle(150);
+  return true;
+};
+const snapshot = () => JSON.parse(JSON.stringify(ctx.project));
+const pageOf = (project) => project.pages[project.activePageIndex];
+// The score badge sits beside the banner, not inside it.
+const scoreOf = () => Number(realHost.textContent.replace(/\s+/g, ' ').match(/(\d+) \/ 100/)?.[1]);
+
+const before = snapshot();
+check('the real panel, inside the real context, shows the fixture verdict and offers the tidy-up',
+  rbanner()?.getAttribute('data-verdict') === 'refine' && rcards().some((c) => /tightened/i.test(c.textContent)),
+  rbanner()?.textContent);
+check('the purpose is named with its article — "a certificate", "an event poster" — never "a event poster"',
+  !/Read as a [aeiou]/i.test(realHost.textContent) && !/Read as an [^aeiou\s]/i.test(realHost.textContent));
+const scoreBefore = scoreOf();
+await rpress(rcards().find((c) => /tightened/i.test(c.textContent)));
+const after = snapshot();
+check('applying hands the engine\'s page to the editor — the elements changed',
+  JSON.stringify(pageOf(after).elements) !== JSON.stringify(pageOf(before).elements));
+check('the document keeps its identity — same project id, page id, page name and page size',
+  after.id === before.id &&
+    pageOf(after).id === pageOf(before).id &&
+    pageOf(after).name === pageOf(before).name &&
+    pageOf(after).width === pageOf(before).width &&
+    pageOf(after).height === pageOf(before).height &&
+    after.pages.length === before.pages.length);
+check('nothing was dropped — every original element id is still on the page',
+  pageOf(before).elements.every((el) => pageOf(after).elements.some((e) => e.id === el.id)));
+check('applying is exactly one undo step', ctx.canUndo === true && ctx.canRedo === false);
+check('the panel re-diagnoses the applied page, and it scores no worse',
+  scoreOf() >= scoreBefore && rbanner()?.getAttribute('data-verdict') !== 'redesign', `${scoreOf()} vs ${scoreBefore}`);
+
+await act(async () => {
+  ctx.undo();
+});
+await settle(150);
+check('UNDO restores the original document, exactly', JSON.stringify(snapshot()) === JSON.stringify(before));
+check('and the panel sees it — the original verdict and score are back',
+  rbanner()?.getAttribute('data-verdict') === 'refine' && scoreOf() === scoreBefore, rbanner()?.textContent);
+await act(async () => {
+  ctx.redo();
+});
+await settle(150);
+check('REDO brings the applied page back, exactly', JSON.stringify(snapshot()) === JSON.stringify(after));
+await act(async () => {
+  ctx.undo();
+});
+await settle(150);
+check('undo again returns to the original — redo did not consume the history', JSON.stringify(snapshot()) === JSON.stringify(before));
+
+// Saved and opened with the app's own file functions.
+const blobText = async () =>
+  typeof savedBlob?.text === 'function' ? savedBlob.text() : new Promise((resolve, reject) => {
+    const reader = new win.FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsText(savedBlob);
+  });
+saveProjectToFile(after);
+const written = await blobText();
+check('what is saved is what is in memory — an applied page is plain data', JSON.stringify(JSON.parse(written)) === JSON.stringify(after));
+const reopened = await loadProjectFromFile(new win.File([written], savedName || 'poster.spress'));
+check('the saved file opens as the same document', JSON.stringify(reopened) === JSON.stringify(after));
+saveProjectToFile(before);
+const original = await loadProjectFromFile(new win.File([await blobText()], 'original.spress'));
+check('the original document saves and opens as itself', JSON.stringify(original) === JSON.stringify(before));
+
+// … and through the editor's own open path.
+await act(async () => {
+  ctx.createNewTab(after);
+});
+await settle(300);
+check('reopening the applied document through the editor yields the same page',
+  JSON.stringify(pageOf(snapshot()).elements) === JSON.stringify(pageOf(after).elements));
+check('a reopened document is not told to redesign', rbanner()?.getAttribute('data-verdict') !== 'redesign', rbanner()?.textContent);
+
+await act(async () => {
+  realRoot.unmount();
 });
 
 if (failures.length > 0) {

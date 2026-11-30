@@ -8,6 +8,7 @@
  *   · verdict   — a page is told whether it needs a redesign, a tidy-up, or nothing, and the
  *                 shelf is filtered by what would actually make it better.
  */
+import { readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 import { DOCUMENTS } from './fixtures/design-documents.mjs';
 
@@ -39,6 +40,8 @@ try {
     diagnosePage,
     isEligible,
     onlyTidyIsEligible,
+    withArticle,
+    PURPOSE_LABEL,
   } = await server.ssrLoadModule('/src/utils/designIntent.ts');
 
   const makeText = (id, text, x, y, width, height, fontSize, extra = {}) => ({
@@ -345,6 +348,9 @@ try {
     purposes.every((p) => onlyTidyIsEligible(p) === (ELIGIBLE_LAYOUTS[p] instanceof Set && ELIGIBLE_LAYOUTS[p].size === 0)));
   check('onlyTidyIsEligible: at least one purpose allows nothing but a tidy-up, most still allow other layouts',
     purposes.some(onlyTidyIsEligible) && purposes.filter(onlyTidyIsEligible).length < purposes.length);
+  check('withArticle: every purpose label reads correctly — "an event poster", "a certificate"',
+    Object.values(PURPOSE_LABEL).every((label) => withArticle(label) === `${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label}`) &&
+      withArticle('event poster') === 'an event poster' && withArticle('certificate') === 'a certificate');
 
   for (const doc of DOCUMENTS) {
     const label = doc.label;
@@ -421,6 +427,43 @@ try {
         everything.length > 0 && everything.every((c) => c.uplift <= 0), ids(everything));
     }
   }
+
+  // ── the fixtures hold everywhere: no clock, no dice, no storage, no DOM ────────────────────
+  // A fixture that read the time, a random id, localStorage or the viewport would pass on one
+  // machine and fail on another. The engine is pure — a page and an explicit feedback map in,
+  // the same list out — and these checks keep it so.
+  const fixtureJson = JSON.stringify(DOCUMENTS);
+  const ENGINE_SOURCES = [
+    'scripts/fixtures/design-documents.mjs',
+    'src/utils/designIntent.ts',
+    'src/utils/layoutScore.ts',
+    'src/utils/designCandidates.ts',
+    'src/utils/designRecommendations.ts',
+  ];
+  for (const file of ENGINE_SOURCES) {
+    const code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    check(`${file}: no clock, dice, storage or DOM outside comments`,
+      !/Math\.random\(|Date\.now\(|new Date\(|localStorage|sessionStorage|indexedDB|\bwindow\.|\bdocument\.|\bglobalThis\./.test(code));
+  }
+  const shelfOf = (page, feedback, showAll = false) =>
+    rankDesignCandidates(JSON.parse(JSON.stringify(page)), null, { limit: 8, feedback, showAll }).map((c) => `${c.id}:${c.uplift}`).join(',');
+  const fullGated = (page, feedback) =>
+    rankDesignCandidates(JSON.parse(JSON.stringify(page)), null, { limit: Infinity, feedback }).map((c) => `${c.id}:${c.uplift}`).sort().join(',');
+  const fullGatedIds = (page) =>
+    rankDesignCandidates(JSON.parse(JSON.stringify(page)), null, { limit: Infinity, feedback: {} }).map((c) => c.learnKey);
+  for (const doc of DOCUMENTS) {
+    // Three signals is the engine's evidence threshold for exploring; it may reorder, never re-gate.
+    const learned = Object.fromEntries(fullGatedIds(doc.page).slice(0, 3).map((key) => [key, { accepted: 2, dismissed: 1 }]));
+    check(`${doc.label}: the same page yields the same shelf, run twice, in either mode`,
+      shelfOf(doc.page, {}) === shelfOf(doc.page, {}) && shelfOf(doc.page, {}, true) === shelfOf(doc.page, {}, true));
+    check(`${doc.label}: learned preferences reorder the shelf but never change what passes the gates, nor by how much`,
+      fullGated(doc.page, {}) === fullGated(doc.page, learned));
+  }
+  // Order independence: a document ranked last sees no residue from the five ranked before it.
+  const forward = DOCUMENTS.map((doc) => shelfOf(doc.page, {}));
+  const backward = [...DOCUMENTS].reverse().map((doc) => shelfOf(doc.page, {})).reverse();
+  check('ranking is order-independent — no state leaks between documents', forward.join('|') === backward.join('|'));
+  check('the engine never mutates a fixture', JSON.stringify(DOCUMENTS) === fixtureJson);
 
   // ── collision counts are exposed for the do-no-harm rule ─────────────────────────────────
   check('collision counts are reported alongside the score',

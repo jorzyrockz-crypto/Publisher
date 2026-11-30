@@ -38,8 +38,12 @@ The panel leads with the verdict banner (headline + reason), so "Your page is al
 is an answer the panel can give. "Show alternatives anyway" drops the uplift bar for a user who
 wants a different direction; it never drops the safety gate.
 
-**Eligible is not better.** A layout can be the right *kind* of layout for a café menu — in its
-eligibility set — and still score below the menu the user already has. Eligibility decides what
+**A design may be suitable without being better. A good assistant must know the difference.**
+
+*Eligible is not better.* A layout can be the right *kind* of layout for a café menu — in its
+eligibility set — and still score below the menu the user already has. That is the standing rule
+of this feature, and the checks below are how it is kept: please carry it into every future change
+to eligibility, ranking or copy. Eligibility decides what
 may be offered; uplift decides whether it is worth offering. The six documents below hold the
 panel to that: on the café menu and the on-grid flyer, suitable layouts exist and every one of
 them is shown, if at all, with a negative chip — never as an improvement. An empty shelf says

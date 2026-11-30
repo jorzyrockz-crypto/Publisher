@@ -32,6 +32,9 @@ export const PURPOSE_LABEL: Record<PagePurpose, string> = {
   general: 'general page',
 };
 
+/** The label with its article: "an event poster", "a certificate". One place, so it is never "a event". */
+export const withArticle = (label: string): string => `${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label}`;
+
 /**
  * The words each purpose is written in. Matched against authored text only — the page title and
  * the text in the boxes — never against element ids or names, which are implementation labels

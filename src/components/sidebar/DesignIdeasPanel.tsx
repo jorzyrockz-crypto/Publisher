@@ -17,7 +17,7 @@ import {
 } from '../../utils/designFeedback';
 import { critiqueDesign, DesignCritique, storedCriticKey } from '../../utils/designCritic';
 import { LayoutScore } from '../../utils/layoutScore';
-import { PURPOSE_LABEL, PageDiagnosis, diagnosePage, onlyTidyIsEligible } from '../../utils/designIntent';
+import { PURPOSE_LABEL, PageDiagnosis, diagnosePage, onlyTidyIsEligible, withArticle } from '../../utils/designIntent';
 import { X, Sparkles, Wand2, Settings2, Check, ScanEye, Gauge } from 'lucide-react';
 
 /** The score, as a badge: green A, blue B, amber C, red D. */
@@ -105,7 +105,7 @@ export const DesignIdeasPanel: React.FC = () => {
     }
     if (onlyTidyIsEligible(diagnosis.purpose)) {
       return {
-        headline: `A ${PURPOSE_LABEL[diagnosis.purpose]} keeps its own structure.`,
+        headline: `${withArticle(PURPOSE_LABEL[diagnosis.purpose]).replace(/^./, (c) => c.toUpperCase())} keeps its own structure.`,
         detail: showAll
           ? 'Even with the bar dropped, nothing else suits it — your own layout, tightened, is the only suggestion, and there was nothing to tighten.'
           : 'Nothing else suits it, and your own layout had nothing to tighten.',
@@ -268,7 +268,7 @@ export const DesignIdeasPanel: React.FC = () => {
           <p className="text-[9.5px] leading-snug mt-1 opacity-90">{diagnosis.reason}</p>
           {diagnosis.purpose !== 'general' && (
             <p className="text-[9px] leading-snug mt-1 opacity-70">
-              Read as a {PURPOSE_LABEL[diagnosis.purpose]} — only layouts that suit one are offered.
+              Read as {withArticle(PURPOSE_LABEL[diagnosis.purpose])} — only layouts that suit one are offered.
             </p>
           )}
         </div>
