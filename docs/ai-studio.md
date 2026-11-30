@@ -87,6 +87,9 @@ Two rules now, and the gate holds both:
 2. **A subject that must not be trimmed is contained.** `sampleFit: 'contain'` fits the whole sample inside the tile
    with `bg-surface-sunken` showing around it — the token that follows the theme instead of a white rectangle in dark
    mode. Two Looks need it, both borrowed from a kit: the owl and the laurel.
+![The sixteen Look tiles at their real 152 × 76 size, drawn with the same cover/contain rules the picker uses]
+(images/look-tiles.png)
+
 3. **The sixteen are two shelves.** Illustration (eight) and Classroom & visual aids (eight) draw as labelled groups in
    one scroll box, so a teacher who came for a worksheet is not scrolling past eight watercolours. The shelf is derived
    from `CLASSROOM_ART_STYLES`, and `check:ai-studio` asserts that list and the table's order agree.
