@@ -9,6 +9,7 @@ import type {
 import type { TemplateCategory } from '../constants/templates';
 import { WORD_ART_STYLES, wordArtCarriesContrast, wordArtPaint } from './wordArt';
 import type { WordArtStyle } from '../types/publisher';
+import { inferFontRole } from './fontCustomization';
 
 /**
  * Template design pass.
@@ -617,6 +618,9 @@ export function enhancePage(page: Page, category: TemplateCategory, accent: stri
     if (el.visible === false) continue;
     if (isText(el)) {
       const r = enhanceText(el, page, category, taken);
+      // Stamp the inferred semantic role into the document model. Schemes can then restyle
+      // every template predictably, and users can still override an individual text box.
+      el.fontRole = inferFontRole(el);
       stats.wordArt += r.wordArt;
       stats.lists += r.list;
       stats.dropCaps += r.dropCap;
