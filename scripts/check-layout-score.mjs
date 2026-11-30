@@ -63,6 +63,34 @@ try {
 
   const separate = scoreElements([box('a', 80, 80), box('b', 420, 128)], page).metrics.rhythm;
   check('unrelated isolated objects do not invent a spacing gap', separate === 0.8, String(separate));
+  const single = scoreElements([box('single', 80, 80, 280, 300)], page).metrics.whitespace;
+  const layered = scoreElements([
+    box('base', 80, 80, 280, 300),
+    box('overlay', 120, 120, 160, 180),
+  ], page).metrics.whitespace;
+  check(
+    'overlapping layers count as one covered area',
+    Math.abs(single - layered) < 0.000001,
+    `single ${single}, layered ${layered}`,
+  );
+
+  const clipped = scoreElements([box('off-left', -100, 80, 300, 300)], page).metrics.whitespace;
+  const visiblePart = scoreElements([box('visible-part', 0, 80, 200, 300)], page).metrics.whitespace;
+  check(
+    'off-page portions do not inflate page coverage',
+    Math.abs(clipped - visiblePart) < 0.000001,
+    `clipped ${clipped}, visible ${visiblePart}`,
+  );
+
+  const invisible = scoreElements([
+    box('visible', 80, 80, 280, 300),
+    { ...box('hidden', 400, 400, 300, 300), visible: false },
+  ], page).metrics.whitespace;
+  check(
+    'hidden objects do not contribute to whitespace coverage',
+    Math.abs(single - invisible) < 0.000001,
+    `single ${single}, with hidden ${invisible}`,
+  );
 
   if (failures.length) {
     console.error(`${failures.length} layout-score check(s) failed:\\n${failures.join('\\n')}`);
