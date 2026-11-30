@@ -25,5 +25,7 @@ jobs:
         run: npm ci
       - name: Template and asset checks
         run: npm run check
-      - name: Typecheck and build
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Production build
         run: npm run build

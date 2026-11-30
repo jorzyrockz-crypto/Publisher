@@ -1,5 +1,4 @@
 ﻿import React, {
-  createContext,
   useContext,
   useState,
   useCallback,
@@ -7,15 +6,13 @@
   useMemo,
   useRef,
 } from 'react';
+import { PublisherContext } from './publisherContextInstance';
 import {
   DEFAULT_GROUP_COLOR,
   nextGroupColor,
   nextGroupName,
 } from '../constants/elementGroups';
 import { projectBaseName } from '../utils/projectFile';
-// A dynamic import would be better for the entry chunk, but this module is already the app's biggest deferred
-// chunk and the decoder is shared with the studio — one copy, loaded with it, is the honest trade.
-import { fileToGeneratedImage } from '../utils/aiImageGenerator';
 import { requestDrawerClose } from '../utils/uiEvents';
 import { ARTBOARD_GAP } from '../constants/artboard';
 import { tidyArtboards } from '../utils/artboardLayout';
@@ -79,7 +76,7 @@ import {
   type StoredWorkspace,
 } from '../utils/workspaceStorage';
 import { reflowElementsForSize } from '../utils/smartResize';
-import { CompositionStyle } from '../utils/designBlueprints';
+import type { CompositionStyle } from '../utils/designBlueprints';
 import { DEFAULT_BRAND_KITS, rebrandPageWithKit } from '../utils/brandRebrand';
 import { PAGE_SIZES } from '../constants/pageSizes';
 import { COLOR_SCHEMES } from '../constants/colorSchemes';
@@ -93,7 +90,7 @@ import {
 /** The four ways the canvas can present a document. */
 export type ViewMode = 'artboard' | 'single' | 'continuous' | 'spread';
 
-interface PublisherContextType {
+export interface PublisherContextType {
   project: DocumentProject;
   activePage: Page;
   selectedElementIds: string[];
@@ -472,8 +469,6 @@ export interface ImportedImage {
   prompt: string;
   importedAt: number;
 }
-
-const PublisherContext = createContext<PublisherContextType | null>(null);
 
 const BRAND_KITS_STORAGE_KEY = 'studiopress_brand_kits_v1';
 
@@ -1296,6 +1291,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const importImageFile = useCallback(
     async (file: File, meta: { provider: string; prompt: string }) => {
       try {
+        const { fileToGeneratedImage } = await import('../utils/aiImageGenerator');
         const { dataUrl, width, height } = await fileToGeneratedImage(file);
         setLastImportedImageState({
           dataUrl,
@@ -1846,6 +1842,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               return {
                 ...el,
                 accentColor:
+                  typeof el.accentColor === 'string' &&
                   el.accentColor.toLowerCase() === prevScheme.accent.toLowerCase()
                     ? newScheme.accent
                     : newScheme.primary,
