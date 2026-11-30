@@ -230,7 +230,7 @@ export function placeArtwork(
   return [heroElement, veil, ...lifted];
 }
 
-/** 2 + 3. Margins first, then the 8px step. */
+/** 2 + 3. Essential text is clamped to the configured safe area; other content keeps intentional bleed. */
 function alignToGrid(
   page: Page,
   elements: PublisherElement[],
@@ -241,6 +241,30 @@ function alignToGrid(
   const bottomEdge = page.height - m.bottom;
 
   return elements.map((el) => {
+    if (el.type === "text") {
+      const next = { ...el };
+      const safeWidth = Math.max(1, rightEdge - m.left);
+      const safeHeight = Math.max(1, bottomEdge - m.top);
+      const width = Math.min(next.width, safeWidth);
+      const height = Math.min(next.height, safeHeight);
+      const x = Math.min(Math.max(next.x, m.left), rightEdge - width);
+      const y = Math.min(Math.max(next.y, m.top), bottomEdge - height);
+      if (width !== next.width || height !== next.height) {
+        const scale = Math.min(width / next.width, height / next.height);
+        next.fontSize = Math.max(8, Math.floor(next.fontSize * scale));
+        next.width = width;
+        next.height = height;
+      }
+      if (x !== next.x || y !== next.y || width !== el.width || height !== el.height) {
+        stats.snappedToMargins += 1;
+      }
+      next.x = x;
+      next.y = y;
+      return next;
+    }
+
+    // Full-page backgrounds, locked furniture, and deliberately oversized decorative art may
+    // bleed. Non-text elements retain the original conservative edge snapping.
     if (isBackgroundShape(el, page) || el.locked === true) return el;
     const next = { ...el };
 
