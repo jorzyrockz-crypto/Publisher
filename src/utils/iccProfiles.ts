@@ -11,6 +11,10 @@ function ascii(bytes: Uint8Array, offset: number, length: number): string {
     .trim();
 }
 
+function signature(bytes: Uint8Array, offset: number): string {
+  return Array.from(bytes.subarray(offset, offset + 4)).map((value) => String.fromCharCode(value)).join('');
+}
+
 function readU32(view: DataView, offset: number): number {
   return view.getUint32(offset, false);
 }
@@ -61,7 +65,7 @@ export function parseIccProfile(buffer: ArrayBuffer): ParsedIccProfile {
     throw new Error('This file does not contain the required ICC profile signature.');
   }
 
-  const colorCode = ascii(bytes, 16, 4);
+  const colorCode = signature(bytes, 16);
   const colorSpace: ParsedIccProfile['colorSpace'] =
     colorCode === 'RGB ' ? 'RGB'
       : colorCode === 'CMYK' ? 'CMYK'
@@ -89,10 +93,10 @@ export function parseIccProfile(buffer: ArrayBuffer): ParsedIccProfile {
     bytes[9],
     bytes[10],
   ].map((value) => String(value)).join('.');
-  const profileClass = ascii(bytes, 12, 4) || 'Unknown';
-  const connectionSpace = ascii(bytes, 20, 4) || 'Unknown';
-  const manufacturer = ascii(bytes, 48, 4) || 'Not specified';
-  const model = ascii(bytes, 52, 4) || 'Not specified';
+  const profileClass = signature(bytes, 12) || 'Unknown';
+  const connectionSpace = signature(bytes, 20) || 'Unknown';
+  const manufacturer = signature(bytes, 48) || 'Not specified';
+  const model = signature(bytes, 52) || 'Not specified';
 
   return {
     description: description || `${colorSpace} ICC profile`,
