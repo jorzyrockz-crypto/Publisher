@@ -88,15 +88,11 @@ export function parseIccProfile(buffer: ArrayBuffer): ParsedIccProfile {
     if (description) break;
   }
 
-  const version = [
-    bytes[8],
-    bytes[9],
-    bytes[10],
-  ].map((value) => String(value)).join('.');
+  const version = `${bytes[8]}.${bytes[9] >> 4}.${bytes[9] & 0x0f}`;
   const profileClass = signature(bytes, 12) || 'Unknown';
   const connectionSpace = signature(bytes, 20) || 'Unknown';
-  const manufacturer = signature(bytes, 48) || 'Not specified';
-  const model = signature(bytes, 52) || 'Not specified';
+  const manufacturer = signature(bytes, 48).trim() || 'Not specified';
+  const model = signature(bytes, 52).trim() || 'Not specified';
 
   return {
     description: description || `${colorSpace} ICC profile`,
