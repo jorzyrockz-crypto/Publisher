@@ -347,6 +347,33 @@ check(
   compressedRoundTrip.ok,
   JSON.stringify(compressedRoundTrip)
 );
+// An assigned CMYK profile is embedded as both the image ICCBased colour space and PDF output intent.
+const fixtureProfile = new Uint8Array(132);
+fixtureProfile[3] = 132;
+fixtureProfile.set([67, 77, 89, 75], 16); // CMYK
+fixtureProfile.set([97, 99, 115, 112], 36); // acsp
+const taggedPdf = Buffer.from(buildCmykPdf([sheet(a4Box)], {
+  title: 'Tagged CMYK',
+  outputIccProfile: fixtureProfile,
+})).toString('latin1');
+check('assigned CMYK profile is referenced by an ICCBased image colour space', taggedPdf.includes('/ColorSpace [/ICCBased 6 0 R]'));
+check('assigned CMYK profile is embedded with four channels', taggedPdf.includes('/N 4 /Alternate /DeviceCMYK'));
+check('assigned CMYK profile is attached as the PDF output intent', taggedPdf.includes('/OutputIntents [7 0 R]') && taggedPdf.includes('/DestOutputProfile 6 0 R'));
+check('embedded ICC profile stream retains its exact bytes', (() => {
+  const at = taggedPdf.indexOf('/N 4 /Alternate');
+  const stream = taggedPdf.indexOf('stream\n', at) + 7;
+  return taggedPdf.slice(stream, stream + 4) === String.fromCharCode(0, 0, 0, 132);
+})());
+check('tagged PDF xref includes every ICC and output-intent object', (() => {
+  const start = Number((taggedPdf.match(/startxref\s+(\d+)/) || [])[1]);
+  const rows = taggedPdf.slice(start).split('\n');
+  const count = Number(rows[1].split(' ')[1]);
+  return Array.from({ length: count - 1 }, (_, index) => {
+    const n = index + 1;
+    return taggedPdf.startsWith(`${n} 0 obj`, Number(rows[2 + n].slice(0, 10)));
+  }).every(Boolean);
+})());
+
 check('crop marks are vector, in the black plate', (() => {
   const marked = buildCmykPdf([sheet(a4Box, { marks: [[10, 10, 10, 20]] })]);
   const markedText = Buffer.from(marked).toString('latin1');
@@ -355,23 +382,41 @@ check('crop marks are vector, in the black plate', (() => {
   return imageAt >= 0 && marksAt > imageAt && markedText.includes('10.00 10.00 m 10.00 20.00 l S');
 })());
 
+
+const banner4x8 = PAGE_SIZES.find((preset) => preset.name === 'tarpaulin-4x8');
+const banner4x8Box = pdfPageBox(banner4x8);
+check(
+  '4 × 8 ft tarpulin exports at exactly 48 × 96 inches',
+  banner4x8Box.mediaWidthPt === 3456 && banner4x8Box.mediaHeightPt === 6912,
+  `${banner4x8Box.mediaWidthPt} × ${banner4x8Box.mediaHeightPt} pt`
+);
+check(
+  '4 × 8 ft CMYK export reaches its 100 DPI target within the canvas budget',
+  Math.round(48 * cmykRenderScale(banner4x8)) === 100,
+  `${Math.round(48 * cmykRenderScale(banner4x8))} DPI`
+);
+check(
+  '4 × 8 ft raster dimensions meet the 100 DPI output target',
+  Math.round(banner4x8.width * cmykRenderScale(banner4x8)) >= 4799 &&
+    Math.round(banner4x8.height * cmykRenderScale(banner4x8)) >= 9599
+);
 // ── Resolution and budget ──────────────────────────────────────────────────────────────────────────
 check('paper is over-sampled toward 300 dpi', cmykRenderScale({ ...page }) > 3, String(cmykRenderScale({ ...page })));
 check(
-  'small banner resolution is accurately capped by the CMYK canvas budget',
-  Math.round(48 * cmykRenderScale({ ...smallBanner })) === Math.round(48 * Math.sqrt(CMYK_MAX_PIXELS / (smallBanner.width * smallBanner.height))),
+  'small banner retains its configured 150 DPI target within the CMYK canvas budget',
+  Math.round(48 * cmykRenderScale({ ...smallBanner })) === 150,
   String(Math.round(48 * cmykRenderScale({ ...smallBanner })))
 );
 check(
-  'large banner resolution is accurately capped by the CMYK canvas budget',
-  Math.round(48 * cmykRenderScale({ ...banner })) === Math.round(48 * Math.sqrt(CMYK_MAX_PIXELS / (banner.width * banner.height))),
+  'large banner retains its configured 100 DPI target within the CMYK canvas budget',
+  Math.round(48 * cmykRenderScale({ ...banner })) === 100,
   String(Math.round(48 * cmykRenderScale({ ...banner })))
 );
 check(
   'no CMYK export allocates more than the budget',
   [...PAGE_SIZES].every((preset) => {
     const scale = cmykRenderScale(preset);
-    return preset.width * scale * preset.height * scale <= 16_000_000 * 1.01;
+    return preset.width * scale * preset.height * scale <= 48_000_000 * 1.01;
   })
 );
 

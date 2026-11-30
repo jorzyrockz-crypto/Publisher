@@ -54,7 +54,7 @@ function pdfInfoString(value: string): string {
 /** Assemble the PDF as reusable byte chunks. Pure: same input, same bytes, no browser APIs. */
 export function buildCmykPdfParts(
   pages: CmykPdfPage[],
-  meta: { title?: string; creator?: string } = {}
+  meta: { title?: string; creator?: string; outputIccProfile?: Uint8Array } = {}
 ): Uint8Array[] {
   if (pages.length === 0) throw new Error('A PDF needs at least one page');
 
@@ -115,12 +115,17 @@ export function buildCmykPdfParts(
     push(`${num} 0 obj\n${body}\nendobj\n`);
   };
 
-  // 1 catalogue, 2 page tree, then (page, contents, image) per sheet, then info.
-  const infoNum = 3 + pages.length * 3;
+  if (meta.outputIccProfile && meta.outputIccProfile.length < 132) {
+    throw new Error('The assigned CMYK ICC output profile is incomplete. Re-import the profile and try again.');
+  }
+  // 1 catalogue, 2 page tree, then (page, contents, image) per sheet, then optional ICC/output intent and info.
+  const profileNum = meta.outputIccProfile ? 3 + pages.length * 3 : 0;
+  const intentNum = meta.outputIccProfile ? profileNum + 1 : 0;
+  const infoNum = 3 + pages.length * 3 + (meta.outputIccProfile ? 2 : 0);
   const pageObjNum = (index: number) => 3 + index * 3;
 
   push('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
-  object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  object(1, `<< /Type /Catalog /Pages 2 0 R${meta.outputIccProfile ? ` /OutputIntents [${intentNum} 0 R]` : ''} >>`);
   object(
     2,
     `<< /Type /Pages /Kids [${pages.map((_, i) => `${pageObjNum(i)} 0 R`).join(' ')}] /Count ${pages.length} >>`
@@ -153,13 +158,22 @@ export function buildCmykPdfParts(
     push('\nendstream\nendobj\n');
 
     const filter = page.deflated === false ? '' : ' /Filter /FlateDecode';
+    const colorSpace = meta.outputIccProfile ? `[/ICCBased ${profileNum} 0 R]` : '/DeviceCMYK';
     offsets[imageNum] = length;
     push(
-      `${imageNum} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceCMYK /BitsPerComponent 8${filter} /Length ${page.data.length} >>\nstream\n`
+      `${imageNum} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace ${colorSpace} /BitsPerComponent 8${filter} /Length ${page.data.length} >>\nstream\n`
     );
     push(page.data);
     push('\nendstream\nendobj\n');
   });
+
+  if (meta.outputIccProfile) {
+    offsets[profileNum] = length;
+    push(`${profileNum} 0 obj\n<< /N 4 /Alternate /DeviceCMYK /Length ${meta.outputIccProfile.length} >>\nstream\n`);
+    push(meta.outputIccProfile);
+    push('\nendstream\nendobj\n');
+    object(intentNum, `<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (Assigned CMYK ICC profile) /Info (StudioPress assigned CMYK output profile) /DestOutputProfile ${profileNum} 0 R >>`);
+  }
 
   object(
     infoNum,
@@ -184,7 +198,7 @@ export function buildCmykPdfParts(
 /** Assemble a contiguous byte array for tests and callers that explicitly need one. */
 export function buildCmykPdf(
   pages: CmykPdfPage[],
-  meta: { title?: string; creator?: string } = {}
+  meta: { title?: string; creator?: string; outputIccProfile?: Uint8Array } = {}
 ): Uint8Array {
   const chunks = buildCmykPdfParts(pages, meta);
   const length = chunks.reduce((sum, chunk) => sum + chunk.length, 0);

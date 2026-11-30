@@ -18,6 +18,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 
@@ -52,8 +53,14 @@ const BUDGET = {
    * a kilobyte of headroom. This stays a ceiling that catches a runaway (a megabyte plate, a full-size image in a
    * thumbnail) rather than a freeze on the app — but a change that lands here should say what bought the bytes,
    * which is why this comment exists.
+   *
+   * Raised 780 → 800 kB for the AI prompt library: 28 prompts of copy plus their category table, 4.8 kB gzip.
+   * It is the only chunk that grew by more than noise. **Nothing was added to the startup path** — startup is
+   * 405.8 kB against its own 520 kB ceiling, and the library lives inside `AIImageModal`, which is a `React.lazy`
+   * chunk nobody downloads until they open that tool. The ceiling had 2.5 kB of headroom after the AI-tab raise,
+   * so a later change, not this one, is what would have hit it first.
    */
-  jsGzip: 780 * 1024,
+  jsGzip: 800 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 170 * 1024,
@@ -345,7 +352,7 @@ await server.close();
 
 // `npm run build` is the build that ships; pin the child to the same mode so this gate measures
 // production chunks and not a dev-mode React copy that a nested npx would otherwise hand it.
-execFileSync('npx', ['vite', 'build', '--mode', 'production'], {
+execFileSync(process.execPath, [resolve('node_modules/vite/bin/vite.js'), 'build', '--mode', 'production'], {
   stdio: 'pipe',
   env: { ...process.env, NODE_ENV: 'production' },
 });

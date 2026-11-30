@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
+
+const IccProfileSection = React.lazy(() => import('./IccProfileSection').then((module) => ({ default: module.IccProfileSection })));
 import {
   getSavedClipartFreeKey,
   saveClipartFreeKey,
@@ -26,6 +28,9 @@ import {
   Sparkles,
   Check,
   Trash2,
+  Upload,
+  Palette,
+  X,
 } from 'lucide-react';
 
 export const DesignerSettingsPanel: React.FC = () => {
@@ -213,7 +218,12 @@ export const DesignerSettingsPanel: React.FC = () => {
         </p>
       </div>
 
-      {/* 3. Local API Keys */}
+      {/* 3. ICC profile assignment — loaded only when Settings is open */}
+      <Suspense fallback={<div className="border-t border-[#e5e9ee] pt-3 text-[10px] text-[#8a8fa3]">Loading colour management…</div>}>
+        <IccProfileSection />
+      </Suspense>
+
+      {/* 4. Local API Keys */}
       <div className="space-y-2">
         <p className="text-[11px] font-semibold text-[#4a5661] flex items-center gap-1">
           <KeyRound size={12} className="text-[#6e56cf]" />
@@ -250,7 +260,7 @@ export const DesignerSettingsPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* 4. Workspace Actions */}
+      {/* 5. Workspace Actions */}
       <div className="space-y-1.5 pt-2 border-t border-[#e5e9ee]">
         <p className="text-[11px] font-semibold text-[#4a5661]">Workspace</p>
         <button

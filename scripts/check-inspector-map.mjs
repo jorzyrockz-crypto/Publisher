@@ -21,24 +21,27 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const PANEL = readFileSync(new URL('../src/components/sidebar/PropertiesPanel.tsx', import.meta.url), 'utf8');
-const PICTURE_PANEL = readFileSync(
+// Normalize checkout line endings so source probes and generated-doc comparisons behave on Windows and POSIX.
+const readFile = (path, _encoding = 'utf8') => readFileSync(path, 'utf8').replace(/\r\n?/g, '\n');
+
+const PANEL = readFile(new URL('../src/components/sidebar/PropertiesPanel.tsx', import.meta.url), 'utf8');
+const PICTURE_PANEL = readFile(
   new URL('../src/components/workspace/PicturePanel.tsx', import.meta.url),
   'utf8'
 );
-const EDIT_PANEL = readFileSync(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
-const TABLE_PANEL = readFileSync(new URL('../src/components/workspace/TablePanel.tsx', import.meta.url), 'utf8');
-const QR_PANEL = readFileSync(new URL('../src/components/workspace/QrPanel.tsx', import.meta.url), 'utf8');
-const COLOUR_PANEL = readFileSync(new URL('../src/components/workspace/ColourControlPanel.tsx', import.meta.url), 'utf8');
-const COLOUR_TYPES = readFileSync(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
-const TYPO_PANEL = readFileSync(new URL('../src/components/workspace/TypographyPanel.tsx', import.meta.url), 'utf8');
-const SHAPE_PANEL = readFileSync(new URL('../src/components/workspace/ShapePanel.tsx', import.meta.url), 'utf8');
-const BATCH_PICTURE = readFileSync(new URL('../src/components/workspace/BatchPicturePanel.tsx', import.meta.url), 'utf8');
-const BATCH_ARRANGE = readFileSync(new URL('../src/components/workspace/BatchArrangePanel.tsx', import.meta.url), 'utf8');
-const APP = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
-const TEXT_PANE = readFileSync(new URL('../src/components/canvas/TextControlsPanel.tsx', import.meta.url), 'utf8');
+const EDIT_PANEL = readFile(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
+const TABLE_PANEL = readFile(new URL('../src/components/workspace/TablePanel.tsx', import.meta.url), 'utf8');
+const QR_PANEL = readFile(new URL('../src/components/workspace/QrPanel.tsx', import.meta.url), 'utf8');
+const COLOUR_PANEL = readFile(new URL('../src/components/workspace/ColourControlPanel.tsx', import.meta.url), 'utf8');
+const COLOUR_TYPES = readFile(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
+const TYPO_PANEL = readFile(new URL('../src/components/workspace/TypographyPanel.tsx', import.meta.url), 'utf8');
+const SHAPE_PANEL = readFile(new URL('../src/components/workspace/ShapePanel.tsx', import.meta.url), 'utf8');
+const BATCH_PICTURE = readFile(new URL('../src/components/workspace/BatchPicturePanel.tsx', import.meta.url), 'utf8');
+const BATCH_ARRANGE = readFile(new URL('../src/components/workspace/BatchArrangePanel.tsx', import.meta.url), 'utf8');
+const APP = readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
+const TEXT_PANE = readFile(new URL('../src/components/canvas/TextControlsPanel.tsx', import.meta.url), 'utf8');
 const PANEL_LINES = PANEL.split('\n');
-const DRAWER = readFileSync(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
+const DRAWER = readFile(new URL('../src/components/workspace/DesignerEditPanel.tsx', import.meta.url), 'utf8');
 const DOC = new URL('../docs/inspector-map.md', import.meta.url);
 
 /**
@@ -759,7 +762,7 @@ if (process.argv.includes('--write')) {
   writeFileSync(DOC, `${rendered}\n`);
   console.log(`wrote docs/inspector-map.md (${rendered.split('\n').length} lines)`);
 } else {
-  const committed = readFileSync(DOC, 'utf8');
+  const committed = readFile(DOC, 'utf8');
   check('the committed map matches the script', committed.trim() === rendered.trim(), 'run with --write');
 }
 

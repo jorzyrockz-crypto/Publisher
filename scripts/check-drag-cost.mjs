@@ -28,7 +28,7 @@ const check = (name, condition, detail = '') => {
     console.log(`  FAIL  ${name}${detail ? ` — ${detail}` : ''}`);
   }
 };
-const read = (p) => readFileSync(p, 'utf8');
+const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 
 // ── The cache ────────────────────────────────────────────────────────────────────────────────────
 const cache = createHandlerCache();

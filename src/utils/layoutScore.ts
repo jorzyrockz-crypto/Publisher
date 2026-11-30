@@ -82,45 +82,97 @@ function edgesOf(el: PublisherElement) {
   };
 }
 
-/** Fraction of elements that share at least one edge with another element. */
+/** Fraction of elements that share a corresponding x- or y-edge with another box. */
 function scoreAlignment(elements: PublisherElement[]): number {
   if (elements.length < 2) return 1;
-  const seen: number[] = [];
-  elements.forEach((el) => {
-    const e = edgesOf(el);
-    [...e.x, ...e.y].forEach((v) => seen.push(v));
-  });
 
   let matched = 0;
-  elements.forEach((el) => {
-    const e = edgesOf(el);
-    const own = [...e.x, ...e.y];
-    const shares = own.some((v) => {
-      const sameEdge = seen.filter((other) => Math.abs(other - v) <= EDGE_TOLERANCE).length;
-      return sameEdge >= 2; // this value, plus at least one other box
-    });
-    if (shares) matched += 1;
+  elements.forEach((el, index) => {
+    const own = edgesOf(el);
+    const sharesX = own.x.some((value) =>
+      elements.some((other, otherIndex) => {
+        if (otherIndex === index) return false;
+        return edgesOf(other).x.some((candidate) => Math.abs(candidate - value) <= EDGE_TOLERANCE);
+      })
+    );
+    const sharesY = own.y.some((value) =>
+      elements.some((other, otherIndex) => {
+        if (otherIndex === index) return false;
+        return edgesOf(other).y.some((candidate) => Math.abs(candidate - value) <= EDGE_TOLERANCE);
+      })
+    );
+    if (sharesX || sharesY) matched += 1;
   });
   return clamp01(matched / elements.length);
 }
 
-/** Gaps that land on a 4px module, and preferably on an 8px one. */
+/** Gaps between aligned neighbours, not arbitrary pairs in unrelated columns. */
 function scoreRhythm(elements: PublisherElement[]): number {
-  const boxes = [...elements].sort((a, b) => a.y - b.y || a.x - b.x);
   const gaps: number[] = [];
+  const boxes = elements.filter((el) => el.visible !== false);
+
   for (let i = 0; i < boxes.length; i += 1) {
     for (let j = i + 1; j < boxes.length; j += 1) {
-      const dy = boxes[j].y - (boxes[i].y + boxes[i].height);
-      const dx = boxes[j].x - (boxes[i].x + boxes[i].width);
-      if (dy >= 2 && dy < 400) gaps.push(dy);
-      if (dx >= 2 && dx < 400) gaps.push(dx);
+      const a = boxes[i];
+      const b = boxes[j];
+      const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+      const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+
+      // Vertical rhythm only exists when the boxes share a column. Measure adjacent
+      // neighbours only: A-to-C must not count as a second, artificially large gap when B sits
+      // between them in the same column.
+      if (overlapX > EDGE_TOLERANCE) {
+        const aBeforeB = a.y + a.height <= b.y;
+        const bBeforeA = b.y + b.height <= a.y;
+        const verticalGap = aBeforeB
+          ? b.y - (a.y + a.height)
+          : bBeforeA
+            ? a.y - (b.y + b.height)
+            : -1;
+        const hasBetween = verticalGap >= 2 && boxes.some((middle, middleIndex) => {
+          if (middleIndex === i || middleIndex === j) return false;
+          const middleRight = middle.x + middle.width;
+          const sharesColumn = Math.min(a.x + a.width, middleRight, b.x + b.width) -
+            Math.max(a.x, middle.x, b.x) > EDGE_TOLERANCE;
+          if (!sharesColumn) return false;
+          return aBeforeB
+            ? middle.y >= a.y + a.height && middle.y + middle.height <= b.y
+            : bBeforeA
+              ? middle.y >= b.y + b.height && middle.y + middle.height <= a.y
+              : false;
+        });
+        if (verticalGap >= 2 && verticalGap < 400 && !hasBetween) gaps.push(verticalGap);
+      }
+
+      // Horizontal rhythm uses the same adjacent-neighbour rule across a shared row.
+      if (overlapY > EDGE_TOLERANCE) {
+        const aBeforeB = a.x + a.width <= b.x;
+        const bBeforeA = b.x + b.width <= a.x;
+        const horizontalGap = aBeforeB
+          ? b.x - (a.x + a.width)
+          : bBeforeA
+            ? a.x - (b.x + b.width)
+            : -1;
+        const hasBetween = horizontalGap >= 2 && boxes.some((middle, middleIndex) => {
+          if (middleIndex === i || middleIndex === j) return false;
+          const sharesRow = Math.min(a.y + a.height, middle.y + middle.height, b.y + b.height) -
+            Math.max(a.y, middle.y, b.y) > EDGE_TOLERANCE;
+          if (!sharesRow) return false;
+          return aBeforeB
+            ? middle.x >= a.x + a.width && middle.x + middle.width <= b.x
+            : bBeforeA
+              ? middle.x >= b.x + b.width && middle.x + middle.width <= a.x
+              : false;
+        });
+        if (horizontalGap >= 2 && horizontalGap < 400 && !hasBetween) gaps.push(horizontalGap);
+      }
     }
   }
-  if (gaps.length === 0) return 0.8;
 
+  if (gaps.length === 0) return 0.8;
   const errors = gaps.map((gap) => {
     const mod8 = Math.abs(gap) % 8;
-    const err8 = Math.min(mod8, 8 - mod8) / 4; // 0 on the module, 1 halfway
+    const err8 = Math.min(mod8, 8 - mod8) / 4;
     return Math.min(1, err8);
   });
   return clamp01(1 - errors.reduce((a, b) => a + b, 0) / errors.length);
@@ -155,16 +207,63 @@ function scoreHierarchy(elements: PublisherElement[]): number {
   return ratioScore(sizes[0] / Math.max(1, sizes[1]));
 }
 
-/** Room to breathe: 45–70% of the page covered is the comfortable band for print. */
+/**
+ * Area actually covered by visible content. Overlapping objects are one patch of ink, not
+ * several: summing their boxes made layered cards and text over photos look artificially crowded.
+ */
+export function coveredArea(elements: PublisherElement[], pageW: number, pageH: number): number {
+  const rectangles = elements
+    .filter((el) => el.visible !== false && !isPageBackground(el, pageW, pageH))
+    .map((el) => ({
+      left: Math.max(0, el.x),
+      right: Math.min(pageW, el.x + el.width),
+      top: Math.max(0, el.y),
+      bottom: Math.min(pageH, el.y + el.height),
+    }))
+    .filter((rect) => rect.right > rect.left && rect.bottom > rect.top);
+
+  const xEdges = [...new Set(rectangles.flatMap((rect) => [rect.left, rect.right]))]
+    .sort((a, b) => a - b);
+  let area = 0;
+
+  for (let i = 0; i < xEdges.length - 1; i += 1) {
+    const left = xEdges[i];
+    const right = xEdges[i + 1];
+    if (right <= left) continue;
+
+    const intervals = rectangles
+      .filter((rect) => rect.left < right && rect.right > left)
+      .map((rect) => [rect.top, rect.bottom] as const)
+      .sort((a, b) => a[0] - b[0]);
+
+    let coveredHeight = 0;
+    let start = 0;
+    let end = 0;
+    let hasInterval = false;
+    for (const [top, bottom] of intervals) {
+      if (!hasInterval) {
+        start = top;
+        end = bottom;
+        hasInterval = true;
+      } else if (top <= end) {
+        end = Math.max(end, bottom);
+      } else {
+        coveredHeight += end - start;
+        start = top;
+        end = bottom;
+      }
+    }
+    if (hasInterval) coveredHeight += end - start;
+    area += (right - left) * coveredHeight;
+  }
+
+  return area;
+}
+
+/** Room to breathe: 35–72% of the page covered is the comfortable band for print. */
 function scoreWhitespace(elements: PublisherElement[], pageW: number, pageH: number): number {
   const pageArea = Math.max(1, pageW * pageH);
-  let ink = 0;
-  elements.forEach((el) => {
-    if (el.visible === false) return;
-    if (isPageBackground(el, pageW, pageH)) return;
-    ink += Math.min(el.width, pageW) * Math.min(el.height, pageH);
-  });
-  const coverage = Math.min(1, ink / pageArea);
+  const coverage = clamp01(coveredArea(elements, pageW, pageH) / pageArea);
   const low = 0.35;
   const high = 0.72;
   if (coverage >= low && coverage <= high) return 1;
@@ -259,6 +358,68 @@ function scoreContrast(
   return { score: ratios.reduce((a, b) => a + b, 0) / ratios.length, worst };
 }
 
+/** Axis-aligned visual bounds after applying an element's rotation around its centre. */
+function visualBounds(el: PublisherElement): { left: number; top: number; right: number; bottom: number } {
+  const radians = ((Number(el.rotation) || 0) * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(radians));
+  const sin = Math.abs(Math.sin(radians));
+  const halfW = Math.abs(el.width) / 2;
+  const halfH = Math.abs(el.height) / 2;
+  const halfBoundsW = halfW * cos + halfH * sin;
+  const halfBoundsH = halfW * sin + halfH * cos;
+  const cx = el.x + el.width / 2;
+  const cy = el.y + el.height / 2;
+  return {
+    left: cx - halfBoundsW,
+    top: cy - halfBoundsH,
+    right: cx + halfBoundsW,
+    bottom: cy + halfBoundsH,
+  };
+}
+
+/**
+ * Exact rectangle intersection using the separating-axis theorem. Unlike comparing two
+ * axis-aligned visual bounds, this does not report a collision merely because the loose corners
+ * of two rotated text boxes overlap.
+ */
+function rotatedRectanglesOverlap(a: PublisherElement, b: PublisherElement, tolerance = 6): boolean {
+  const corners = (el: PublisherElement) => {
+    const radians = ((Number(el.rotation) || 0) * Math.PI) / 180;
+    const cos = Math.cos(radians);
+    const sin = Math.sin(radians);
+    const halfW = Math.abs(el.width) / 2;
+    const halfH = Math.abs(el.height) / 2;
+    const cx = el.x + el.width / 2;
+    const cy = el.y + el.height / 2;
+    return [
+      [-halfW, -halfH],
+      [halfW, -halfH],
+      [halfW, halfH],
+      [-halfW, halfH],
+    ].map(([x, y]) => ({ x: cx + x * cos - y * sin, y: cy + x * sin + y * cos }));
+  };
+  const pointsA = corners(a);
+  const pointsB = corners(b);
+  const axes = [a, b].flatMap((el) => {
+    const radians = ((Number(el.rotation) || 0) * Math.PI) / 180;
+    return [
+      { x: Math.cos(radians), y: Math.sin(radians) },
+      { x: -Math.sin(radians), y: Math.cos(radians) },
+    ];
+  });
+
+  return axes.every((axis) => {
+    const project = (points: Array<{ x: number; y: number }>) => {
+      const values = points.map((point) => point.x * axis.x + point.y * axis.y);
+      return { min: Math.min(...values), max: Math.max(...values) };
+    };
+    const projectionA = project(pointsA);
+    const projectionB = project(pointsB);
+    return Math.min(projectionA.max, projectionB.max) -
+      Math.max(projectionA.min, projectionB.min) > tolerance;
+  });
+}
+
 /** Overlaps that a designer would call a mistake, and boxes that fall off the page. */
 function scoreCollisions(
   elements: PublisherElement[],
@@ -276,10 +437,9 @@ function scoreCollisions(
     for (let j = i + 1; j < texts.length; j += 1) {
       const a = texts[i];
       const b = texts[j];
-      const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
-      const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-      // A couple of pixels of bleed is normal for text boxes; a real overlap is not.
-      if (overlapX > 6 && overlapY > 6) overlaps += 1;
+      // Test the actual rotated rectangles. Axis-aligned bounds are still used for page
+      // boundaries, but would over-report diagonal text boxes whose empty corners overlap.
+      if (rotatedRectanglesOverlap(a, b, 6)) overlaps += 1;
     }
   }
 
@@ -289,15 +449,21 @@ function scoreCollisions(
     // A shape running a little past the trim is a bleed, which is what print wants. Text and
     // pictures overhanging is a mistake, and so is anything overhanging by a lot.
     const bleed = el.type === 'shape' ? 24 : 2;
-    if (el.x < -bleed || el.y < -bleed || el.x + el.width > pageW + bleed || el.y + el.height > pageH + bleed) {
+    const bounds = visualBounds(el);
+    if (
+      bounds.left < -bleed ||
+      bounds.top < -bleed ||
+      bounds.right > pageW + bleed ||
+      bounds.bottom > pageH + bleed
+    ) {
       offPage += 1;
       return;
     }
     const outside =
-      el.x < margins.left - 2 ||
-      el.y < margins.top - 2 ||
-      el.x + el.width > pageW - margins.right + 2 ||
-      el.y + el.height > pageH - margins.bottom + 2;
+      bounds.left < margins.left - 2 ||
+      bounds.top < margins.top - 2 ||
+      bounds.right > pageW - margins.right + 2 ||
+      bounds.bottom > pageH - margins.bottom + 2;
     if (outside) outOfMargins += 1;
   });
 
@@ -307,26 +473,53 @@ function scoreCollisions(
 
 /** Weight roughly where it should be: the middle third, not a corner. */
 function scoreBalance(elements: PublisherElement[], pageW: number, pageH: number): number {
-  const visible = elements.filter(
-    (el) => el.visible !== false && !isPageBackground(el, pageW, pageH)
-  );
-  if (visible.length === 0) return 0.5;
+  // Treat the page as a density map. A text box on a card must not count the same physical
+  // patch of page twice; where layers overlap, the strongest visual density wins.
+  const rectangles = elements
+    .filter((el) => el.visible !== false && !isPageBackground(el, pageW, pageH))
+    .map((el) => ({
+      left: Math.max(0, el.x),
+      right: Math.min(pageW, el.x + el.width),
+      top: Math.max(0, el.y),
+      bottom: Math.min(pageH, el.y + el.height),
+      density: el.type === 'text' ? 1.6 : el.type === 'image' ? 1.3 : 0.9,
+    }))
+    .filter((rect) => rect.right > rect.left && rect.bottom > rect.top);
+  if (rectangles.length === 0) return 0.5;
 
+  const xEdges = [...new Set(rectangles.flatMap((rect) => [rect.left, rect.right]))]
+    .sort((a, b) => a - b);
   let mass = 0;
   let cx = 0;
   let cy = 0;
-  visible.forEach((el) => {
-    // Text carries more weight than empty space of the same size; it is what the eye lands on.
-    const density = el.type === 'text' ? 1.6 : el.type === 'image' ? 1.3 : 0.9;
-    const w = el.width * el.height * density;
-    mass += w;
-    cx += (el.x + el.width / 2) * w;
-    cy += (el.y + el.height / 2) * w;
-  });
+
+  for (let i = 0; i < xEdges.length - 1; i += 1) {
+    const left = xEdges[i];
+    const right = xEdges[i + 1];
+    if (right <= left) continue;
+    const active = rectangles.filter((rect) => rect.left < right && rect.right > left);
+    const yEdges = [...new Set(active.flatMap((rect) => [rect.top, rect.bottom]))]
+      .sort((a, b) => a - b);
+
+    for (let j = 0; j < yEdges.length - 1; j += 1) {
+      const top = yEdges[j];
+      const bottom = yEdges[j + 1];
+      if (bottom <= top) continue;
+      const density = active.reduce(
+        (max, rect) => rect.top < bottom && rect.bottom > top ? Math.max(max, rect.density) : max,
+        0,
+      );
+      if (density === 0) continue;
+      const weightedArea = (right - left) * (bottom - top) * density;
+      mass += weightedArea;
+      cx += ((left + right) / 2) * weightedArea;
+      cy += ((top + bottom) / 2) * weightedArea;
+    }
+  }
+
   if (mass === 0) return 0.5;
   cx /= mass;
   cy /= mass;
-
   const dx = (cx - pageW / 2) / (pageW / 2);
   const dy = (cy - pageH / 2) / (pageH / 2);
   const off = Math.hypot(dx, dy);

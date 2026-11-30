@@ -1713,10 +1713,12 @@ export const BackstageModal: React.FC = () => {
                     <p className="text-[10px] leading-snug text-slate-400">
                       {pdfColour === 'cmyk' ? (
                         <>
-                          Converted here — black generation, greys on the black plate alone, total ink held to{' '}
-                          {Math.round(tacLimitFor(activePage) * 100)} %. {cmykExportDpi(activePage, pdfBleedIn)} dpi at this
-                          size. Flattened raster artwork; transparency is composited onto white. Untagged DeviceCMYK,
-                          not an ICC-managed proof — confirm your print shop accepts it and test output.
+                          {project.iccProfile
+                            ? `Converted through ${project.iccProfile.description} using perceptual rendering. `
+                            : 'Generic RGB-to-CMYK conversion; no output profile is assigned. '}
+                          Total ink is held to {Math.round(tacLimitFor(activePage) * 100)} %. {cmykExportDpi(activePage, pdfBleedIn)} dpi at this
+                          size. Flattened raster artwork; transparency is composited onto white.
+                          {project.iccProfile ? ' The assigned profile is embedded in the PDF.' : ' The PDF uses untagged DeviceCMYK.'}
                         </>
                       ) : (
                         <>
@@ -1784,7 +1786,7 @@ export const BackstageModal: React.FC = () => {
                   }}
                   className="mt-6 w-full py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 active:scale-95 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
                 >
-                  {isPreparingPrint ? 'Exporting...' : pdfColour === 'cmyk' ? 'Create CMYK PDF' : 'Create PDF'}
+                  {isPreparingPrint ? 'Exporting...' : pdfColour === 'cmyk' ? 'Export CMYK PDF' : 'Create PDF'}
                 </button>
               </div>
 

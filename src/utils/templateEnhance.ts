@@ -9,6 +9,7 @@ import type {
 import type { TemplateCategory } from '../constants/templates';
 import { WORD_ART_STYLES, wordArtCarriesContrast, wordArtPaint } from './wordArt';
 import type { WordArtStyle } from '../types/publisher';
+import { inferFontRole } from './fontCustomization';
 
 /**
  * Template design pass.
@@ -669,6 +670,10 @@ export function enhancePage(page: Page, category: TemplateCategory, accent: stri
   // a page carries one drop cap, authored or added
   const taken = { dropCap: page.elements.some((el) => isText(el) && !!el.dropCap) };
   for (const el of page.elements) {
+    if (isText(el)) {
+      // Tag hidden as well as visible text: toggling visibility must not change scheme behaviour.
+      el.fontRole = el.fontRole ?? inferFontRole(el);
+    }
     if (el.visible === false) continue;
     if (isText(el)) {
       const r = enhanceText(el, page, category, taken);

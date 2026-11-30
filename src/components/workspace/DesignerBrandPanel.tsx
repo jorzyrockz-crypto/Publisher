@@ -555,27 +555,42 @@ export const DesignerBrandPanel: React.FC = () => {
           <div className="space-y-3">
             <div className="space-y-1.5">
               <span className="text-[11px] font-semibold text-[#4a5661]">Tap a Scheme to Apply</span>
-              {COLOR_SCHEMES.map((scheme) => (
-                <button
-                  key={scheme.id}
-                  type="button"
-                  onClick={() => setColorScheme(scheme.id)}
-                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-[10px] border border-[#e5e9ee] bg-white hover:border-[#6e56cf] hover:bg-[#f4f2ff] transition cursor-pointer"
-                >
-                  <span className="text-[11px] font-medium text-[#161a22] truncate">
-                    {scheme.name}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {[scheme.primary, scheme.secondary, scheme.accent].map((c, idx) => (
-                      <span
-                        key={idx}
-                        className="w-3.5 h-3.5 rounded-full border border-black/10"
-                        style={{ backgroundColor: c }}
-                      />
-                    ))}
-                  </div>
-                </button>
-              ))}
+              {COLOR_SCHEMES.map((scheme) => {
+                const active = project.colorScheme === scheme.id;
+                return (
+                  <button
+                    key={scheme.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setColorScheme(scheme.id)}
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-[10px] border transition cursor-pointer ${
+                      active
+                        ? 'border-[#9b8be8] bg-[#f4f2ff] ring-1 ring-[#d3c9f9]'
+                        : 'border-[#e5e9ee] bg-white hover:border-[#6e56cf] hover:bg-[#f4f2ff]'
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="text-[11px] font-semibold text-[#161a22] truncate">
+                        {scheme.name}
+                      </span>
+                      {active && (
+                        <span className="flex-shrink-0 text-[9px] font-bold text-[#5c4bb8]">
+                          Active
+                        </span>
+                      )}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {[scheme.primary, scheme.secondary, scheme.accent].map((c, idx) => (
+                        <span
+                          key={idx}
+                          className="w-3.5 h-3.5 rounded-full border border-black/10"
+                          style={{ backgroundColor: c }}
+                        />
+                      ))}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
 
             {/* ── Font Styles ──────────────────────────────────────────────────────────────── */}

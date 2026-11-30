@@ -6,7 +6,7 @@ import type {
   TextElement,
 } from "../types/publisher";
 import type { TemplateCategory } from "../constants/templates";
-import { textBackdrop } from "./layoutScore";
+import { coveredArea, textBackdrop } from "./layoutScore";
 import { contrastRatio, relativeLuminance } from "./documentPalette";
 import {
   artworkFor,
@@ -237,17 +237,42 @@ export function placeArtwork(
   return [heroElement, veil, ...lifted];
 }
 
-/** 2 + 3. Margins first, then the 8px step. */
+/** 2 + 3. Essential text is clamped to the configured safe area; other content keeps intentional bleed. */
 function alignToGrid(
   page: Page,
   elements: PublisherElement[],
   stats: PolishStats,
+  enforceTextSafeArea = false,
 ): PublisherElement[] {
   const m = page.margins;
   const rightEdge = page.width - m.right;
   const bottomEdge = page.height - m.bottom;
 
   return elements.map((el) => {
+    if (el.type === "text" && enforceTextSafeArea) {
+      const next = { ...el };
+      const safeWidth = Math.max(1, rightEdge - m.left);
+      const safeHeight = Math.max(1, bottomEdge - m.top);
+      const width = Math.min(next.width, safeWidth);
+      const height = Math.min(next.height, safeHeight);
+      const x = Math.min(Math.max(next.x, m.left), rightEdge - width);
+      const y = Math.min(Math.max(next.y, m.top), bottomEdge - height);
+      if (width !== next.width || height !== next.height) {
+        const scale = Math.min(width / next.width, height / next.height);
+        next.fontSize = Math.max(8, Math.floor(next.fontSize * scale));
+        next.width = width;
+        next.height = height;
+      }
+      if (x !== next.x || y !== next.y || width !== el.width || height !== el.height) {
+        stats.snappedToMargins += 1;
+      }
+      next.x = x;
+      next.y = y;
+      return next;
+    }
+
+    // Full-page backgrounds, locked furniture, and deliberately oversized decorative art may
+    // bleed. Non-text elements retain the original conservative edge snapping.
     if (isBackgroundShape(el, page) || el.locked === true) return el;
     const next = { ...el };
 
@@ -383,19 +408,16 @@ function relieveDensity(
   elements: PublisherElement[],
   stats: PolishStats,
 ): PublisherElement[] {
-  const pageArea = page.width * page.height;
-  const ink = elements.reduce((sum, el) => {
-    if (el.visible === false || isBackgroundShape(el, page)) return sum;
-    return sum + el.width * el.height;
-  }, 0);
-  if (ink / pageArea <= 0.78) return elements;
+  const pageArea = Math.max(1, page.width * page.height);
+  const initialCoverage = coveredArea(elements, page.width, page.height) / pageArea;
+  if (initialCoverage <= 0.78) return elements;
 
   // Shrink the biggest decorations (shapes, not text or pictures) a little, keeping their
-  // centres, until the page is back inside the comfortable band. A locked element is furniture
-  // the author pinned — a border rule, a band — and resizing it is exactly what locking prevents.
-  const pad = page.width * page.height * 0.04;
+  // centres, until actual covered area is back inside the comfortable band. Overlapping layers
+  // are not counted twice, and a fully covered decoration is left alone if shrinking it reveals
+  // no additional whitespace. Locked furniture remains untouched.
   let working = elements;
-  let inkNow = ink;
+  let covered = coveredArea(working, page.width, page.height);
   const decorations = elements
     .filter(
       (el): el is ShapeElement =>
@@ -404,15 +426,12 @@ function relieveDensity(
     .sort((a, b) => b.width * b.height - a.width * a.height);
 
   for (const decoration of decorations.slice(0, 3)) {
-    if (inkNow / pageArea <= 0.72) break;
-    const scale = 0.88;
-    const w = Math.round(decoration.width * scale);
-    const h = Math.round(decoration.height * scale);
+    if (covered / pageArea <= 0.72) break;
+    const w = Math.max(1, Math.round(decoration.width * 0.88));
+    const h = Math.max(1, Math.round(decoration.height * 0.88));
     const cx = decoration.x + decoration.width / 2;
     const cy = decoration.y + decoration.height / 2;
-    inkNow -= decoration.width * decoration.height;
-    inkNow += w * h;
-    working = working.map((el) =>
+    const candidate = working.map((el) =>
       el.id === decoration.id
         ? {
             ...el,
@@ -423,25 +442,45 @@ function relieveDensity(
           }
         : el,
     );
+    const nextCovered = coveredArea(candidate, page.width, page.height);
+    if (nextCovered >= covered) continue;
+    working = candidate;
+    covered = nextCovered;
     stats.lightened += 1;
-    void pad;
   }
   return working;
 }
 
 export function polishPage(page: Page, category: TemplateCategory, hint = ''): Page {
   let elements = placeArtwork(page, category, TEMPLATE_POLISH_STATS, hint);
-  elements = alignToGrid(page, elements, TEMPLATE_POLISH_STATS);
-  elements = normaliseRhythm(page, elements, TEMPLATE_POLISH_STATS);
+  // Certificate-specific furniture and fixed-format forms retain their authored geometry.
+  if (category !== 'Certificate' && category !== 'Champs Reading') {
+    elements = alignToGrid(page, elements, TEMPLATE_POLISH_STATS);
+    elements = normaliseRhythm(page, elements, TEMPLATE_POLISH_STATS);
+  }
   elements = fixContrast(page, elements, TEMPLATE_POLISH_STATS);
-  elements = relieveDensity(page, elements, TEMPLATE_POLISH_STATS);
+  if (category !== 'Certificate' && category !== 'Champs Reading') {
+    elements = relieveDensity(page, elements, TEMPLATE_POLISH_STATS);
+  }
   const tidied: Page = { ...page, elements };
 
-  // Three candidates, best one wins. The original is in the running on purpose: a rule that
-  // helps most pages but hurts this one must not ship here, and a template that was already
-  // right should come through untouched.
+  // Three candidates, best one wins. A composition is only eligible when it preserves
+  // every authored text element verbatim. Otherwise an attractive redesign could silently
+  // discard editable event details, names, dates or legal copy from the source template.
   const composed = composeEditorial(page, category, hint);
-  const candidates: Page[] = composed ? [page, tidied, composed] : [page, tidied];
+  const sourceText = page.elements.filter((el): el is TextElement => el.type === 'text');
+  const composedPreservesCopy =
+    !!composed &&
+    sourceText.every((source) =>
+      composed.elements.some(
+        (candidate) =>
+          candidate.type === 'text' &&
+          candidate.id === source.id &&
+          (candidate as TextElement).text === source.text,
+      ),
+    );
+  const safeComposed = composedPreservesCopy ? composed : null;
+  const candidates: Page[] = safeComposed ? [page, tidied, safeComposed] : [page, tidied];
   // A page carrying artwork wins a near-tie. A template with a photograph behind its type reads
   // as designed where the same template on flat colour reads as unfinished, so when two candidates
   // score within a point of each other the one with the picture is the better template.
@@ -455,7 +494,7 @@ export function polishPage(page: Page, category: TemplateCategory, hint = ''): P
   const best = candidates.reduce((winner, candidate) => (rank(candidate) > rank(winner) ? candidate : winner));
 
   if (best === tidied) TEMPLATE_POLISH_STATS.tidied += 1;
-  else if (best === composed) TEMPLATE_POLISH_STATS.composed += 1;
+  else if (best === safeComposed) TEMPLATE_POLISH_STATS.composed += 1;
   else TEMPLATE_POLISH_STATS.keptOriginal += 1;
 
   return best;
@@ -478,6 +517,21 @@ export function polishProject(
   const hint = hintFor(project);
   return {
     ...project,
-    pages: project.pages.map((page) => polishPage(page, category, hint)),
+    pages: project.pages.map((page) => {
+      const polished = polishPage(page, category, hint);
+      // Apply strict safe-area rules to the template catalogue only. Certificate-specific
+      // furniture and fixed-format forms retain their authored geometry.
+      return category === "Champs Reading" || category === "Certificate"
+        ? polished
+        : {
+            ...polished,
+            elements: alignToGrid(
+              polished,
+              polished.elements,
+              TEMPLATE_POLISH_STATS,
+              true,
+            ),
+          };
+    }),
   };
 }

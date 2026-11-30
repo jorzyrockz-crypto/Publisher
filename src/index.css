@@ -1991,6 +1991,12 @@ html.dark .text-\[\#7a6dbb\]:not([data-paper-canvas="true"] *) {
   color: #b3a4ff !important;
 }
 
+/* A third violet step, added by the ICC profile section that arrived with master: the quiet label on its remove
+   button, 3.60:1 as written. */
+html.dark .text-\[\#7a718f\]:not([data-paper-canvas="true"] *) {
+  color: #a9a0bd !important;
+}
+
 /* The quieter violet — a count, a caption on an accent panel. */
 html.dark .text-\[\#8b7ce0\]:not([data-paper-canvas="true"] *),
 html.dark .text-\[\#8b82b8\]:not([data-paper-canvas="true"] *) {
