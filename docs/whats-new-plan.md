@@ -123,6 +123,7 @@ final — no "mark as read" chore.
 | W2 | `WhatsNewChip.tsx` in the status bar's utility tail, with the entrance keyframes in `index.css` next to the splash ones, and a reduced-motion block that removes them. |
 | W3 | `WhatsNewPanel` card — the popover, one group per slide with a chevron next/back, an optional image, dots, `Got it`. |
 | W4 | `npm run check:whatsnew` (ids unique and descending, every item has a title and a detail, the current release is the newest, unseen logic round-trips), affordance row, README line, this doc. |
+| W5 | **The notes must be about *this* release.** The shape checks above all passed while six PRs of ruler, grid, tarpapel and template work shipped with notes that still only mentioned Layers and zoom — a well-shaped note about a different release is the failure mode shape checks cannot see. So the check now also holds the copy to the release's vocabulary: rulers/guides, the grid snapping, tarpapel sheets and template fit each have to appear, no item may be a stub, and no title may read as a commit subject. The words are authored, not harvested from `git log` — the release is not a changelog. |
 
 
 ### Two modules, because only one of them is a button

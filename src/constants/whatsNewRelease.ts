@@ -35,19 +35,13 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
         icon: 'layers',
         title: 'Layers is a panel, not a drawer',
         detail:
-          'Pin it open and work in it: click, Ctrl-click or Shift-click rows, drag to reorder, drop a layer on another to make a folder. And if the panel covers the page you are working on, the canvas scales it down and centres it in the space left, then puts the view back when you close it — unless you have moved it since.',
-      },
-      {
-        icon: 'type',
-        title: 'WordArt you can take apart',
-        detail:
-          'Click a WordArt headline and a bar appears for it alone: the preset, the font, fill & stroke, 3D & shadow, the curve. Size, alignment, reset and remove act on the canvas; the rest opens the panel beside the page. A preset is a starting point now — recolour its gradient, thin its rim, deepen the block, or wave the line.',
+          'Pin it open and work in it: click, Ctrl-click or Shift-click rows, drag to reorder, drop a layer on another to make a folder. If the panel covers the page you are working on, the canvas scales it down and centres it in the space left, then puts the view back when you close it — unless you have moved it since.',
       },
       {
         icon: 'type',
         title: 'One font style for the whole document',
         detail:
-          'Eight type voices — DepEd Prestige, K–3 Classroom, Bold Poster and more — swap titles, names, body and captions together. Old English headers and locked text stay put unless you tick the box. One Undo steps the whole thing back.',
+          "Eight type voices — DepEd Prestige, K–3 Classroom, Bold Poster and more — swap titles, names, body and captions together. Old English headers and locked text stay put unless you tick the box, and one Undo steps the whole thing back. WordArt opens the same way: click a headline and a bar appears for it alone — preset, font, fill & stroke, 3D & shadow, the curve — so a preset is a starting point you can recolour and reshape.", 
       },
     ],
   },
@@ -59,12 +53,12 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
     image: './whats-new/print-clay.webp',
     imageAlt: 'A clay printer laying down a tiled tarpapel beside a stack of paper',
     items: [
-      {
-        icon: 'print',
-        title: 'Tarpaulins in feet, in CMYK, at the right DPI',
-        detail:
-          'Nine banner cuts from 2 × 3 to 6 × 8 ft, read in feet. Select a picture and the inspector says what resolution you are getting at that size. Export ▸ Commercial PDF has a Colour switch: CMYK converts here — ink held to the material’s limit — so the shop prints your numbers instead of re-converting the design.',
-      },
+    {
+      icon: 'print',
+      title: 'A tarpapel counts in sheets, not inches',
+      detail:
+        'A tarpapel is A4 sheets glued together, so it reads in sheets: S1, S2, S3, a tick on every seam the printer actually cuts — not an even split of the page, which was 2.6 cm off on a Letter poster. Set the grid and it says how many sheets and seams before you print. Tarpaulins still read in feet, with the resolution you are getting at that size, and Commercial PDF converts to CMYK here so the shop prints your numbers instead of re-converting the design.',
+    },
     ],
   },
   {
@@ -77,13 +71,7 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
         icon: 'zoom',
         title: 'The view fits the screen you are on',
         detail:
-          'The zoom percentage is a menu now — 300 / 200 / 125 / 100 / 75 / 50 / 25 %, Fit and Fill, a tick on where you are — and on a large monitor the chrome itself grows while the artwork keeps its size. Auto by default; Settings › Appearance to override.',
-      },
-      {
-        icon: 'capacity',
-        title: 'Room for 150 pages',
-        detail:
-          'A budget of 150 pages or 4,000 elements, measured rather than guessed, with the reason in the tooltip when you reach it — nothing is dropped silently.',
+          'The zoom percentage is a menu now — 300 / 200 / 125 / 100 / 75 / 50 / 25 %, Fit and Fill, a tick on where you are — and on a large monitor the chrome itself grows while the artwork keeps its size. Auto by default; Settings › Appearance to override. A document holds 150 pages or 4,000 elements, measured rather than guessed, and the tooltip says why when you reach it.',
       },
     ],
   },
@@ -103,11 +91,45 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
   },
 ];
 
+/**
+ * The six items a teacher would actually notice, authored rather than listed.
+ *
+ * The ruler work (#55–#60) is the kind of release that reads as plumbing in a git log — "seams advance by
+ * printable − overlap" is not a sentence anybody wants. What it *means* is that the ruler finally points at the
+ * paper, the grid switch does something, a tarpapel counts its sheets, and no template's last line falls off the
+ * sheet. So the items are the four things you can see, not the twenty things that were changed.
+ *
+ * The banner is recycled — `look-clay.webp` runs a ruler right beside the palette it already carries, which is
+ * the whole point of recycling: no second render, and the same clay language as the other groups.
+ */
+const GROUPS_2026_11_RULERS: WhatsNewGroup = {
+  id: 'precision',
+  title: 'Precision on the page',
+  image: './whats-new/look-clay.webp',
+  imageAlt: 'The StudioPress hummingbird in clay beside a clay ruler and its six palette colours',
+  items: [
+    {
+      icon: 'fit',
+      title: 'The ruler points at the paper, and the grid holds on',
+      detail:
+        "Zero sits on your page's edge at 75 %, at 125 %, scrolled, with both panels open — measured from the paper itself, not guessed from padding. The blue hairline follows the pointer across every artboard, a click drops a guide, and the Grid switch finally snaps: half an inch on paper, six on a banner, on drag and on resize.",
+    },
+    {
+      icon: 'type',
+      title: 'Templates that do not clip',
+      detail:
+        'Twenty-seven text boxes in the bundled templates ran past the margin or cut their own last line — a name, a letterhead, a footer. Every one fits now, and a check measures all 572 boxes so the next template cannot quietly regress it.',
+    },
+  ],
+};
+
 export const CURRENT_RELEASE: WhatsNewRelease = {
   id: CURRENT_RELEASE_ID,
   label: CURRENT_RELEASE_LABEL,
-  groups: GROUPS_2026_11,
-  items: GROUPS_2026_11.flatMap((group) => group.items),
+  // Precision last: the three groups above are the release's spread, and this one is the work that makes the
+  // page measurable rather than the work you open the app to do.
+  groups: [...GROUPS_2026_11, GROUPS_2026_11_RULERS],
+  items: [...GROUPS_2026_11, GROUPS_2026_11_RULERS].flatMap((group) => group.items),
 };
 
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
