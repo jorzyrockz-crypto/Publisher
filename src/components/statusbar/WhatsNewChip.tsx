@@ -84,7 +84,7 @@ export const WhatsNewChip: React.FC = () => {
 
       {open && (
         <Suspense fallback={null}>
-          <WhatsNewPanel onClose={() => setOpen(false)} />
+          <WhatsNewPanel onClose={() => setOpen(false)} anchorRef={rootRef} />
         </Suspense>
       )}
     </div>

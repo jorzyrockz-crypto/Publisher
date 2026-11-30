@@ -418,7 +418,7 @@ const ok = (cond, msg, extra = '') => {
   // One card, two anchors. The chip on the bottom edge opens upward; the banner opens downward.
   ok(/drop\?: 'up' \| 'down'/.test(panel), 'the notes card gained no way to be anchored from below');
   ok(
-    /drop === 'down' \? 'top-full/.test(panel),
+    /drop === 'down' \? rect\.bottom/.test(panel),
     'the notes open in the wrong direction from the banner'
   );
   ok(/drop = 'up'/.test(panel), 'the status bar must keep opening upward by default');
@@ -464,6 +464,28 @@ const ok = (cond, msg, extra = '') => {
   ok(
     /rounded-\[var\(--radius-feature\)\]/.test(banner),
     'the banner art lost its rounded corners along with the overflow clip'
+  );
+
+  // Paint order, which the clip fix exposed: nested inside the banner the card inherited the banner's stacking
+  // context, and template cards later in the DOM painted straight over it. A popover has to leave the tree.
+  const panel = readFileSync('src/components/statusbar/WhatsNewPanel.tsx', 'utf8');
+  ok(/createPortal\(/.test(panel), 'the notes are rendered in place, so an ancestor can still paint over them');
+  ok(/document\.body\s*\n?\s*\);/.test(panel), 'the notes portal somewhere other than the body');
+  ok(/className=\{`fixed /.test(panel), 'the notes are not positioned out of the layout flow');
+  ok(/anchorRef: React\.RefObject<HTMLElement \| null>/.test(panel), 'the portalled card cannot know its anchor');
+  ok(
+    /addEventListener\('scroll', place, true\)/.test(panel),
+    'the card must follow an inner scroll container, not only the window'
+  );
+  ok(
+    /<WhatsNewPanel onClose=\{\(\) => setOpen\(false\)\} anchorRef=\{rootRef\} \/>/.test(
+      readFileSync('src/components/statusbar/WhatsNewChip.tsx', 'utf8')
+    ),
+    'the status-bar chip does not pass its anchor'
+  );
+  ok(
+    /anchorRef=\{triggerRef\}/.test(banner),
+    'the Home banner does not pass its anchor'
   );
 
   const provider = readFileSync('src/components/common/NotifyProvider.tsx', 'utf8');

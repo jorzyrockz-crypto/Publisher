@@ -78,8 +78,9 @@ await build({
         id !== '\0panel'
           ? undefined
           : `import React from 'react';
-             export const WhatsNewPanel = ({ onClose, drop }) => {
+             export const WhatsNewPanel = ({ onClose, drop, anchorRef }) => {
                globalThis.__panelDrop = drop;
+               globalThis.__panelAnchor = Boolean(anchorRef && anchorRef.current);
                return React.createElement('div', { 'data-testid': 'notes' },
                  React.createElement('span', null, 'notes open'),
                  React.createElement('button', { type: 'button', onClick: onClose }, 'Got it'));
@@ -167,6 +168,11 @@ await press(trigger);
 check('pressing it opens the notes', Boolean(host.querySelector('[data-testid="notes"]')), screen());
 check('the trigger now reports expanded', byText("See what's new")?.getAttribute('aria-expanded') === 'true');
 check('the card is told to hang downward', globalThis.__panelDrop === 'down', String(globalThis.__panelDrop));
+check(
+  'and is given the row to hang from',
+  globalThis.__panelAnchor === true,
+  'a portalled card cannot infer its anchor from the tree'
+);
 check(
   'opening the notes marks the release read',
   win.localStorage.getItem('studiopress.seenRelease') === 'test-release',

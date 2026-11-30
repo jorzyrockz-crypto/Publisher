@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useRef, useState } from 'react';
 import { ArrowRight, Sparkles, X } from 'lucide-react';
 import { CURRENT_RELEASE_LABEL } from '../../constants/currentRelease';
 import { markReleaseSeen } from '../../utils/whatsNew';
@@ -54,6 +54,8 @@ const writeSquashed = (): void => {
 export const HomeWhatsNewBanner: React.FC = () => {
   const [squashed, setSquashed] = useState(readSquashed);
   const [open, setOpen] = useState(false);
+  // The notes hang from the button row, and they are portalled rather than nested (see WhatsNewPanel).
+  const triggerRef = useRef<HTMLDivElement>(null);
 
   if (squashed) return null;
 
@@ -103,7 +105,7 @@ export const HomeWhatsNewBanner: React.FC = () => {
           </p>
         </div>
 
-        <div className="relative flex flex-shrink-0 items-center gap-1.5">
+        <div ref={triggerRef} className="relative flex flex-shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => {
@@ -131,18 +133,13 @@ export const HomeWhatsNewBanner: React.FC = () => {
             <X size={13} aria-hidden="true" />
           </button>
 
-          {/* The notes anchor to this row rather than to a chip. They open downward because the banner is the
-              first thing on the page and there is no room above it. */}
+          {/* The notes anchor to this row rather than to a chip, and open downward because the banner is the
+              first thing on the page and there is no room above it. They are portalled to `document.body`, so
+              nothing here can clip or stack above them. */}
           {open && (
-            <div
-              className="absolute right-0 top-full z-50 mt-1.5"
-              // The panel closes on an outside mousedown; the press that *opens* it must not count as one.
-              onMouseDown={(event) => event.stopPropagation()}
-            >
-              <Suspense fallback={null}>
-                <WhatsNewPanel onClose={() => setOpen(false)} drop="down" />
-              </Suspense>
-            </div>
+            <Suspense fallback={null}>
+              <WhatsNewPanel onClose={() => setOpen(false)} drop="down" anchorRef={triggerRef} />
+            </Suspense>
           )}
         </div>
       </div>
