@@ -72,7 +72,7 @@ export const StatusBar: React.FC = () => {
     if (nextMode === colorMode) return;
     const count = countConvertibleDocumentColors(project);
     const warning = nextMode === 'cmyk'
-      ? `CMYK working mode keeps your editable RGB paint values intact. CMYK PDF export uses the built-in conversion${project.iccProfile?.colorSpace === 'CMYK' ? ' and embeds your assigned CMYK output profile for colour interpretation' : ' and remains untagged until you assign a CMYK output profile'}. This is not a profile-based pixel conversion or soft proof, so printed colours may shift. Your document can return to RGB and Undo remains available.`
+      ? 'CMYK working mode keeps your editable RGB paint values intact. CMYK conversion uses the built-in generic path, not an ICC pixel transform or soft proof, so printed colours may shift. Your document can return to RGB and Undo remains available.'
       : nextMode === 'grayscale'
         ? 'Switching to Grayscale converts editable colours to neutral values for preview and editing. Your original RGB values will be retained and can be restored or recovered with Undo.'
         : 'Return this document to its original RGB colour values?';
