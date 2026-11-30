@@ -1766,7 +1766,7 @@ export const BackstageModal: React.FC = () => {
                   }}
                   className="mt-6 w-full py-2 bg-red-600 hover:bg-red-700 disabled:bg-red-400 active:scale-95 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer"
                 >
-                  {isPreparingPrint ? 'Exporting...' : pdfColour === 'cmyk' ? 'Create CMYK PDF' : 'Create PDF'}
+                  {isPreparingPrint ? 'Exporting...' : pdfColour === 'cmyk' ? 'Export CMYK PDF' : 'Create PDF'}
                 </button>
               </div>
 
