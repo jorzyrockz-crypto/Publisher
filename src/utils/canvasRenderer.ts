@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import {
+  DocumentColorMode,
   AccentElement,
   ConnectorElement,
   ImageElement,
