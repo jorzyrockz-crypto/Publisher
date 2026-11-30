@@ -430,11 +430,23 @@ export function polishPage(page: Page, category: TemplateCategory, hint = ''): P
   elements = relieveDensity(page, elements, TEMPLATE_POLISH_STATS);
   const tidied: Page = { ...page, elements };
 
-  // Three candidates, best one wins. The original is in the running on purpose: a rule that
-  // helps most pages but hurts this one must not ship here, and a template that was already
-  // right should come through untouched.
+  // Three candidates, best one wins. A composition is only eligible when it preserves
+  // every authored text element verbatim. Otherwise an attractive redesign could silently
+  // discard editable event details, names, dates or legal copy from the source template.
   const composed = composeEditorial(page, category, hint);
-  const candidates: Page[] = composed ? [page, tidied, composed] : [page, tidied];
+  const sourceText = page.elements.filter((el): el is TextElement => el.type === 'text');
+  const composedPreservesCopy =
+    !!composed &&
+    sourceText.every((source) =>
+      composed.elements.some(
+        (candidate) =>
+          candidate.type === 'text' &&
+          candidate.id === source.id &&
+          (candidate as TextElement).text === source.text,
+      ),
+    );
+  const safeComposed = composedPreservesCopy ? composed : null;
+  const candidates: Page[] = safeComposed ? [page, tidied, safeComposed] : [page, tidied];
   // A page carrying artwork wins a near-tie. A template with a photograph behind its type reads
   // as designed where the same template on flat colour reads as unfinished, so when two candidates
   // score within a point of each other the one with the picture is the better template.
@@ -448,7 +460,7 @@ export function polishPage(page: Page, category: TemplateCategory, hint = ''): P
   const best = candidates.reduce((winner, candidate) => (rank(candidate) > rank(winner) ? candidate : winner));
 
   if (best === tidied) TEMPLATE_POLISH_STATS.tidied += 1;
-  else if (best === composed) TEMPLATE_POLISH_STATS.composed += 1;
+  else if (best === safeComposed) TEMPLATE_POLISH_STATS.composed += 1;
   else TEMPLATE_POLISH_STATS.keptOriginal += 1;
 
   return best;
