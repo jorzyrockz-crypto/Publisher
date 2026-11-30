@@ -1,4 +1,4 @@
-﻿import React, { useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { ColorInput } from '../common/ColorInput';
 import {
@@ -17,10 +17,19 @@ import {
   ProceduralMotif,
   enhancePromptText,
   ensurePuterReady,
+  fileToGeneratedImage,
   generateHybridAIImage,
+  imageFileFromClipboard,
   normaliseCloudModel,
   prepareImageForInsert,
 } from '../../utils/aiImageGenerator';
+import { composePrompt } from '../../utils/aiPromptBuilder';
+import {
+  companionProviders,
+  copyTextToClipboard,
+  normaliseCompanionUrl,
+  openCompanionWindow,
+} from '../../utils/aiCompanion';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import {
   Wand2,
@@ -36,6 +45,12 @@ import {
   Eraser,
   SlidersHorizontal,
   Ban,
+  Clipboard,
+  ExternalLink,
+  Check,
+  Upload,
+  MousePointerClick,
+  PanelRight,
 } from 'lucide-react';
 
 export const AIImageModal: React.FC = () => {
@@ -85,6 +100,38 @@ export const AIImageModal: React.FC = () => {
     accent2: '#f59e0b',
   });
 
+  /**
+   * Which half of the studio is showing.
+   *
+   * The prompt, style, creation type, ratio and negative prompt all live above this and are shared: switching tabs
+   * is a change of *tool*, never a reset of what the teacher has already typed.
+   */
+  const [studioTab, setStudioTab] = useState<'built-in' | 'own'>('built-in');
+
+  /** The teacher's own AI: which one, and the address if they chose Custom. */
+  const [aiProvider, setAiProvider] = useState<string>(() => {
+    try {
+      return localStorage.getItem('studiopress:preferred-ai-provider') || 'gemini';
+    } catch {
+      return 'gemini';
+    }
+  });
+  const [customAiUrl, setCustomAiUrl] = useState<string>(() => {
+    try {
+      return localStorage.getItem('studiopress:custom-ai-url') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [customUrlSaved, setCustomUrlSaved] = useState(false);
+  const [blockedProvider, setBlockedProvider] = useState<string | null>(null);
+  const [promptCopied, setPromptCopied] = useState(false);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [isImporting, setIsImporting] = useState(false);
+  const [isDraggingOver, setIsDraggingOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
   const [isGenerating, setIsGenerating] = useState(false);
   const [isRemovingBg, setIsRemovingBg] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -93,10 +140,108 @@ export const AIImageModal: React.FC = () => {
   const [history, setHistory] = useState<GeneratedImageResult[]>([]);
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  /**
+   * Take an image the teacher made elsewhere and make it the current result.
+   *
+   * `currentResult` is the one piece of state the preview and all three insert buttons already read, so setting it
+   * here means Insert, Insert as Sticker and Set as Background work with zero duplicated logic — including Remove
+   * BG, which needs `originalDataUrl` to restore from.
+   */
+  const importImageFile = async (file: File) => {
+    setIsImporting(true);
+    setImportError(null);
+    try {
+      const { dataUrl, width, height } = await fileToGeneratedImage(file);
+      const imported: GeneratedImageResult = {
+        dataUrl,
+        source: 'imported',
+        modelLabel: `Your AI · ${
+          companionProviders(customAiUrl).find((p) => p.id === aiProvider)?.label ?? 'companion'
+        }`,
+        width,
+        height,
+        // The seed doubles as the React key for history and for the batch switcher, so it must not collide.
+        seed: Math.floor(Math.random() * 999999),
+        prompt: prompt.trim() || 'Image from your own AI',
+      };
+      setCurrentResult(imported);
+      setCurrentBatch([imported]);
+      setHistory((prev) => [imported, ...prev].slice(0, 8));
+      setImportNotice(
+        file.type === 'image/png'
+          ? 'Image ready — insert it below, or paste another to replace it.'
+          : 'Image ready — insert it below.'
+      );
+      window.setTimeout(() => setImportNotice(null), 4000);
+    } catch {
+      setImportError(
+        'That file could not be read as an image. Try copying the picture itself rather than a link to it.'
+      );
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  /**
+   * The newest import handler, for the paste listener to call.
+   *
+   * The listener is attached once per tab rather than once per keystroke, so it must not close over the current
+   * prompt or provider label — it reads this ref instead. The ref itself is updated *after* a render, never during
+   * one: a ref written in the render body is a side effect React may run twice.
+   */
+  const importRef = useRef<(file: File) => void>(() => undefined);
+  useEffect(() => {
+    importRef.current = (file: File) => {
+      void importImageFile(file);
+    };
+  });
+
+  /**
+   * Ctrl+V anywhere in the studio.
+   *
+   * A paste that carries no image is left for the browser: text pasted into the prompt box (or any input, or a
+   * contenteditable) must keep behaving exactly as it did before this tab existed. Only an image on the clipboard
+   * is claimed, wherever the focus happens to be — after copying a picture the natural move is to click back into
+   * the app and press Ctrl+V without aiming at a drop zone.
+   */
+  useEffect(() => {
+    if (!isAIImageModalOpen || studioTab !== 'own') return undefined;
+    const onPaste = (event: ClipboardEvent) => {
+      const file = imageFileFromClipboard(event.clipboardData);
+      if (!file) return;
+      event.preventDefault();
+      void importRef.current(file);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [isAIImageModalOpen, studioTab]);
+
   if (!isAIImageModalOpen) return null;
 
   const selectedRatio = ASPECT_RATIOS.find((r) => r.id === ratioId) || ASPECT_RATIOS[0];
   const activePresets = CATEGORIZED_PROMPT_PRESETS[creationType] || [];
+  // The exact string a generator would receive, plus the ratio clause a general assistant needs spelled out.
+  const composedPrompt = composePrompt({
+    prompt,
+    creationType,
+    style: artStyle,
+    ratio: selectedRatio,
+    negativePrompt: showNegative ? negativePrompt : undefined,
+  });
+  /**
+   * The paste shortcut, named the way the teacher's keyboard labels it.
+   *
+   * The listener itself is platform-neutral (`paste` fires for both), but telling a Mac user to press Ctrl+V is
+   * telling them to press the wrong key.
+   */
+  const pasteKey = /Mac|iPhone|iPad/i.test(
+    typeof navigator !== 'undefined' ? navigator.platform || navigator.userAgent || '' : ''
+  )
+    ? '⌘V'
+    : 'Ctrl+V';
+  const providers = companionProviders(customAiUrl);
+  const activeProvider =
+    providers.find((p) => p.id === aiProvider) || providers[0];
 
   const handleSelectCreationType = (nextType: AICreationType) => {
     setCreationType(nextType);
@@ -232,6 +377,78 @@ export const AIImageModal: React.FC = () => {
     }
   };
 
+  /* ── "Your Own AI": copy, dock, import ─────────────────────────────────────────── */
+
+  /** Providers whose address is known; a Custom pill with nothing saved cannot be opened yet. */
+  const providerUrl = (id: string): string => {
+    if (id !== 'custom') return providers.find((p) => p.id === id)?.url || '';
+    return normaliseCompanionUrl(customAiUrl) || '';
+  };
+
+  const flashCopied = () => {
+    setPromptCopied(true);
+    window.setTimeout(() => setPromptCopied(false), 1800);
+  };
+
+  /** Copy the assembled prompt on its own, for a teacher who already has their AI open. */
+  const handleCopyPrompt = async () => {
+    const ok = await copyTextToClipboard(composedPrompt.full);
+    if (ok) flashCopied();
+    else setImportError('Could not reach the clipboard. Select the prompt above and copy it with Ctrl+C.');
+  };
+
+  /**
+   * The tab's primary action: copy, then dock the assistant on the right.
+   *
+   * The copy happens first and is not conditional on the window opening — a blocked popup still leaves the prompt
+   * on the clipboard, so the fallback link is one click from working. `window.open` returning `null` is a browser
+   * setting, not an error, so it produces a calm link rather than a red banner.
+   */
+  const handleCopyAndOpen = async () => {
+    setImportError(null);
+    const url = providerUrl(aiProvider);
+    await handleCopyPrompt();
+    if (!url) {
+      setBlockedProvider(null);
+      setImportError(
+        aiProvider === 'custom'
+          ? 'Save an https:// address for your custom AI first, then this button will dock it beside you.'
+          : 'That provider has no address yet — pick another, or save a custom URL.'
+      );
+      return;
+    }
+    const opened = openCompanionWindow(url);
+    setBlockedProvider(opened ? null : activeProvider.label);
+  };
+
+  const handleSaveCustomUrl = () => {
+    const normalised = normaliseCompanionUrl(customAiUrl);
+    if (!normalised) {
+      setImportError('Enter a full address starting with https:// or http://');
+      return;
+    }
+    setImportError(null);
+    setCustomAiUrl(normalised);
+    try {
+      localStorage.setItem('studiopress:custom-ai-url', normalised);
+    } catch {
+      // Private mode: the address works for this session but will not persist.
+    }
+    setCustomUrlSaved(true);
+    window.setTimeout(() => setCustomUrlSaved(false), 1800);
+  };
+
+  const handleSelectProvider = (id: string) => {
+    setAiProvider(id);
+    setBlockedProvider(null);
+    setImportError(null);
+    try {
+      localStorage.setItem('studiopress:preferred-ai-provider', id);
+    } catch {
+      // Private mode: the choice simply does not persist.
+    }
+  };
+
   const computeInsertSize = () => {
     const maxW = Math.max(160, activePage.width - 80);
     const ratioScale = Math.min(1, maxW / selectedRatio.insertWidth);
@@ -321,13 +538,40 @@ export const AIImageModal: React.FC = () => {
               <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
                 <span>AI Image Studio</span>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#efeafd] text-[#5c4bb8]">
-                  Puter + Gemini + Cutout
+                  {studioTab === 'built-in' ? 'Puter + Gemini + Cutout' : 'Bring your own AI'}
                 </span>
               </h2>
               <p className="text-[11px] text-slate-500">
-                Create photos, die-cut stickers, logos, and editorial backdrops
+                {studioTab === 'built-in'
+                  ? 'Create photos, die-cut stickers, logos, and editorial backdrops'
+                  : 'Use the AI you already have — copy the prompt, paste the picture back'}
               </p>
             </div>
+          </div>
+
+          {/* Tab switcher. Both tabs share one set of controls, so this only changes the tool, never the input. */}
+          <div className="flex items-center gap-1 bg-slate-200/70 p-1 rounded-2xl order-last sm:order-none">
+            {(
+              [
+                { id: 'built-in' as const, label: 'Built-in AI', Icon: Wand2 },
+                { id: 'own' as const, label: 'Your Own AI', Icon: PanelRight },
+              ]
+            ).map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setStudioTab(id)}
+                aria-pressed={studioTab === id}
+                className={`px-3 py-1 rounded-xl text-[11px] font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                  studioTab === id
+                    ? 'bg-white text-[#5c4bb8] shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Icon size={12} />
+                <span>{label}</span>
+              </button>
+            ))}
           </div>
 
           {/* Creation Mode Chips */}
@@ -359,7 +603,9 @@ export const AIImageModal: React.FC = () => {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-slate-200">
-          {/* Left Column: Prompt & Controls */}
+          {/* Left Column: Prompt & Controls. Rendered only for Built-in AI — on the companion tab the prompt and
+              style still drive it, but the generation controls themselves are noise. */}
+          {studioTab === 'built-in' && (
           <div className="md:col-span-5 p-5 space-y-3.5 bg-white">
             {/* Engine Mode + Cloud Model */}
             <div className="space-y-2">
@@ -770,8 +1016,205 @@ export const AIImageModal: React.FC = () => {
             </div>
           </div>
 
+          )}
+
           {/* Right Column: Live Output Canvas, Cutout Tool & Gallery */}
-          <div className="md:col-span-7 p-5 bg-slate-50 flex flex-col justify-between gap-3.5">
+          <div
+            className={`${studioTab === 'built-in' ? 'md:col-span-7' : 'md:col-span-12'} p-5 bg-slate-50 flex flex-col justify-between gap-3.5`}
+          >
+            {/* ── Your Own AI: prompt, dock, paste ─────────────────────────────────────────
+                The teacher's own assistant does the generating; this column is only the bridge — the prompt it
+                needs, the window to use it in, and a place for the picture to come back to. */}
+            {studioTab === 'own' && (
+              <div className="space-y-3">
+                {/* What gets copied, and what is added to what was typed. */}
+                <div className="rounded-2xl border border-[#e5e9ee] bg-white p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      Prompt for your AI
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyPrompt}
+                      className="px-2.5 py-1 rounded-lg bg-[#efeafd] border border-[#d3c9f9] text-[#5c4bb8] text-[10px] font-bold flex items-center gap-1 hover:bg-[#e6e0fb] transition cursor-pointer"
+                    >
+                      {promptCopied ? <Check size={11} /> : <Clipboard size={11} />}
+                      <span>{promptCopied ? 'Copied!' : 'Copy Prompt'}</span>
+                    </button>
+                  </div>
+
+                  <p className="max-h-28 overflow-y-auto rounded-xl bg-slate-50 border border-[#e5e9ee] px-2.5 py-2 text-[11px] leading-relaxed text-slate-700 select-text">
+                    {composedPrompt.full}
+                  </p>
+
+                  {/* The clauses, so it is obvious the style and ratio were included rather than guessed at. */}
+                  <div className="flex flex-wrap gap-1">
+                    {composedPrompt.parts.map((part) => (
+                      <span
+                        key={part.label}
+                        title={part.value}
+                        className="px-1.5 py-0.5 rounded-md bg-slate-100 text-[9.5px] font-semibold text-slate-500"
+                      >
+                        {part.label}
+                      </span>
+                    ))}
+                  </div>
+
+                  {!prompt.trim() && (
+                    <p className="text-[10.5px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+                      Type an idea above first — only the aspect ratio is in the prompt so far.
+                    </p>
+                  )}
+                </div>
+
+                {/* Which assistant, and the address if it is a custom one. */}
+                <div className="rounded-2xl border border-[#e5e9ee] bg-white p-3.5 space-y-2.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Open beside you
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {providers.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleSelectProvider(p.id)}
+                        className={`px-2.5 py-1 rounded-xl text-[10.5px] font-bold border transition cursor-pointer ${
+                          aiProvider === p.id
+                            ? 'bg-[#6e56cf] border-[#6e56cf] text-white shadow-xs'
+                            : 'bg-white border-[#e5e9ee] text-slate-600 hover:border-[#b3a4f2] hover:text-[#5c4bb8]'
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {aiProvider === 'custom' && (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="url"
+                        value={customAiUrl}
+                        onChange={(e) => setCustomAiUrl(e.target.value)}
+                        onBlur={handleSaveCustomUrl}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleSaveCustomUrl();
+                          }
+                        }}
+                        placeholder="https://your-ai.example.com"
+                        className="flex-1 min-w-[120px] rounded-lg border border-[#e5e9ee] bg-slate-50 px-2 py-1 text-[10.5px] outline-none focus:border-[#b3a4f2]"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleSaveCustomUrl}
+                        className="px-2 py-1 rounded-lg bg-[#efeafd] border border-[#d3c9f9] text-[#5c4bb8] text-[10px] font-bold cursor-pointer"
+                      >
+                        {customUrlSaved ? 'Saved!' : 'Save'}
+                      </button>
+                    </div>
+                  )}
+                  {aiProvider === 'custom' && !normaliseCompanionUrl(customAiUrl) && (
+                    <p className="text-[10px] text-slate-500">
+                      Save an <b>https://</b> address to enable the button below. It is remembered on this
+                      computer.
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={handleCopyAndOpen}
+                    className="w-full py-2.5 px-3 rounded-xl bg-[#6e56cf] hover:bg-[#5c4bb8] text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                  >
+                    <PanelRight size={14} />
+                    <span>Copy Prompt &amp; Open Side-by-Side</span>
+                  </button>
+
+                  {/* A blocked popup is a browser setting, so this is a link, not an error. */}
+                  {blockedProvider && (
+                    <a
+                      href={providerUrl(aiProvider) || '#'}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-center gap-1.5 w-full py-2 rounded-xl border border-[#d3c9f9] bg-[#efeafd] text-[#5c4bb8] text-[11px] font-semibold hover:bg-[#e6e0fb] transition"
+                    >
+                      <ExternalLink size={12} />
+                      <span>Open {blockedProvider} in new tab ↗</span>
+                    </a>
+                  )}
+
+                  <p className="text-[10.5px] leading-snug text-slate-500">
+                    Prompt copied! Paste it in <b>{activeProvider.shortName}</b>, then right-click the image →
+                    Copy Image → press <b>{pasteKey}</b> below.
+                  </p>
+                </div>
+
+                {/* Where the picture comes back to. */}
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingOver(true);
+                  }}
+                  onDragLeave={() => setIsDraggingOver(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDraggingOver(false);
+                    const file = Array.from(e.dataTransfer.files || []).find((f) =>
+                      f.type.startsWith('image/')
+                    );
+                    if (file) void importImageFile(file);
+                    else setImportError('That drop had no image file in it.');
+                  }}
+                  className={`rounded-2xl border-2 border-dashed p-4 text-center transition ${
+                    isDraggingOver
+                      ? 'border-[#6e56cf] bg-[#efeafd]'
+                      : 'border-[#e5e9ee] bg-white hover:border-[#b3a4f2]'
+                  }`}
+                >
+                  <div className="w-10 h-10 rounded-2xl bg-[#efeafd] text-[#5c4bb8] flex items-center justify-center mx-auto mb-1.5">
+                    <MousePointerClick size={18} />
+                  </div>
+                  <p className="text-[11.5px] font-bold text-slate-700">
+                    Paste image here ({pasteKey}) or drag &amp; drop from your AI window
+                  </p>
+                  <p className="text-[10.5px] text-slate-500 mt-0.5">
+                    Nothing is uploaded — the picture is read in this browser.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={isImporting}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="mt-2 px-2.5 py-1 rounded-lg border border-[#e5e9ee] bg-slate-50 hover:bg-slate-100 text-slate-600 text-[10.5px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                  >
+                    <Upload size={11} />
+                    <span>{isImporting ? 'Reading…' : 'Browse file'}</span>
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void importImageFile(file);
+                      // Reset so choosing the same file twice fires again.
+                      e.target.value = '';
+                    }}
+                  />
+                  {importNotice && (
+                    <p className="mt-2 text-[10.5px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1">
+                      {importNotice}
+                    </p>
+                  )}
+                  {importError && (
+                    <p className="mt-2 text-[10.5px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1">
+                      {importError}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="flex-1 flex flex-col items-center justify-center min-h-[290px] rounded-2xl border-2 border-dashed border-[#e5e9ee] bg-white p-4 relative overflow-hidden">
               {currentResult ? (
                 <div className="flex flex-col items-center gap-2.5 w-full">
@@ -780,11 +1223,19 @@ export const AIImageModal: React.FC = () => {
                       className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                         currentResult.source === 'cloud'
                           ? 'bg-sky-100 text-sky-800'
-                          : 'bg-[#efeafd] text-[#5c4bb8]'
+                          : currentResult.source === 'imported'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-[#efeafd] text-[#5c4bb8]'
                       }`}
                     >
+                      {/* An imported picture is labelled as the teacher's own work, never as something this app
+                          generated. */}
                       {currentResult.modelLabel ||
-                        (currentResult.source === 'cloud' ? 'Cloud AI' : 'Procedural Art')}
+                        (currentResult.source === 'cloud'
+                          ? 'Cloud AI'
+                          : currentResult.source === 'imported'
+                            ? 'Your Own AI'
+                            : 'Procedural Art')}
                     </span>
 
                     <div className="flex items-center gap-2">
@@ -867,6 +1318,17 @@ export const AIImageModal: React.FC = () => {
                       <span>{currentResult.fallbackNotice}</span>
                     </div>
                   )}
+                </div>
+              ) : studioTab === 'own' ? (
+                <div className="text-center max-w-sm space-y-2">
+                  <div className="w-12 h-12 rounded-2xl bg-[#efeafd] text-[#5c4bb8] flex items-center justify-center mx-auto">
+                    <ImagePlus size={22} />
+                  </div>
+                  <p className="text-xs font-bold text-slate-700">Your picture lands here</p>
+                  <p className="text-[11px] text-slate-500">
+                    Copy the prompt, make the picture in your own AI, then paste it back — Insert, Insert as
+                    Sticker and Set as Background all work exactly as they do for a generated image.
+                  </p>
                 </div>
               ) : (
                 <div className="text-center max-w-sm space-y-2">
