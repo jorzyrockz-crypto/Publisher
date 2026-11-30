@@ -502,11 +502,83 @@ check(
   /const size = \{ w: paperRect\.width \/ scale, h: paperRect\.height \/ scale \}/.test(area),
   'a measured far edge, not a derived one'
 );
+/* ---- the observer follows the active artboard ------------------------------------------------ */
 check(
-  'the cursor uses a measured unit per axis',
-  /const unitX = rulerPaperSize\.w > 0 && activePage\.width > 0 \? rulerPaperSize\.w \/ activePage\.width : fallback/.test(area) &&
-    /const unitY = rulerPaperSize\.h > 0 && activePage\.height > 0 \? rulerPaperSize\.h \/ activePage\.height : fallback/.test(area),
-  'one unit for both axes is how a hairline drifts on the wrong axis'
+  'the ResizeObserver effect re-attaches when the active artboard changes',
+  /\}, \[[\s\S]*?project\.activePageIndex,[\s\S]*?activePage\.id,[\s\S]*?\]\);/.test(area),
+  'the observed node is looked up once: without these, switching artboards leaves it bound to the old paper'
+);
+check(
+  'the observer effect depends on the paper size and view',
+  (() => {
+    const i = area.indexOf('const observer = typeof ResizeObserver');
+    if (i < 0) return false;
+    const tail = area.slice(i, i + 2600);
+    return /activePage\.width/.test(tail) && /activePage\.height/.test(tail) && /isEditingMaster/.test(tail) && /rulerVisible/.test(tail);
+  })(),
+  'a page-size change on the newly active artboard must re-attach too'
+);
+check(
+  'the observed element is re-queried from the DOM, not captured',
+  /activePaperEl\(\),? ?\]/.test(area) || /for \(const el of \[viewport, topStripRef\.current, leftStripRef\.current, activePaperEl\(\)\]\)/.test(area),
+  'observing a captured node is what left it bound to the previous artboard'
+);
+
+/* ---- the view keeps being measured while it moves -------------------------------------------- */
+check(
+  'a settle loop measures while the view moves without an event',
+  /const settleRaf = useCallback/.test(area) && /settleFrameRef\.current = window\.requestAnimationFrame\(settleRaf\)/.test(area),
+  'live zoom paints --sp-zoom for 180ms and panel room animates padding for 160ms, raising no event'
+);
+check(
+  'the settle loop stops when two frames agree',
+  /const settled = now === settleLastRef\.current;/.test(area) && /if \(settled\) \{[\s\S]{0,80}settleFrameRef\.current = null;/.test(area),
+  'a loop that never settles is a permanent rAF burn'
+);
+check(
+  'motion is captured from scroll, wheel and press',
+  /addEventListener\('scroll', onMotion, \{ capture: true/.test(area) &&
+    /addEventListener\('wheel', onMotion/.test(area) &&
+    /addEventListener\('mousedown', onMotion/.test(area),
+  'scroll does not bubble; a drag delivers mousemove to nobody who measures'
+);
+check(
+  'idle pointer movement does not start the settle loop',
+  (() => {
+    const i = area.indexOf('onPointerMove={handleWorkspacePointerMove}');
+    return i > 0 && !/startSettle/.test(area.slice(i - 400, i));
+  })(),
+  'measuring on every idle pointer move is most of the frame budget'
+);
+
+check(
+  'the cursor is mapped from workspace pointer coordinates',
+  // The old tracker took a page-local design `(x, y)` and multiplied by a per-axis unit, which only works on the
+  // page that raised the event. The hairline is now the pointer's own position against the two ruler strips.
+  /const nextX = \(point\.clientX - topRect\.left\) \/ scale/.test(area) &&
+    /const nextY = \(point\.clientY - leftRect\.top\) \/ scale/.test(area),
+  'the hairline must be the pointer position in the track, not a page-local coordinate'
+);
+check(
+  'the old per-page cursor path is gone',
+  !/rulerOrigin\.x \+ x \* unitX/.test(area) && !/handleCursorMove/.test(area),
+  'a page-local cursor mapping leaves the hairline stale over inactive artboards and the pasteboard'
+);
+check(
+  'the workspace tracks the pointer, not a page',
+  /onPointerMove=\{handleWorkspacePointerMove\}/.test(area) && /onPointerLeave=\{handleWorkspacePointerLeave\}/.test(area),
+  'the listener has to be on the workspace, which is the only surface that spans every artboard'
+);
+check(
+  'leaving the workspace retires the hairline',
+  /cursorPointRef\.current = null;/.test(area) && /setRulerCursor\(\(old\) => \(old\.x === undefined/.test(area),
+  'a stale hairline that outlives the pointer is the "inactive artboard jump"'
+);
+check(
+  'pointer frames are throttled to one in flight',
+  /if \(cursorFrameRef\.current !== null\) return;/.test(area) &&
+    /cursorFrameRef\.current = window\.requestAnimationFrame\(paintCursor\)/.test(area),
+  'a 1000 Hz pointer must not queue 1000 renders'
 );
 check(
   'both rulers are handed the measured paper length before the origin',

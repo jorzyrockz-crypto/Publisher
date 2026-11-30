@@ -48,13 +48,11 @@ interface PageCanvasProps {
   pageIndex?: number;
   cursorX?: number;
   cursorY?: number;
-  onCursorMove?: (x: number, y: number) => void;
 }
 
 export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
   page,
   pageIndex,
-  onCursorMove,
 }) => {
   const {
     project,
@@ -268,9 +266,10 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
+    // The ruler's hairline is tracked on the workspace in `CanvasArea`, not per page: a page-local coordinate
+    // freezes the hairline over every artboard this one does not own.
     const x = Math.round((e.clientX - rect.left) / zoom);
     const y = Math.round((e.clientY - rect.top) / zoom);
-    if (onCursorMove) onCursorMove(x, y);
 
     if (marquee) {
       setMarquee((prev) => (prev ? { ...prev, currentX: x, currentY: y } : null));
