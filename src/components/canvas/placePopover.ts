@@ -27,7 +27,22 @@ export function placePopover(
   point: { x: number; y: number },
   size: { width: number; height: number },
   viewport: { width: number; height: number },
-  prefer: { x?: 'right' | 'left'; y?: 'below' | 'above' } = {}
+  prefer: { x?: 'right' | 'left'; y?: 'below' | 'above' } = {},
+  /**
+   * The shell's UI scale — `liveUiScale()`, which is 1.1 on a 1600 px window and 1.25 on a 1920 px one.
+   *
+   * It has to be here because `html { zoom: … }` splits this function across two coordinate spaces, and getting
+   * that wrong is the "context menu opens far from the pointer" bug:
+   *
+   *   - `clientX`/`clientY`, `getBoundingClientRect()` and `window.innerWidth` are all **visual** pixels.
+   *   - An inline `left`/`top` on the menu, which lives inside the zoomed subtree, is a **layout** length.
+   *
+   * So every distance is computed in visual pixels — that is the space the pointer and the window are measured
+   * in, and the space the flip decisions belong to — and only the three returned lengths are divided at the end.
+   * Skipping that division placed the menu at `scale × the pointer`, 25 % too far from the origin on both axes at
+   * 1.25×, which reads as a menu that opened somewhere else entirely.
+   */
+  scale = 1
 ): { left: number; top: number; side: 'right' | 'left'; flip: 'below' | 'above'; maxHeight: number } {
   const preferX = prefer.x ?? 'right';
   const preferY = prefer.y ?? 'below';
@@ -68,6 +83,10 @@ export function placePopover(
   const left = Math.max(GAP, Math.min(wanted, viewport.width - size.width - GAP));
   const top = Math.max(GAP, Math.min(wantedTop, viewport.height - effectiveHeight - GAP));
 
-  return { left, top, side, flip, maxHeight };
+  // Visual → layout, once, for the three values that become CSS lengths. A hostile scale (0, negative, NaN)
+  // would divide the menu into nonsense, so it falls back to 1 — a menu in the wrong place beats one off screen.
+  const toLayout = (value: number) => (Number.isFinite(scale) && scale > 0 ? value / scale : value);
+
+  return { left: toLayout(left), top: toLayout(top), side, flip, maxHeight: toLayout(maxHeight) };
 }
 
