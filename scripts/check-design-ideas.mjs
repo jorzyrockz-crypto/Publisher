@@ -73,10 +73,39 @@ try {
   assert.ok(ranked.some((item) => item.id === 'composition-editorial'), 'editorial reframe should appear in ranked suggestions');
   assert.ok(ranked.some((item) => item.id === 'composition-centered'), 'centered showcase should appear in ranked suggestions');
   assert.ok(ranked.every((item) => item.page.elements.length >= page.elements.length), 'suggestions must retain all original page elements');
+  const certificatePage = {
+    ...page,
+    id: 'formal-certificate',
+    name: 'Certificate of Excellence',
+    elements: [
+      makeText('certificate-title', 'CERTIFICATE OF EXCELLENCE', 100, 90, 616, 64, 38),
+      makeText('certificate-intro', 'THIS CERTIFICATE IS PROUDLY CONFERRED UPON', 140, 180, 536, 24, 13),
+      makeText('certificate-recipient', 'Alexander Mitchell', 120, 230, 576, 54, 30),
+      makeText('certificate-citation', 'In recognition of outstanding dedication and exceptional leadership.', 120, 330, 576, 72, 15),
+      makeText('certificate-signatory-one', 'Victoria Sterling\\nExecutive Director', 100, 800, 240, 52, 12),
+      makeText('certificate-signatory-two', 'Jonathan Reynolds\\nChairman of the Board', 476, 800, 240, 52, 12),
+      { id: 'signature-rule-one', type: 'line', name: 'Signature Line', x: 100, y: 790, width: 240, height: 2, rotation: 0, zIndex: 2, strokeColor: '#777777', strokeWidth: 1 },
+      { id: 'signature-rule-two', type: 'line', name: 'Signature Line', x: 476, y: 790, width: 240, height: 2, rotation: 0, zIndex: 2, strokeColor: '#777777', strokeWidth: 1 },
+      { id: 'official-seal', type: 'image', name: 'Official Seal', x: 370, y: 520, width: 76, height: 76, rotation: 0, zIndex: 3, src: 'data:image/png;base64,AA==', isSticker: true },
+    ],
+  };
+  const certificateRecommendations = generateDesignRecommendations(certificatePage);
+  assert.equal(certificateRecommendations.length, 3, 'certificates should receive a focused set of three formal treatments');
+  assert.ok(certificateRecommendations.every((item) => item.id.startsWith('certificate-')),
+    'certificate suggestions must exclude generic poster, playful, bento and collage recipes');
+  const certificateRanked = rankDesignCandidates(certificatePage, null, { limit: 12, feedback: {} });
+  assert.ok(certificateRanked.every((item) => item.id.startsWith('certificate-') || item.id === 'document-tidy'),
+    'certificate ranking must not reintroduce generic recomposition candidates');
+  assert.ok(certificateRanked.every((item) =>
+    ['certificate-title', 'certificate-recipient', 'certificate-citation', 'certificate-signatory-one', 'certificate-signatory-two', 'official-seal']
+      .every((id) => item.page.elements.some((element) => element.id === id))
+  ), 'all certificate treatments must preserve the title, recipient, citation, signatories and seal');
+
   console.log('PASS structural composition variants are generated');
   console.log('PASS editorial and centered variants enter the ranked Design Ideas list');
   console.log('PASS ranked suggestions preserve original page content');
   console.log('PASS Swiss Grid is available and photo collage is conditional on an existing photo');
+  console.log('PASS certificate suggestions stay formal and preserve required certificate content');
 } finally {
   await server.close();
 }
