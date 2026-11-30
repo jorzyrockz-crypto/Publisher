@@ -13,7 +13,7 @@ try {
   const { TEMPLATE_DEFINITIONS, TEMPLATES } = await server.ssrLoadModule('/src/constants/templates.ts');
   const byId = new Map(TEMPLATES.map((template) => [template.id, template]));
   const failures = [];
-  const counts = { templates: TEMPLATES.length, pages: 0, elements: 0, text: 0, taggedText: 0, missingAssets: 0 };
+  const counts = { templates: TEMPLATES.length, pages: 0, elements: 0, text: 0, taggedText: 0, safeMarginViolations: 0, missingAssets: 0 };
   const rows = [];
 
   const neon = new Set(['#00ff00', '#00ffff', '#ff00ff']);
@@ -68,6 +68,18 @@ try {
         if (el.type === 'text') {
           liveText += 1;
           if (!el.fontRole) liveUntagged += 1;
+          const margins = livePage.margins;
+          const safeRight = livePage.width - margins.right;
+          const safeBottom = livePage.height - margins.bottom;
+          const outsideSafeArea =
+            el.x < margins.left - 1 ||
+            el.y < margins.top - 1 ||
+            el.x + el.width > safeRight + 1 ||
+            el.y + el.height > safeBottom + 1;
+          if (outsideSafeArea) {
+            counts.safeMarginViolations += 1;
+            check(false, `${original.id}: page ${pageIndex + 1} text "${String(el.text).slice(0, 36)}" crosses configured safe margins`);
+          }
         }
       }
     }
@@ -88,7 +100,7 @@ try {
   }
 
   console.log(`Template structural audit: ${counts.templates} templates · ${counts.pages} pages · ${counts.elements} source elements · ${counts.text} editable text boxes`);
-  console.log(`Live catalogue: ${counts.taggedText} text boxes with explicit font roles`);
+  console.log(`Live catalogue: ${counts.taggedText} text boxes with explicit font roles · ${counts.safeMarginViolations} safe-margin violations`);
   const actions = rows.reduce((acc, row) => (acc[row.action] = (acc[row.action] || 0) + 1, acc), {});
   console.log(`Classification: ${JSON.stringify(actions)}`);
   for (const row of rows) console.log(`[${row.action}] ${row.name} — ${row.issues}`);
@@ -97,7 +109,7 @@ try {
     console.error(`\n${failures.length} template audit failure(s):\n${failures.join('\n')}\n`);
     process.exitCode = 1;
   } else {
-    console.log('\nAll template structure, editability-role and print-palette checks passed.');
+    console.log('\nAll template structure, safe-margin, editability-role and print-palette checks passed.');
   }
 } finally {
   await server.close();
