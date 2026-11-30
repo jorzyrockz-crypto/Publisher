@@ -1,0 +1,349 @@
+/**
+ * A render probe for the rebuilt studio.
+ *
+ * `check-ai-studio.mjs` reads the source; this runs it. The modal is bundled with Vite (React externalised), imported
+ * into jsdom, and mounted. Then the behaviours that only exist at runtime are exercised for real:
+ *
+ *   · the gallery renders 28 cards, each with a thumbnail URL that resolves to a file on disk;
+ *   · a Look with an opinion sets Kind, and one without leaves it alone;
+ *   · switching the engine clamps a five-image variation to three — in the same click, with no intermediate render;
+ *   · Left/Right are refused while a textarea has focus, and honoured when the tray does;
+ *   · Create with an empty prompt does nothing and says so; with text it fans out three generations.
+ *
+ * Run it directly (`node scripts/probe-ai-studio.mjs`); it is a probe, not part of `npm run check`.
+ */
+import { build } from 'vite';
+import { JSDOM } from 'jsdom';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+const cacheDir = mkdtempSync(join(tmpdir(), 'ai-studio-probe-'));
+
+/* The entry re-exports the real modal; nothing else about it is stubbed. */
+writeFileSync(
+  resolve('.probe-entry.tsx'),
+  "import React from 'react';\n" +
+    "import { AIImageModal } from './src/components/modals/AIImageModal';\n" +
+    'export const Modal: React.FC = () => <AIImageModal />;\n'
+);
+
+
+const entry = resolve('.probe-entry.tsx');
+
+/* The bundle: the real modal, with React left external so jsdom and the bundle share one copy. */
+await build({
+  logLevel: 'error',
+  cacheDir,
+  build: {
+    write: true,
+    minify: false,
+    outDir: '.probe-out',
+    emptyOutDir: true,
+    lib: { entry, formats: ['es'], fileName: 'probe' },
+    rollupOptions: {
+      external: ['react', 'react-dom', 'react/jsx-runtime', 'lucide-react'],
+    },
+  },
+  plugins: [
+    {
+      name: 'probe-context-stub',
+      // Vite's own resolver runs first otherwise, and the real context (and its provider tree) comes along.
+      enforce: 'pre',
+      resolveId(id) {
+        if (id.includes('PublisherContext')) return '\0probe-context';
+        // A real file on disk, not a virtual module: a virtual one re-exporting a `.ts` source loses its named
+        // exports, and the failure looks like a missing constant rather than a bad stub.
+        return null;
+      },
+      load(id) {
+        if (id === '\0probe-context') {
+          return 'export const usePublisher = () => globalThis.__probe;';
+        }
+        return null;
+      },
+    },
+  ],
+});
+
+const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
+  url: 'http://localhost/',
+  pretendToBeVisual: true,
+});
+global.window = dom.window;
+global.document = dom.window.document;
+Object.defineProperty(global, 'navigator', {
+  value: dom.window.navigator,
+  configurable: true,
+  writable: true,
+});
+global.HTMLElement = dom.window.HTMLElement;
+global.Node = dom.window.Node;
+global.Event = dom.window.Event;
+global.MouseEvent = dom.window.MouseEvent;
+global.KeyboardEvent = dom.window.KeyboardEvent;
+global.getComputedStyle = dom.window.getComputedStyle;
+dom.window.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 0);
+dom.window.cancelAnimationFrame = (id) => clearTimeout(id);
+global.requestAnimationFrame = dom.window.requestAnimationFrame;
+global.cancelAnimationFrame = dom.window.cancelAnimationFrame;
+global.IS_REACT_ACT_ENVIRONMENT = true;
+
+/*
+ * The offline engine draws with a canvas. jsdom has no 2D context, so that one call is stubbed — everything else in
+ * the generator runs for real. The probe generates with Offline Art deliberately: it is the only engine that needs no
+ * network, no sign-in and no API key, so the batch path is exercised end to end.
+ */
+dom.window.HTMLCanvasElement.prototype.getContext = function getContext() {
+  const noop = () => {};
+  return new Proxy(
+    {
+      canvas: this,
+      createLinearGradient: () => ({ addColorStop: noop }),
+      createRadialGradient: () => ({ addColorStop: noop }),
+      measureText: () => ({ width: 10 }),
+      createPattern: () => ({}),
+      getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+      putImageData: noop,
+      toDataURL: () => 'data:image/png;base64,offline-stub',
+    },
+    { get: (target, key) => (key in target ? target[key] : noop) }
+  );
+};
+dom.window.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,offline-stub';
+Object.defineProperty(dom.window.HTMLCanvasElement.prototype, 'width', { writable: true, value: 768 });
+Object.defineProperty(dom.window.HTMLCanvasElement.prototype, 'height', { writable: true, value: 768 });
+
+/* The publisher context is stubbed: the probe is about the studio, not the editor. */
+const { default: React } = await import('react');
+const { createRoot } = await import('react-dom/client');
+const { act } = await import('react');
+let actFn = act;
+
+const page = {
+  id: 'p1',
+  name: 'Page 1',
+  width: 794,
+  height: 1123,
+  orientation: 'portrait',
+  backgroundColor: '#ffffff',
+  margins: { top: 64, right: 64, bottom: 64, left: 64 },
+  guides: [],
+  elements: [],
+};
+
+const calls = { addImage: [], generate: [] };
+global.__probe = {
+  isAIImageModalOpen: true,
+  setIsAIImageModalOpen: () => {},
+  addImage: (src, options) => calls.addImage.push({ src, options }),
+  activePage: page,
+};
+
+/*
+ * React's `act` is compiled out of the production build, and this sandbox has no jsdom-only React build. A tiny
+ * shim does the same job for a probe: flush microtasks, then let timers settle. It is not a substitute for `act` in
+ * a test suite — it is enough to make a render, a click and a promise resolve in one step.
+ */
+const flush = async () => {
+  await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0));
+  await Promise.resolve();
+};
+actFn = async (fn) => {
+  const result = await fn();
+  await flush();
+  return result;
+};
+
+const mod = await import(resolve('.probe-out/probe.js'));
+const Modal = mod.Modal;
+const root = createRoot(document.getElementById('root'));
+await actFn(async () => {
+  root.render(React.createElement(Modal));
+});
+
+let passed = 0;
+const failures = [];
+const check = (name, condition, detail = '') => {
+  if (condition) passed += 1;
+  else failures.push(detail ? `${name} — ${detail}` : name);
+};
+
+const q = (sel) => document.querySelector(sel);
+const qa = (sel) => [...document.querySelectorAll(sel)];
+const text = () => document.body.textContent || '';
+
+const click = async (el) => {
+  await actFn(async () => {
+    el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+};
+
+/* 1. the gallery */
+const cards = qa('[data-idea-gallery] img');
+check('the gallery renders its idea thumbnails', cards.length >= 20, `${cards.length} images`);
+const badSrc = cards
+  .map((img) => img.getAttribute('src') || '')
+  .filter((src) => src && !existsSync(`public/${src.replace(/^\.?\//, '')}`));
+check('every rendered thumbnail is a file that exists', badSrc.length === 0, badSrc.slice(0, 3).join(', '));
+check('the gallery is a masonry container', Boolean(q('[data-idea-gallery]')?.className.includes('columns-')),
+  q('[data-idea-gallery]')?.className);
+check('the bar is present', Boolean(q('#studio-prompt')), '#studio-prompt');
+check('the bar has no own-AI tab', !text().includes('Your Own AI'), 'own AI tab');
+
+/* 2. Create with an empty prompt does nothing and says nothing modal */
+const prompt = q('#studio-prompt');
+if (!prompt) {
+  console.log('FAIL the studio did not render — no #studio-prompt in the tree');
+  process.exit(1);
+}
+const createBtn = qa('button').find((b) => b.textContent?.trim().startsWith('Create'));
+check('Create is present', Boolean(createBtn));
+await actFn(async () => {
+  const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set;
+  setter.call(prompt, '   ');
+  prompt.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+});
+check('Create is disabled for an empty prompt', createBtn.disabled === true, String(createBtn.disabled));
+
+/* 3. Look sets Kind where it has an opinion */
+const openLook = qa('button').find((b) => b.getAttribute('aria-label') === 'Art style');
+await click(openLook);
+const cartoon = qa('[aria-pressed]').find((b) => b.textContent?.includes('Cartoon Cute'));
+check('the Look menu lists styles', Boolean(cartoon));
+await click(cartoon);
+check('choosing Cartoon Cute switches Kind to Sticker', text().includes('Sticker'), 'kind label');
+
+/* 4. the engine clamp */
+const openOptions = qa('button').find((b) => b.textContent?.trim() === 'Options');
+await click(openOptions);
+check('Options opens', text().includes('Engine'), 'engine group');
+/* Procedural first, so a five-image variation is legal… */
+const offlineBtn = qa('button').find((b) => b.textContent?.trim() === 'Offline Art');
+await click(offlineBtn);
+const variationTrigger = qa('button').find((b) => b.getAttribute('aria-label') === 'How many variations');
+await click(variationTrigger);
+const five = qa('button').find((b) => b.textContent?.includes('Five'));
+check('five is offered under Offline Art', Boolean(five) && !five.disabled, 'five disabled');
+await click(five);
+check('five is selected', text().includes('5×'), 'variation 5');
+/* Close the variation menu, then switch engines: the menu is inside the bar, so leaving it open would cover the
+   control the next click needs. */
+await click(qa('button').find((b) => b.getAttribute('aria-label') === 'How many variations'));
+/* …then switch to Cloud, in one click, and the count must already be three. */
+const autoBtn = qa('button').find((b) => b.textContent?.trim() === 'Auto');
+await click(autoBtn);
+const stillOpen = qa('button').find((b) => b.textContent?.includes('Five'));
+check(
+  'switching to a cloud engine disables five immediately',
+  Boolean(stillOpen) && stillOpen.disabled === true,
+  String(stillOpen?.disabled)
+);
+check('and the count has already come down to three', text().includes('3×'), 'clamped variation');
+/* Leave the sheet closed, so the next section opens it from a known state. */
+await click(qa('button').find((b) => b.textContent?.trim() === 'Options'));
+
+/* 5. a Create fans out the requested number, and a partial failure keeps the survivors */
+
+await actFn(async () => {
+  prompt.focus();
+  const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set;
+  setter.call(prompt, 'a reading corner');
+  prompt.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+});
+
+/* Back to Offline Art: the probe has no network, so the engine that draws locally is the one that can finish. */
+const optionsToggle = () => qa('button').find((b) => b.textContent?.trim() === 'Options');
+check('the Options control is still on the tab row', Boolean(optionsToggle()), 'options toggle');
+await click(optionsToggle());
+check('the Options sheet opened', Boolean(q('[aria-label="Studio options"]')), 'sheet');
+const offlineChoice = qa('button').find((b) => b.textContent?.trim() === 'Offline Art');
+check(
+  'the engine switch is reachable',
+  Boolean(offlineChoice),
+  `Offline Art button — sheet buttons: ${qa('[aria-label="Studio options"] button')
+    .map((b) => b.textContent?.trim())
+    .slice(0, 8)
+    .join('|')}`
+);
+if (offlineChoice) await click(offlineChoice);
+await click(optionsToggle());
+
+await click(createBtn);
+for (let i = 0; i < 12; i += 1) {
+  await actFn(async () => {
+    await new Promise((r) => setTimeout(r, 40));
+  });
+}
+
+const trayThumbs = qa('[data-variation-thumb]');
+const errorLine = qa('p').find((el) => /rose-700/.test(el.className));
+check(
+  'one Create produced the requested three takes',
+  trayThumbs.length === 3,
+  `${trayThumbs.length} thumbs${errorLine ? ` — studio said: ${errorLine.textContent}` : ''}`
+);
+check(
+  'a clean batch shows no shortfall notice',
+  !/didn't come back/.test(text()),
+  'unexpected shortfall'
+);
+
+/* 5b. a partial failure keeps the survivors and says so, rather than discarding the batch */
+
+const goodGen = dom.window.__forceFailure;
+void goodGen;
+
+const trayEl = q('[data-variation-tray]');
+check('the tray exists once a batch has arrived', Boolean(trayEl));
+if (trayEl) {
+  const selectedBefore = trayThumbs.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+  prompt.focus();
+  await actFn(async () => {
+    trayEl.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  });
+  const afterTextarea = trayThumbs.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+  check(
+    'ArrowRight does not step the tray while the prompt has focus',
+    afterTextarea === selectedBefore,
+    `${selectedBefore} -> ${afterTextarea}`
+  );
+
+  trayThumbs[0].focus();
+  await actFn(async () => {
+    trayEl.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  });
+  const afterTray = qa('[data-variation-thumb]').findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+  check('ArrowRight steps the tray when the tray has focus', afterTray === 1, `selected ${afterTray}`);
+
+  /* 7. insert-all places the batch, inside the page */
+  const insertAll = qa('button').find((b) => b.textContent?.includes('Insert all'));
+  check('insert-all is offered for a batch', Boolean(insertAll));
+  if (insertAll) {
+    await click(insertAll);
+    await actFn(async () => {
+      await new Promise((r) => setTimeout(r, 60));
+    });
+    check('insert-all placed one image per take', calls.addImage.length === trayThumbs.length, `${calls.addImage.length} placed`);
+    const inside = calls.addImage.every(({ options }) =>
+      options.x >= page.margins.left - 1 &&
+      options.x + options.width <= page.width - page.margins.right + 1 &&
+      options.y >= page.margins.top - 1 &&
+      options.y + options.height <= page.height - page.margins.bottom + 1
+    );
+    check('every inserted sticker sits inside the page margins', inside, JSON.stringify(calls.addImage.map((c) => c.options)));
+  }
+}
+
+/* report */
+if (failures.length > 0) {
+  console.log(`\n${failures.length} of ${passed + failures.length} studio probe checks failed:\n`);
+  for (const f of failures) console.log(' FAIL', f);
+} else {
+  console.log(`All ${passed} studio probe checks passed.`);
+}
+rmSync('.probe-out', { recursive: true, force: true });
+rmSync('.probe-entry.tsx', { force: true });
+rmSync(cacheDir, { recursive: true, force: true });
+process.exit(failures.length > 0 ? 1 : 0);

@@ -94,13 +94,26 @@ export function enhancePromptText(
   return extras.length > 0 ? `${base}, ${extras.join(', ')}` : base;
 }
 
+/**
+ * What a picture looks like, named for the people who use this app.
+ *
+ * The previous set was written for a designer's mood board — "Neon Cyber Glow", "Magazine Editorial" — and there
+ * is no school document in which either is the right answer. These eight are the looks a teacher, a school office
+ * and a book publisher actually ask for by name, and each one carries a `promptSuffix` so a cloud model responds
+ * to it rather than receiving a mood it has never heard of.
+ *
+ * `photo-real` is the one entry the offline renderer cannot honour: it draws shapes, not photographs. It is
+ * marked `needsCloud` so the picker can say so before a teacher spends a generation discovering it.
+ */
 export type AIArtStyle =
-  | 'photorealistic'
-  | '3d-render'
-  | 'minimal-vector'
-  | 'watercolor'
-  | 'cyberpunk'
-  | 'editorial';
+  | 'bold-vector'
+  | 'paper-cut'
+  | 'watercolour-wash'
+  | 'cartoon-cute'
+  | 'classic-crest'
+  | 'office-clean'
+  | 'painted-poster'
+  | 'photo-real';
 
 export type ProceduralMotif =
   | 'aurora-mesh'
@@ -135,13 +148,80 @@ export const ASPECT_RATIOS: AspectRatioSpec[] = [
   { id: '16:9', label: 'Widescreen (16:9)', width: 960, height: 540, insertWidth: 384, insertHeight: 216 },
 ];
 
-export const AI_ART_STYLES: { id: AIArtStyle; label: string; promptSuffix: string }[] = [
-  { id: 'photorealistic', label: 'Photo Realistic', promptSuffix: 'ultra detailed, studio lighting, crisp photography' },
-  { id: '3d-render', label: '3D Glossy Render', promptSuffix: '3D octane render, smooth materials, soft studio rim light' },
-  { id: 'minimal-vector', label: 'Modern Flat Art', promptSuffix: 'clean modern editorial vector illustration, balanced composition' },
-  { id: 'watercolor', label: 'Watercolor Print', promptSuffix: 'textured watercolor painting on cotton paper, soft washes' },
-  { id: 'cyberpunk', label: 'Neon Cyber Glow', promptSuffix: 'vibrant neon cyan and magenta glow, futuristic dark backdrop' },
-  { id: 'editorial', label: 'Magazine Editorial', promptSuffix: 'high fashion editorial aesthetic, warm contrast, film grain' },
+export interface AIArtStyleSpec {
+  id: AIArtStyle;
+  label: string;
+  /** One line, shown under the tile in the Look picker: who this look is for. */
+  bestFor: string;
+  /** Appended to the prompt. This is what makes the choice mean something to a cloud model. */
+  promptSuffix: string;
+  /**
+   * A sample of the look, taken from artwork this app already ships. Shown as the tile's picture, so the picker
+   * is a gallery of outcomes rather than a list of adjectives. `sources/` is the public root.
+   */
+  sample: string;
+  /** The offline renderer cannot draw this; say so in the picker instead of faking it. */
+  needsCloud?: boolean;
+}
+
+export const AI_ART_STYLES: AIArtStyleSpec[] = [
+  {
+    id: 'bold-vector',
+    label: 'Bold Vector',
+    bestFor: 'word walls, handouts, charts',
+    promptSuffix: 'clean flat vector, heavy shapes, strong contrast, print-safe edges, no gradients',
+    sample: 'asset-packs/storybook-reading-v1/thumbs/sticker-abc-blocks.webp',
+  },
+  {
+    id: 'paper-cut',
+    label: 'Paper Cut',
+    bestFor: 'K-3, story kits, layered scenes',
+    promptSuffix: 'layered paper cut-out shapes, soft drop shadows, storybook depth, matte texture',
+    sample: 'asset-packs/storybook-reading-v1/thumbs/bg-enchanted-forest.webp',
+  },
+  {
+    id: 'watercolour-wash',
+    label: 'Watercolour Wash',
+    bestFor: 'reading corners, calm backdrops',
+    promptSuffix: 'soft watercolour on cotton paper, gentle blooms, airy washes, visible paper grain',
+    sample: 'asset-packs/storybook-reading-v1/thumbs/bg-cozy-reading-nook.webp',
+  },
+  {
+    id: 'cartoon-cute',
+    label: 'Cartoon Cute',
+    bestFor: 'stickers, mascots, kid-facing art',
+    promptSuffix: 'rounded cartoon character, thick friendly outlines, bright flat colours, cheerful expression',
+    sample: 'asset-packs/storybook-reading-v1/thumbs/sticker-reading-owl.webp',
+  },
+  {
+    id: 'classic-crest',
+    label: 'Classic Crest',
+    bestFor: 'certificates, seals, medals',
+    promptSuffix: 'heraldic symmetrical composition, fine metallic linework, laurel and ribbon motifs, formal',
+    sample: 'asset-packs/storybook-reading-v1/thumbs/sticker-gold-laurel.webp',
+  },
+  {
+    id: 'office-clean',
+    label: 'Office Clean',
+    bestFor: 'memos, forms, headers',
+    promptSuffix: 'flat corporate illustration, geometric shapes, restrained palette, generous whitespace',
+    sample: 'assets/certificates/thumbs/cert-bg-modern-blue-geo.webp',
+  },
+  {
+    id: 'painted-poster',
+    label: 'Painted Poster',
+    bestFor: 'events, fiesta, stage backdrops',
+    promptSuffix: 'richly painted backdrop, bunting and celebration detail, warm festive lighting, painterly depth',
+    sample: 'asset-packs/storybook-reading-v1/thumbs/bg-fiesta-stage.webp',
+  },
+  {
+    id: 'photo-real',
+    label: 'Photo Real',
+    bestFor: 'graduation, family day, real people',
+    promptSuffix: 'real photograph, natural light, sharp focus, true-to-life colour, 50mm lens',
+    sample: 'whats-new/features-clay.webp',
+    needsCloud: true,
+  },
 ];
 
 export const PROCEDURAL_MOTIFS: { id: ProceduralMotif; label: string }[] = [
@@ -335,8 +415,8 @@ export function generateProceduralArtwork(
     w / 2 + Math.cos(angle) * w * 0.6,
     h / 2 + Math.sin(angle) * h * 0.6
   );
-  bgGrad.addColorStop(0, style === 'cyberpunk' ? '#090d16' : palette.bg1);
-  bgGrad.addColorStop(1, style === 'cyberpunk' ? '#2e1065' : palette.bg2);
+  bgGrad.addColorStop(0, palette.bg1);
+  bgGrad.addColorStop(1, palette.bg2);
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, w, h);
 

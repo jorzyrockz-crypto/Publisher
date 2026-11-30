@@ -19,9 +19,12 @@
  *
  *   npm run check:modals
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+
 import { fileURLToPath } from 'node:url';
+
+const isFile = (path) => statSync(path).isFile();
 
 let passed = 0;
 const failures = [];
@@ -332,9 +335,28 @@ check('the greedy pattern is gone', !/\[\^}\]\+/.test(bulk), '`[^}]+` reintroduc
   // splash screen and the toast/alert overlay — which have no card to cap and therefore nothing to scroll. The
   // rule is narrowed by the property that makes it meaningful, not by a list of filenames that a new file could
   // simply not be added to.
-  const capped = overlays.filter((file) => /max-h-/.test(readFileSync(file, 'utf8')));
+  /**
+   * A modal's body no longer has to live in its own file. Create's gallery, tray and options sheet are four
+   * components under `aiStudio/`, and the scrolling region is inside them — so reading the single entry file
+   * reported a modal that scrolls perfectly well as unscrollable.
+   *
+   * The set is derived from the file's own relative imports rather than a directory name guessed from the filename,
+   * so any modal that grows sub-components is covered without this gate being edited again.
+   */
+  const withLocalImports = (file) => {
+    const source = readFileSync(file, 'utf8');
+    const siblings = [...source.matchAll(/from '\.\/([^']+)'/g)]
+      .map(([, rel]) => join(dirname(file), rel))
+      .flatMap((candidate) =>
+        [candidate, `${candidate}.tsx`, `${candidate}.ts`].filter((path) => existsSync(path) && isFile(path))
+      );
+    return [file, ...siblings]
+      .map((path) => readFileSync(path, 'utf8'))
+      .join('\n');
+  };
+  const capped = overlays.filter((file) => /max-h-/.test(withLocalImports(file)));
   const unscrollable = capped.filter(
-    (file) => !/overflow-y-auto|overflow-auto/.test(readFileSync(file, 'utf8'))
+    (file) => !/overflow-y-auto|overflow-auto/.test(withLocalImports(file))
   );
   check('every modal has a scrolling region inside its cap', unscrollable.length === 0, unscrollable.join(', '));
 }

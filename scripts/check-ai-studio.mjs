@@ -1,0 +1,325 @@
+/**
+ * The Create studio's behaviour, held to the rules the redesign promised.
+ *
+ * The old modal had no gate at all: `check-performance` only mentioned it as a lazy chunk. That is how it became a
+ * three-column form with a second tab whose main control could never work. This file asserts the things that are easy
+ * to regress quietly — the bar's shape, the engine's variation cap, the palette staying with the engine that reads it,
+ * every idea having artwork that exists on disk, and the arithmetic that places a batch on a page.
+ *
+ * Gates read usage, not prose: a comment explaining a bug must not satisfy the check that looks for the fix.
+ *
+ *   npm run check:ai-studio
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+
+let passed = 0;
+const failures = [];
+const check = (name, condition, detail = '') => {
+  if (condition) passed += 1;
+  else failures.push(detail ? `${name} — ${detail}` : name);
+};
+
+const read = (path) => readFileSync(path, 'utf8');
+const MODAL = 'src/components/modals/AIImageModal.tsx';
+const BAR = 'src/components/modals/aiStudio/PromptBar.tsx';
+const OPTIONS = 'src/components/modals/aiStudio/OptionsSheet.tsx';
+const GALLERY = 'src/components/modals/aiStudio/IdeaGallery.tsx';
+const TRAY = 'src/components/modals/aiStudio/ResultTray.tsx';
+const TRAY_KEYS = 'src/components/modals/aiStudio/useVariationTray.ts';
+const BAR_OPTIONS = 'src/constants/studioBarOptions.ts';
+const ART = 'src/constants/promptLibraryArt.ts';
+const STYLES = 'src/utils/aiImageGenerator.ts';
+const LIBRARY = 'src/constants/promptLibrary.ts';
+const LAYOUT = 'src/utils/studioInsertLayout.ts';
+
+const modal = read(MODAL);
+const bar = read(BAR);
+const options = read(OPTIONS);
+const gallery = read(GALLERY);
+const tray = read(TRAY);
+const trayKeys = read(TRAY_KEYS);
+const barOptions = read(BAR_OPTIONS);
+const art = read(ART);
+const styles = read(STYLES);
+const library = read(LIBRARY);
+
+/* ── 1. the own-AI workflow is gone from the modal ─────────────────────────────────────── */
+
+const REMOVED_TOKENS = [
+  'studioTab',
+  'aiProvider',
+  'customAiUrl',
+  'handleCopyAndOpen',
+  'importedThisSession',
+  'companionProviders',
+  'openCompanionWindow',
+];
+for (const token of REMOVED_TOKENS) {
+  check(
+    `the modal no longer carries the own-AI workflow (${token})`,
+    !modal.includes(token),
+    token
+  );
+}
+
+check(
+  'the assistant tab still exists for anyone who needs their own AI',
+  existsSync('src/components/workspace/AssistantTabPanel.tsx') &&
+    read('src/components/workspace/AssistantTabPanel.tsx').includes('composePrompt'),
+  'AssistantTabPanel.tsx'
+);
+
+/* ── 2. the bar is five segments, and the prompt is the only one that flexes ──────────── */
+
+const segmentCount = (bar.match(/<Popover/g) ?? []).length;
+check('the bar has four menu segments plus Create', segmentCount === 4, `${segmentCount} popovers`);
+check(
+  'Create is the last control on the bar',
+  bar.indexOf('<span>Create</span>') > bar.lastIndexOf('<Popover'),
+  'Create after the last Popover'
+);
+
+check(
+  'the prompt segment flexes and keeps a 220px floor',
+  /flex-1 min-w-\[220px\]/.test(bar),
+  'flex-1 min-w-[220px]'
+);
+const shrinkCount = (bar.match(/shrink-0/g) ?? []).length;
+check(
+  'every non-flexing segment is shrink-0 (four segments + Create)',
+  shrinkCount >= 4,
+  `${shrinkCount} shrink-0`
+);
+check(
+  'no percentage widths survive on the bar',
+  !/(?:^|[\s"'])w-\[\d+%\]/.test(bar) && !/width:\s*\d+%/.test(bar),
+  'percentage width'
+);
+
+/* ── 3. the palette belongs to Offline Art, and only renders for it ───────────────────── */
+
+const optionsMarkup = options.slice(options.indexOf('return ('));
+check(
+  'the palette renders inside the procedural-only branch',
+  /\{offline && \(/.test(optionsMarkup) &&
+    optionsMarkup.indexOf('ColorInput') > optionsMarkup.indexOf('This engine only'),
+  'ColorInput under the offline branch'
+);
+/* Comments are allowed to name the palette — explaining why it left the bar is the point of writing them down. */
+const barMarkup = bar
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\/\/[^\n]*/g, '');
+check('the bar has no palette control', !/palette/i.test(barMarkup), 'palette in PromptBar markup');
+check(
+  'the offline engine still receives the palette',
+  /customPalette: useCustomPalette \? customPalette : undefined/.test(modal),
+  'generateHybridAIImage options'
+);
+
+/* ── 4. variation: allSettled, clamped at the setter, capped per engine ───────────────── */
+
+check(
+  'a batch survives partial failure (Promise.allSettled)',
+  /Promise\.allSettled\(/.test(modal) && !/await Promise\.all\(\s*\n\s*seeds/.test(modal),
+  'allSettled'
+);
+check(
+  'a short batch is reported, not thrown',
+  /setBatchShortfall\(/.test(modal) && /shortfall=/.test(modal),
+  'shortfall'
+);
+check(
+  'the engine clamp happens in the same handler as the engine change',
+  /const handleEngineChange[\s\S]{0,220}clampVariation\(v, mode\)/.test(modal),
+  'handleEngineChange'
+);
+check(
+  'variation starts at one',
+  /useState<number>\(1\)/.test(modal),
+  'initial variation'
+);
+check(
+  'only the offline engine offers five',
+  /engines: \['procedural'\]/.test(barOptions) &&
+    /maxVariationFor = \(mode: AIEngineMode\): 1 \| 3 \| 5 =>\s*\n?\s*mode === 'procedural' \? 5 : 3/.test(
+      barOptions
+    ),
+  'maxVariationFor'
+);
+check(
+  'the seed fan-out is one table, not a literal in the modal',
+  /variationSeedOffsets/.test(modal) && !/baseSeed \+ 137/.test(modal),
+  'variationSeedOffsets'
+);
+
+/* ── 5. the tray's arrow keys cannot steal a caret ───────────────────────────────────── */
+
+check(
+  'the tray refuses arrow keys from inputs, textareas and contenteditable',
+  /ownsArrowKeys/.test(trayKeys) &&
+    /TEXTAREA/.test(trayKeys) &&
+    /isContentEditable/.test(trayKeys) &&
+    /NON_TEXT_INPUT_TYPES\.has\(type\)/.test(trayKeys),
+  'ownsArrowKeys'
+);
+check(
+  'the tray is scoped to its own focus',
+  /tray\.contains\(active\)/.test(trayKeys) && /data-variation-tray/.test(tray),
+  'focus scope'
+);
+check(
+  'the tray listens on itself rather than the document',
+  /onKeyDown=\{tray\.onKeyDown\}/.test(tray) && !/document\.addEventListener\('keydown'[\s\S]{0,200}ArrowLeft/.test(trayKeys),
+  'onKeyDown binding'
+);
+
+/* ── 6. insert-all geometry fits the page ────────────────────────────────────────────── */
+
+check(
+  'insert-all places every take through the fitted layout',
+  /layoutStickerRow\(\{/.test(modal) && /layout\.slots\[i\]/.test(modal),
+  'layoutStickerRow'
+);
+check(
+  'the layout is disabled when it cannot fit rather than overflowing',
+  /insertAllFits=\{layout\.fits\}/.test(modal) && /disabled=\{!insertAllFits/.test(tray),
+  'fits'
+);
+
+/* The arithmetic itself, run rather than read. */
+const layoutProbe = execFileSync(
+  'node',
+  [
+    '--experimental-strip-types',
+    '--no-warnings',
+    '--import',
+    './scripts/ts-resolve.mjs',
+    '-e',
+    `import('./${LAYOUT}').then(({ layoutStickerRow }) => {
+       const a4 = { pageWidth: 794, pageHeight: 1123, marginLeft: 64, marginRight: 64, marginTop: 64, marginBottom: 64 };
+       const card = { pageWidth: 384, pageHeight: 200, marginLeft: 24, marginRight: 24, marginTop: 24, marginBottom: 24 };
+       const wide = layoutStickerRow({ ...a4, count: 5 });
+       const narrow = layoutStickerRow({ ...card, count: 5 });
+       const rowsOf = (l) => new Set(l.slots.map((s) => s.y)).size;
+       const inside = (l, p) => l.slots.every((s) =>
+         s.x >= p.marginLeft - 0.5 &&
+         s.x + s.size <= p.pageWidth - p.marginRight + 0.5 &&
+         s.y >= p.marginTop - 0.5 &&
+         s.y + s.size <= p.pageHeight - p.marginBottom + 0.5);
+       console.log(JSON.stringify({
+         wideFits: wide.fits,
+         wideRows: rowsOf(wide),
+         wideInside: inside(wide, a4),
+         wideSize: wide.size,
+         narrowFits: narrow.fits,
+         narrowRows: rowsOf(narrow),
+         narrowInside: inside(narrow, card),
+         narrowSize: narrow.size,
+         count: wide.slots.length,
+       }));
+     });`,
+  ],
+  { encoding: 'utf8' }
+);
+const probe = JSON.parse(layoutProbe.trim().split('\n').pop());
+check('five stickers on A4 fit on one row', probe.wideFits && probe.wideRows === 1, JSON.stringify(probe));
+check('the A4 row stays inside the margins', probe.wideInside, 'wideInside');
+check('the A4 stickers are a sensible size', probe.wideSize >= 60 && probe.wideSize <= 200, String(probe.wideSize));
+check('all five A4 slots exist', probe.count === 5, String(probe.count));
+check('a small page wraps into more rows instead of overflowing', probe.narrowInside, 'narrowInside');
+check('a small page keeps the minimum size', probe.narrowSize >= 60, String(probe.narrowSize));
+
+/* ── 7. every idea has artwork that exists, and every style is real ──────────────────── */
+
+const refs = [...art.matchAll(/'([a-z0-9-]+)':\s*\{\s*source: '(storybook|clipart|certificates)',\s*assetId: '([a-z0-9-]+)'/g)];
+check('28 ideas are mapped to artwork', refs.length === 28, `${refs.length} refs`);
+
+/* The resolver's own shape, so a doubled prefix fails here rather than in a browser. */
+{
+  const { ideaThumbUrl } = await import('../src/utils/ideaArt.ts');
+  const sample = ideaThumbUrl({ source: 'storybook', assetId: 'bg-cozy-reading-nook', alt: '' });
+  check(
+    'a thumbnail URL is relative to the site root, not to itself',
+    sample === './asset-packs/storybook-reading-v1/thumbs/bg-cozy-reading-nook.webp',
+    sample
+  );
+}
+
+const roots = {
+  storybook: 'public/asset-packs/storybook-reading-v1/thumbs',
+  clipart: 'public/assets/cliparts/school/thumbs',
+  certificates: 'public/assets/certificates/thumbs',
+};
+const missing = refs
+  .map(([, id, source, assetId]) => ({ id, path: `${roots[source]}/${assetId}.webp` }))
+  .filter(({ path }) => !existsSync(path));
+check(
+  'every idea thumbnail is a file that ships',
+  missing.length === 0,
+  missing.map((m) => `${m.id} → ${m.path}`).join(', ')
+);
+
+const libraryIds = [...library.matchAll(/^    id: '([a-z0-9-]+)',$/gm)].map((m) => m[1]);
+check('the library still holds 28 ideas', libraryIds.length === 28, `${libraryIds.length}`);
+const mappedIds = new Set(refs.map(([, id]) => id));
+const unmapped = libraryIds.filter((id) => !mappedIds.has(id));
+check('no library entry is missing its artwork', unmapped.length === 0, unmapped.join(', '));
+
+/* Style ids, from the source of truth, against every artStyle the library names. */
+const styleBlock = styles.slice(
+  styles.indexOf('export const AI_ART_STYLES'),
+  styles.indexOf('export const PROCEDURAL_MOTIFS')
+);
+const styleIds = [...styleBlock.matchAll(/id: '([a-z-]+)'/g)].map((m) => m[1]);
+check('the style list still holds eight looks', styleIds.length === 8, `${styleIds.length}: ${styleIds.join(', ')}`);
+check('cyberpunk is retired', !styleIds.includes('cyberpunk') && !/cyberpunk/.test(styles), 'cyberpunk');
+check(
+  'each style carries a sample that ships',
+  [...styles.matchAll(/sample: '([^']+)'/g)].every(([, path]) => existsSync(`public/${path}`)),
+  'sample paths'
+);
+const libraryStyles = [...library.matchAll(/artStyle: '([a-z-]+)'/g)].map((m) => m[1]);
+const badStyles = [...new Set(libraryStyles)].filter((id) => !styleIds.includes(id));
+check('every library artStyle exists in the style list', badStyles.length === 0, badStyles.join(', '));
+check('every library entry names a style', libraryStyles.length === 28, `${libraryStyles.length}`);
+
+/* ── 8. the gallery is a gallery ─────────────────────────────────────────────────────── */
+
+check(
+  'explore ideas is a masonry grid',
+  /columns-2/.test(gallery) && /break-inside-avoid/.test(gallery),
+  'columns / break-inside'
+);
+check(
+  'at least one idea is deliberately the notebook card',
+  /The notebook card/.test(gallery) && /Edit prompt/.test(gallery),
+  'notebook card'
+);
+check(
+  'a thumbnail that 404s falls back rather than showing a broken image',
+  /onError=\{onImageError\}/.test(gallery) && /showNotebook/.test(gallery),
+  'onError fallback'
+);
+
+/* ── 9. the modal keeps its promise about provenance ────────────────────────────────── */
+
+check(
+  'an imported picture is labelled as imported',
+  /sourceLabel/.test(modal) || /'Imported'/.test(modal),
+  'import label'
+);
+check(
+  'the receipt is the same composer the generators use',
+  /composePrompt\(\{/.test(modal) && /composed\.full/.test(modal),
+  'composed.full'
+);
+
+/* ── report ─────────────────────────────────────────────────────────────────────────── */
+
+if (failures.length > 0) {
+  console.log(`\n${failures.length} of ${passed + failures.length} studio checks failed:\n`);
+  for (const failure of failures) console.log(' FAIL', failure);
+  process.exit(1);
+}
+console.log(`All ${passed} studio checks passed.`);

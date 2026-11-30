@@ -75,7 +75,7 @@ export const AssistantTabPanel: React.FC = () => {
   const composed = composePrompt({
     prompt: promptSeed,
     creationType: 'photo',
-    style: 'photorealistic',
+    style: 'photo-real',
     ratio: activePage.width >= activePage.height
       ? { id: '4:3', label: 'Landscape', width: 800, height: 600, insertWidth: 340, insertHeight: 255 }
       : { id: '3:4', label: 'Portrait', width: 600, height: 800, insertWidth: 255, insertHeight: 340 },
