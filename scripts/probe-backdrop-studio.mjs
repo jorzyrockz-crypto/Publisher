@@ -138,10 +138,15 @@ const record = () => {
   });
 };
 dom.window.HTMLCanvasElement.prototype.getContext = function getContext() {
-  draw.canvases.push(this);
-  const ctx = record();
-  ctx.canvas = this;
-  return ctx;
+  /* One recorder per element. It used to build a new one per call, which is fine until something paints during the
+     same commit *after* the probe has read `draw.calls` — the new recorder's calls land on a fresh array. */
+  if (!this.__recorder) {
+    draw.canvases.push(this);
+    const ctx = record();
+    ctx.canvas = this;
+    this.__recorder = ctx;
+  }
+  return this.__recorder;
 };
 dom.window.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/webp;base64,backdrop-stub';
 
@@ -181,10 +186,26 @@ const page = {
 const project = { pages: [page, { ...page, id: 'p2' }, { ...page, id: 'p3' }], activePageIndex: 0 };
 
 const calls = { backdrop: [], insertImage: [], toasts: [], close: 0, openedAI: 0 };
+/*
+ * The harness keeps the open state, and not only the close count.
+ *
+ * It used to record `close += 1` and leave the studio mounted and open, which made the closing section a tautology:
+ * the × was pressed, nothing unmounted, and the Escape assertion afterwards was really asking whether a *still open*
+ * studio answers a key. The first-open guide was blocking Escape at the time, so the check passed for a reason that
+ * had nothing to do with the guard it names. State is what makes that section mean what it says.
+ */
+let studioOpen = true;
+const rerender = () => {
+    if (rootHandle) rootHandle.render(React.createElement(mod.Modal));
+};
 global.__probe = {
-  isBackdropStudioOpen: true,
+  get isBackdropStudioOpen() {
+    return studioOpen;
+  },
   setIsBackdropStudioOpen: (next) => {
-    if (next !== true) calls.close += 1;
+    studioOpen = next === true;
+    if (!studioOpen) calls.close += 1;
+    rerender();
   },
   setIsAIImageModalOpen: () => {
     calls.openedAI += 1;
@@ -196,6 +217,8 @@ global.__probe = {
   insertBackdropAsImage: (spec) => calls.insertImage.push(spec),
 };
 
+let rootHandle = null;
+let mod = null;
 const { default: React } = await import('react');
 const { createRoot } = await import('react-dom/client');
 
@@ -228,8 +251,9 @@ const actFn = async (fn) => {
   return result;
 };
 
-const mod = await import(resolve('.probe-backdrop-out/probe.js'));
+mod = await import(resolve('.probe-backdrop-out/probe.js'));
 const root = createRoot(document.getElementById('root'));
+rootHandle = root;
 await actFn(async () => {
   root.render(React.createElement(mod.Modal));
 });
@@ -260,6 +284,15 @@ check('the header is named for the tool', /Backdrop Studio/.test(text()), 'heade
 check('the page size is in the header, not a ratio', /794 × 1123/.test(text()), text().slice(0, 120));
 check('it offers a guide button', Boolean(qa('button').find((b) => b.getAttribute('aria-label') === 'Show the guide')), 'guide');
 check('and exactly one close', qa('button').filter((b) => b.getAttribute('aria-label') === 'Close').length === 1, 'close count');
+
+/*
+ * The first-open guide covers the whole card, footer included, so anything below this point that clicks Apply would be
+ * clicking whatever the guide happens to be over. Dismissed here rather than mid-run: where a probe must be able to
+ * reach the footer from is a fact about the harness, not about the tool.
+ */
+const guide = byText('button', 'Make a backdrop');
+if (guide) await click(guide);
+check('the guide can be dismissed to reach the tool', !byText('button', 'Make a backdrop'), 'guide still up');
 
 /* ── 2. the preview painted ──────────────────────────────────────────────────────────── */
 
@@ -295,6 +328,42 @@ check(
   draw.gradientStops.some((stops) => stops.some(([, colour]) => /#fdf8ec|#f3e6c9|#c8a24a/i.test(colour))),
   `${draw.gradientStops.length} gradients`
 );
+
+/* ── 2a. a control change repaints the canvas ────────────────────────────────────────── */
+
+{
+  /*
+   * The user's promise for this tool is "apply once you like what you see", which holds only if what is on screen is
+   * current. Two things are asserted: a chip press actually repaints (the wiring), and the paint is issued from the
+   * canvas's ref callback rather than a deferred effect (the timing).
+   *
+   * Only the first is observable here. jsdom defers React's flush whether or not `act` is used, so "the bitmap was
+   * rewritten before the dispatch returned" cannot be read from a DOM harness — an attempt to assert it failed for
+   * that reason, not because the code was wrong. The ordering half is a source gate in `check:backdrop-studio`.
+   */
+  const clears = () => draw.calls.filter((c) => c === 'clearRect').length;
+  const before = clears();
+  const target = byText('button', 'Polka Confetti');
+  check('the motif chip to press exists', Boolean(target), 'missing chip');
+
+  await click(target);
+  check('pressing a motif repaints the canvas', clears() > before, `${before} → ${clears()} clearRects`);
+  check(
+    'and the chip that was pressed is the one now marked pressed',
+    byText('button', 'Polka Confetti')?.getAttribute('aria-pressed') === 'true',
+    byText('button', 'Polka Confetti')?.getAttribute('aria-pressed')
+  );
+  check(
+    'the repaint kept the preview size, so it is a repaint and not a resize',
+    q('[data-backdrop-canvas]')?.width === 420,
+    String(q('[data-backdrop-canvas]')?.width)
+  );
+  check(
+    'the page content is still over it, so a repaint does not drop the layer',
+    Boolean(q('[data-backdrop-content]')),
+    'content layer lost'
+  );
+}
 
 /* ── 2b. the page's own content, over the ground ─────────────────────────────────────── */
 
@@ -438,6 +507,8 @@ check('the × closes it', calls.close === closesBefore + 1, `${calls.close} clos
  * not answer a key. That is not a technicality: the header's "Cloud AI" hand-off closes this dialog and opens the
  * other in the same tick, so a stale listener here would eat the reader's next Escape on a card they cannot see.
  */
+check('closing actually unmounts it, rather than only counting', !q('[data-backdrop-canvas]'), 'still mounted');
+
 const closesBeforeEscape = calls.close;
 await actFn(async () => {
   dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -447,8 +518,11 @@ check(
   calls.close === closesBeforeEscape,
   `${calls.close} closes`
 );
-await click(qa('button').find((b) => b.getAttribute('aria-label') === 'Close'));
-check('the × counted once per press', calls.close === closesBeforeEscape + 1, `${calls.close} closes`);
+check(
+  'and there is no stale × left to press',
+  !qa('button').find((b) => b.getAttribute('aria-label') === 'Close'),
+  'a close button survived unmount'
+);
 
 
 

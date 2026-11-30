@@ -258,6 +258,43 @@ check(
   'aria-hidden'
 );
 
+/* ── 5c. the preview paints in the commit, not a frame after it ──────────────────────── */
+
+/*
+ * The reason this is a source gate: jsdom defers React's flush, so no DOM probe can observe whether the bitmap was
+ * rewritten before the browser painted the frame that a click produced. Both versions — paint in a `useEffect`, paint
+ * in the canvas's ref callback — look identical to a harness that reads the DOM after settling.
+ *
+ * It matters because the tool's promise is "apply once you like what you see": a paint one frame behind the control
+ * that caused it makes the preview a step late exactly when the reader is judging it. A ref callback runs during
+ * React's commit, before paint; an effect runs after it.
+ */
+check(
+  'the preview is painted from the canvas ref callback, so a control and its pixels land together',
+  /ref=\{paintPreview\}/.test(modalCode),
+  'canvas ref'
+);
+check(
+  'and that callback does the painting itself, rather than scheduling it',
+  /const paintPreview = useCallback\([\s\S]{0,400}?renderBackdropToCanvas\(node, previewConfig\)/.test(modalCode),
+  'paint in callback'
+);
+check(
+  'nothing paints the preview from an effect, which would defer it by a frame',
+  !/useEffect\([\s\S]{0,600}?renderBackdropToCanvas\(canvasRef/.test(modalCode),
+  'a deferred preview paint is still present'
+);
+check(
+  'the canvas declares its size up front, so the first frame is not a 300 × 150 flash',
+  /<canvas[\s\S]{0,200}?width=\{previewSize\.width\}/.test(modalCode),
+  'canvas size attributes'
+);
+check(
+  'the callback is keyed on the preview config, so it re-runs when a control changes',
+  /\[previewConfig\]/.test(modalCode),
+  'dependency'
+);
+
 /* ── 6. the backdrop insertion rules, exercised ──────────────────────────────────────── */
 
 const makePage = (id, width = 794, height = 1123) => ({
