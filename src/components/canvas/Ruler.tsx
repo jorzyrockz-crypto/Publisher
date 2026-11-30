@@ -162,6 +162,14 @@ interface RulerBaseProps {
   layoutScale?: number;
   /** Design px per printed inch for **this page** — 96 on paper, 48 on a banner (`pxPerInchFor`). */
   pxPerInch: number;
+  /**
+   * The paper's own measured extent along this axis, in **layout** px, from `getBoundingClientRect()`.
+   *
+   * When present it *is* the paper's far edge, so `unit = measuredPageLength / pageLength` and the white
+   * band ends exactly where the sheet does — no accumulation of an assumed zoom that is a hair off the
+   * browser's own rendering. Absent (before the first measurement) it falls back to `zoom * layoutScale`.
+   */
+  measuredPageLength?: number;
   /** Layout px from the track's start to the paper's leading edge. Measured by the caller. */
   origin: number;
   /** Pointer position along the track, in layout px from the track's start. */
@@ -187,21 +195,31 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
   zoom,
   layoutScale = 1,
   pxPerInch,
+  measuredPageLength,
   origin,
   cursorX,
   onAddGuide,
 }) => {
-  /** Design unit → layout pixel, for everything drawn. */
-  const unit = zoom * layoutScale;
+  /**
+   * Design unit → layout pixel, for everything drawn.
+   *
+   * The measurement wins when there is one: it is the sheet as the browser actually painted it, so the
+   * white band cannot drift from the paper by a fraction of a pixel per inch. The zoom is only the
+   * fallback for the frame before the first measurement lands.
+   */
+  const unit = measuredPageLength && pageLength > 0 ? measuredPageLength / pageLength : zoom * layoutScale;
   const ticks = trackTicks(trackLength, origin, pageLength, pxPerInch, unit);
   const paper = paperSpan(trackLength, origin, pageLength, unit);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const scale = layoutScale > 0 ? layoutScale : 1;
-    // Distance from the paper's edge, in design px. The rect is the track, so `origin` comes out first.
-    const fromTrack = (e.clientX - rect.left) / scale;
-    onAddGuide(Math.round((fromTrack - origin) / zoom));
+    // `rect` and `clientX` are both *visual* px, so the delta converts to layout px by multiplying the
+    // reciprocal of the shell scale — the old code divided, which put a guide at 1/uiScale² of its click on a
+    // scaled screen. Then layout px → design px by the same `unit` the ticks are drawn with, so a guide lands
+    // where the tick under the pointer says it will.
+    const fromTrack = (e.clientX - rect.left) * scale;
+    onAddGuide(Math.round((fromTrack - origin) / (unit > 0 ? unit : 1)));
   };
 
   return (
@@ -239,8 +257,12 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
         const onPaper = tick.position >= paper.start - 0.5 && tick.position <= paper.start + paper.width + 0.5;
         return (
           <React.Fragment key={tick.inches}>
+            {/* A major tick runs the full strip height: `top-0` alone with no `bottom` anchor is a zero-length
+                box, which is why the numbered ticks were invisible while the minor ones showed. */}
             <div
               className={`absolute top-0 w-[1px] ${
+                tick.major ? 'bottom-0' : ''
+              } ${
                 tick.major
                   ? onPaper
                     ? 'bg-slate-400'
@@ -285,20 +307,21 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
   zoom,
   layoutScale = 1,
   pxPerInch,
+  measuredPageLength,
   origin,
   cursorY,
   onAddGuide,
 }) => {
-  /** Design unit → layout pixel, for everything drawn. */
-  const unit = zoom * layoutScale;
+  /** Design unit → layout pixel, for everything drawn. See `HorizontalRuler` for why the measurement wins. */
+  const unit = measuredPageLength && pageLength > 0 ? measuredPageLength / pageLength : zoom * layoutScale;
   const ticks = trackTicks(trackLength, origin, pageLength, pxPerInch, unit);
   const paper = paperSpan(trackLength, origin, pageLength, unit);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const scale = layoutScale > 0 ? layoutScale : 1;
-    const fromTrack = (e.clientY - rect.top) / scale;
-    onAddGuide(Math.round((fromTrack - origin) / zoom));
+    const fromTrack = (e.clientY - rect.top) * scale;
+    onAddGuide(Math.round((fromTrack - origin) / (unit > 0 ? unit : 1)));
   };
 
   return (
@@ -332,8 +355,11 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
         const onPaper = tick.position >= paper.start - 0.5 && tick.position <= paper.start + paper.width + 0.5;
         return (
           <React.Fragment key={tick.inches}>
+            {/* `left-0` with no `right` anchor is the vertical form of the same zero-length bug. */}
             <div
               className={`absolute left-0 h-[1px] ${
+                tick.major ? 'right-0' : ''
+              } ${
                 tick.major
                   ? onPaper
                     ? 'bg-slate-400'

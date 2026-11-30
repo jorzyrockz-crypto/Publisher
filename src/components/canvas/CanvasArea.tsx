@@ -478,6 +478,14 @@ export const CanvasArea: React.FC = () => {
    */
   const [rulerOrigin, setRulerOrigin] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [rulerTrack, setRulerTrack] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  /**
+   * The paper's own measured size, in layout px.
+   *
+   * This is the sheet as the browser actually painted it, so it is the truth the ruler's white band has to
+   * end on. Deriving the far edge from `pageLength * zoom` instead accumulates whatever the zoom arithmetic
+   * says and the paper does not, which shows up as the band ending a pixel or two short of the sheet.
+   */
+  const [rulerPaperSize, setRulerPaperSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   /** Pointer position over the paper, in the ruler's own coordinate space (layout px from the track). */
   const [rulerCursor, setRulerCursor] = useState<{ x?: number; y?: number }>({});
 
@@ -511,6 +519,11 @@ export const CanvasArea: React.FC = () => {
     const track = { w: topRect.width / scale, h: leftRect.height / scale };
     setRulerTrack((old) =>
       Math.abs(old.w - track.w) < 0.5 && Math.abs(old.h - track.h) < 0.5 ? old : track
+    );
+    // The far edge of the white band, measured rather than derived: `paperRect` is the sheet itself.
+    const size = { w: paperRect.width / scale, h: paperRect.height / scale };
+    setRulerPaperSize((old) =>
+      Math.abs(old.w - size.w) < 0.5 && Math.abs(old.h - size.h) < 0.5 ? old : size
     );
   }, [activePaperEl, uiScale]);
 
@@ -577,16 +590,20 @@ export const CanvasArea: React.FC = () => {
       if (cursorFrameRef.current !== null) return;
       cursorFrameRef.current = window.requestAnimationFrame(() => {
         cursorFrameRef.current = null;
-        const unit = zoom / (uiScale > 0 ? uiScale : 1);
+        // One unit per axis, from the paper's own measurement, so the hairline and the white band agree at
+        // both edges instead of agreeing only where the zoom happens to be exact.
+        const fallback = zoom / (uiScale > 0 ? uiScale : 1);
+        const unitX = rulerPaperSize.w > 0 && activePage.width > 0 ? rulerPaperSize.w / activePage.width : fallback;
+        const unitY = rulerPaperSize.h > 0 && activePage.height > 0 ? rulerPaperSize.h / activePage.height : fallback;
         setRulerCursor((old) => {
-          const nextX = rulerOrigin.x + x * unit;
-          const nextY = rulerOrigin.y + y * unit;
+          const nextX = rulerOrigin.x + x * unitX;
+          const nextY = rulerOrigin.y + y * unitY;
           if (Math.abs((old.x ?? -1) - nextX) < 0.5 && Math.abs((old.y ?? -1) - nextY) < 0.5) return old;
           return { x: nextX, y: nextY };
         });
       });
     },
-    [rulerOrigin.x, rulerOrigin.y, uiScale, zoom]
+    [rulerOrigin.x, rulerOrigin.y, rulerPaperSize.w, rulerPaperSize.h, activePage.width, activePage.height, uiScale, zoom]
   );
 
   useEffect(
@@ -876,6 +893,7 @@ export const CanvasArea: React.FC = () => {
               zoom={zoom}
               layoutScale={1 / uiScale}
               pxPerInch={pxPerInchFor(activePage)}
+              measuredPageLength={rulerPaperSize.w}
               origin={rulerOrigin.x}
               cursorX={rulerCursor.x}
               onAddGuide={(pos) => addGuide('horizontal', pos)}
@@ -899,6 +917,7 @@ export const CanvasArea: React.FC = () => {
               zoom={zoom}
               layoutScale={1 / uiScale}
               pxPerInch={pxPerInchFor(activePage)}
+              measuredPageLength={rulerPaperSize.h}
               origin={rulerOrigin.y}
               cursorY={rulerCursor.y}
               onAddGuide={(pos) => addGuide('vertical', pos)}
