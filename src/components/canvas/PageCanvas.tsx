@@ -5,7 +5,7 @@ import { ContextMenu, type ContextMenuState, type MenuItem } from './CanvasConte
 import { SelectionBox } from './SelectionBox';
 import { calculateSnap } from '../../utils/snapping';
 import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
-import { computeTarpapelMetrics } from '../../utils/printUtils';
+import { computeTarpapelMetrics, computeTarpapelSheetGeometry } from '../../utils/printUtils';
 import { pxPerInchFor, PAPER_PX_PER_INCH } from '../../utils/printSize';
 import { resizeTextBox } from '../../utils/textResize';
 import { unionBounds } from '../../utils/selectionBounds';
@@ -1171,16 +1171,13 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       {/* Live Tarpapel Tile Grid Overlay on Canvas */}
       {tarpapelOverlayVisible && (() => {
         const tm = computeTarpapelMetrics(targetPage, printSettings);
+        // The same geometry the rulers tick: the seams below are the major ticks above, by construction.
+        const geo = computeTarpapelSheetGeometry(targetPage, printSettings);
         const stepWIn = Math.max(0.1, tm.printableWIn - tm.overlapIn);
         const stepHIn = Math.max(0.1, tm.printableHIn - tm.overlapIn);
-        const fitScale =
-          printSettings.tarpapelFitMode === 'cover'
-            ? Math.max(tm.totalPosterWIn / targetPage.width, tm.totalPosterHIn / targetPage.height)
-            : Math.min(tm.totalPosterWIn / targetPage.width, tm.totalPosterHIn / targetPage.height);
-        const artWIn = targetPage.width * fitScale;
-        const artHIn = targetPage.height * fitScale;
-        const artOffXIn = (tm.totalPosterWIn - artWIn) / 2;
-        const artOffYIn = (tm.totalPosterHIn - artHIn) / 2;
+        const fitScale = geo.fitScale;
+        const artOffXIn = geo.artOffsetX * fitScale;
+        const artOffYIn = geo.artOffsetY * fitScale;
 
         return (
           <div className="absolute inset-0 pointer-events-none no-print z-40 overflow-hidden">
@@ -1206,8 +1203,14 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                   }}
                   className="absolute border border-dashed border-amber-500/85"
                 >
-                  <span className="inline-block m-1 px-1.5 py-0.5 rounded bg-amber-600/85 text-white text-[9px] font-mono font-bold shadow-2xs">
-                    R{r + 1}·C{c + 1}
+                  {/* Numbered the way the ruler labels the same sheet — row-major, 1-based — so "cut along
+                      the S4 line" and "print tile S4" are the same sheet. `aria-hidden` because the ruler is
+                      the accessible readout; this is a visual confirmation of the same fact. */}
+                  <span
+                    aria-hidden="true"
+                    className="inline-block m-1 px-1.5 py-0.5 rounded bg-amber-600/85 text-white text-[9px] font-mono font-bold shadow-2xs"
+                  >
+                    S{r * tm.cols + c + 1}
                   </span>
                 </div>
               );

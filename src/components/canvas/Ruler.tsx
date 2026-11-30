@@ -43,10 +43,18 @@ const OUTSIDE_FILL = '#f1f5f9';
  * meet. So it reads in sheets: whole ones labelled, the seam itself the major tick.
  */
 export interface SheetRuler {
-  /** Printed width of one sheet, in design px (*not* the printable area — the sheet as cut). */
+  /** Printed width of one sheet as it lands on the page, in design px (printable area, not the cut sheet). */
   sheetSize: number;
   /** Sheets across this axis. */
   count: number;
+  /**
+   * Where the printer actually cuts, in design px from the page's leading edge — `count − 1` seams.
+   *
+   * Not `i × page / count`: the sheets advance by `printable − overlap` after the artwork is fitted and
+   * centred, so on a Letter poster the first seam is 2.6 cm from an even split. When this is missing the ruler
+   * falls back to an even split, which is right only for a grid that happens to divide the page.
+   */
+  seams?: number[];
 }
 
 export interface RulerTick {
@@ -140,11 +148,14 @@ export function trackTicks(
 }
 
 /**
- * Ticks for a **tarpapel**, in layout px across the whole track: every seam is a major tick and every quarter
- * sheet a minor one, so the grid on the ruler is the grid the sheets will be cut on.
+ * Ticks for a **tarpapel**, in layout px: every seam the printer makes is a major tick and every quarter sheet a
+ * minor one, so the grid on the ruler is the grid the sheets are cut on.
  *
- * A sheet is `sheetSize` design px; `count` of them span the page. The ladder coarsens when the labels would
- * collide on screen, exactly as the inch ladder does.
+ * A sheet is `sheetSize` design px and the seams come from `sheet.seams` where the caller knows them. The page is
+ * rarely a whole number of advances, so the last sheet is its remainder: ticks stop at the page's far edge rather
+ * than marching past it into sheets that do not exist.
+ *
+ * Materials are counted in **numbering** fashion: the paper is 1-based, so `S1` is sheet 1 and no seam is `S2`.
  */
 export function sheetTicks(
   trackLength: number,
@@ -155,33 +166,47 @@ export function sheetTicks(
 ): RulerTick[] {
   if (!(sheet.sheetSize > 0) || !(sheet.count > 0) || !(trackLength > 0) || !Number.isFinite(unit)) return [];
   const scale = unit > 0 ? unit : 1;
-  const perSheetLayout = sheet.sheetSize * scale;
-  if (!(perSheetLayout > 0)) return [];
 
-  // Whole sheets when there is room for the labels, every other one when there is not.
-  const labelEvery = perSheetLayout >= MIN_LABEL_PX ? 1 : perSheetLayout * 2 >= MIN_LABEL_PX ? 2 : Math.max(1, Math.ceil(MIN_LABEL_PX / perSheetLayout));
-  const minor = labelEvery === 1 ? 1 / 4 : 1 / 2;
-  const stepSheet = Math.min(minor, labelEvery);
+  // The seam positions in design px: the printer's own where we have them, an even split otherwise.
+  const seamsInPage =
+    sheet.seams && sheet.seams.length === Math.max(0, sheet.count - 1)
+      ? sheet.seams
+      : Array.from({ length: Math.max(0, sheet.count - 1) }, (_, i) => ((i + 1) * pageLength) / sheet.count);
+  // Sheet boundaries, 0 … pageLength, are the sheet edges; the interior ones are the seams.
+  const boundaries = [0, ...seamsInPage, pageLength].sort((a, b) => a - b);
 
   const paperStart = origin;
   const paperEnd = origin + pageLength * scale;
-  const first = Math.floor((0 - paperStart) / (stepSheet * perSheetLayout));
-  const last = Math.ceil((trackLength - paperStart) / (stepSheet * perSheetLayout));
-  if (last - first > MAX_TICKS) return [];
-
   const ticks: RulerTick[] = [];
-  for (let i = first; i <= last; i += 1) {
-    const sheets = i * stepSheet;
-    const position = paperStart + sheets * perSheetLayout;
-    const onWhole = Math.abs(sheets - Math.round(sheets)) < 1e-6;
-    const major = onWhole && Math.abs(Math.round(sheets) % labelEvery) === 0;
-    // The tick at the far edge closes the last sheet, it does not begin another one — labelling it "S4" on a
-    // three-sheet poster is a sheet that does not exist.
-    const label = major && Math.round(sheets) < sheet.count ? formatSheet(Math.round(sheets) + 1) : undefined;
-    ticks.push({ position, inches: sheets * (sheet.sheetSize / 96), major, label });
-  }
-  // A seam past the last sheet is the far edge, not a sheet that exists.
-  return ticks.filter((t) => t.position >= paperStart - 0.5 && t.position <= paperEnd + 0.5);
+  const push = (designPx: number, major: boolean, label?: string) => {
+    const position = paperStart + designPx * scale;
+    if (position < paperStart - 0.5 || position > paperEnd + 0.5) return;
+    ticks.push({ position, inches: designPx / 96, major, label });
+  };
+
+  // How many sheets fit on screen before the labels collide.
+  const perSheetLayout = sheet.sheetSize * scale;
+  const labelEvery =
+    perSheetLayout >= MIN_LABEL_PX ? 1 : perSheetLayout * 2 >= MIN_LABEL_PX ? 2 : Math.max(1, Math.ceil(MIN_LABEL_PX / perSheetLayout));
+
+  boundaries.forEach((edge, i) => {
+    const isFirst = i === 0;
+    const isLast = i === boundaries.length - 1;
+    // S1 at the page's start, then S2 at the first seam — numbering runs in step with the sheets.
+    const labelWanted = i % labelEvery === 0 && !isLast;
+    push(edge, true, labelWanted ? formatSheet(i + 1) : undefined);
+    if (isFirst || isLast) return;
+
+    // Quarter-sheet minors inside the span between this seam and the next boundary.
+    const next = boundaries[i + 1];
+    const span = next - edge;
+    if (span <= 0) return;
+    const divisions = labelEvery === 1 ? 4 : 2;
+    for (let q = 1; q < divisions; q += 1) push(edge + (span * q) / divisions, false);
+  });
+
+  if (ticks.length > MAX_TICKS) return [];
+  return ticks;
 }
 
 /**

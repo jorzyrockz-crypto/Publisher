@@ -16,7 +16,7 @@ import { useCanvasOcclusions } from '../../hooks/useCanvasOcclusions';
 import { useUiScale } from '../../hooks/useUiScale';
 import { liveUiScale } from '../../utils/uiScale';
 import { pxPerInchFor } from '../../utils/printSize';
-import { computeTarpapelMetrics } from '../../utils/printUtils';
+import { computeTarpapelSheetGeometry } from '../../utils/printUtils';
 import type { SheetRuler } from './Ruler';
 
 /** How long the canvas takes to settle the paper beside an open panel. Matches the panel's own fade. */
@@ -502,12 +502,10 @@ export const CanvasArea: React.FC = () => {
    */
   const sheetGrid = useMemo<{ x: SheetRuler; y: SheetRuler } | null>(() => {
     if (printSettings.printMode !== 'tarpapel') return null;
-    const metrics = computeTarpapelMetrics(activePage, printSettings);
-    // Design px per *sheet* along each axis. The assembled poster is `cols × printable − overlaps`, but the
-    // sheet a teacher counts is the sheet as it is cut, so the ruler divides the page evenly by the count.
+    const g = computeTarpapelSheetGeometry(activePage, printSettings);
     return {
-      x: { sheetSize: activePage.width / Math.max(1, metrics.cols), count: metrics.cols },
-      y: { sheetSize: activePage.height / Math.max(1, metrics.rows), count: metrics.rows },
+      x: { sheetSize: g.tileWidthPx, count: g.cols, seams: g.seamXs },
+      y: { sheetSize: g.tileHeightPx, count: g.rows, seams: g.seamYs },
     };
   }, [printSettings, activePage]);
 

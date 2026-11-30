@@ -71,23 +71,75 @@ check('tarpapel auto === a4', auto.totalPosterWIn === a4.totalPosterWIn && auto.
   `${auto.totalPosterWIn}×${auto.totalPosterHIn} vs ${a4.totalPosterWIn}×${a4.totalPosterHIn}`);
 check('tarpapel auto is not "one giant sheet"', auto.totalPosterWIn < 40, `${auto.totalPosterWIn}in wide`);
 
-/* ---- 3. the ruler reads in sheets -------------------------------------------------------- */
+/* ---- 3. the ruler reads in sheets, on the printer's seams --------------------------------- */
 // 3 sheets across a 900 design px page, page starts 100 layout px into the track, 1 layout px per design px.
 const three = sheetTicks(1000, 100, 900, { sheetSize: 300, count: 3 }, 1);
 const majors = three.filter((t) => t.major);
-check('one major tick per sheet edge', majors.length === 4, `${majors.length} majors`);
+check('a major tick per sheet boundary', majors.length === 4, `${majors.length} majors`);
 check('first sheet labelled S1', majors[0]?.label === 'S1', `label=${majors[0]?.label}`);
-check('last sheet labelled S3', majors[2]?.label === 'S3', `label=${majors[2]?.label}`);
 check('the closing edge is not labelled as a fourth sheet', majors[3]?.label === undefined, `label=${majors[3]?.label}`);
-check('seams land a sheet apart', majors.every((t, i) => i === 0 || Math.abs(t.position - majors[i - 1].position - 300) < 0.01),
-  majors.map((t) => Math.round(t.position)).join(','));
+check('labels number the sheets, not the seams', majors.map((t) => t.label).join(',') === 'S1,S2,S3,', majors.map((t) => t.label).join(','));
 check('nothing outside the paper', three.every((t) => t.position >= 100 - 0.5 && t.position <= 1000 + 0.5));
-const minors = three.filter((t) => !t.major);
-check('quarter-sheet minors exist', minors.length >= 6, `${minors.length} minors`);
+check('quarter-sheet minors exist', three.filter((t) => !t.major).length >= 6, `${three.filter((t) => !t.major).length} minors`);
+
+// THE BUG THIS GATE EXISTS FOR: the seams are not an even split of the page.
+const uneven = sheetTicks(1000, 100, 900, { sheetSize: 300, count: 3, seams: [200, 500] }, 1);
+const unevenMajors = uneven.filter((t) => t.major).map((t) => Math.round(t.position - 100));
+check('majors land on the given seams, not an even split', unevenMajors.join(',') === '0,200,500,900', unevenMajors.join(','));
+check('an even split would have been wrong', unevenMajors.includes(300) === false && unevenMajors.includes(600) === false);
+
+// A wrong-length seam array must not silently misplace ticks — fall back to the even split.
+const ragged = sheetTicks(1000, 100, 900, { sheetSize: 300, count: 3, seams: [200] }, 1);
+check('a malformed seam list falls back to an even split',
+  ragged.filter((t) => t.major).map((t) => Math.round(t.position - 100)).join(',') === '0,300,600,900',
+  ragged.filter((t) => t.major).map((t) => Math.round(t.position - 100)).join(','));
 
 // Degenerate input must not throw or loop.
 check('zero sheets is empty', sheetTicks(1000, 100, 900, { sheetSize: 0, count: 0 }, 1).length === 0);
 check('zero track is empty', sheetTicks(0, 0, 0, { sheetSize: 300, count: 3 }, 1).length === 0);
+
+/* ---- 3b. the geometry the canvas actually uses ------------------------------------------- */
+// A real template: the fitted, centred, overlapping mosaic puts its first seam where an even split does not.
+const storyPoster = await (async () => {
+  const { TEMPLATE_DEFINITIONS } = await (async () => {
+    const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+    const mods = await vite.ssrLoadModule('/src/constants/templates.ts');
+    const printUtils = await vite.ssrLoadModule('/src/utils/printUtils.ts');
+    await vite.close();
+    return { TEMPLATE_DEFINITIONS: mods.TEMPLATE_DEFINITIONS, printUtils };
+  })();
+  const t = TEMPLATE_DEFINITIONS.find((x) => /Reading Corner Storytime Poster/i.test(x.name));
+  const page = t.project.pages[0];
+  const settings = { ...printUtils.DEFAULT_PRINT_SETTINGS, printMode: 'tarpapel', tarpapelCols: 3, tarpapelRows: 2 };
+  return { page, settings, geo: printUtils.computeTarpapelSheetGeometry(page, settings) };
+})();
+const { page: spPage, geo: spGeo } = storyPoster;
+check('geometry has cols − 1 seams', spGeo.seamXs.length === spGeo.cols - 1, `${spGeo.seamXs.length} seams`);
+check('geometry seams are ordered and inside the page',
+  spGeo.seamXs.every((v, i) => v > 0 && v < spPage.width && (i === 0 || v > spGeo.seamXs[i - 1])),
+  spGeo.seamXs.map((v) => Math.round(v)).join(','));
+const evenSplit = [1, 2].map((c) => (spPage.width * c) / spGeo.cols);
+check('the printer\'s seam differs from an even split (the 2.6 cm bug)',
+  spGeo.seamXs.some((v, i) => Math.abs(v - evenSplit[i]) > 8),
+  `seams ${spGeo.seamXs.map((v) => Math.round(v))} vs even ${evenSplit.map((v) => Math.round(v))}`);
+
+// Fed through the ruler, the majors come back out as those very seams.
+const realTicks = sheetTicks(spPage.width + 400, 100, spPage.width, { sheetSize: spGeo.tileWidthPx, count: spGeo.cols, seams: spGeo.seamXs }, 1)
+  .filter((t) => t.major)
+  .map((t) => Math.round(t.position - 100));
+check('the ruler ticks the real seams',
+  realTicks.join(',') === [0, ...spGeo.seamXs.map((v) => Math.round(v)), spPage.width].join(','),
+  realTicks.join(','));
+
+// CanvasArea must feed the geometry, not an even division.
+const areaSrc = readFileSync(new URL('../src/components/canvas/CanvasArea.tsx', import.meta.url), 'utf8');
+check('CanvasArea uses the shared geometry', /computeTarpapelSheetGeometry/.test(areaSrc));
+check('CanvasArea no longer divides the page evenly', !/width: activePage\.width \/ Math\.max\(1, metrics\.cols\)/.test(areaSrc));
+check('CanvasArea passes the seams to the ruler', /seams: g\.seamXs/.test(areaSrc) && /seams: g\.seamYs/.test(areaSrc));
+
+// The overlay must use the same numbers, or the ticks and the dashed tiles disagree again.
+const pageSrc = readFileSync(new URL('../src/components/canvas/PageCanvas.tsx', import.meta.url), 'utf8');
+check('the overlay uses the shared geometry', /computeTarpapelSheetGeometry\(targetPage/.test(pageSrc));
 
 /* ---- 4. the switch reaches the drag path (source) --------------------------------------- */
 import { readFileSync } from 'node:fs';
