@@ -321,6 +321,29 @@ check(
   /text-2xs font-medium text-ink-muted/.test(bar) && /placeholder:text-ink-placeholder/.test(bar),
   'Describe your image'
 );
+/*
+ * A dropdown cannot live inside a scroll box.
+ *
+ * `overflow-x-auto` computes `overflow-y` to `auto`, so the strip becomes the clip box for any absolutely-positioned
+ * descendant — and a popover panel is exactly that. The first pill pass put the five segments in a horizontal scroller
+ * for a problem the bar did not have, and every menu opened sheared off at the strip's bottom edge. The bar has no
+ * width floor of its own (the prompt keeps a 220 px floor and the segments are sized by their labels), so there is
+ * nothing to scroll: what the gate asserts is that no ancestor of a menu reintroduces one.
+ */
+{
+  const barMarkupOnly = bar.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  check(
+    'the bar wraps no menu in a scroll or clip box',
+    !/overflow-(?:x-|y-)?(?:auto|scroll|hidden)/.test(barMarkupOnly),
+    (barMarkupOnly.match(/overflow-[^"'\s]+/g) ?? []).join(', ')
+  );
+  check(
+    'a menu panel is allowed to be wider than its own segment',
+    /absolute right-0 left-0[^"`]*max-w-\[calc\(100vw-32px\)\]/.test(read('src/components/modals/aiStudio/Popover.tsx')),
+    'panel bounds'
+  );
+}
+
 check(
   'Create is a solid pill that can be cancelled while it works',
   /rounded-full bg-accent px-5 py-2\.5/.test(bar) && /onClick=\{onCancel\}/.test(bar),

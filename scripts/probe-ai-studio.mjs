@@ -368,7 +368,66 @@ if (trayEl) {
   }
 }
 
-/* 8. closing: a backdrop click must not, the × and Escape must */
+/* 8. no menu is clipped by the box it is drawn in */
+{
+  /*
+   * The regression this catches: a menu panel is `position: absolute`, so the nearest ancestor with a computed
+   * `overflow` other than `visible` becomes both its containing block and its clip box. jsdom has no layout, so it
+   * cannot measure a shear — it can, however, walk the ancestor chain of every open panel and name the element that
+   * would clip it, which is the mistake itself rather than its symptom.
+   */
+  /*
+   * Class names, not computed styles. jsdom does not load the app's stylesheet, so `getComputedStyle` reports
+   * `overflow: visible` for every element in the tree and a computed check would pass on the broken layout — it was
+   * written that way first, and stayed green with `overflow-x-auto` deliberately put back on the bar. The utility class
+   * and any inline style are what actually decide, so those are what this reads.
+   */
+  /*
+   * The walk stops at the pill. Everything from the panel up to and including `[data-studio-bar]` is what the menu is
+   * drawn inside; above that is the modal card, whose `overflow-hidden` earns its keep by rounding the card's own
+   * corners and which the panel never reaches (a menu drops a few hundred pixels into the gallery, well inside it).
+   */
+  const clippingAncestor = (el) => {
+    const pill = el.closest('[data-studio-bar]');
+    let node = el.parentElement;
+    while (node && node !== document.body) {
+      const classes = (node.className || '').toString();
+      const inline = node.getAttribute('style') || '';
+      const utility = classes.split(/\s+/).find((c) => /^overflow-(?:x-|y-|clip-)?(?:auto|scroll|hidden|clip)$/.test(c));
+      const styled = /overflow(?:-[xy])?\s*:\s*(?:auto|scroll|hidden|clip)/.test(inline);
+      if (utility || styled) {
+        return `${node.tagName.toLowerCase()} (${utility ?? inline})`;
+      }
+      if (node === pill) break;
+      node = node.parentElement;
+    }
+    return null;
+  };
+
+  const menus = ['Kind of image', 'Image size', 'Art style', 'How many variations'];
+  for (const label of menus) {
+    const trigger = qa('button').find((b) => b.getAttribute('aria-label') === label);
+    if (!trigger) {
+      check(`${label} has a trigger to open`, false, 'missing');
+      continue;
+    }
+    await click(trigger);
+    const panel = q(`[role="dialog"][aria-label="${label}"]`);
+    check(`${label} opens a panel`, Boolean(panel), label);
+    if (panel) {
+      check(
+        `${label} is not clipped by an ancestor`,
+        clippingAncestor(panel) === null,
+        String(clippingAncestor(panel))
+      );
+    }
+    /* Close it again, so the next label starts from the same state. */
+    await click(trigger);
+    check(`${label} closes on a second press`, !q(`[role="dialog"][aria-label="${label}"]`), label);
+  }
+}
+
+/* 9. closing: a backdrop click must not, the × and Escape must */
 {
   const closeCallsBefore = calls.close;
   const overlay = q('[data-studio-overlay]');

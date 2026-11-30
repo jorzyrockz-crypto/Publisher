@@ -71,7 +71,12 @@ export const Popover: React.FC<PopoverProps> = ({
         <div
           role="dialog"
           aria-label={label}
-          className={`absolute right-0 top-[calc(100%+8px)] z-20 rounded-[var(--radius-feature)] border border-line bg-surface p-2 shadow-elevated ${panelClassName}`}
+          /*
+           * `left-0` is a fallback, not a preference: the panel is right-aligned to its segment, but a menu opened on
+           * Kind at the far left of the bar would otherwise hang off the pill. `max-w-[calc(100vw-32px)]` keeps it on
+           * screen on a narrow window, where the 340 px Look menu is wider than half the bar.
+           */
+          className={`absolute right-0 left-0 top-[calc(100%+8px)] z-20 max-w-[calc(100vw-32px)] rounded-[var(--radius-feature)] border border-line bg-surface p-2 shadow-elevated ${panelClassName}`}
         >
           {children}
         </div>

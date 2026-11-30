@@ -107,9 +107,14 @@ export const PromptBar: React.FC<PromptBarProps> = ({
           error ? 'border-rose-300' : 'border-line focus-within:border-accent-focus'
         }`}
       >
-        {/* The five segments share one scroll strip, so Create is never the control that scrolls out of reach: below
-            about 1000 px the strip can slide, and the button stays where the thumb expects it. */}
-        <div className="flex min-w-0 flex-1 items-center divide-x divide-line-soft overflow-x-auto">
+        {/* The five segments, and the rule that keeps their menus alive: **no `overflow` on this strip.**
+            `overflow-x-auto` computes `overflow-y` to `auto`, which makes the strip the containing block and the clip
+            box for every absolutely-positioned descendant — so the dropdown panels, which are `absolute` children of
+            the segment buttons, got sheared off at the strip's bottom edge the moment they opened. The strip is not
+            needed: the prompt keeps a 220 px floor and the segments are sized by their labels, so the bar has no
+            width floor of its own and simply gives the prompt less room on a narrow window. `check:ai-studio` fails
+            if any ancestor of a menu ever grows an overflow again. */}
+        <div className="flex min-w-0 flex-1 items-center divide-x divide-line-soft">
         {/* Describe — the only segment that flexes. */}
         <div className="flex-1 min-w-[220px] px-3">
           <label htmlFor="studio-prompt" className="block text-2xs font-medium text-ink-muted">

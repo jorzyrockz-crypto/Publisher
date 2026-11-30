@@ -73,15 +73,29 @@ re-cut or uninstalled pack degrades rather than breaking.
 
 ## Gates
 
-- `npm run check:ai-studio` — 60 checks: the bar's five segments and its pill, the engine clamp, the palette's scope,
+- `npm run check:ai-studio` — 62 checks: the bar's five segments and its pill, the engine clamp, the palette's scope,
   `allSettled`, the tray's keyboard scoping, the dock's position and glass, the measured clearance under it, the
   backdrop that does not close, every idea's thumbnail existing on disk, every library `artStyle` resolving.
-- `scripts/probe-ai-studio.mjs` — 34 runtime checks in jsdom: the gallery renders real URLs, a Look sets Kind, the
+- `scripts/probe-ai-studio.mjs` — 46 runtime checks in jsdom: the gallery renders real URLs, a Look sets Kind, the
   engine clamp lands in one click, an Offline Art batch produces three takes and lands in the dock below the gallery,
   insert-all places every one inside the page margins, the tray refuses ArrowRight while the prompt has focus, a
-  backdrop click leaves the studio open, and × and `Escape` both close it.
+  backdrop click leaves the studio open, × and `Escape` both close it, and every menu panel is walked up its own
+  ancestor chain to prove nothing between it and the pill has an `overflow` that would clip it.
 - `check-modals` now follows a modal's own relative imports when looking for its scroll region, because the scrolling
   area moved into `aiStudio/` sub-components.
+
+## A dropdown cannot live in a scroll box
+
+The pill's five segments were briefly wrapped in `overflow-x-auto`, to keep Create from sliding out of reach on a
+narrow window. `overflow-x-auto` computes `overflow-y` to `auto`, which makes that strip the containing block *and*
+the clip box for every absolutely-positioned descendant — and the menus are `absolute` children of the segment
+buttons. Every dropdown opened sheared off at the strip's bottom edge.
+
+The strip was solving a problem the bar does not have. There is no width floor: the prompt keeps its 220 px and the
+segments are sized by their labels, so the bar simply gives the prompt less room on a small window. Both the class and
+any future ancestor that grows one are now gated twice — a source check in `check:ai-studio`, and a runtime walk in
+the probe that names the offending element. jsdom has no stylesheet, so that walk reads the utility class and inline
+style rather than `getComputedStyle`; the computed version stayed green with the bug deliberately restored.
 
 ## Insert-all
 
