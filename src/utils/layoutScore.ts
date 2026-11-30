@@ -118,26 +118,56 @@ function scoreRhythm(elements: PublisherElement[]): number {
       const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
       const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
 
-      // Vertical rhythm only exists when the boxes share a column.
+      // Vertical rhythm only exists when the boxes share a column. Measure adjacent
+      // neighbours only: A-to-C must not count as a second, artificially large gap when B sits
+      // between them in the same column.
       if (overlapX > EDGE_TOLERANCE) {
-        const verticalGap =
-          a.y + a.height <= b.y
-            ? b.y - (a.y + a.height)
-            : b.y + b.height <= a.y
-              ? a.y - (b.y + b.height)
-              : -1;
-        if (verticalGap >= 2 && verticalGap < 400) gaps.push(verticalGap);
+        const aBeforeB = a.y + a.height <= b.y;
+        const bBeforeA = b.y + b.height <= a.y;
+        const verticalGap = aBeforeB
+          ? b.y - (a.y + a.height)
+          : bBeforeA
+            ? a.y - (b.y + b.height)
+            : -1;
+        const hasBetween = verticalGap >= 2 && boxes.some((middle, middleIndex) => {
+          if (middleIndex === i || middleIndex === j) return false;
+          const middleRight = middle.x + middle.width;
+          const sharedLeft = Math.max(a.x, b.x);
+          const sharedRight = Math.min(a.x + a.width, middleRight, b.x + b.width);
+          const sharedMiddleLeft = Math.max(a.x, middle.x, b.x);
+          const sharesColumn = Math.min(a.x + a.width, middleRight, b.x + b.width) -
+            Math.max(a.x, middle.x, b.x) > EDGE_TOLERANCE;
+          if (!sharesColumn) return false;
+          return aBeforeB
+            ? middle.y >= a.y + a.height && middle.y + middle.height <= b.y
+            : bBeforeA
+              ? middle.y >= b.y + b.height && middle.y + middle.height <= a.y
+              : false;
+        });
+        if (verticalGap >= 2 && verticalGap < 400 && !hasBetween) gaps.push(verticalGap);
       }
 
-      // Horizontal rhythm only exists when the boxes share a row.
+      // Horizontal rhythm uses the same adjacent-neighbour rule across a shared row.
       if (overlapY > EDGE_TOLERANCE) {
-        const horizontalGap =
-          a.x + a.width <= b.x
-            ? b.x - (a.x + a.width)
-            : b.x + b.width <= a.x
-              ? a.x - (b.x + b.width)
-              : -1;
-        if (horizontalGap >= 2 && horizontalGap < 400) gaps.push(horizontalGap);
+        const aBeforeB = a.x + a.width <= b.x;
+        const bBeforeA = b.x + b.width <= a.x;
+        const horizontalGap = aBeforeB
+          ? b.x - (a.x + a.width)
+          : bBeforeA
+            ? a.x - (b.x + b.width)
+            : -1;
+        const hasBetween = horizontalGap >= 2 && boxes.some((middle, middleIndex) => {
+          if (middleIndex === i || middleIndex === j) return false;
+          const sharesRow = Math.min(a.y + a.height, middle.y + middle.height, b.y + b.height) -
+            Math.max(a.y, middle.y, b.y) > EDGE_TOLERANCE;
+          if (!sharesRow) return false;
+          return aBeforeB
+            ? middle.x >= a.x + a.width && middle.x + middle.width <= b.x
+            : bBeforeA
+              ? middle.x >= b.x + b.width && middle.x + middle.width <= a.x
+              : false;
+        });
+        if (horizontalGap >= 2 && horizontalGap < 400 && !hasBetween) gaps.push(horizontalGap);
       }
     }
   }
