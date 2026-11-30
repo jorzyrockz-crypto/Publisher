@@ -4,8 +4,6 @@
  * The supplied CMYK output profile drives the pixel transform. This is deliberately separate from
  * the generic fallback converter: embedding a profile in a PDF is not the same as converting through it.
  */
-import type { Cmyk } from './cmyk';
-
 export interface IccCmykConverter {
   convert(rgba: Uint8ClampedArray, pixelCount: number, tacLimit: number): { data: Uint8Array; maxInk: number };
   dispose(): void;
@@ -80,7 +78,8 @@ export async function createIccCmykConverter(profileBytes: Uint8Array): Promise<
           let excess = c + m + y + k - max;
           for (const channel of [2, 1, 0]) {
             if (excess <= 0) break;
-            const reduction = Math.min(data[offset + channel], Math.ceil(excess));
+            const current = channel === 2 ? y : channel === 1 ? m : c;
+            const reduction = Math.min(current, Math.ceil(excess));
             if (channel === 2) y -= reduction;
             if (channel === 1) m -= reduction;
             if (channel === 0) c -= reduction;
