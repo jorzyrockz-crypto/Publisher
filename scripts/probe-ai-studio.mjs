@@ -319,142 +319,113 @@ check(
 await click(cartoon);
 check('choosing Cartoon Cute switches Kind to Sticker', text().includes('Sticker'), 'kind label');
 
-/* 4. the engine clamp */
+/* 4. the engine row: two cloud engines, and the offline one has left this dialog */
+
 const openOptions = qa('button').find((b) => b.textContent?.trim() === 'Options');
 await click(openOptions);
 check('Options opens', text().includes('Engine'), 'engine group');
-/* Procedural first, so a five-image variation is legal… */
-const offlineBtn = qa('button').find((b) => b.textContent?.trim() === 'Offline Art');
-await click(offlineBtn);
+
+const sheet = q('[aria-label="Studio options"]');
+const engineButtons = () =>
+  [...(sheet?.querySelectorAll('button') ?? [])].filter((b) =>
+    ['Auto', 'Cloud AI', 'Offline Art'].includes(b.textContent?.trim() ?? '')
+  );
+check(
+  'the engine row offers Auto and Cloud AI',
+  engineButtons().length === 2 && engineButtons().some((b) => b.textContent?.trim() === 'Auto'),
+  engineButtons().map((b) => b.textContent?.trim()).join('|')
+);
+check(
+  'and Offline Art is no longer an engine here',
+  !engineButtons().some((b) => b.textContent?.trim() === 'Offline Art'),
+  'Offline Art still offered'
+);
+/* The door that replaced it. Backdrop Studio is the offline path now, and the sheet has to say so. */
+const doorBtn = [...(sheet?.querySelectorAll('button') ?? [])].find((b) => /Backdrop Studio/.test(b.textContent ?? ''));
+check('the sheet offers a way to Backdrop Studio', Boolean(doorBtn), 'no door');
+check('the door explains what it is for', /no key, no sign-in, no connection/i.test(text()), 'door copy');
+
+/* The clamp is a cloud-engine rule now, so it is checked against the only engines left: three, never five. */
 const variationTrigger = qa('button').find((b) => b.getAttribute('aria-label') === 'How many variations');
 await click(variationTrigger);
-const five = qa('button').find((b) => b.textContent?.includes('Five'));
-check('five is offered under Offline Art', Boolean(five) && !five.disabled, 'five disabled');
-await click(five);
-check('five is selected', text().includes('5×'), 'variation 5');
-/* Close the variation menu, then switch engines: the menu is inside the bar, so leaving it open would cover the
-   control the next click needs. */
-await click(qa('button').find((b) => b.getAttribute('aria-label') === 'How many variations'));
-/* …then switch to Cloud, in one click, and the count must already be three. */
-const autoBtn = qa('button').find((b) => b.textContent?.trim() === 'Auto');
-await click(autoBtn);
-const stillOpen = qa('button').find((b) => b.textContent?.includes('Five'));
+const fiveOption = qa('button').find((b) => b.textContent?.includes('Five'));
 check(
-  'switching to a cloud engine disables five immediately',
-  Boolean(stillOpen) && stillOpen.disabled === true,
-  String(stillOpen?.disabled)
+  'five is not offered under any cloud engine',
+  !fiveOption || fiveOption.disabled === true,
+  String(fiveOption?.disabled)
 );
-check('and the count has already come down to three', text().includes('3×'), 'clamped variation');
+const threeOption = qa('button').find((b) => b.textContent?.includes('Three'));
+if (threeOption) await click(threeOption);
+await click(qa('button').find((b) => b.getAttribute('aria-label') === 'How many variations'));
+check('and three is what a cloud batch runs', text().includes('3×'), 'variation');
+
 /* Leave the sheet closed, so the next section opens it from a known state. */
-await click(qa('button').find((b) => b.textContent?.trim() === 'Options'));
+await click(openOptions);
 
-/* 5. a Create fans out the requested number, and a partial failure keeps the survivors */
-
+/*
+ * 5. the batch path, as far as this harness can honestly take it
+ *
+ * The old probe generated three images here by switching to Offline Art — the only engine that needed no network.
+ * That engine is not in this dialog any more, and it is not coming back: a probe that stubbed the cloud away and then
+ * asserted on a batch would be asserting on its own stub.
+ *
+ * So the section is reduced to what is true without a network, and says so rather than deleting the coverage
+ * silently. `runGeneration`'s fan-out, allSettled and shortfall reporting are held by `check:ai-studio` on the
+ * source; the tray's keyboard and insert behaviour is below, driven with nothing mounted.
+ */
 await actFn(async () => {
-  prompt.focus();
   const setter = Object.getOwnPropertyDescriptor(dom.window.HTMLTextAreaElement.prototype, 'value').set;
   setter.call(prompt, 'a reading corner');
   prompt.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
 });
+check('Create enables once there is a prompt', createBtn.disabled === false, String(createBtn.disabled));
 
-/* Back to Offline Art: the probe has no network, so the engine that draws locally is the one that can finish. */
-const optionsToggle = () => qa('button').find((b) => b.textContent?.trim() === 'Options');
-check('the Options control is still on the tab row', Boolean(optionsToggle()), 'options toggle');
-await click(optionsToggle());
-check('the Options sheet opened', Boolean(q('[aria-label="Studio options"]')), 'sheet');
-const offlineChoice = qa('button').find((b) => b.textContent?.trim() === 'Offline Art');
-check(
-  'the engine switch is reachable',
-  Boolean(offlineChoice),
-  `Offline Art button — sheet buttons: ${qa('[aria-label="Studio options"] button')
-    .map((b) => b.textContent?.trim())
-    .slice(0, 8)
-    .join('|')}`
-);
-if (offlineChoice) await click(offlineChoice);
-await click(optionsToggle());
+/*
+ * Clicking Create with no network throws inside the studio and lands in its error copy. The exact wording differs by
+ * which failure arrives first, so the assertion is the class of outcome: an error is shown, and the dialog is still
+ * there. What must NOT happen is a silent substitution of local art — that is the behaviour this round removed.
+ */
+/*
+ * `navigator.onLine = false` is the honest way to make the cloud fail here: it is the first thing `ensurePuterReady`
+ * checks, so the path taken is the one a teacher's laptop takes in a classroom with no signal — not a stubbed SDK,
+ * and not a 15 s hang on a script tag jsdom will never load.
+ */
+Object.defineProperty(dom.window.navigator, 'onLine', { value: false, configurable: true });
+Object.defineProperty(global.navigator, 'onLine', { value: false, configurable: true });
 
 await click(createBtn);
-for (let i = 0; i < 12; i += 1) {
+for (let i = 0; i < 20 && !qa('p').some((el) => /rose-700/.test(el.className)); i += 1) {
   await actFn(async () => {
     await new Promise((r) => setTimeout(r, 40));
   });
 }
+Object.defineProperty(dom.window.navigator, 'onLine', { value: true, configurable: true });
+Object.defineProperty(global.navigator, 'onLine', { value: true, configurable: true });
+const errorParas = qa('p').filter((el) => /rose-700/.test(el.className));
 
-const trayThumbs = qa('[data-variation-thumb]');
-const errorLine = qa('p').find((el) => /rose-700/.test(el.className));
+const failed = errorParas.length > 0;
 check(
-  'one Create produced the requested three takes',
-  trayThumbs.length === 3,
-  `${trayThumbs.length} thumbs${errorLine ? ` — studio said: ${errorLine.textContent}` : ''}`
+  'a failed cloud call surfaces an error rather than inventing a picture',
+  failed,
+  `error paragraphs: ${qa('p')
+    .map((el) => (el.className || '') + ' :: ' + (el.textContent || '').slice(0, 60))
+    .slice(-6)
+    .join(' | ')}`
 );
+check('and the dialog stays open so the reader can retry', Boolean(q('[data-studio-overlay]')), 'closed itself');
 check(
-  'a clean batch shows no shortfall notice',
-  !/didn't come back/.test(text()),
-  'unexpected shortfall'
+  'the error names the offline tool rather than a switch that no longer exists',
+  /Backdrop Studio/.test(text()),
+  'error copy'
 );
+check('no batch was produced', qa('[data-variation-thumb]').length === 0, 'a batch appeared');
 
-/* 5b. a partial failure keeps the survivors and says so, rather than discarding the batch */
-
-const goodGen = dom.window.__forceFailure;
-void goodGen;
-
-const trayEl = q('[data-variation-tray]');
-check('the tray exists once a batch has arrived', Boolean(trayEl));
-{
-  const dock = q('[data-result-dock]');
-  check('the batch lands in a dock', Boolean(dock), 'data-result-dock');
-  if (dock) {
-    const galleryEl = q('[data-idea-gallery]');
-    const follows =
-      Boolean(galleryEl) &&
-      (galleryEl.compareDocumentPosition(dock) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-    check('the dock comes after the gallery in document order, not above it', follows, 'document order');
-    check(
-      'the dock is frosted rather than filled',
-      /--sp-glass-strong/.test(dock.className),
-      dock.className
-    );
-  }
-}
-if (trayEl) {
-  const selectedBefore = trayThumbs.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
-  prompt.focus();
-  await actFn(async () => {
-    trayEl.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-  });
-  const afterTextarea = trayThumbs.findIndex((b) => b.getAttribute('aria-pressed') === 'true');
-  check(
-    'ArrowRight does not step the tray while the prompt has focus',
-    afterTextarea === selectedBefore,
-    `${selectedBefore} -> ${afterTextarea}`
-  );
-
-  trayThumbs[0].focus();
-  await actFn(async () => {
-    trayEl.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-  });
-  const afterTray = qa('[data-variation-thumb]').findIndex((b) => b.getAttribute('aria-pressed') === 'true');
-  check('ArrowRight steps the tray when the tray has focus', afterTray === 1, `selected ${afterTray}`);
-
-  /* 7. insert-all places the batch, inside the page */
-  const insertAll = qa('button').find((b) => b.textContent?.includes('Insert all'));
-  check('insert-all is offered for a batch', Boolean(insertAll));
-  if (insertAll) {
-    await click(insertAll);
-    await actFn(async () => {
-      await new Promise((r) => setTimeout(r, 60));
-    });
-    check('insert-all placed one image per take', calls.addImage.length === trayThumbs.length, `${calls.addImage.length} placed`);
-    const inside = calls.addImage.every(({ options }) =>
-      options.x >= page.margins.left - 1 &&
-      options.x + options.width <= page.width - page.margins.right + 1 &&
-      options.y >= page.margins.top - 1 &&
-      options.y + options.height <= page.height - page.margins.bottom + 1
-    );
-    check('every inserted sticker sits inside the page margins', inside, JSON.stringify(calls.addImage.map((c) => c.options)));
-  }
-}
+/* 5b. insert-all only exists for a batch, and there is none — so the tray must not be offering it. */
+check(
+  'insert-all is not offered when there is nothing to insert',
+  !qa('button').some((b) => /Insert all/.test(b.textContent ?? '')),
+  'insert all present'
+);
 
 /* 8. no menu is clipped by the box it is drawn in */
 {

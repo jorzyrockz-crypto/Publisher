@@ -1,27 +1,23 @@
 /**
  * Options — everything that is not on the bar.
  *
- * Three groups, in the order a teacher needs them: which engine answers, what the picture is drawn from (only for the
- * engine that draws), and the craft dials that decide how one take differs from the next.
+ * Two groups now, in the order a teacher needs them: which engine answers, and the craft dials that decide how one
+ * take differs from the next.
  *
- * The palette is here rather than on the bar because it is a property of **Offline Art** alone — the renderer reads
- * four colours and paints with them, and a cloud model would ignore them while still looking like it accepted them.
- * So it is not merely tucked away; it is rendered only when the engine is `procedural`, which is the honest version of
- * a control that only sometimes does anything.
+ * There used to be a third: a palette, four motif chips, detail and grain sliders, and a 2× print switch, all shown
+ * only when the engine was `procedural`. They are gone, and not because they were badly made — they belonged to the
+ * local renderer, which is now **Backdrop Studio**, its own tool, rendering at the page's own pixels instead of at one
+ * of four picture ratios. Keeping a second copy of those dials here would mean two places to tune one engine, and the
+ * copy in a prompt box would be the worse one: a prompt box implies the sentence steers the picture, and the
+ * procedural renderer only ever read keywords from it.
  *
- * The sheet is a sibling of the gallery inside the modal, not a floating card: it slides over the gallery from the
- * bar's bottom edge, so the bar stays visible and the teacher can still see what they are tuning.
+ * What is left in their place is a door. The engine row offers the two cloud modes, and under it sits one honest line
+ * pointing at the tool that draws offline.
  */
 import React from 'react';
 import { X, RotateCw } from 'lucide-react';
-import { ColorInput } from '../../common/ColorInput';
-import {
-  AI_CLOUD_MODELS,
-  PROCEDURAL_MOTIFS,
-  type AICloudModel,
-  type AIEngineMode,
-  type ProceduralMotif,
-} from '../../../utils/aiImageGenerator';
+import { Sparkles } from 'lucide-react';
+import { AI_CLOUD_MODELS, type AICloudModel, type AIEngineMode } from '../../../utils/aiImageGenerator';
 import { ENGINE_DESCRIPTIONS, ENGINE_LABELS } from '../../../constants/studioBarOptions';
 
 export interface OptionsSheetProps {
@@ -45,30 +41,12 @@ export interface OptionsSheetProps {
   onSeedChange: (seed: number) => void;
   onReroll: () => void;
 
-  motif: ProceduralMotif;
-  onMotifChange: (motif: ProceduralMotif) => void;
-  complexity: number;
-  onComplexityChange: (value: number) => void;
-  grain: number;
-  onGrainChange: (value: number) => void;
-  hdPrint: boolean;
-  onHdPrintChange: (value: boolean) => void;
-
-  useCustomPalette: boolean;
-  onUseCustomPaletteChange: (value: boolean) => void;
-  customPalette: { bg1: string; bg2: string; accent1: string; accent2: string };
-  onCustomPaletteChange: (next: { bg1: string; bg2: string; accent1: string; accent2: string }) => void;
+  /** Opens Backdrop Studio — the local renderer's own tool, and the only offline path left. */
+  onOpenBackdropStudio: () => void;
 
   /** The exact string the selected engine will receive. Read-only, selectable, no copy button unless asked for. */
   composedPrompt: string;
 }
-
-const PALETTE_KEYS = [
-  { key: 'bg1', label: 'BG 1' },
-  { key: 'bg2', label: 'BG 2' },
-  { key: 'accent1', label: 'Art 1' },
-  { key: 'accent2', label: 'Art 2' },
-] as const;
 
 export const OptionsSheet: React.FC<OptionsSheetProps> = ({
   open,
@@ -84,22 +62,10 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
   seed,
   onSeedChange,
   onReroll,
-  motif,
-  onMotifChange,
-  complexity,
-  onComplexityChange,
-  grain,
-  onGrainChange,
-  hdPrint,
-  onHdPrintChange,
-  useCustomPalette,
-  onUseCustomPaletteChange,
-  customPalette,
-  onCustomPaletteChange,
+  onOpenBackdropStudio,
   composedPrompt,
 }) => {
   if (!open) return null;
-  const offline = engineMode === 'procedural';
 
   return (
     <aside
@@ -121,8 +87,8 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {/* Engine */}
         <Section title="Engine">
-          <div className="grid grid-cols-3 gap-1 rounded-[10px] bg-line-soft p-1">
-            {(['hybrid', 'cloud', 'procedural'] as const).map((mode) => (
+          <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-line-soft p-1">
+            {(['hybrid', 'cloud'] as const).map((mode) => (
               <button
                 key={mode}
                 type="button"
@@ -140,8 +106,7 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
           </div>
           <p className="text-[9.5px] leading-snug text-ink-muted">{ENGINE_DESCRIPTIONS[engineMode]}</p>
 
-          {engineMode !== 'procedural' && (
-            <label className="flex items-center justify-between gap-2 pt-0.5 text-meta text-ink-body">
+          <label className="flex items-center justify-between gap-2 pt-0.5 text-meta text-ink-body">
               <span>Cloud model</span>
               <select
                 value={cloudModel}
@@ -153,11 +118,10 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
                     {m.label}
                   </option>
                 ))}
-              </select>
-            </label>
-          )}
+            </select>
+          </label>
 
-          {cloudModel === 'gemini' && engineMode !== 'procedural' && (
+          {cloudModel === 'gemini' && (
             <label className="block space-y-1 pt-0.5">
               <span className="flex items-center justify-between text-meta text-ink-body">
                 <span>Gemini API key</span>
@@ -214,70 +178,27 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
           </label>
         </Section>
 
-        {/* Offline Art only — the palette and the dials belong to the renderer that reads them. */}
-        {offline && (
-          <Section title="Offline Art" badge="This engine only">
-            <div className="grid grid-cols-4 gap-1">
-              {PROCEDURAL_MOTIFS.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => onMotifChange(m.id)}
-                  aria-pressed={motif === m.id}
-                  className={`rounded-[7px] border px-1 py-1 text-[9.5px] font-semibold transition-colors cursor-pointer ${
-                    motif === m.id
-                      ? 'border-accent-line bg-accent-soft text-accent-ink'
-                      : 'border-line bg-surface-sunken text-ink-muted hover:text-ink'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-
-            <Slider label="Detail" value={complexity} min={1} max={10} onChange={onComplexityChange} />
-            <Slider label="Grain" value={grain} min={0} max={100} onChange={onGrainChange} suffix="%" />
-
-            <label className="flex items-center justify-between text-meta text-ink-body">
-              <span>2× print-HD size</span>
-              <input
-                type="checkbox"
-                checked={hdPrint}
-                onChange={(e) => onHdPrintChange(e.target.checked)}
-                className="accent-[#6e56cf]"
-              />
-            </label>
-
-            <div className="space-y-1 pt-0.5">
-              <label className="flex items-center gap-1.5 text-meta text-ink-body cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={useCustomPalette}
-                  onChange={(e) => onUseCustomPaletteChange(e.target.checked)}
-                  className="accent-[#6e56cf]"
-                />
-                <span>Custom colours</span>
-              </label>
-              {useCustomPalette && (
-                <div className="grid grid-cols-4 gap-1.5 rounded-[10px] border border-line bg-surface-sunken p-1.5">
-                  {PALETTE_KEYS.map((item) => (
-                    <div key={item.key} className="flex flex-col items-center gap-0.5">
-                      <ColorInput
-                        value={customPalette[item.key]}
-                        onChange={(e) =>
-                          onCustomPaletteChange({ ...customPalette, [item.key]: e.target.value })
-                        }
-                        className="h-6 w-6 rounded-full border border-line p-0 cursor-pointer"
-                        target="fill"
-                      />
-                      <span className="text-[9px] font-semibold text-ink-muted">{item.label}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </Section>
-        )}
+        {/*
+          The door. Not a third engine in a segmented control — the local renderer is a tool of its own now, with a
+          preview at the page's real proportions and controls that fit what it actually draws. A switch here would
+          promise the same surface for a different job, which is the mistake this whole round is undoing.
+        */}
+        <Section title="No connection?">
+          <div className="rounded-[10px] border border-line bg-surface-sunken px-2.5 py-2">
+            <p className="text-[10px] leading-relaxed text-ink-body">
+              <b className="text-ink">Backdrop Studio</b> draws grounds, paper textures and patterns in this browser —
+              no key, no sign-in, no connection. It works at your page&rsquo;s exact size, so nothing is cropped.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenBackdropStudio}
+              className="mt-1.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-accent-line bg-accent-soft px-2 py-1.5 text-2xs font-bold text-accent-ink transition-colors hover:bg-accent-soft/70"
+            >
+              <Sparkles size={11} />
+              Open Backdrop Studio
+            </button>
+          </div>
+        </Section>
 
         {/* What the engine actually receives. Not an option, a receipt. */}
         <Section title="What gets sent">
@@ -302,31 +223,4 @@ const Section: React.FC<{ title: string; badge?: string; children: React.ReactNo
     </div>
     {children}
   </section>
-);
-
-const Slider: React.FC<{
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  onChange: (value: number) => void;
-  suffix?: string;
-}> = ({ label, value, min, max, onChange, suffix = '' }) => (
-  <label className="block">
-    <span className="flex justify-between text-2xs font-semibold text-ink-muted">
-      <span>{label}</span>
-      <span>
-        {value}
-        {suffix}
-      </span>
-    </span>
-    <input
-      type="range"
-      min={min}
-      max={max}
-      value={value}
-      onChange={(e) => onChange(Number(e.target.value))}
-      className="w-full cursor-pointer accent-[#6e56cf]"
-    />
-  </label>
 );

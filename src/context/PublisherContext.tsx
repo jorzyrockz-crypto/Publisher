@@ -21,6 +21,7 @@ import { fillScaleFor, fitScaleFor, measureUsableViewport, FIT_CAP, FIT_PAD } fr
 import { liveUiScale } from '../utils/uiScale';
 import { pageBudget } from '../utils/documentBudget';
 import { projectTextGeometry } from '../utils/textBoxGrowth';
+import { applyBackdropToPages } from '../utils/pageBackdrop';
 import { FONT_SCHEMES, CUSTOM_FONT_SCHEME_ID } from '../constants/fontSchemes';
 import { PAPER_PX_PER_INCH } from '../utils/printSize';
 import { loadGoogleFontStylesheet } from '../constants/fonts';
@@ -113,6 +114,11 @@ export interface PublisherContextType {
   isWordArtModalOpen: boolean;
   isBuildingBlocksModalOpen: boolean;
   isAIImageModalOpen: boolean;
+  /**
+   * Backdrop Studio — the procedural renderer's own tool, separate from the AI Image Generator because it answers a
+   * different question (what does the page look like behind its text?) at different dimensions (the page's own).
+   */
+  isBackdropStudioOpen: boolean;
   /** The storybook asset-pack picker (built-in kit + imported .zip packs). */
   /**
    * A request to show a Designer drawer — the shell's replacement for the old docked columns.
@@ -209,6 +215,7 @@ export interface PublisherContextType {
   setIsWordArtModalOpen: (open: boolean) => void;
   setIsBuildingBlocksModalOpen: (open: boolean) => void;
   setIsAIImageModalOpen: (open: boolean) => void;
+  setIsBackdropStudioOpen: (open: boolean) => void;
   setIsCollageModalOpen: (open: boolean) => void;
   setIsTarpapelModalOpen: (open: boolean) => void;
   openCollageEditor: (opts: {
@@ -350,6 +357,18 @@ export interface PublisherContextType {
     backgroundGradient?: PageBackgroundGradient;
     backgroundPattern?: PageBackgroundPattern;
   }) => void;
+  /**
+   * Put a rendered picture behind the page — Backdrop Studio's primary action, and `Set BG`'s in the generator.
+   *
+   * One commit, so one Undo, even when the scope is every page: applying a backdrop to a five-page handout and
+   * pressing Undo five times to get back is not an undo, it is a chore.
+   *
+   * Replaces rather than stacks — an existing backdrop on a targeted page is removed first. See
+   * `utils/pageBackdrop` for why each rule is there.
+   */
+  applyImageBackdrop: (spec: import('../utils/pageBackdrop').PageBackdropSpec) => void;
+  /** Insert a rendered picture as an ordinary, movable element — Backdrop Studio's "Insert as Image". */
+  insertBackdropAsImage: (spec: { src: string; name: string; width: number; height: number }) => void;
   setColorScheme: (schemeId: string) => void;
   /**
    * Swap the whole document's type for a scheme — four families at once, fixed headers untouched unless
@@ -891,6 +910,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isWordArtModalOpen, setIsWordArtModalOpen] = useState(false);
   const [isBuildingBlocksModalOpen, setIsBuildingBlocksModalOpen] = useState(false);
   const [isAIImageModalOpen, setIsAIImageModalOpen] = useState(false);
+  const [isBackdropStudioOpen, setIsBackdropStudioOpen] = useState(false);
   const [isTarpapelModalOpen, setIsTarpapelModalOpen] = useState(false);
   // The Designer shell is the only shell, so a panel can no longer be "opened" by toggling a docked
   // column — it is asked for as a drawer. The request carries a serial number so asking for the same
@@ -1791,6 +1811,24 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     },
     [project, commitProject]
   );
+
+  /**
+   * Apply a rendered picture as the page's ground.
+   *
+   * The geometry, the lock and the replace rule live in `utils/pageBackdrop`; this is the history half — one commit
+   * for all targeted pages, and the active page left selected on nothing, because a locked backdrop cannot be
+   * selected by clicking it and selecting it in code would put a lock badge on screen the teacher did not ask for.
+   */
+  const applyImageBackdrop = useCallback(
+    (spec: import('../utils/pageBackdrop').PageBackdropSpec) => {
+      const nextPages = applyBackdropToPages(project.pages, project.activePageIndex, spec);
+      if (nextPages.every((pg, i) => pg === project.pages[i])) return;
+      commitProject({ ...project, pages: nextPages });
+      setSelectedElementIds([]);
+    },
+    [project, commitProject]
+  );
+
 
   const setColorScheme = useCallback(
     (schemeId: string) => {
@@ -2904,6 +2942,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const activeScheme = COLOR_SCHEMES.find((s) => s.id === project.colorScheme) || COLOR_SCHEMES[0];
 
+
   const addShape = useCallback(
     (shapeType: ShapeType, options?: Partial<ShapeElement>) => {
       const defaultShape: ShapeElement = {
@@ -2952,6 +2991,25 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       addElement(defaultImg);
     },
     [activePage, addElement]
+  );
+
+  /** Insert the render as a normal picture: unlocked, movable, resizable — a card or a banner, not a ground. */
+  const insertBackdropAsImage = useCallback(
+    (spec: { src: string; name: string; width: number; height: number }) => {
+      const width = Math.max(60, Math.round(spec.width));
+      const height = Math.max(60, Math.round(spec.height));
+      addImage(spec.src, {
+        name: spec.name,
+        width,
+        height,
+        x: Math.round((activePage.width - width) / 2),
+        y: Math.round((activePage.height - height) / 2),
+        objectFit: 'cover',
+        borderWidth: 0,
+        isPageBackdrop: false,
+      });
+    },
+    [addImage, activePage]
   );
 
   const addPicturePlaceholder = useCallback(
@@ -3558,6 +3616,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isWordArtModalOpen,
         isBuildingBlocksModalOpen,
         isAIImageModalOpen,
+        isBackdropStudioOpen,
         isCollageModalOpen,
         isTarpapelModalOpen,
         editingCollageState,
@@ -3632,6 +3691,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setIsWordArtModalOpen,
         setIsBuildingBlocksModalOpen,
         setIsAIImageModalOpen,
+        setIsBackdropStudioOpen,
         setIsCollageModalOpen,
         setIsTarpapelModalOpen,
         openCollageEditor,
@@ -3694,6 +3754,8 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setPageBackgroundGradient,
         setPageBackgroundPattern,
         applyPageBackdrop,
+        applyImageBackdrop,
+        insertBackdropAsImage,
         setColorScheme,
         setFontScheme,
         applyTypographyUniversally,

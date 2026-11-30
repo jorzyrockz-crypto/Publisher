@@ -115,25 +115,54 @@ check(
   'percentage width'
 );
 
-/* ── 3. the palette belongs to Offline Art, and only renders for it ───────────────────── */
+/* ── 3. the generator is cloud-only, and says where offline art went ──────────────────── */
 
-const optionsMarkup = options.slice(options.indexOf('return ('));
+/*
+ * This block used to assert the opposite: that a palette control rendered only inside the `procedural` branch, and
+ * that the offline engine received those four colours from the modal. Both are now wrong on purpose. The procedural
+ * renderer left this file for `backdropEngine.ts` and its own tool, and the palette went with it — a colour control in
+ * a prompt box is a promise that the sentence you type steers the colours, which was never true.
+ *
+ * What has to hold now is that the generator has exactly two engines, that the offline one is gone rather than merely
+ * hidden, and that the door to where it went actually exists.
+ */
+const modalMarkup = stripComments(modal);
+const optionsMarkup = stripComments(options);
+
 check(
-  'the palette renders inside the procedural-only branch',
-  /\{offline && \(/.test(optionsMarkup) &&
-    optionsMarkup.indexOf('ColorInput') > optionsMarkup.indexOf('This engine only'),
-  'ColorInput under the offline branch'
+  'the engine row offers two cloud modes, not three',
+  /\['hybrid', 'cloud'\] as const/.test(optionsMarkup) && !/'procedural'/.test(optionsMarkup),
+  'engine list'
 );
-/* Comments are allowed to name the palette — explaining why it left the bar is the point of writing them down. */
+check(
+  'the generator no longer draws locally',
+  !/generateProceduralArtwork/.test(modalMarkup) && !/customPalette/.test(modalMarkup),
+  'procedural call or palette still in the modal'
+);
+check(
+  'the renderer itself is no longer in the generator module',
+  !/function generateProceduralArtwork|KEYWORD_PALETTES/.test(stripComments(styles)),
+  'procedural art still in aiImageGenerator.ts'
+);
+check(
+  'and asking for the old mode fails loudly rather than substituting silently',
+  /OFFLINE_ART_MOVED/.test(stripComments(styles)),
+  'OFFLINE_ART_MOVED'
+);
+check(
+  'the options sheet points at Backdrop Studio',
+  /onOpenBackdropStudio/.test(optionsMarkup) && /Backdrop Studio/.test(optionsMarkup),
+  'door to the new tool'
+);
+check(
+  'and the door closes this dialog before opening the other',
+  /setIsAIImageModalOpen\(false\)/.test(modalMarkup) && /setIsBackdropStudioOpen\(true\)/.test(modalMarkup),
+  'hand-off'
+);
 const barMarkup = bar
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\/\/[^\n]*/g, '');
 check('the bar has no palette control', !/palette/i.test(barMarkup), 'palette in PromptBar markup');
-check(
-  'the offline engine still receives the palette',
-  /customPalette: useCustomPalette \? customPalette : undefined/.test(modal),
-  'generateHybridAIImage options'
-);
 
 /* ── 4. variation: allSettled, clamped at the setter, capped per engine ───────────────── */
 

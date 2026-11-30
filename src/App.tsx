@@ -33,6 +33,10 @@ const BulkCertificateModal = React.lazy(() =>
 const AIImageModal = React.lazy(() =>
   import('./components/modals/AIImageModal').then((m) => ({ default: m.AIImageModal }))
 );
+// The procedural renderer's own tool. Its own chunk because it shares nothing with the cloud studio but the tokens.
+const BackdropStudioModal = React.lazy(() =>
+  import('./components/modals/BackdropStudioModal').then((m) => ({ default: m.BackdropStudioModal }))
+);
 // The docked assistant is a whole editing surface; it loads when an assistant tab is first opened, which puts its
 // bytes in their own chunk rather than in the entry the app paints Home from.
 const AssistantTabPanel = React.lazy(() =>
@@ -228,6 +232,7 @@ export const AppContent: React.FC = () => {
         <MailMergeModal />
         <BulkCertificateModal initialStep={1} />
         <AIImageModal />
+        <BackdropStudioModal />
         <CollageModal />
         <BrandBoardModal />
         <BrandKitModal />

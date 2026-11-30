@@ -1,0 +1,369 @@
+/**
+ * A render probe for Backdrop Studio.
+ *
+ * `check-backdrop-studio.mjs` reads the source and exercises the pure page helper; this runs the modal in jsdom and
+ * drives it. What it is for, specifically:
+ *
+ *   · the engine's painter runs against a **recording** 2D context, so the probe can assert that a motif actually
+ *     issued drawing calls rather than trusting that `paintBackdrop` was reached;
+ *   · the preview canvas is sized to the page's *ratio*, not to a fixed square;
+ *   · Apply calls the context action with the page's exact dimensions and the chosen scope, once;
+ *   · the lock and the scope toggles reach the action as chosen, and the lock starts checked;
+ *   · nothing here closes on a backdrop click, and Escape does.
+ *
+ * The canvas is the one thing jsdom cannot do, so it is recorded rather than mocked away: a proxy that counts
+ * `fillRect`, `arc`, `fill`, `stroke` and friends is enough to tell "drew a backdrop" from "drew nothing".
+ *
+ *   node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/probe-backdrop-studio.mjs
+ */
+import { build } from 'vite';
+import { JSDOM } from 'jsdom';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+const cacheDir = mkdtempSync(join(tmpdir(), 'backdrop-probe-'));
+
+writeFileSync(
+  resolve('.probe-backdrop-entry.tsx'),
+  "import React from 'react';\n" +
+    "import { BackdropStudioModal } from './src/components/modals/BackdropStudioModal';\n" +
+    'export const Modal: React.FC = () => <BackdropStudioModal />;\n'
+);
+const entry = resolve('.probe-backdrop-entry.tsx');
+
+await build({
+  logLevel: 'error',
+  cacheDir,
+  build: {
+    write: true,
+    minify: false,
+    outDir: '.probe-backdrop-out',
+    emptyOutDir: true,
+    lib: { entry, formats: ['es'], fileName: 'probe' },
+    rollupOptions: {
+      external: ['react', 'react-dom', 'react/jsx-runtime', 'lucide-react'],
+    },
+  },
+  plugins: [
+    {
+      name: 'probe-context-stub',
+      enforce: 'pre',
+      resolveId(id) {
+        if (id.includes('PublisherContext')) return '\0probe-context';
+        return null;
+      },
+      load(id) {
+        if (id === '\0probe-context') return 'export const usePublisher = () => globalThis.__probe;';
+        return null;
+      },
+    },
+  ],
+});
+
+const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
+  url: 'http://localhost/',
+  pretendToBeVisual: true,
+});
+global.window = dom.window;
+global.document = dom.window.document;
+Object.defineProperty(global, 'navigator', { value: dom.window.navigator, configurable: true, writable: true });
+global.HTMLElement = dom.window.HTMLElement;
+global.Node = dom.window.Node;
+global.Event = dom.window.Event;
+global.MouseEvent = dom.window.MouseEvent;
+global.KeyboardEvent = dom.window.KeyboardEvent;
+global.getComputedStyle = dom.window.getComputedStyle;
+dom.window.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 0);
+dom.window.cancelAnimationFrame = (id) => clearTimeout(id);
+global.requestAnimationFrame = dom.window.requestAnimationFrame;
+global.cancelAnimationFrame = dom.window.cancelAnimationFrame;
+global.IS_REACT_ACT_ENVIRONMENT = true;
+
+/* ── the recording canvas ─────────────────────────────────────────────────────────────── */
+
+/**
+ * Every drawing call is counted, and the gradient stops are captured — which is enough to prove the painter ran and
+ * that it used the palette it was handed, without a rasteriser.
+ */
+const draw = { calls: [], gradientStops: [], canvases: [] };
+const record = () => {
+  const noop = () => {};
+  const target = {
+    canvas: null,
+    createLinearGradient: () => {
+      const stops = [];
+      draw.gradientStops.push(stops);
+      return { addColorStop: (at, colour) => stops.push([at, colour]) };
+    },
+    createRadialGradient: () => {
+      const stops = [];
+      draw.gradientStops.push(stops);
+      return { addColorStop: (at, colour) => stops.push([at, colour]) };
+    },
+    createPattern: () => ({}),
+    measureText: () => ({ width: 10 }),
+    getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(Math.max(4, w * h * 4)) }),
+    putImageData: noop,
+    toDataURL: () => 'data:image/webp;base64,backdrop-stub',
+  };
+  return new Proxy(target, {
+    get(t, key) {
+      if (key in t) return t[key];
+      return (...args) => {
+        draw.calls.push(String(key));
+        if (String(key) === 'fillRect') draw.calls.push(`fillRect:${args[2]}x${args[3]}`);
+        return undefined;
+      };
+    },
+  });
+};
+dom.window.HTMLCanvasElement.prototype.getContext = function getContext() {
+  draw.canvases.push(this);
+  const ctx = record();
+  ctx.canvas = this;
+  return ctx;
+};
+dom.window.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/webp;base64,backdrop-stub';
+
+/* ── the stubbed context ──────────────────────────────────────────────────────────────── */
+
+const page = {
+  id: 'p1',
+  name: 'Page 1',
+  width: 794,
+  height: 1123,
+  orientation: 'portrait',
+  backgroundColor: '#ffffff',
+  margins: { top: 64, right: 64, bottom: 64, left: 64 },
+  guides: [],
+  elements: [],
+};
+const project = { pages: [page, { ...page, id: 'p2' }, { ...page, id: 'p3' }], activePageIndex: 0 };
+
+const calls = { backdrop: [], insertImage: [], close: 0, openedAI: 0 };
+global.__probe = {
+  isBackdropStudioOpen: true,
+  setIsBackdropStudioOpen: (next) => {
+    if (next !== true) calls.close += 1;
+  },
+  setIsAIImageModalOpen: () => {
+    calls.openedAI += 1;
+  },
+  activePage: page,
+  project,
+  applyImageBackdrop: (spec) => calls.backdrop.push(spec),
+  insertBackdropAsImage: (spec) => calls.insertImage.push(spec),
+};
+
+const { default: React } = await import('react');
+const { createRoot } = await import('react-dom/client');
+
+const flush = async () => {
+  await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0));
+  await Promise.resolve();
+};
+
+/**
+ * Waits for a condition rather than for a tick.
+ *
+ * The async paths in this modal (render → `requestAnimationFrame` → context action) settle over a couple of turns,
+ * and asserting on a fixed number of ticks is how a probe passes on a fast machine and fails in CI. Every assertion
+ * that depends on async work uses this; the synchronous ones stay synchronous.
+ */
+const until = async (predicate, label, turns = 40) => {
+  for (let i = 0; i < turns; i += 1) {
+    if (predicate()) return true;
+    await actFn(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+    });
+  }
+  if (!predicate()) console.log('  (timed out waiting for', label, ')');
+  return predicate();
+};
+const actFn = async (fn) => {
+  const result = await fn();
+  await flush();
+  return result;
+};
+
+const mod = await import(resolve('.probe-backdrop-out/probe.js'));
+const root = createRoot(document.getElementById('root'));
+await actFn(async () => {
+  root.render(React.createElement(mod.Modal));
+});
+
+let passed = 0;
+const failures = [];
+const check = (name, condition, detail = '') => {
+  if (condition) passed += 1;
+  else failures.push(detail ? `${name} — ${detail}` : name);
+};
+
+const q = (sel) => document.querySelector(sel);
+const qa = (sel) => [...document.querySelectorAll(sel)];
+const text = () => document.body.textContent || '';
+const click = async (el) => {
+  if (!el) throw new Error('click target missing');
+  await actFn(async () => {
+    el.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
+  });
+};
+const byText = (tag, needle) =>
+  qa(tag).find((b) => (b.textContent || '').replace(/\s+/g, ' ').trim().includes(needle));
+
+/* ── 1. it rendered ──────────────────────────────────────────────────────────────────── */
+
+check('the studio renders a dialog', Boolean(q('[role="dialog"][aria-label="Backdrop Studio"]')), 'no dialog');
+check('the header is named for the tool', /Backdrop Studio/.test(text()), 'header');
+check('the page size is in the header, not a ratio', /794 × 1123/.test(text()), text().slice(0, 120));
+check('it offers a guide button', Boolean(qa('button').find((b) => b.getAttribute('aria-label') === 'Show the guide')), 'guide');
+check('and exactly one close', qa('button').filter((b) => b.getAttribute('aria-label') === 'Close').length === 1, 'close count');
+
+/* ── 2. the preview painted ──────────────────────────────────────────────────────────── */
+
+/*
+ * React runs the paint effect after the commit, and the act shim settles microtasks and one timer tick — the canvas
+ * work lands a tick later. A short bounded flush here is honest about that rather than pretending the first read is
+ * the settled state: the assertions below are about what the studio eventually draws, not how fast it does it.
+ */
+await actFn(async () => {
+  await new Promise((r) => setTimeout(r, 30));
+});
+
+const canvas = q('[data-backdrop-canvas]');
+check('a preview canvas is mounted', Boolean(canvas), 'canvas');
+check('the canvas was sized to the page ratio, not a square', Boolean(canvas) && canvas.width !== canvas.height, `${canvas?.width}×${canvas?.height}`);
+check(
+  'its aspect follows the page closely',
+  Boolean(canvas) && Math.abs(canvas.width / canvas.height - page.width / page.height) < 0.02,
+  canvas ? `${canvas.width}/${canvas.height} vs ${page.width}/${page.height}` : ''
+);
+check(
+  'the painter issued real drawing calls',
+  draw.calls.length > 20,
+  `${draw.calls.length} calls`
+);
+check(
+  'and it filled the whole canvas, edge to edge',
+  draw.calls.some((c) => c === `fillRect:${canvas?.width}x${canvas?.height}`),
+  draw.calls.filter((c) => c.startsWith('fillRect')).slice(0, 4).join(', ')
+);
+check(
+  'the palette it was handed reached a gradient',
+  draw.gradientStops.some((stops) => stops.some(([, colour]) => /#fdf8ec|#f3e6c9|#c8a24a/i.test(colour))),
+  `${draw.gradientStops.length} gradients`
+);
+
+/* ── 3. the controls ─────────────────────────────────────────────────────────────────── */
+
+check('the motif chips are grouped', ['Gradients', 'Paper & Surfaces', 'Patterns'].every((g) => text().includes(g)), 'groups');
+check('all eleven motifs are offered', qa('button[aria-pressed]').filter((b) => /Aurora Mesh|Parchment|Notebook Ruled|Corner Ornament/.test(b.textContent || '')).length >= 4, 'chips');
+check('the palettes are offered by name', /Certificate Cream & Gold/.test(text()) && /DepEd Navy & Gold/.test(text()), 'palettes');
+check('the safe zone has three modes', ['None', 'Light centre', 'Dark centre'].every((l) => text().includes(l)), 'safe zone');
+check('the lock starts checked', qa('input[type="checkbox"]')[0]?.checked === true, 'lock');
+check('scope starts on this page', byText('button', 'This page')?.getAttribute('aria-pressed') === 'true', 'scope');
+check('and the all-pages label counts the pages', /All pages \(3\)/.test(text()), 'count');
+
+/* ── 4. picking a motif repaints ─────────────────────────────────────────────────────── */
+
+const before = draw.calls.length;
+await click(byText('button', 'Notebook Ruled'));
+await until(() => draw.calls.length > before && /Notebook Ruled/.test(text()), 'motif repaint');
+check('a new motif repaints the preview', draw.calls.length > before, `${before} → ${draw.calls.length}`);
+check('and the chip is now pressed', byText('button', 'Notebook Ruled')?.getAttribute('aria-pressed') === 'true', 'aria-pressed');
+check('the choice is named in the header', /Notebook Ruled/.test(text()), 'header subtitle');
+
+/* ── 5. shuffle changes the seed, and the result ─────────────────────────────────────── */
+
+const beforeShuffle = draw.calls.length;
+await click(byText('button', 'Shuffle'));
+await until(() => draw.calls.length > beforeShuffle, 'shuffle repaint');
+check('shuffle repaints', draw.calls.length > beforeShuffle, 'no repaint');
+
+/* ── 6. apply ────────────────────────────────────────────────────────────────────────── */
+
+await click(byText('button', 'Apply backdrop'));
+await until(() => calls.backdrop.length === 1, 'apply');
+check('Apply reaches the context action', calls.backdrop.length === 1, `${calls.backdrop.length} calls`);
+await until(() => /Applied to this page/.test(text()), 'notice');
+const spec = calls.backdrop[0] || {};
+check('with a rendered source', typeof spec.src === 'string' && spec.src.startsWith('data:image'), spec.src);
+check('scoped to the page as chosen', spec.scope === 'active', spec.scope);
+check('locked as chosen', spec.locked === true, String(spec.locked));
+check('named for the motif that drew it', /Notebook Ruled/.test(spec.name || ''), spec.name);
+check('and it says what it did', /Applied to this page/.test(text()), 'no notice');
+
+/* ── 7. all pages, and the lock off ──────────────────────────────────────────────────── */
+
+await click(byText('button', 'All pages'));
+/*
+ * A React-controlled checkbox answers to `click`, not to a dispatched `change` — React's onChange for checkbox inputs
+ * is wired to the click that precedes it, so setting `.checked` and firing `change` leaves the controlled value
+ * untouched and the next render puts it back. Clicking does what a reader does.
+ */
+const lock = q('input[type="checkbox"]');
+check('the lock box exists to toggle', Boolean(lock), 'no checkbox');
+await click(lock);
+await click(byText('button', 'Apply backdrop'));
+await until(() => calls.backdrop.length === 2, 'second apply');
+await until(() => /all 3 pages/.test(text()), 'all-pages notice');
+const second = calls.backdrop[1] || {};
+check('the all-pages scope is passed through', second.scope === 'all', second.scope);
+check('and an unlocked choice is honoured', second.locked === false, String(second.locked));
+check('the notice names the count', /all 3 pages/.test(text()), text().slice(-90));
+
+/* ── 8. insert as image is a different door ──────────────────────────────────────────── */
+
+await click(byText('button', 'Insert as image'));
+await until(() => calls.insertImage.length === 1, 'insert as image');
+check('Insert as image reaches its own action', calls.insertImage.length === 1, `${calls.insertImage.length}`);
+check('and it is not the backdrop action', calls.backdrop.length === 2, `${calls.backdrop.length} backdrops`);
+check(
+  'it inserts smaller than the page, so it lands as a card',
+  calls.insertImage[0] && calls.insertImage[0].width < page.width,
+  String(calls.insertImage[0]?.width)
+);
+
+/* ── 9. closing ──────────────────────────────────────────────────────────────────────── */
+
+const closesBefore = calls.close;
+const overlay = q('[data-backdrop-studio]')?.parentElement;
+await click(overlay);
+check('a click on the dimmed backdrop leaves the studio open', calls.close === closesBefore, `${calls.close} closes`);
+
+await click(qa('button').find((b) => b.getAttribute('aria-label') === 'Close'));
+check('the × closes it', calls.close === closesBefore + 1, `${calls.close} closes`);
+
+/*
+ * Escape is asserted against the clear state — the preceding × already closed the studio, and a closed studio must
+ * not answer a key. That is not a technicality: the header's "Cloud AI" hand-off closes this dialog and opens the
+ * other in the same tick, so a stale listener here would eat the reader's next Escape on a card they cannot see.
+ */
+const closesBeforeEscape = calls.close;
+await actFn(async () => {
+  dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+});
+check(
+  'a closed studio ignores Escape rather than competing with the one that opened',
+  calls.close === closesBeforeEscape,
+  `${calls.close} closes`
+);
+await click(qa('button').find((b) => b.getAttribute('aria-label') === 'Close'));
+check('the × counted once per press', calls.close === closesBeforeEscape + 1, `${calls.close} closes`);
+
+
+
+/* ── report ─────────────────────────────────────────────────────────────────────────── */
+
+rmSync(resolve('.probe-backdrop-entry.tsx'), { force: true });
+rmSync(resolve('.probe-backdrop-out'), { recursive: true, force: true });
+rmSync(cacheDir, { recursive: true, force: true });
+
+if (failures.length > 0) {
+  console.log(`\n${failures.length} of ${passed + failures.length} backdrop probe checks failed:\n`);
+  for (const failure of failures) console.log(' FAIL', failure);
+  process.exit(1);
+}
+console.log(`All ${passed} backdrop probe checks passed.`);

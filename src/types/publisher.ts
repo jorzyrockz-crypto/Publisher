@@ -360,6 +360,17 @@ export interface ImageElement extends BaseElement {
   originalSrc?: string;
   bgRemoved?: boolean;
   /**
+   * This picture is the page's ground, not a picture on the page.
+   *
+   * A backdrop is inserted at the page's exact size and `zIndex: 0`, which is *almost* enough to recognise it by
+   * geometry — but a teacher who resizes a picture to fill the page produces the same shape, and treating that as a
+   * backdrop would let the next Apply silently delete their photograph. So it is tagged, and the tag is what the
+   * replace path looks for. Backdrops from before the tag existed are still found by the exact-geometry test.
+   */
+  isPageBackdrop?: boolean;
+  /** Which Backdrop Studio motif drew it. Kept so the layers list can say more than "Page Background". */
+  backdropMotif?: string;
+  /**
    * True only for an element that *started life* as an empty picture placeholder. Without it the
    * sideways test — "has a src" — makes every inserted photograph look like a filled placeholder,
    * which is why the inspector used to offer **Detach** on a sticker that was never attached to

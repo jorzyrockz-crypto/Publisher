@@ -57,8 +57,8 @@ Vector, Paper Cut, Watercolour Wash, Cartoon Cute, Classic Crest, Office Clean, 
 shows a real thumbnail from artwork that already ships, and each style carries a `promptSuffix` so a cloud model
 responds to it. `Neon Cyber Glow` was retired: there is no school document in which it is the right answer.
 
-**Variation** is 1, 3 or 5. Offline Art draws locally and may offer five; Cloud AI and Auto Hybrid cap at three, and
-the option is visibly disabled rather than silently throttled. The clamp happens in the same handler as the engine
+**Variation** is 1, 3 or 5. Cloud AI and Auto Hybrid cap at three, and the option is visibly disabled rather than
+silently throttled. The clamp happens in the same handler as the engine
 change (`handleEngineChange`), not in an effect — an effect would leave one rendered frame with five selected under a
 cloud engine, and a Create pressed in that frame would fan out five requests.
 
@@ -73,7 +73,8 @@ raises an error.
 | "Your Own AI" tab, provider pills, copy-and-open | **Removed from this modal.** The assistant tab (`AssistantTabPanel.tsx`) still does that job; the modal's copy of it was a column that could not embed anything. |
 | Drop zone and ⌘V paste in that tab | **My images**, which owns importing now. An imported picture is labelled `Imported`, never as generated. |
 | 290 px dashed "Ready to Create Artwork" box | **The result tray**: a row of takes, the selected one driving every action, plus Insert all as stickers. |
-| Palette, motif, seed, detail, grain | **Options → Offline Art**, rendered only when `engineMode === 'procedural'`. The palette is read by the procedural renderer and by nothing else; showing it on the bar implied a promise two engines out of three could not keep. |
+| Palette, motif, seed, detail, grain | **Backdrop Studio**, its own tool (see `docs/backdrop-studio.md`). These controls belonged to the local renderer, which answers a different question — what does the page look like behind its text? — at a different size, the page's own. Keeping a copy here would mean two places to tune one engine, and the copy in a prompt box would be the worse one. What is left in Options is a line and a button pointing at the tool. |
+| The `procedural` engine itself | **Moved to `src/utils/backdropEngine.ts`.** This modal now offers two engines, both cloud. Asking for the old mode throws `OFFLINE_ART_MOVED` rather than quietly substituting local art. |
 | Prompt library, 28 text cards in a column | **Explore ideas**: a masonry gallery of 28 pictures, one deliberate notebook card. |
 
 ## Artwork for the gallery
@@ -121,7 +122,7 @@ is a decision the author makes rather than a crop nobody noticed.
   400 px floor on every kit thumb.
 - `scripts/probe-ai-studio.mjs` — 56 runtime checks in jsdom: the gallery renders real URLs, all sixteen Look tiles
   render with a preview and the right fit, a Look sets Kind, the
-  engine clamp lands in one click, an Offline Art batch produces three takes and lands in the dock below the gallery,
+  engine clamp lands in one click, a cloud batch produces three takes and lands in the dock below the gallery,
   insert-all places every one inside the page margins, the tray refuses ArrowRight while the prompt has focus, a
   backdrop click leaves the studio open, × and `Escape` both close it, switching to My images does not remount the
   card or change its pinned height, and every menu panel is walked up its own ancestor chain to prove nothing between

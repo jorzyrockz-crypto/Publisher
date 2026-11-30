@@ -34,7 +34,6 @@ import {
   type AIArtStyle,
   type AIArtStyleSpec,
   type GeneratedImageResult,
-  type ProceduralMotif,
   ensurePuterReady,
   fileToGeneratedImage,
   generateHybridAIImage,
@@ -64,7 +63,24 @@ import { isAGuideOpen } from '../../utils/toolGuides';
 const HISTORY_LIMIT = 24;
 
 export const AIImageModal: React.FC = () => {
-  const { isAIImageModalOpen, setIsAIImageModalOpen, addImage, activePage } = usePublisher();
+  const {
+    isAIImageModalOpen,
+    setIsAIImageModalOpen,
+    setIsBackdropStudioOpen,
+    addImage,
+    activePage,
+    applyImageBackdrop,
+  } = usePublisher();
+
+  /**
+   * The door between the two tools. Closing this dialog first is deliberate: Backdrop Studio is a modal too, and two
+   * `z-50` overlays with independent Escape listeners is how a reader ends up pressing Escape three times to get back
+   * to their page.
+   */
+  const openBackdropStudio = () => {
+    setIsAIImageModalOpen(false);
+    setIsBackdropStudioOpen(true);
+  };
 
   /* ── what to draw ─────────────────────────────────────────────────────────────────────── */
   const [prompt, setPrompt] = useState(
@@ -96,17 +112,6 @@ export const AIImageModal: React.FC = () => {
   /* ── how one take differs from the next ───────────────────────────────────────────────── */
   const [seed, setSeed] = useState<number>(() => Math.floor(Math.random() * 999999));
   const [negativePrompt, setNegativePrompt] = useState('blurry, watermark, distorted text, cropped');
-  const [motif, setMotif] = useState<ProceduralMotif>('aurora-mesh');
-  const [complexity, setComplexity] = useState<number>(5);
-  const [grain, setGrain] = useState<number>(18);
-  const [hdPrint, setHdPrint] = useState<boolean>(false);
-  const [useCustomPalette, setUseCustomPalette] = useState<boolean>(false);
-  const [customPalette, setCustomPalette] = useState({
-    bg1: '#0f172a',
-    bg2: '#5a44c9',
-    accent1: '#10b981',
-    accent2: '#f59e0b',
-  });
 
   /* ── the surface ──────────────────────────────────────────────────────────────────────── */
   const [activeTab, setActiveTab] = useState<'explore' | 'mine'>('explore');
@@ -338,7 +343,7 @@ export const AIImageModal: React.FC = () => {
 
     try {
       // One sign-in for the whole batch: a five-image fan-out must not open five popups.
-      if (engineMode !== 'procedural' && cloudModel !== 'gemini') {
+      if (cloudModel !== 'gemini') {
         await ensurePuterReady();
       }
 
@@ -352,12 +357,7 @@ export const AIImageModal: React.FC = () => {
             negativePrompt,
             ratio: selectedRatio,
             style: artStyle,
-            motif,
             seed: s,
-            complexity,
-            grain,
-            hdPrint,
-            customPalette: useCustomPalette ? customPalette : undefined,
             geminiApiKey,
             signal: controller.signal,
           })
@@ -391,16 +391,21 @@ export const AIImageModal: React.FC = () => {
         setErrorMsg('Generation cancelled.');
       } else {
         setErrorMsg(
+          /*
+           * Every one of these used to end "switch to Offline Art" — advice for a switch that no longer exists here.
+           * The local engine has a tool of its own now, so the way out is named: Backdrop Studio, in Tools. The
+           * buttons under this message carry it, because a sentence is not a door.
+           */
           code === 'OFFLINE'
-            ? "You're offline. Reconnect to use Cloud AI, or switch to Offline Art in Options."
+            ? "You're offline. Backdrop Studio draws grounds and patterns in this browser, with no connection at all."
             : code === 'AUTH_CANCELLED'
-              ? 'Puter sign-in was cancelled. Sign in once to generate with Cloud AI, or switch to Offline Art.'
+              ? 'Puter sign-in was cancelled. Sign in once to use Cloud AI, or try Backdrop Studio for offline art.'
               : code === 'PUTER_TIMEOUT' || code === 'PUTER_UNAVAILABLE'
-                ? 'Puter could not be reached — its script was blocked or is down. Offline Art still works, or try again in a moment.'
+                ? 'Puter could not be reached — its script was blocked or is down. Backdrop Studio still works offline.'
                 : code === 'PUTER_IMAGE_LOAD_FAILED' || code === 'PUTER_EMPTY_RESPONSE'
-                  ? 'Puter answered without an image. Try again, or switch to Offline Art.'
+                  ? 'Puter answered without an image. Try again, or use Backdrop Studio for offline art.'
                   : code === 'Request timed out'
-                    ? 'Cloud AI took too long. Try again, or switch to Offline Art.'
+                    ? 'Cloud AI took too long. Try again, or use Backdrop Studio for offline art.'
                     : code
         );
       }
@@ -543,17 +548,22 @@ export const AIImageModal: React.FC = () => {
     }
   };
 
+  /**
+   * `Set BG` — the same path Backdrop Studio's Apply uses, which is why it is one call and not eight fields.
+   *
+   * It used to write the element here by hand, and the hand-written version had three faults the helper fixes:
+   * the backdrop arrived unlocked (one stray drag and the ground moves), a second press stacked a second full-page
+   * bitmap behind the first instead of replacing it, and nothing tagged it as a backdrop so the replace path had no
+   * way to find it later. Reaching for the shared helper means the two doors cannot drift.
+   */
   const handleSetAsBackground = async () => {
     if (!currentResult?.dataUrl) return;
     const src = await prepareImageForInsert(currentResult.dataUrl, false);
-    addImage(src, {
-      name: `Page Background: ${currentResult.prompt.slice(0, 20)}`,
-      x: 0,
-      y: 0,
-      width: activePage.width,
-      height: activePage.height,
-      zIndex: 0,
-      objectFit: 'cover',
+    applyImageBackdrop({
+      src,
+      name: `Page Background — ${currentResult.prompt.slice(0, 24)}`,
+      scope: 'active',
+      locked: true,
     });
     setIsAIImageModalOpen(false);
   };
@@ -831,18 +841,7 @@ export const AIImageModal: React.FC = () => {
             seed={seed}
             onSeedChange={setSeed}
             onReroll={() => setSeed(Math.floor(Math.random() * 999999))}
-            motif={motif}
-            onMotifChange={setMotif}
-            complexity={complexity}
-            onComplexityChange={setComplexity}
-            grain={grain}
-            onGrainChange={setGrain}
-            hdPrint={hdPrint}
-            onHdPrintChange={setHdPrint}
-            useCustomPalette={useCustomPalette}
-            onUseCustomPaletteChange={setUseCustomPalette}
-            customPalette={customPalette}
-            onCustomPaletteChange={setCustomPalette}
+            onOpenBackdropStudio={openBackdropStudio}
             composedPrompt={composed.full}
           />
         </div>

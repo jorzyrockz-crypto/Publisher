@@ -12,8 +12,8 @@ import { SchoolClipartPanel } from './SchoolClipartPanel';
  * stays visible — so it opens *in place*, as a panel inside this sidebar with a way back to Tools.
  * One list, two destinations, chosen by what the job needs rather than by taste.
  *
- * Six cards now, and the split is four modal jobs (AI Image Generator, Collage Maker, Tarpapel Printer, Merge & Print)
- * to two in-place libraries (Story Kit, School Clipart). The generator joined the modal half rather than the library
+ * Seven cards now, and the split is five modal jobs (AI Image Generator, Backdrop Studio, Collage Maker, Tarpapel
+ * Printer, Merge & Print) to two in-place libraries (Story Kit, School Clipart). The generator joined the modal half rather than the library
  * half because it is a job with its own preview and its own exit — and because it already *was* a modal, reached from
  * a tile strip in Visuals. Nothing about the dialog changed to put it here; it only gained a door.
  */
@@ -134,7 +134,13 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
   showLabel = true,
   onImmersiveChange,
 }) => {
-  const { setIsCollageModalOpen, setIsTarpapelModalOpen, setIsAIImageModalOpen, theme } = usePublisher();
+  const {
+    setIsCollageModalOpen,
+    setIsTarpapelModalOpen,
+    setIsAIImageModalOpen,
+    setIsBackdropStudioOpen,
+    theme,
+  } = usePublisher();
   const [view, setView] = useState<'tools' | 'storykit' | 'clipart'>('tools');
 
   useEffect(() => {
@@ -197,6 +203,21 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
           tone="rose"
           compact={compact}
           onClick={() => setIsAIImageModalOpen(true)}
+        />
+        {/*
+          Second, directly under the generator, because the two are the same job split by one question: does the
+          picture have a subject? A subject needs Cloud AI — a model that knows what a puppy is. A ground does not,
+          and drawing it locally is both instant and free. Putting Backdrop Studio here rather than at the bottom
+          says which one answers which.
+        */}
+        <ToolBanner
+          title="Backdrop Studio"
+          hint={compact ? 'Page grounds' : 'Grounds, paper, patterns'}
+          art="backdrop-studio"
+          theme={theme}
+          tone="amber"
+          compact={compact}
+          onClick={() => setIsBackdropStudioOpen(true)}
         />
         <ToolBanner
           title="Collage Maker"

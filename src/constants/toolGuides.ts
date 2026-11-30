@@ -1,7 +1,7 @@
 import type { ToolGuide as ToolGuideData } from '../components/common/ToolGuide';
 
 /**
- * The first-run guides for the four modal tools that need one.
+ * The first-run guides for the five modal tools that need one.
  *
  * Deliberately short. A guide is not documentation: it is the three things a teacher cannot guess by looking at
  * the tool, on the screen that appears once. Everything else is discoverable, or belongs in the label beside the
@@ -20,7 +20,7 @@ import type { ToolGuide as ToolGuideData } from '../components/common/ToolGuide'
  * its own colour instead of in a grey letterbox.
  */
 export const TOOL_GUIDES: Record<
-  'ai-studio' | 'collage' | 'tarpapel' | 'merge-print',
+  'ai-studio' | 'backdrop-studio' | 'collage' | 'tarpapel' | 'merge-print',
   ToolGuideData
 > = {
   /**
@@ -38,12 +38,32 @@ export const TOOL_GUIDES: Record<
     imageBg: '#efeae1',
     bullets: [
       'Type what you want, then pick a Look — its preview shows the result.',
-      'Offline Art draws five takes, Cloud AI three.',
+      'Cloud AI draws pictures of things. For grounds, open Backdrop Studio.',
       'Insert one picture, or send the whole batch to the page as stickers.',
     ],
     action: 'Describe my picture',
   },
 
+  /**
+   * The local renderer, which used to be the generator's third engine. Its bullets are all about the three things
+   * this tool does differently from the one above it: it works at the page's size, it needs no prompt, and it is the
+   * only offline path left.
+   */
+  'backdrop-studio': {
+    id: 'backdrop-studio',
+    title: 'Backdrop Studio',
+    purpose: 'A ground behind your words — drawn here, no connection.',
+    image: './tool-art/backdrop-studio-clay.webp',
+    imageAlt: 'A clay render of an ornate paper sheet with a rolled corner and a paint pot',
+    imageFit: 'contain',
+    imageBg: '#efeae1',
+    bullets: [
+      'Pick a motif and a palette; the page on the left is your own sheet.',
+      'A text safe zone lifts the middle, so headings stay readable.',
+      'Apply to this page or every page at once, then Undo as one step.',
+    ],
+    action: 'Make a backdrop',
+  },
   collage: {
     id: 'collage',
     title: 'Collage Maker',

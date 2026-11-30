@@ -381,11 +381,11 @@ const { TOOL_GUIDES } = await import('../src/constants/toolGuides.ts');
 const guides = Object.entries(TOOL_GUIDES);
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
-check('four tools have a guide, and only four', guides.length === 4, guides.map(([k]) => k).join(', '));
+check('five tools have a guide, and only five', guides.length === 5, guides.map(([k]) => k).join(', '));
 
-const expectedGuides = ['ai-studio', 'collage', 'tarpapel', 'merge-print'];
+const expectedGuides = ['ai-studio', 'backdrop-studio', 'collage', 'tarpapel', 'merge-print'];
 check(
-  'the guides are the four tools that need one',
+  'the guides are the five tools that need one',
   expectedGuides.every((id) => guides.some(([key]) => key === id)),
   guides.map(([key]) => key).join(', ')
 );
