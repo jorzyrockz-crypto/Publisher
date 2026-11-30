@@ -97,6 +97,33 @@ teacher's photograph on the next Apply would be data loss.
 `scope: 'all'` writes to every page **in one `commitProject`**, so a five-page handout comes back with one Undo
 rather than five.
 
+## Applying: why it does not close
+
+Apply raises a **toast** and leaves the studio open. Both halves of that are deliberate.
+
+The studio stays because **the live preview is the loop**. The old `Set BG` closed the generator, because the
+generator's own surface showed you a 768 px square, not your page — closing was the only way to find out what you
+had done. Here the page is already on screen at its true proportions, so a close would interrupt the very thing the
+preview exists for: try a motif, look, try another. Applying again replaces the backdrop rather than stacking one,
+so iterating is safe.
+
+What *was* wrong was the confirmation. It used to be a line in the footer — inside the card, describing something
+behind the card — and the first fix attempt (the app's `notify.notice`) would have been worse: that is a `z-[300]`
+`role="alertdialog"` with a scrim and an OK button, i.e. a dialog to dismiss a message nobody asked a question about.
+So `NotifyProvider` gained a third shape, `notify.toast`:
+
+| | `confirm` | `notice` | `toast` |
+|---|---|---|---|
+| asks a question | yes | no | no |
+| waits for an answer | yes | **yes** | **no** |
+| takes the top layer | yes | yes | yes |
+| takes focus | yes | yes | **never** |
+| dims the page | yes | yes | **no** — `pointer-events-none` |
+| leaves on its own | no | no | **yes**, ~3.2 s |
+
+A toast is `aria-live="polite"`, has no button, and is replaced rather than stacked when a second one arrives. The
+provider owns it, so a receipt survives the component that raised it — which matters for the hand-off to Cloud AI.
+
 ## The two doors into it
 
 - **Tools → Backdrop Studio** — the primary route.
@@ -113,10 +140,14 @@ lock and the replace rule instead of writing its own unlocked, stacking element.
 one page under `active`, every page under `all`, each page's own geometry, the lock default, the replace rule, and
 the photograph-is-not-a-backdrop case. Each rule was mutation-tested — breaking it fails the check by name.
 
-`scripts/probe-backdrop-studio.mjs` (39) runs the modal in jsdom against a **recording** 2D context, so it can tell
+`scripts/probe-backdrop-studio.mjs` (44) runs the modal in jsdom against a **recording** 2D context, so it can tell
 "drew a backdrop" from "drew nothing": it asserts the painter issued real drawing calls, filled the canvas edge to
-edge, used the palette it was handed, sized the preview to the page's aspect rather than a square, and passed the
-chosen scope and lock through to the context action.
+edge, used the palette it was handed, sized the preview to the page's aspect rather than a square, passed the
+chosen scope and lock through to the context action, and raised a receipt — while the studio stayed open.
+
+`scripts/probe-notify.mjs` (20) drives the notification provider itself and holds the two shapes apart: a toast
+renders without taking focus or blocking the page, leaves on its own, and is replaced rather than stacked; a notice
+is still a dialog that waits for OK and gives focus back.
 
 ## Not done, and why
 

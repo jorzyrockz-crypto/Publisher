@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { ColorInput } from '../common/ColorInput';
+import { notify } from '../common/NotifyProvider';
 import { GuideGate } from '../common/ToolGuide';
 import { isAGuideOpen } from '../../utils/toolGuides';
 import { TOOL_GUIDES } from '../../constants/toolGuides';
@@ -208,13 +209,27 @@ export const BackdropStudioModal: React.FC = () => {
         motif: config.motif,
         seed: config.seed,
       });
-      setNotice(
-        scope === 'all'
-          ? `Applied to all ${project.pages.length} pages. Undo brings them all back at once.`
-          : 'Applied to this page. Undo brings it back.'
+      /*
+       * A toast, not the inline notice this used to set.
+       *
+       * The studio is a full-screen overlay, so a line printed at the bottom of its own footer is inside the card —
+       * and the thing it is confirming is *behind* the card. The receipt belongs where the reader can see both it
+       * and the page, which is the app's toast layer: transient, no answer needed, no focus taken, and the studio
+       * stays open because the live preview is the reason to stay.
+       */
+      notify.toast(
+        scope === 'all' ? `Applied to all ${project.pages.length} pages` : 'Applied to this page',
+        {
+          message: scope === 'all' ? 'One Undo brings them all back.' : 'One Undo brings it back.',
+          durationMs: 3600,
+        }
       );
+      setNotice(null);
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Could not render the backdrop.');
+      const message = err instanceof Error ? err.message : 'Could not render the backdrop.';
+      /* A failure does want the inline line as well: it is the only thing that explains why nothing changed. */
+      setNotice(message);
+      notify.toast('Could not apply the backdrop', { tone: 'error', message });
     } finally {
       setBusy(null);
     }
@@ -235,7 +250,7 @@ export const BackdropStudioModal: React.FC = () => {
         width: Math.round(width * 0.72),
         height: Math.round(height * 0.72),
       });
-      setNotice('Added as a picture you can move and resize.');
+      notify.toast('Added as a picture', { message: 'It is on the page — move and resize it there.' });
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Could not add the picture.');
     } finally {

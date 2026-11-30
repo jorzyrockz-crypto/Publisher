@@ -57,18 +57,46 @@ interface QueuedNotice extends NotifyRequest {
   resolve: (accepted: boolean) => void;
 }
 
+interface ToastState {
+  id: number;
+  title: string;
+  message?: string;
+  tone: 'info' | 'error';
+  durationMs: number;
+}
+
 interface NotifyApi {
   /** A question with two answers. Resolves `true` for the confirm button, `false` for cancel or Escape. */
   confirm: (request: NotifyRequest) => Promise<boolean>;
   /** A single acknowledgement. Resolves when dismissed; never rejects. */
   notice: (request: NotifyRequest) => Promise<void>;
+  /**
+   * A confirmation that was not asked for and does not need an answer.
+   *
+   * The distinction from `notice` is the whole point. `notice` is a card that *waits* — it takes the top layer,
+   * moves focus, and requires an OK, which is right when something was refused and the reader has to know why.
+   * `toast` is a receipt: it appears where the action happened, does not move focus, cannot be tabbed to, and
+   * leaves on its own. Using the first for the second is how an app grows a "Saved. [OK]" dialog, and it also
+   * meant a confirmation raised from inside a full-screen modal rendered at `z-[300]` over the thing it was
+   * confirming — a card covering the page you had just changed.
+   */
+  toast: (title: string, options?: ToastOptions) => void;
   error: (title: string, message?: string) => Promise<void>;
+}
+
+export interface ToastOptions {
+  message?: string;
+  /** `info` for a receipt, `error` for a failure that needs no answer. Defaults to `info`. */
+  tone?: 'info' | 'error';
+  /** Milliseconds on screen. Defaults to 3200 — long enough to read a sentence, short enough to stay a receipt. */
+  durationMs?: number;
 }
 
 /* ── the handle ─────────────────────────────────────────────────────────────────────── */
 
 const listeners = new Set<(notice: QueuedNotice) => void>();
 let nextId = 1;
+let toastsShown = 0;
 
 /**
  * Hand a request to whichever provider is mounted.
@@ -87,8 +115,26 @@ const push = (request: NotifyRequest, fallback: boolean): Promise<boolean> =>
     for (const listener of listeners) listener(notice);
   });
 
+/**
+ * Transient toasts have their own listener set and their own queue-less path: a receipt does not wait for the one
+ * before it, and a second Apply while the first toast is still up should simply replace it rather than stack two
+ * cards saying nearly the same thing.
+ */
+const toastListeners = new Set<(toast: ToastState) => void>();
+
 export const notify: NotifyApi = {
   confirm: (request) => push(request, true),
+  toast: (title, options) => {
+    for (const listener of toastListeners) {
+      listener({
+        title,
+        message: options?.message,
+        tone: options?.tone ?? 'info',
+        durationMs: options?.durationMs ?? 3200,
+        id: (toastsShown += 1),
+      });
+    }
+  },
   notice: async (request) => {
     await push({ ...request, tone: request.tone ?? 'info' }, true);
   },
@@ -102,11 +148,13 @@ export const notify: NotifyApi = {
 interface NotifyContextValue {
   confirm: NotifyApi['confirm'];
   notice: NotifyApi['notice'];
+  toast: NotifyApi['toast'];
 }
 
 const NotifyContext = createContext<NotifyContextValue>({
   confirm: notify.confirm,
   notice: notify.notice,
+  toast: notify.toast,
 });
 
 /** `useNotify()` inside a component; the module-level `notify` everywhere else. Both hit the same card. */
@@ -126,10 +174,31 @@ const TONE_CHIP = {
 
 export const NotifyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [current, setCurrent] = useState<QueuedNotice | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
   const queueRef = useRef<QueuedNotice[]>([]);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const restoreRef = useRef<HTMLElement | null>(null);
+
+  /*
+   * A toast is owned by the provider rather than by the caller, because the caller is usually about to unmount —
+   * the studio's Apply stays put, but its hand-off to another tool does not, and a receipt whose component died
+   * should still be readable. One at a time: a second toast replaces the first rather than stacking two cards
+   * saying nearly the same thing.
+   */
+  useEffect(() => {
+    const listener = (next: ToastState) => setToast(next);
+    toastListeners.add(listener);
+    return () => {
+      toastListeners.delete(listener);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = window.setTimeout(() => setToast((live) => (live?.id === toast.id ? null : live)), toast.durationMs);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   // One card at a time, in the order asked. Two exports failing at once should not draw two dialogs on top of
   // each other; the second waits its turn.
@@ -200,6 +269,7 @@ export const NotifyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     () => ({
       confirm: notify.confirm,
       notice: notify.notice,
+      toast: notify.toast,
     }),
     []
   );
@@ -211,6 +281,44 @@ export const NotifyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   return (
     <NotifyContext.Provider value={value}>
       {children}
+      {/*
+        The toast layer. Above the notification card (`z-[300]`) because a receipt can be raised from inside one —
+        "printed 4 sheets" after a dialog was answered — and below nothing else in particular: it is the topmost
+        surface, like the card, but it does not take the pointer.
+
+        `pointer-events-none` on the wrapper and `auto` on the card is what makes it a receipt rather than an
+        interruption: the page underneath stays usable while it is up, which is the whole reason Apply leaves the
+        studio open. It is `aria-live="polite"`, not a dialog, so it is announced without stealing focus.
+
+        No scrim. A scrim is how the card says "answer me"; a receipt that dimmed the page for three seconds would
+        be the same mistake in a smaller box.
+      */}
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        className="pointer-events-none fixed inset-x-0 bottom-6 z-[320] flex justify-center px-4"
+      >
+        {toast && (
+          <div
+            key={toast.id}
+            data-notify-toast
+            className="sp-notify-toast pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-surface py-1.5 pl-2 pr-3 shadow-elevated"
+          >
+            <span
+              className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full ${
+                toast.tone === 'error' ? 'bg-[#fdecea] text-[#9c3d2e]' : 'bg-accent-soft text-accent-ink'
+              }`}
+              aria-hidden="true"
+            >
+              {toast.tone === 'error' ? <AlertTriangle size={11} /> : <Check size={11} />}
+            </span>
+            <span className="min-w-0 text-meta font-semibold text-ink">
+              {toast.title}
+              {toast.message && <span className="ml-1.5 font-normal text-ink-muted">{toast.message}</span>}
+            </span>
+          </div>
+        )}
+      </div>
       {current && (
         // Above every dialog it might be asking about. The bulk modal's overlay is `z-[120]`, so a question
         // raised from inside it sat *behind* the dialog and the app looked frozen — the card it was waiting

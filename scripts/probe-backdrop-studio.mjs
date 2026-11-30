@@ -51,10 +51,29 @@ await build({
       enforce: 'pre',
       resolveId(id) {
         if (id.includes('PublisherContext')) return '\0probe-context';
+        /*
+         * The notification handle is stubbed to a recorder rather than to the real provider: `notify` is a
+         * module-level handle wired to whichever provider is mounted, and no provider is mounted in this harness —
+         * so calling the real one is a no-op that proves nothing. Recording the call proves the studio *chose* to
+         * raise a receipt, which is the assertion. Whether the provider then renders it is checked separately.
+         */
+        if (id.includes('common/NotifyProvider')) return '\0probe-notify';
         return null;
       },
       load(id) {
         if (id === '\0probe-context') return 'export const usePublisher = () => globalThis.__probe;';
+        if (id === '\0probe-notify') {
+          return [
+            'export const notify = {',
+            '  toast: (title, options) => globalThis.__probe.toasts.push({ title, ...(options || {}) }),',
+            '  notice: () => Promise.resolve(),',
+            '  confirm: () => Promise.resolve(true),',
+            '  error: () => Promise.resolve(),',
+            '};',
+            'export const useNotify = () => notify;',
+            'export const NotifyProvider = ({ children }) => children;',
+          ].join('\n');
+        }
         return null;
       },
     },
@@ -141,7 +160,7 @@ const page = {
 };
 const project = { pages: [page, { ...page, id: 'p2' }, { ...page, id: 'p3' }], activePageIndex: 0 };
 
-const calls = { backdrop: [], insertImage: [], close: 0, openedAI: 0 };
+const calls = { backdrop: [], insertImage: [], toasts: [], close: 0, openedAI: 0 };
 global.__probe = {
   isBackdropStudioOpen: true,
   setIsBackdropStudioOpen: (next) => {
@@ -153,6 +172,7 @@ global.__probe = {
   activePage: page,
   project,
   applyImageBackdrop: (spec) => calls.backdrop.push(spec),
+  toasts: calls.toasts,
   insertBackdropAsImage: (spec) => calls.insertImage.push(spec),
 };
 
@@ -287,13 +307,28 @@ check('shuffle repaints', draw.calls.length > beforeShuffle, 'no repaint');
 await click(byText('button', 'Apply backdrop'));
 await until(() => calls.backdrop.length === 1, 'apply');
 check('Apply reaches the context action', calls.backdrop.length === 1, `${calls.backdrop.length} calls`);
-await until(() => /Applied to this page/.test(text()), 'notice');
+await until(() => calls.toasts.length === 1, 'toast');
 const spec = calls.backdrop[0] || {};
 check('with a rendered source', typeof spec.src === 'string' && spec.src.startsWith('data:image'), spec.src);
 check('scoped to the page as chosen', spec.scope === 'active', spec.scope);
 check('locked as chosen', spec.locked === true, String(spec.locked));
 check('named for the motif that drew it', /Notebook Ruled/.test(spec.name || ''), spec.name);
-check('and it says what it did', /Applied to this page/.test(text()), 'no notice');
+check('and it raises a receipt rather than a dialog', calls.toasts.length === 1, `${calls.toasts.length} toasts`);
+check(
+  'the receipt says what happened and where',
+  /Applied to this page/.test(calls.toasts[0]?.title ?? ''),
+  JSON.stringify(calls.toasts[0])
+);
+check(
+  'it mentions Undo, because a receipt that omits the escape hatch is worse than none',
+  /Undo/.test(calls.toasts[0]?.message ?? ''),
+  JSON.stringify(calls.toasts[0])
+);
+check(
+  'and the studio stays open — the live preview is the reason to stay',
+  Boolean(q('[role="dialog"][aria-label="Backdrop Studio"]')),
+  'studio closed after Apply'
+);
 
 /* ── 7. all pages, and the lock off ──────────────────────────────────────────────────── */
 
@@ -308,16 +343,22 @@ check('the lock box exists to toggle', Boolean(lock), 'no checkbox');
 await click(lock);
 await click(byText('button', 'Apply backdrop'));
 await until(() => calls.backdrop.length === 2, 'second apply');
-await until(() => /all 3 pages/.test(text()), 'all-pages notice');
+await until(() => calls.toasts.length === 2, 'all-pages toast');
 const second = calls.backdrop[1] || {};
 check('the all-pages scope is passed through', second.scope === 'all', second.scope);
 check('and an unlocked choice is honoured', second.locked === false, String(second.locked));
-check('the notice names the count', /all 3 pages/.test(text()), text().slice(-90));
+check('the receipt names the count', /all 3 pages/.test(calls.toasts[1]?.title ?? ''), JSON.stringify(calls.toasts[1]));
+check(
+  'and says the undo is collective',
+  /all back/.test(calls.toasts[1]?.message ?? ''),
+  JSON.stringify(calls.toasts[1])
+);
 
 /* ── 8. insert as image is a different door ──────────────────────────────────────────── */
 
 await click(byText('button', 'Insert as image'));
 await until(() => calls.insertImage.length === 1, 'insert as image');
+await until(() => calls.toasts.length === 3, 'insert toast');
 check('Insert as image reaches its own action', calls.insertImage.length === 1, `${calls.insertImage.length}`);
 check('and it is not the backdrop action', calls.backdrop.length === 2, `${calls.backdrop.length} backdrops`);
 check(
@@ -325,6 +366,7 @@ check(
   calls.insertImage[0] && calls.insertImage[0].width < page.width,
   String(calls.insertImage[0]?.width)
 );
+check('and raises its own receipt', /Added as a picture/.test(calls.toasts[2]?.title ?? ''), JSON.stringify(calls.toasts[2]));
 
 /* ── 9. closing ──────────────────────────────────────────────────────────────────────── */
 
