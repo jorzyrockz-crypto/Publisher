@@ -292,6 +292,9 @@ export const DesignerSettingsPanel: React.FC = () => {
               <span>Profile class: <strong>{project.iccProfile.profileClass}</strong></span>
               <span>Size: <strong>{(project.iccProfile.byteLength / 1024).toFixed(1)} KB</strong></span>
             </div>
+            {project.iccProfile.colorSpace !== (project.colorMode === 'cmyk' ? 'CMYK' : project.colorMode === 'grayscale' ? 'GRAY' : 'RGB') && (
+              <p role="status" className="text-[9px] leading-snug text-[#9a6700]">This profile does not match the current document mode. It remains stored but is not used.</p>
+            )}
             <p className="text-[9px] leading-snug text-[#746d91]">Stored with this document. Assignment is metadata only; it does not yet transform colours or provide a soft proof.</p>
           </div>
         ) : (
