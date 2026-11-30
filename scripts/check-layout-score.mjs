@@ -19,7 +19,7 @@ const check = (name, condition, detail = '') => {
   else failures.push(detail ? `${name}: ${detail}` : name);
 };
 
-const { scoreElements } = await server.ssrLoadModule('/src/utils/layoutScore.ts');
+const { scoreElements, coveredArea } = await server.ssrLoadModule('/src/utils/layoutScore.ts');
 const page = {
   width: 800,
   height: 1000,
