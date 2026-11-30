@@ -18,6 +18,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 
@@ -345,7 +346,7 @@ await server.close();
 
 // `npm run build` is the build that ships; pin the child to the same mode so this gate measures
 // production chunks and not a dev-mode React copy that a nested npx would otherwise hand it.
-execFileSync('npx', ['vite', 'build', '--mode', 'production'], {
+execFileSync(process.execPath, [resolve('node_modules/vite/bin/vite.js'), 'build', '--mode', 'production'], {
   stdio: 'pipe',
   env: { ...process.env, NODE_ENV: 'production' },
 });

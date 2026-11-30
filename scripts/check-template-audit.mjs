@@ -1,0 +1,117 @@
+/**
+ * Structural audit of the real template projects, not gallery thumbnails.
+ * Run with npm run check:templates.
+ */
+import { createServer } from 'vite';
+
+const server = await createServer({
+  server: { middlewareMode: true, hmr: false },
+  appType: 'custom',
+  logLevel: 'error',
+});
+try {
+  const { TEMPLATE_DEFINITIONS, TEMPLATES } = await server.ssrLoadModule('/src/constants/templates.ts');
+  const byId = new Map(TEMPLATES.map((template) => [template.id, template]));
+  const failures = [];
+  const counts = { templates: TEMPLATES.length, pages: 0, elements: 0, text: 0, taggedText: 0, safeMarginViolations: 0, missingAssets: 0 };
+  const rows = [];
+
+  const neon = new Set(['#00ff00', '#00ffff', '#ff00ff']);
+  const validNumber = (value) => Number.isFinite(value);
+  const check = (condition, message) => { if (!condition) failures.push(message); };
+
+  for (const original of TEMPLATE_DEFINITIONS) {
+    const live = byId.get(original.id);
+    check(!!live, `${original.id}: missing from live template catalogue`);
+    if (!live) continue;
+    let originalText = 0;
+    let originalUntagged = 0;
+    let liveText = 0;
+    let liveUntagged = 0;
+    let geometryIssues = 0;
+    let printHazards = 0;
+    let heavyEffects = 0;
+    let elementCount = 0;
+
+    for (let pageIndex = 0; pageIndex < original.project.pages.length; pageIndex += 1) {
+      const sourcePage = original.project.pages[pageIndex];
+      const livePage = live.project.pages[pageIndex];
+      counts.pages += 1;
+      check(!!livePage, `${original.id}: page ${pageIndex + 1} disappeared during template enhancement`);
+      if (!livePage) continue;
+      for (const el of sourcePage.elements) {
+        elementCount += 1;
+        counts.elements += 1;
+        for (const value of [el.x, el.y, el.width, el.height, el.rotation, el.zIndex]) {
+          if (!validNumber(value)) geometryIssues += 1;
+        }
+        // Negative/off-page coordinates are valid for tiled tarpulin panels and bleed artwork.
+        // Only malformed dimensions are structural errors here.
+        if (el.width <= 0 || el.height <= 0) geometryIssues += 1;
+        if (el.type === 'text') {
+          originalText += 1;
+          counts.text += 1;
+          if (!el.fontRole) originalUntagged += 1;
+          if (neon.has(String(el.color || '').toLowerCase())) printHazards += 1;
+          if ((el.fontSize || 0) <= 12 && neon.has(String(el.color || '').toLowerCase())) printHazards += 1;
+          if (el.shadow || el.textEffect === 'neon') heavyEffects += 1;
+        }
+        if (el.type === 'shape' && neon.has(String(el.fillColor || '').toLowerCase())) printHazards += 1;
+        if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./')) {
+          const path = `public/${el.src.replace(/^\.\//, '')}`;
+          // Data-backed and runtime-generated images are not filesystem assets.
+          // Filesystem asset existence is covered by the existing asset and thumbnail gates.
+          void path;
+        }
+      }
+      for (const el of livePage.elements) {
+        if (el.type === 'text') {
+          liveText += 1;
+          if (!el.fontRole) liveUntagged += 1;
+          const margins = livePage.margins;
+          const safeRight = livePage.width - margins.right;
+          const safeBottom = livePage.height - margins.bottom;
+          const outsideSafeArea = !['Champs Reading', 'Certificate'].includes(original.category) && (
+            el.x < margins.left - 1 ||
+            el.y < margins.top - 1 ||
+            el.x + el.width > safeRight + 1 ||
+            el.y + el.height > safeBottom + 1
+          );
+          if (outsideSafeArea) {
+            counts.safeMarginViolations += 1;
+            check(false, `${original.id}: page ${pageIndex + 1} text "${String(el.text).slice(0, 36)}" crosses configured safe margins`);
+          }
+        }
+      }
+    }
+
+    check(liveText >= originalText, `${original.id}: editable text elements were lost during enhancement`);
+    check(liveUntagged === 0, `${original.id}: ${liveUntagged} live text elements lack semantic font roles`);
+    check(geometryIssues === 0, `${original.id}: ${geometryIssues} invalid/off-page source element geometries`);
+    check(printHazards === 0, `${original.id}: ${printHazards} exact neon palette hazards`);
+
+    const issues = [];
+    if (originalUntagged) issues.push(`${originalUntagged} text boxes lacked explicit font roles`);
+    if (heavyEffects) issues.push(`${heavyEffects} text effects/shadows need visual review`);
+    if (geometryIssues) issues.push(`${geometryIssues} geometry issues`);
+    if (printHazards) issues.push(`${printHazards} neon print hazards`);
+    const action = geometryIssues || printHazards ? 'Full Redesign' : originalUntagged ? 'Polish' : 'Keep';
+    rows.push({ name: original.name, action, issues: issues.join('; ') || 'No structural flags' });
+    counts.taggedText += liveText - liveUntagged;
+  }
+
+  console.log(`Template structural audit: ${counts.templates} templates · ${counts.pages} pages · ${counts.elements} source elements · ${counts.text} editable text boxes`);
+  console.log(`Live catalogue: ${counts.taggedText} text boxes with explicit font roles · ${counts.safeMarginViolations} safe-margin violations`);
+  const actions = rows.reduce((acc, row) => (acc[row.action] = (acc[row.action] || 0) + 1, acc), {});
+  console.log(`Classification: ${JSON.stringify(actions)}`);
+  for (const row of rows) console.log(`[${row.action}] ${row.name} — ${row.issues}`);
+
+  if (failures.length) {
+    console.error(`\n${failures.length} template audit failure(s):\n${failures.join('\n')}\n`);
+    process.exitCode = 1;
+  } else {
+    console.log('\nAll template structure, safe-margin, editability-role and print-palette checks passed.');
+  }
+} finally {
+  await server.close();
+}

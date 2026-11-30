@@ -180,12 +180,12 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
   const liveValue = (key: keyof WordArtCustomConfig) => (value: number) =>
     apply({ [key]: value } as WordArtCustomConfig, { live: true });
 
+  // Picking a preset is picking its paint: the old overrides belonged to the old style.
   const choosePreset = (styleId: TextElement['wordArtStyle']) => {
     if (!styleId) return;
     updateElement(selected.id, {
       isWordArt: true,
       wordArtStyle: styleId,
-      // Picking a preset is picking its paint: the old overrides belonged to the old style.
       wordArtConfig: undefined,
       ...wordArtFacePatch(styleId),
     });

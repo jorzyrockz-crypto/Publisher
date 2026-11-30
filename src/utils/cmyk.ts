@@ -28,7 +28,7 @@ export interface Cmyk {
  * Maximum raster pixels in one CMYK export page. Four 8-bit plates are emitted in 128-row batches;
  * the rendered canvas and accumulated compressed page data still occupy memory during export.
  */
-export const CMYK_MAX_PIXELS = 16_000_000;
+export const CMYK_MAX_PIXELS = 48_000_000;
 
 /** Default numeric TAC ceiling for paper exports; confirm the receiving shop's specification. */
 export const PAPER_TAC = 3.0;
