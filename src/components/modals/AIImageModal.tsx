@@ -404,10 +404,9 @@ export const AIImageModal: React.FC = () => {
    * on the clipboard, so the fallback link is one click from working. `window.open` returning `null` is a browser
    * setting, not an error, so it produces a calm link rather than a red banner.
    */
-  const handleCopyAndOpen = async () => {
+  const handleCopyAndOpen = () => {
     setImportError(null);
     const url = providerUrl(aiProvider);
-    await handleCopyPrompt();
     if (!url) {
       setBlockedProvider(null);
       setImportError(
@@ -417,8 +416,24 @@ export const AIImageModal: React.FC = () => {
       );
       return;
     }
+
+    /*
+     * The clipboard write starts first, but the window opens *synchronously* — before anything is awaited.
+     *
+     * `window.open` is only honoured while the click's user activation is still live, and awaiting anything
+     * (including `navigator.clipboard.writeText`) can end that activation. Safari ends it across any await, and
+     * Chrome can too depending on the permission prompt, so awaiting the copy first meant the companion window
+     * was silently refused on some browsers — the button looked dead. Copying first is not a requirement anyway:
+     * both happen inside the same gesture, and a blocked popup still leaves the prompt on the clipboard.
+     */
+    const copying = copyTextToClipboard(composedPrompt.full);
     const opened = openCompanionWindow(url);
     setBlockedProvider(opened ? null : activeProvider.label);
+
+    void copying.then((ok) => {
+      if (ok) flashCopied();
+      else setImportError('Could not reach the clipboard. Select the prompt above and copy it with Ctrl+C.');
+    });
   };
 
   const handleSaveCustomUrl = () => {
