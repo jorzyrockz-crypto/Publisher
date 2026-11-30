@@ -377,6 +377,49 @@ function visualBounds(el: PublisherElement): { left: number; top: number; right:
   };
 }
 
+/**
+ * Exact rectangle intersection using the separating-axis theorem. Unlike comparing two
+ * axis-aligned visual bounds, this does not report a collision merely because the loose corners
+ * of two rotated text boxes overlap.
+ */
+function rotatedRectanglesOverlap(a: PublisherElement, b: PublisherElement, tolerance = 6): boolean {
+  const corners = (el: PublisherElement) => {
+    const radians = ((Number(el.rotation) || 0) * Math.PI) / 180;
+    const cos = Math.cos(radians);
+    const sin = Math.sin(radians);
+    const halfW = Math.abs(el.width) / 2;
+    const halfH = Math.abs(el.height) / 2;
+    const cx = el.x + el.width / 2;
+    const cy = el.y + el.height / 2;
+    return [
+      [-halfW, -halfH],
+      [halfW, -halfH],
+      [halfW, halfH],
+      [-halfW, halfH],
+    ].map(([x, y]) => ({ x: cx + x * cos - y * sin, y: cy + x * sin + y * cos }));
+  };
+  const pointsA = corners(a);
+  const pointsB = corners(b);
+  const axes = [a, b].flatMap((el) => {
+    const radians = ((Number(el.rotation) || 0) * Math.PI) / 180;
+    return [
+      { x: Math.cos(radians), y: Math.sin(radians) },
+      { x: -Math.sin(radians), y: Math.cos(radians) },
+    ];
+  });
+
+  return axes.every((axis) => {
+    const project = (points: Array<{ x: number; y: number }>) => {
+      const values = points.map((point) => point.x * axis.x + point.y * axis.y);
+      return { min: Math.min(...values), max: Math.max(...values) };
+    };
+    const projectionA = project(pointsA);
+    const projectionB = project(pointsB);
+    return Math.min(projectionA.max, projectionB.max) -
+      Math.max(projectionA.min, projectionB.min) > tolerance;
+  });
+}
+
 /** Overlaps that a designer would call a mistake, and boxes that fall off the page. */
 function scoreCollisions(
   elements: PublisherElement[],
@@ -394,15 +437,9 @@ function scoreCollisions(
     for (let j = i + 1; j < texts.length; j += 1) {
       const a = texts[i];
       const b = texts[j];
-      // Compare the rotated visual footprints, not the unrotated editing rectangles.
-      // This is deliberately conservative: the axis-aligned bounds can overestimate a diagonal
-      // overlap, but they avoid silently missing text that visibly crosses another text box.
-      const boundsA = visualBounds(a);
-      const boundsB = visualBounds(b);
-      const overlapX = Math.min(boundsA.right, boundsB.right) - Math.max(boundsA.left, boundsB.left);
-      const overlapY = Math.min(boundsA.bottom, boundsB.bottom) - Math.max(boundsA.top, boundsB.top);
-      // A couple of pixels of bleed is normal for text boxes; a real overlap is not.
-      if (overlapX > 6 && overlapY > 6) overlaps += 1;
+      // Test the actual rotated rectangles. Axis-aligned bounds are still used for page
+      // boundaries, but would over-report diagonal text boxes whose empty corners overlap.
+      if (rotatedRectanglesOverlap(a, b, 6)) overlaps += 1;
     }
   }
 
