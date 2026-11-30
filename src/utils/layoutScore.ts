@@ -377,26 +377,53 @@ function scoreCollisions(
 
 /** Weight roughly where it should be: the middle third, not a corner. */
 function scoreBalance(elements: PublisherElement[], pageW: number, pageH: number): number {
-  const visible = elements.filter(
-    (el) => el.visible !== false && !isPageBackground(el, pageW, pageH)
-  );
-  if (visible.length === 0) return 0.5;
+  // Treat the page as a density map. A text box on a card must not count the same physical
+  // patch of page twice; where layers overlap, the strongest visual density wins.
+  const rectangles = elements
+    .filter((el) => el.visible !== false && !isPageBackground(el, pageW, pageH))
+    .map((el) => ({
+      left: Math.max(0, el.x),
+      right: Math.min(pageW, el.x + el.width),
+      top: Math.max(0, el.y),
+      bottom: Math.min(pageH, el.y + el.height),
+      density: el.type === 'text' ? 1.6 : el.type === 'image' ? 1.3 : 0.9,
+    }))
+    .filter((rect) => rect.right > rect.left && rect.bottom > rect.top);
+  if (rectangles.length === 0) return 0.5;
 
+  const xEdges = [...new Set(rectangles.flatMap((rect) => [rect.left, rect.right]))]
+    .sort((a, b) => a - b);
   let mass = 0;
   let cx = 0;
   let cy = 0;
-  visible.forEach((el) => {
-    // Text carries more weight than empty space of the same size; it is what the eye lands on.
-    const density = el.type === 'text' ? 1.6 : el.type === 'image' ? 1.3 : 0.9;
-    const w = el.width * el.height * density;
-    mass += w;
-    cx += (el.x + el.width / 2) * w;
-    cy += (el.y + el.height / 2) * w;
-  });
+
+  for (let i = 0; i < xEdges.length - 1; i += 1) {
+    const left = xEdges[i];
+    const right = xEdges[i + 1];
+    if (right <= left) continue;
+    const active = rectangles.filter((rect) => rect.left < right && rect.right > left);
+    const yEdges = [...new Set(active.flatMap((rect) => [rect.top, rect.bottom]))]
+      .sort((a, b) => a - b);
+
+    for (let j = 0; j < yEdges.length - 1; j += 1) {
+      const top = yEdges[j];
+      const bottom = yEdges[j + 1];
+      if (bottom <= top) continue;
+      const density = active.reduce(
+        (max, rect) => rect.top < bottom && rect.bottom > top ? Math.max(max, rect.density) : max,
+        0,
+      );
+      if (density === 0) continue;
+      const weightedArea = (right - left) * (bottom - top) * density;
+      mass += weightedArea;
+      cx += ((left + right) / 2) * weightedArea;
+      cy += ((top + bottom) / 2) * weightedArea;
+    }
+  }
+
   if (mass === 0) return 0.5;
   cx /= mass;
   cy /= mass;
-
   const dx = (cx - pageW / 2) / (pageW / 2);
   const dy = (cy - pageH / 2) / (pageH / 2);
   const off = Math.hypot(dx, dy);
