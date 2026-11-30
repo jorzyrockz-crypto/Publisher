@@ -9,6 +9,7 @@ import { computeTarpapelMetrics, computeTarpapelSheetGeometry } from '../../util
 import { pxPerInchFor, PAPER_PX_PER_INCH } from '../../utils/printSize';
 import { resizeTextBox } from '../../utils/textResize';
 import { unionBounds } from '../../utils/selectionBounds';
+import { isPageBackdropElement } from '../../utils/pageBackdrop';
 import { createHandlerCache } from '../../utils/handlerCache';
 import { dragOrClick } from '../../utils/pointerIntent';
 import { rememberCaretPoint } from '../../utils/textCaret';
@@ -101,6 +102,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     openCollageControl,
     groupSelected,
     ungroupSelected,
+    liveBackdropPreview,
   } = usePublisher();
 
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
@@ -148,7 +150,13 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
    */
   // Handlers for a memoised renderer: rebuilt only when the element they act on changes, so a drag
   // frame does not re-render every element on the page. See utils/handlerCache.ts.
-  const handlerCacheRef = useRef(createHandlerCache<{
+  /*
+   * A stable value, not mutable state — hence `useState` with a lazy initialiser rather than `useRef`. It is a cache:
+   * written on render, read on render, never replaced and never set. Declaring it as a ref made it a mutable box that
+   * the compiler has to assume changes under it, and reading one during render is exactly what the `react(refs)` rule
+   * objects to; as state it is simply a constant for the life of the component, which is what it always was.
+   */
+  const [handlerCache] = useState(() => createHandlerCache<{
     onTextChange: (text: string) => void;
     onImageReplace: (src: string, name?: string) => void;
     onTableCellChange: (row: number, col: number, value: string) => void;
@@ -583,6 +591,36 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     [];
 
   const displayedElements = isEditingMaster ? activeMasterEls : targetPage.elements;
+
+  /**
+   * The backdrop being tried in Backdrop Studio, on this page.
+   *
+   * Two rules, and both are about *not* showing something wrong:
+   *
+   *   · `scope: 'active'` draws only on the page the studio would write to — the project's active page, not whichever
+   *     page happens to be first in a spread. Showing the draft on a neighbouring sheet would promise an apply that
+   *     will not happen there.
+   *   · Nothing is drawn while a master page is being edited. The master is shared by every page, so a draft ground
+   *     underneath it would read as "this backdrop is on all my pages" — a claim `Apply` has not made yet.
+   */
+  const livePreviewOnThisPage =
+    !isEditingMaster &&
+    liveBackdropPreview !== null &&
+    (liveBackdropPreview.scope === 'all' || targetPageIndex === project.activePageIndex)
+      ? liveBackdropPreview
+      : null;
+
+  /**
+   * The real backdrops this page already has, hidden while a draft is over them.
+   *
+   * Hidden rather than removed: the elements are still in the document, still listed in Layers, and still exactly
+   * where they were the moment the studio closes. Hiding the *published* ground is what lets one image stand in for
+   * it — otherwise the draft would sit under the old backdrop's pixels and the reader would be judging a stack rather
+   * than the thing they are about to apply.
+   */
+  const hiddenBackdropIds = livePreviewOnThisPage
+    ? new Set(displayedElements.filter((el) => isPageBackdropElement(el, targetPage)).map((el) => el.id))
+    : new Set<string>();
 
   /**
    * What the right-click menu can offer for the current selection. Group needs two or more
@@ -1117,6 +1155,28 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
             </button>
           </div>
         )}
+      {/*
+        The draft ground, under everything.
+
+        This is the one place in the app where the page's composition is *temporarily false*: the paint below is not
+        in the document. It sits at the bottom of the page's stacking order so the reader's real text, frames and
+        stickers are drawn over it exactly as they will be after Apply — which is the whole point of a live preview.
+        `pointer-events-none` and `aria-hidden` because it is a picture of a proposal: it must not take a click meant
+        for the page, and a screen reader already has the real backdrop in the layers list.
+
+        `no-print` for the same reason it is not in the document: an export renders the document.
+      */}
+      {livePreviewOnThisPage && (
+        <div
+          data-live-backdrop="true"
+          aria-hidden="true"
+          className="no-print pointer-events-none absolute inset-0"
+          style={{ zIndex: 0 }}
+        >
+          <LiveBackdropCanvas canvas={livePreviewOnThisPage.canvas} width={targetPage.width} height={targetPage.height} />
+        </div>
+      )}
+
       {/* Optional Grid Overlay */}
       {gridVisible && (
         <div
@@ -1424,9 +1484,11 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       {/* Render Document Elements */}
       {displayedElements
         .filter((el) => el.visible !== false && el.type !== 'connector')
+        /* The published ground steps aside for the draft that replaces it. See `hiddenBackdropIds`. */
+        .filter((el) => !hiddenBackdropIds.has(el.id))
         .map((element) => {
         const isSelected = selectedElementIds.includes(element.id);
-        const handlers = handlerCacheRef.current.get(element, () => ({
+        const handlers = handlerCache.get(element, () => ({
           onTextChange: (text: string) => updateElement(element.id, { text }),
           onImageReplace: (src: string, name?: string) =>
             updateElement(element.id, { src, ...(name ? { name } : {}) }),
@@ -1741,4 +1803,40 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     )}
     </div>
   );
-});
+});/**
+ * The live-preview layer: somebody else's canvas, mounted into this tree.
+ *
+ * A `<canvas>` is an element, not a React node, so it cannot be rendered as a child — React would have to adopt it,
+ * and the studio owns it. Appending it to a host `div` is the standard way to put a canvas you did not create into a
+ * DOM tree you do not own, and it keeps the two responsibilities apart: the studio decides the pixels, the page
+ * decides where they sit.
+ *
+ * The *display* size is the page's, while the canvas's own buffer is 640 px on the long side. That asymmetry is the
+ * point — a small bitmap scaled up behind text is invisible at preview size, and it is what makes a frame cost 7 ms
+ * instead of 80. `pointer-events-none` on the layer above keeps it out of the page's own hit testing.
+ */
+const LiveBackdropCanvas: React.FC<{
+  canvas: HTMLCanvasElement;
+  width: number;
+  height: number;
+}> = ({ canvas, width, height }) => {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return undefined;
+    host.replaceChildren(canvas);
+    /*
+     * Released on unmount, but deliberately *not* cleared: `canvas.width = 0` on an element the next frame may
+     * already be displaying is how a preview flashes white between frames. Dropping the reference is enough for the
+     * browser to reclaim it once nothing paints it.
+     */
+    return () => {
+      host.replaceChildren();
+    };
+  }, [canvas]);
+
+  return <div ref={hostRef} data-live-backdrop-canvas="true" className="block select-none" style={{ width, height }} />;
+};
+
+

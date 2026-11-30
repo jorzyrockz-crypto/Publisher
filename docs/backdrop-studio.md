@@ -97,6 +97,64 @@ teacher's photograph on the next Apply would be data loss.
 `scope: 'all'` writes to every page **in one `commitProject`**, so a five-page handout comes back with one Undo
 rather than five.
 
+## The panel docks beside the page, and the page previews live
+
+The studio used to be a full-screen card with a dimmed scrim, and the card's own canvas was the only view of the
+ground. That was the wrong shape for this tool: its output is a change *to the page you are looking at*, and its whole
+purpose is judging that change. Covering the page to ask "how does this look on my page?" answers nothing, and the
+scrim dimmed exactly the thing under judgement.
+
+So the panel **docks to the right edge** — `fixed inset-y-0 right-0`, 380 px wide, clamped off the edge on a narrow
+window — and the document stays fully visible and undimmed to its left. It is `aria-modal="false"` because the page
+beside it stays interactive: you can pan, zoom and select while the draft is up.
+
+### The draft is not in the document
+
+Every control change renders the backdrop at **640 px on the long side** into a canvas and hands it to
+`setLiveBackdropPreview` on the context. `PageCanvas` paints it as the page's ground at `zIndex: 0`, under every real
+element, and hides the published backdrop it is standing in for — so the reader sees their heading, frames and
+stickers over the ground they are choosing.
+
+The draft lives **outside `project`**, and that is the whole design:
+
+| | In the document | As a live preview |
+| --- | --- | --- |
+| Undo entries while tweaking | one per change | **none** |
+| Autosave writes while dragging | one per change, each ~40 kB | **none** |
+| Closing without applying | the change stays | **the page reverts** |
+
+### One frame per frame, and no encoding
+
+The render is scheduled on `requestAnimationFrame` and any pending frame is cancelled first, so a drag produces at most
+one render per painted frame however fast the pointer moves.
+
+The first version returned a `toDataURL('image/webp')` and measured **35 ms a frame**: 7 ms of painting, **22 ms of
+encoder**, and the rest base64. That cannot hold 60 fps no matter how cheap the painting gets. The canvas is now handed
+over as-is and drawn directly onto the page — nothing to encode, nothing to decode. Measured after the change:
+
+| | median |
+| --- | --- |
+| canvas handoff (what ships) | **8.0 ms** |
+| the same frame, encoded | 34.8 ms |
+| handoff at grain 60 | 8.6 ms |
+| handoff on a tabloid page | 8.9 ms |
+
+A `<canvas>` cannot be a React child — React would have to adopt an element the studio owns — so `LiveBackdropCanvas`
+mounts it into a host div. Its buffer is 640 px while its display size is the page's; that asymmetry is what makes a
+frame cheap without the preview lying about the composition.
+
+### Apply keeps it, everything else reverts
+
+- **Apply** renders at full resolution (`resolveBackdropSize`, honouring `hdPrint`), commits through
+  `applyImageBackdrop` — one undo step, locked, replace-never-stack, `'active' | 'all'` — clears the draft and closes.
+  Closing is expected here: with the page beside the panel, the panel has said everything it has to say.
+- **`×`, Escape, Cloud AI** go through one `closeStudio`, which clears the draft and closes. Three exits that each had
+  to remember to clear would eventually be four.
+- **Unmount** clears it too, for the paths that bypass every handler — a route change, a tab switch, an error boundary.
+
+The header carries a **Live preview** switch (on by default) and says *"Live preview — click Apply to keep"*: a reader
+returning to the tab after a distraction has no other way to know the page is showing a draft.
+
 ## The preview is painted in the commit, not a frame after it
 
 The tool's promise is *apply once you like what you see*, which holds only if what is on screen is current. The paint
@@ -179,7 +237,7 @@ lock and the replace rule instead of writing its own unlocked, stacking element.
 one page under `active`, every page under `all`, each page's own geometry, the lock default, the replace rule, and
 the photograph-is-not-a-backdrop case. Each rule was mutation-tested — breaking it fails the check by name.
 
-`scripts/probe-backdrop-studio.mjs` (62) runs the modal in jsdom against a **recording** 2D context, so it can tell
+`scripts/probe-backdrop-studio.mjs` (79) runs the modal in jsdom against a **recording** 2D context, so it can tell
 "drew a backdrop" from "drew nothing": it asserts the painter issued real drawing calls, filled the canvas edge to
 edge, used the palette it was handed, sized the preview to the page's aspect rather than a square, passed the
 chosen scope and lock through to the context action, and raised a receipt — while the studio stayed open.

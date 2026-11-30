@@ -112,6 +112,7 @@ check:css` (added with the fix) reproduces that exact fault.
 
 | Thing | Where it lives instead | Why |
 | --- | --- | --- |
+| The docked panel (`fixed inset-y-0 right-0`, `w-[380px]`, the clamp) | utilities in `BackdropStudioModal.tsx` | Geometry follows the theme's spacing; there is no scrim to style |
 | Pill shape, border, shadow, `bottom-6`, `z-[320]` | Tailwind utilities on the element in `NotifyProvider.tsx` | Tokens only; no literal colours |
 | `pointer-events-none` on the layer, `auto` on the card | utility classes | It is the behaviour that makes a toast not block the page, so it sits next to the markup |
 | Modal shell, two columns, footer | utilities in `BackdropStudioModal.tsx` | Follows the other tools |
@@ -123,9 +124,10 @@ check:css` (added with the fix) reproduces that exact fault.
 
 | File | Lines | What it is |
 | --- | --- | --- |
-| `src/components/modals/BackdropStudioModal.tsx` | 773 | The tool. Two columns and a footer; owns the draft config and nothing else. |
-| `src/utils/backdropEngine.ts` | 694 | The painter. Zero dependencies, no React, no DOM beyond a canvas. |
+| `src/components/modals/BackdropStudioModal.tsx` | 900 | The tool. A docked right-hand panel: a preview strip, the controls, a footer. |
+| `src/utils/backdropEngine.ts` | 743 | The painter. Zero dependencies, no React, no DOM beyond a canvas. |
 | `src/utils/pageBackdrop.ts` | 121 | Turns a rendered backdrop into a page's background, exactly. Shared by every insertion path. |
+| `src/components/canvas/PageCanvas.tsx` | 1770 | Paints the live draft as the page's ground and hides the published one. |
 
 Key positions in `BackdropStudioModal.tsx`:
 
@@ -169,6 +171,7 @@ Key positions in `backdropEngine.ts`:
 | `src/components/sidebar/SidebarTools.tsx` | The Tools card, beside AI Image Generator |
 | `src/constants/toolGuides.ts` | The first-open guide |
 | `src/components/common/NotifyProvider.tsx` | `notify.toast(...)` — the API, the listener set (L123), and the layer that renders `[data-notify-toast]` (L304) |
+| `src/context/PublisherContext.tsx` | `liveBackdropPreview` / `setLiveBackdropPreview` (state at L945) — the ephemeral draft, deliberately outside `project` |
 
 ## 4. Assets
 

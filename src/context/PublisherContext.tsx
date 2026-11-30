@@ -91,6 +91,22 @@ import {
 /** The four ways the canvas can present a document. */
 export type ViewMode = 'artboard' | 'single' | 'continuous' | 'spread';
 
+/**
+ * What the studio is currently trying on the page: a rendered canvas, and where it would land.
+ *
+ * A canvas rather than a data URL, and the reason is measured. Encoded to WebP and then base64'd into a string, a
+ * live-preview frame cost **35 ms** — 7 ms of painting, 22 ms of encoder, the rest the string. Handing over the canvas
+ * skips both, and the page draws it directly; there is no `src` to decode either. The cost is that a canvas cannot be
+ * shared by two frames at once, so the studio allocates a fresh one per frame rather than repainting in place.
+ *
+ * `scope: 'all'` previews on every page, which is what the footer's "All pages (5)" promises — showing the draft on
+ * one page while the button would write five is the preview lying about the outcome.
+ */
+export interface LiveBackdropPreview {
+  canvas: HTMLCanvasElement;
+  scope: 'active' | 'all';
+}
+
 export interface PublisherContextType {
   project: DocumentProject;
   activePage: Page;
@@ -369,6 +385,22 @@ export interface PublisherContextType {
   applyImageBackdrop: (spec: import('../utils/pageBackdrop').PageBackdropSpec) => void;
   /** Insert a rendered picture as an ordinary, movable element — Backdrop Studio's "Insert as Image". */
   insertBackdropAsImage: (spec: { src: string; name: string; width: number; height: number }) => void;
+  /**
+   * A backdrop being *tried*, not chosen — drawn over the page without touching the document.
+   *
+   * Backdrop Studio's whole job is the loop "try a motif, look at it behind my title, try another", and the loop only
+   * works if looking costs nothing. So the render lives here, outside `project`:
+   *
+   *   · it is not a history entry, so sweeping through eleven motifs and pressing Undo once does not walk back
+   *     through eleven backdrops;
+   *   · it is not in the autosave, so a drag does not write a 40 KB data URL to storage 60 times a second;
+   *   · it needs no cleanup on the document side, because closing the studio is the removal.
+   *
+   * The canvas paints it as the page's ground, *under* every real element, which is the only way the question the
+   * tool exists to answer — "does my heading read on this?" — can be answered while the heading is on screen.
+   */
+  liveBackdropPreview: LiveBackdropPreview | null;
+  setLiveBackdropPreview: (preview: LiveBackdropPreview | null) => void;
   setColorScheme: (schemeId: string) => void;
   /**
    * Swap the whole document's type for a scheme — four families at once, fixed headers untouched unless
@@ -911,6 +943,11 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isBuildingBlocksModalOpen, setIsBuildingBlocksModalOpen] = useState(false);
   const [isAIImageModalOpen, setIsAIImageModalOpen] = useState(false);
   const [isBackdropStudioOpen, setIsBackdropStudioOpen] = useState(false);
+  /**
+   * The backdrop being tried, not chosen. Outside `project` on purpose — see `LiveBackdropPreview` for the three
+   * reasons (no history entry, no autosave write, and closing the studio is its own cleanup).
+   */
+  const [liveBackdropPreview, setLiveBackdropPreview] = useState<LiveBackdropPreview | null>(null);
   const [isTarpapelModalOpen, setIsTarpapelModalOpen] = useState(false);
   // The Designer shell is the only shell, so a panel can no longer be "opened" by toggling a docked
   // column — it is asked for as a drawer. The request carries a serial number so asking for the same
@@ -3756,6 +3793,8 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         applyPageBackdrop,
         applyImageBackdrop,
         insertBackdropAsImage,
+        liveBackdropPreview,
+        setLiveBackdropPreview,
         setColorScheme,
         setFontScheme,
         applyTypographyUniversally,

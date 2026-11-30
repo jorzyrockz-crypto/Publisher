@@ -17,6 +17,12 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import {
+  defaultBackdropConfig,
+  renderBackdropPreviewCanvas,
+  renderBackdropPreviewDataUrl,
+  resolveLivePreviewSize,
+} from '../src/utils/backdropEngine.ts';
+import {
   applyBackdropToPages,
   buildPageBackdrop,
   isPageBackdropElement,
@@ -41,6 +47,8 @@ const engine = read(ENGINE);
 const engineCode = stripComments(engine);
 const modalCode = stripComments(read(MODAL));
 const contextCode = stripComments(read(CONTEXT));
+const CANVAS = 'src/components/canvas/PageCanvas.tsx';
+const canvasCode = stripComments(read(CANVAS));
 
 /* ── 1. the engine draws at page size, not at a ratio ─────────────────────────────────── */
 
@@ -157,24 +165,54 @@ check(
 /* ── 5. the studio: tokens only, no vh, no backdrop dismissal ─────────────────────────── */
 
 check('the studio exists', existsSync(MODAL), MODAL);
+/*
+ * The panel is docked now, not centred over the work, and that is the point of the whole change: this tool's job is
+ * judging a change to a page, so it must not cover that page or dim it. These assertions hold the two properties
+ * that make it non-blocking — no scrim, and a box pinned to one edge rather than filling the viewport.
+ */
 check(
-  'the studio sizes itself with the overlay, never with vh',
-  /fixed inset-0[^"]*p-4/.test(modalCode) && !/\d+vh/.test(modalCode),
+  'the studio is docked to the right edge, not centred over the work',
+  /fixed inset-y-0 right-0[^"]*p-3/.test(modalCode) && /w-\[380px\]/.test(modalCode),
+  'dock geometry'
+);
+check(
+  'and the document beside it is never dimmed by a full-viewport scrim',
+  !/fixed inset-0[^"]*(bg-ink\/|backdrop-blur)/.test(modalCode),
+  'a dimmed scrim is still present'
+);
+check(
+  'the panel keeps its own background, so the canvas does not show through it',
+  /data-backdrop-studio[\s\S]{0,400}bg-surface/.test(modalCode),
+  'panel surface'
+);
+check(
+  'the panel never sizes itself with vh, which overhangs at 125% zoom',
+  !/\d+vh/.test(modalCode),
   'vh found'
 );
 check(
-  'its card is capped at min(680px,100%) like its siblings',
-  /h-\[min\(680px,100%\)\]/.test(modalCode),
-  'card height'
+  'it is clamped off the viewport edge on a narrow window',
+  /max-w-\[calc\(100%-24px\)\]/.test(modalCode),
+  'width clamp'
 );
-/*
- * The overlay is the one element *outside* the card, so a dismissal handler would have to be on it. Asserting on
- * "everything before the header" would fail on the header's own ×, which is the only close this dialog should have.
- */
-const overlayTag = modalCode.slice(modalCode.indexOf('<div'), modalCode.indexOf('role="dialog"'));
 check(
-  'the overlay itself carries no click handler',
-  !/onClick/.test(overlayTag),
+  'the panel stacks its preview and controls, because two columns cannot fit 380px',
+  !/w-\[46%\]/.test(modalCode) && /flex min-h-0 flex-1 flex-col/.test(modalCode),
+  'still two columns'
+);
+check(
+  'the preview strip is sized from a height budget, not a width one',
+  /const box = 200;/.test(modalCode) && /const ratio = pageWidth \/ Math\.max\(1, pageHeight\)/.test(modalCode),
+  'preview sizing'
+);
+check(
+  'it is not a modal dialog, because the page beside it stays interactive',
+  /role="dialog"/.test(modalCode) && /aria-modal="false"/.test(modalCode),
+  'aria-modal'
+);
+check(
+  'the panel itself carries no dismissal handler',
+  !/onClick/.test(modalCode.slice(modalCode.indexOf('<div'), modalCode.indexOf('role="dialog"'))),
   'backdrop dismissal'
 );
 check(
@@ -294,6 +332,254 @@ check(
   /\[previewConfig\]/.test(modalCode),
   'dependency'
 );
+
+/* ── 5d. the live preview: ephemeral state, a real render, a clean revert ─────────────── */
+
+/*
+ * The feature's promise is that *looking* costs nothing: sweeping a slider across eleven motifs must not put eleven
+ * entries on the undo stack, must not write eleven data URLs to storage, and must leave nothing behind when the panel
+ * closes. All three follow from one structural fact — the draft lives outside `project` — so that fact is what is
+ * asserted, along with the lifecycle that makes the third true.
+ */
+check(
+  'the draft preview is declared on the context, as a data URL and a scope',
+  /liveBackdropPreview: LiveBackdropPreview \| null/.test(contextCode) &&
+    /scope: 'active' \| 'all'/.test(contextCode),
+  'context type'
+);
+check(
+  'and it is set through a setter, so nothing else can mutate it in place',
+  /setLiveBackdropPreview: \(preview: LiveBackdropPreview \| null\) => void/.test(contextCode),
+  'setter'
+);
+check(
+  'it is React state in the provider, not a field on the document',
+  /const \[liveBackdropPreview, setLiveBackdropPreview\] = useState<LiveBackdropPreview \| null>\(null\)/.test(
+    contextCode
+  ),
+  'state declaration'
+);
+check(
+  'the draft is never passed to the history commit',
+  !/commitProject\([^)]*liveBackdropPreview/.test(contextCode) &&
+    !/commitProject\(\{[\s\S]{0,300}?liveBackdropPreview/.test(contextCode),
+  'draft reached the history'
+);
+/**
+ * The containment that matters: the draft must never be part of a history snapshot or a page.
+ *
+ * Checked by walking every `commitProject(...)` call and every `pages:` literal in the context, because "it is not in
+ * the document" is the fact the whole feature rests on — undo, redo and the autosave all copy `project`, and anything
+ * that gets in there is persisted and un-undoable in the wrong direction.
+ */
+const commitArgs = [];
+for (let i = 0; i < contextCode.length; i += 1) {
+  if (!contextCode.startsWith('commitProject(', i)) continue;
+  let j = i + 'commitProject('.length;
+  let depth = 1;
+  while (j < contextCode.length && depth > 0) {
+    if (contextCode[j] === '(') depth += 1;
+    if (contextCode[j] === ')') depth -= 1;
+    j += 1;
+  }
+  commitArgs.push(contextCode.slice(i, j));
+}
+check(
+  'the context has history commits to inspect',
+  commitArgs.length > 5,
+  `${commitArgs.length} commits`
+);
+check(
+  'no history commit carries the draft preview',
+  commitArgs.every((call) => !/liveBackdropPreview/i.test(call)),
+  commitArgs.find((call) => /liveBackdropPreview/i.test(call))?.slice(0, 120)
+);
+check(
+  'and no page literal does either',
+  !/pages:\s*[^;]{0,400}liveBackdropPreview/i.test(contextCode),
+  'draft inside a pages literal'
+);
+check(
+  'nothing copies the draft onto a page, a project or a history snapshot',
+  !/pages:[^;]{0,200}liveBackdropPreview/.test(contextCode) &&
+    !/\{\.\.\.project[\s\S]{0,80}liveBackdropPreview/.test(contextCode),
+  'draft copied into state'
+);
+check(
+  'the page canvas paints it as the ground, under every real element',
+  /data-live-backdrop/.test(canvasCode) && /zIndex: 0/.test(canvasCode),
+  'canvas layer'
+);
+check(
+  'and hides the published backdrop it is standing in for, rather than stacking on it',
+  /hiddenBackdropIds/.test(canvasCode) &&
+    /isPageBackdropElement\(el, targetPage\)/.test(canvasCode) &&
+    /* The filter has to be *in* the element render, or the set is computed and then ignored. */
+    /filter\(\(el\) => el\.visible !== false && el\.type !== 'connector'\)\s*\.filter\(\(el\) => !hiddenBackdropIds\.has\(el\.id\)\)/.test(
+      canvasCode
+    ),
+  'hide published ground'
+);
+check(
+  'the draft layer cannot take a click meant for the page',
+  /data-live-backdrop[\s\S]{0,300}pointer-events-none/.test(canvasCode),
+  'pointer-events'
+);
+check(
+  'and it never prints or exports, because it is not in the document',
+  /data-live-backdrop[\s\S]{0,300}no-print/.test(canvasCode),
+  'no-print'
+);
+check(
+  'scope "active" previews only on the page Apply would write to',
+  /scope === 'all' \|\| targetPageIndex === project\.activePageIndex/.test(canvasCode),
+  'scope filter'
+);
+check(
+  'the draft is not shown while a master page is being edited',
+  /!isEditingMaster &&[\s\S]{0,200}liveBackdropPreview/.test(canvasCode),
+  'master guard'
+);
+
+/* The sync loop. */
+check(
+  'the preview is scheduled on animation frames, so a drag is bounded by the refresh rate',
+  /requestAnimationFrame/.test(modalCode) && /cancelAnimationFrame/.test(modalCode),
+  'rAF scheduling'
+);
+check(
+  'a pending frame is cancelled before it renders, so rapid drags do not queue up',
+  /return \(\) => cancelAnimationFrame\(frame\)/.test(modalCode),
+  'cancel on rerun'
+);
+check(
+  'the loop is keyed on the whole config, so every control is covered',
+  /\[isBackdropStudioOpen, liveOnPage, sized, scope, setLiveBackdropPreview\]/.test(modalCode),
+  'deps'
+);
+check(
+  'it renders the fast preview, not the print render',
+  /renderBackdropPreviewCanvas\(sized\)/.test(modalCode),
+  'preview renderer'
+);
+check(
+  'and hands the canvas over rather than encoding it, which was 22 of the 35 ms a frame',
+  !/renderBackdropPreviewDataUrl/.test(modalCode) && /canvas: HTMLCanvasElement/.test(contextCode),
+  'encoding still in the loop'
+);
+check(
+  'and the preview is capped at 640px on the long side, at the page aspect',
+  /LIVE_PREVIEW_LONG_SIDE = 640/.test(engineCode) && /export function renderBackdropPreviewDataUrl/.test(engineCode),
+  'preview size'
+);
+
+/* The lifecycle. */
+check(
+  'one close handler clears the draft and closes, so no exit can forget it',
+  /const closeStudio = useCallback\(\(\) => \{\s*\n\s*setLiveBackdropPreview\(null\);\s*\n\s*setIsBackdropStudioOpen\(false\);/.test(
+    modalCode
+  ),
+  'closeStudio'
+);
+check(
+  'the × uses it',
+  /onClick=\{closeStudio\}/.test(modalCode),
+  'close button'
+);
+check(
+  'Escape uses it',
+  /if \(event\.key === 'Escape'[\s\S]{0,120}closeStudio\(\)/.test(modalCode),
+  'escape'
+);
+check(
+  'and an unmount clears it too, for the exits that bypass every handler',
+  /useEffect\(\(\) => \(\) => setLiveBackdropPreview\(null\), \[setLiveBackdropPreview\]\)/.test(modalCode),
+  'unmount cleanup'
+);
+check(
+  'Apply clears the draft before closing, and closes in the same tick',
+  /setLiveBackdropPreview\(null\);\s*\n\s*setIsBackdropStudioOpen\(false\);/m.test(modalCode) &&
+    /applyImageBackdrop\(\{[\s\S]*?setLiveBackdropPreview\(null\)/.test(modalCode),
+  'apply lifecycle'
+);
+check(
+  'Apply still commits through the shared backdrop path, so the three rules still hold',
+  /applyImageBackdrop\(\{/.test(modalCode),
+  'apply action'
+);
+
+/* ── 5e. the preview renderer, exercised ────────────────────────────────────────────── */
+
+/*
+ * `renderBackdropPreviewDataUrl` takes a canvas factory so this can drive the *real* painter rather than a stub —
+ * jsdom has no 2D context, but `@napi-rs/canvas` does, and the encoder in it understands `toDataURL`.
+ */
+{
+  const { createCanvas } = await import('@napi-rs/canvas');
+  const factory = (w, h) => createCanvas(w, h);
+
+  const portrait = resolveLivePreviewSize(794, 1123);
+  check(
+    'the preview keeps the page aspect rather than forcing a ratio',
+    Math.abs(portrait.width / portrait.height - 794 / 1123) < 0.01,
+    `${portrait.width}×${portrait.height}`
+  );
+  check('the preview long side is 640', Math.max(portrait.width, portrait.height) === 640, `${portrait.width}×${portrait.height}`);
+  const landscape = resolveLivePreviewSize(1123, 794);
+  check(
+    'a landscape page is capped on its own long side',
+    Math.max(landscape.width, landscape.height) === 640 && landscape.width > landscape.height,
+    `${landscape.width}×${landscape.height}`
+  );
+  const banner = resolveLivePreviewSize(2400, 400);
+  check(
+    'a banner is not stretched past the cap',
+    Math.max(banner.width, banner.height) === 640,
+    `${banner.width}×${banner.height}`
+  );
+  check('and never collapses to zero', resolveLivePreviewSize(1, 1).width >= 1, 'degenerate size');
+
+  const config = {
+    ...defaultBackdropConfig(794, 1123),
+    width: 794,
+    height: 1123,
+    motif: 'certificate-parchment',
+    seed: 99,
+    grain: 30,
+  };
+  /*
+   * The canvas path is what the studio uses; the data-URL path is kept for callers that cannot hold a canvas, so both
+   * are exercised. The canvas one is the interesting one: it is the difference between a frame that fits in a refresh
+   * and one that does not.
+   */
+  const canvas = renderBackdropPreviewCanvas(config, factory);
+  check('the preview renders to a canvas', canvas !== null, 'no canvas');
+  check(
+    'sized at the preview resolution, not at page size',
+    canvas.height === 640 && Math.abs(canvas.width / canvas.height - 794 / 1123) < 0.01,
+    `${canvas?.width}×${canvas?.height}`
+  );
+
+  const other = renderBackdropPreviewCanvas({ ...config, seed: 1234 }, factory);
+  const sample = (c) => {
+    const ctx = c.getContext('2d');
+    const { data } = ctx.getImageData(0, 0, c.width, c.height);
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 40) sum += data[i];
+    return sum;
+  };
+  check('a different seed produces different pixels', sample(canvas) !== sample(other), 'identical output');
+
+  const hdIgnored = renderBackdropPreviewCanvas({ ...config, hdPrint: true }, factory);
+  check(
+    'HD is ignored in the preview, because the preview is never the print render',
+    hdIgnored.width === canvas.width && hdIgnored.height === canvas.height,
+    `${hdIgnored?.width}×${hdIgnored?.height}`
+  );
+
+  const encoded = renderBackdropPreviewDataUrl(config, 0.85, factory);
+  check('the encoded variant still works, for callers that need a URL', encoded.startsWith('data:image/'), encoded.slice(0, 30));
+}
 
 /* ── 6. the backdrop insertion rules, exercised ──────────────────────────────────────── */
 

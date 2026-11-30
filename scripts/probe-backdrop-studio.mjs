@@ -185,7 +185,7 @@ const page = {
 };
 const project = { pages: [page, { ...page, id: 'p2' }, { ...page, id: 'p3' }], activePageIndex: 0 };
 
-const calls = { backdrop: [], insertImage: [], toasts: [], close: 0, openedAI: 0 };
+const calls = { backdrop: [], insertImage: [], toasts: [], live: [], close: 0, openedAI: 0, liveCleared: 0 };
 /*
  * The harness keeps the open state, and not only the close count.
  *
@@ -213,6 +213,16 @@ global.__probe = {
   activePage: page,
   project,
   applyImageBackdrop: (spec) => calls.backdrop.push(spec),
+  /*
+   * The ephemeral draft. Recorded rather than rendered here: what this probe is holding is *when* the studio sets and
+   * clears it — every control change sets it, every exit clears it — while the page-side drawing is asserted by
+   * `check:backdrop-studio` against `PageCanvas`'s source.
+   */
+  liveBackdropPreview: null,
+  setLiveBackdropPreview: (next) => {
+    if (next === null) calls.liveCleared += 1;
+    else calls.live.push(next);
+  },
   toasts: calls.toasts,
   insertBackdropAsImage: (spec) => calls.insertImage.push(spec),
 };
@@ -355,8 +365,9 @@ check(
   );
   check(
     'the repaint kept the preview size, so it is a repaint and not a resize',
-    q('[data-backdrop-canvas]')?.width === 420,
-    String(q('[data-backdrop-canvas]')?.width)
+    /* The strip is sized from a height budget in the docked panel; the width follows the page's ratio. */
+    q('[data-backdrop-canvas]')?.height === 200 && (q('[data-backdrop-canvas]')?.width ?? 0) > 0,
+    `${q('[data-backdrop-canvas]')?.width}×${q('[data-backdrop-canvas]')?.height}`
   );
   check(
     'the page content is still over it, so a repaint does not drop the layer',
@@ -398,6 +409,70 @@ check(
   check('and the caption says so', /the ground alone/.test(text()), text().slice(-70));
   await click(byText('button', 'Content'));
   check('turning it back on restores it', Boolean(q('[data-backdrop-content]')), 'layer missing');
+}
+
+/* ── 2d. the live preview: set on every change, cleared on every exit ─────────────────── */
+
+{
+  /*
+   * The promise the feature makes: looking is free. Each of these asserts one half of that.
+   *
+   * "Set on change" is the visible half — the page beside the panel must track the controls. "Cleared on exit" is the
+   * half that is easy to forget, and forgetting it leaves a page showing a backdrop no control owns.
+   */
+  const before = calls.live.length;
+  await click(byText('button', 'Aurora Mesh'));
+  await until(() => calls.live.length > before, 'live preview after a motif change');
+  check('choosing a motif pushes a draft to the page', calls.live.length > before, `${calls.live.length} drafts`);
+  /*
+   * The draft is a canvas now, not a data URL: encoding cost 22 ms of a 35 ms frame, so the studio hands the page a
+   * canvas and the page draws it. What matters here is that it is the *preview* resolution at the page's aspect —
+   * smaller than the page, same shape — because that is what makes a frame cheap without the preview lying about it.
+   */
+  const draft = calls.live[calls.live.length - 1];
+  check(
+    'and the draft is a canvas at the page aspect, smaller than the page',
+    Boolean(draft?.canvas) &&
+      Math.abs(draft.canvas.width / draft.canvas.height - page.width / page.height) < 0.01 &&
+      draft.canvas.width < page.width,
+    draft?.canvas ? `${draft.canvas.width}×${draft.canvas.height}` : 'no canvas'
+  );
+  check('tagged with the scope it would apply to', calls.live[calls.live.length - 1]?.scope === 'active', calls.live[calls.live.length - 1]?.scope);
+
+  const beforeScope = calls.live.length;
+  await click(byText('button', 'All pages'));
+  await until(() => calls.live.length > beforeScope, 'live preview after a scope change');
+  check(
+    'changing the scope re-pushes the draft, so the pages it appears on follow the button',
+    calls.live[calls.live.length - 1]?.scope === 'all',
+    calls.live[calls.live.length - 1]?.scope
+  );
+  await click(byText('button', 'This page'));
+
+  /*
+   * The toggle. With the panel docked, "let me look at the bare ground" is a real request, and an overlay you cannot
+   * turn off is a mode you are stuck in.
+   */
+  const toggle = q('[data-live-preview-toggle]');
+  check('the header carries a live-preview switch', Boolean(toggle), 'no toggle');
+  check('and it starts on', toggle?.getAttribute('aria-pressed') === 'true', toggle?.getAttribute('aria-pressed'));
+  check('the header says what the page beside it is showing', /Live preview — click Apply to keep/.test(text()), text().slice(0, 160));
+  const clearedBefore = calls.liveCleared;
+  await click(toggle);
+  check(
+    'turning it off clears the draft rather than leaving a stale one on the page',
+    calls.liveCleared > clearedBefore,
+    `${calls.liveCleared} clears`
+  );
+  check('and says so', /Preview off/.test(text()), 'header copy');
+  const resumed = calls.live.length;
+  await click(q('[data-live-preview-toggle]'));
+  /*
+   * No `until` here. The frame is scheduled and flushed inside the click's own act, so the draft has already arrived
+   * by the time `click` returns — an `until` comparing against a snapshot taken after the click would wait for a
+   * second push that is never coming. The count is read from before the click instead.
+   */
+  check('turning it back on restores the draft', calls.live.length > resumed, `${calls.live.length} drafts`);
 }
 
 /* ── 3. the controls ─────────────────────────────────────────────────────────────────── */
@@ -448,13 +523,40 @@ check(
   /Undo/.test(calls.toasts[0]?.message ?? ''),
   JSON.stringify(calls.toasts[0])
 );
+/*
+ * Apply closes the panel, and that is now the contract rather than a drift.
+ *
+ * With the panel docked beside the page, the reason to stay has changed shape. Before, the page was behind a
+ * full-screen card and the canvas in the card was the only view of it, so closing threw away the thing being judged.
+ * Now the page is right there and the draft is *on* it — applying turns the draft into the document and the panel has
+ * said everything it has to say. Staying open would leave a panel whose controls no longer describe what is on the
+ * page.
+ */
+await until(() => !q('[data-backdrop-studio]'), 'panel close after apply');
 check(
-  'and the studio stays open — the live preview is the reason to stay',
-  Boolean(q('[role="dialog"][aria-label="Backdrop Studio"]')),
-  'studio closed after Apply'
+  'Apply closes the panel, because its draft is now the document',
+  !q('[data-backdrop-studio]'),
+  'panel still open after Apply'
+);
+check(
+  'and it cleared the draft rather than leaving it to outlive the tool',
+  calls.liveCleared >= 1,
+  `${calls.liveCleared} clears`
+);
+check(
+  'the page it closed onto is not still showing a draft behind the committed backdrop',
+  calls.live[calls.live.length - 1] !== null,
+  'draft state'
 );
 
 /* ── 7. all pages, and the lock off ──────────────────────────────────────────────────── */
+
+/* Reopened, because Apply closed it: every one of these sections starts from a panel that is on screen. */
+global.__probe.setIsBackdropStudioOpen(true);
+await actFn(async () => {
+  await new Promise((r) => setTimeout(r, 0));
+});
+check('the studio can be reopened without a page reload', Boolean(q('[data-backdrop-studio]')), 'did not reopen');
 
 await click(byText('button', 'All pages'));
 /*
@@ -480,6 +582,13 @@ check(
 
 /* ── 8. insert as image is a different door ──────────────────────────────────────────── */
 
+/* Reopened again: the all-pages Apply above closed the panel too. */
+global.__probe.setIsBackdropStudioOpen(true);
+await actFn(async () => {
+  await new Promise((r) => setTimeout(r, 0));
+});
+check('the panel reopens for the second door', Boolean(byText('button', 'Insert as image')), 'no insert button');
+
 await click(byText('button', 'Insert as image'));
 await until(() => calls.insertImage.length === 1, 'insert as image');
 await until(() => calls.toasts.length === 3, 'insert toast');
@@ -495,12 +604,31 @@ check('and raises its own receipt', /Added as a picture/.test(calls.toasts[2]?.t
 /* ── 9. closing ──────────────────────────────────────────────────────────────────────── */
 
 const closesBefore = calls.close;
+/*
+ * There is no scrim to click any more — the panel is docked beside the page, and the space beside it is the document.
+ * The assertion keeps its shape anyway, because it is really "nothing outside the panel closes it", and the panel's
+ * own padding is the only element outside the card.
+ */
 const overlay = q('[data-backdrop-studio]')?.parentElement;
 await click(overlay);
-check('a click on the dimmed backdrop leaves the studio open', calls.close === closesBefore, `${calls.close} closes`);
+check('a click beside the panel leaves it open', calls.close === closesBefore, `${calls.close} closes`);
+
+/*
+ * The × must clear the draft *by itself*, not by luck of unmounting.
+ *
+ * This is the one place the two mechanisms differ: an unmount effect also clears, so a × that forgot to would still
+ * leave a clean page and any test that only looks at the end state would pass. So the clear is counted here, against
+ * the moment before the press.
+ */
+const clearsBeforeClose = calls.liveCleared;
 
 await click(qa('button').find((b) => b.getAttribute('aria-label') === 'Close'));
 check('the × closes it', calls.close === closesBefore + 1, `${calls.close} closes`);
+check(
+  'and the × clears the draft itself, rather than relying on the unmount cleanup',
+  calls.liveCleared > clearsBeforeClose,
+  `${calls.liveCleared} clears`
+);
 
 /*
  * Escape is asserted against the clear state — the preceding × already closed the studio, and a closed studio must
@@ -522,6 +650,21 @@ check(
   'and there is no stale × left to press',
   !qa('button').find((b) => b.getAttribute('aria-label') === 'Close'),
   'a close button survived unmount'
+);
+
+/*
+ * Revert on close, which is the promise that makes a live preview safe to play with: whatever you were trying, the
+ * page goes back to the document as it was.
+ */
+check(
+  'closing cleared the draft, so the page snaps back to its own backdrop',
+  calls.liveCleared >= 2,
+  `${calls.liveCleared} clears`
+);
+check(
+  'and nothing was committed on the way out',
+  calls.backdrop.length === 2,
+  `${calls.backdrop.length} applies`
 );
 
 

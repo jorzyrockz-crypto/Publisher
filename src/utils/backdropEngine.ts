@@ -675,6 +675,89 @@ export function renderBackdropDataUrl(config: BackdropConfig, quality = 0.82): s
   return canvas.toDataURL('image/png');
 }
 
+/**
+ * The live preview: the same painter at the page's aspect, small enough to render inside a frame.
+ *
+ * Three deliberate differences from `renderBackdropDataUrl`, each because this runs on every slider tick:
+ *
+ *   · **640 px long side, not page size.** A tabloid page is 1056 × 1632 and its grain pass alone is ~80 ms. The
+ *     preview is displayed across a page that is usually zoomed to fit, so 640 is already more pixels than the
+ *     screen will show; the encoder then throws most of them away anyway.
+ *   · **WebP at 0.85, PNG only as a fallback.** The same order of preference the export uses, because the fallback
+ *     is not theoretical — it is what older Safari does.
+ *   · **Injected canvas factory.** `document.createElement('canvas')` is a browser assumption, and the gate that
+ *     holds this function to its rules (`check:backdrop-studio`) runs in Node. The default is the browser path; a
+ *     test passes `createCanvas` from `@napi-rs/canvas` and drives the real painter rather than a stub.
+ *
+ * `hdPrint` is dropped: the preview is never the print render, and honouring it here would quadruple the cost of
+ * dragging a slider to produce an image the reader then has to look past.
+ */
+export const LIVE_PREVIEW_LONG_SIDE = 640;
+
+export function resolveLivePreviewSize(pageWidth: number, pageHeight: number): { width: number; height: number } {
+  const baseW = Math.max(1, Math.round(pageWidth));
+  const baseH = Math.max(1, Math.round(pageHeight));
+  const longest = Math.max(baseW, baseH);
+  const scale = LIVE_PREVIEW_LONG_SIDE / longest;
+  return {
+    width: Math.max(1, Math.round(baseW * scale)),
+    height: Math.max(1, Math.round(baseH * scale)),
+  };
+}
+
+/**
+ * Render the draft into a canvas — no encoding.
+ *
+ * The first version of this returned a `toDataURL('image/webp')` and measured **35 ms a frame** at preview size, of
+ * which the paint was 7 ms. The encoder was 22 ms and the base64 was the rest; encoded into a string, a drag could
+ * never hold 60 fps no matter how cheap the drawing got.
+ *
+ * So the canvas is handed over as-is and drawn straight onto the page. There is nothing to encode and nothing to
+ * decode: the page layer takes a canvas element exactly as it would take an `<img>`. The trade is ownership — a
+ * canvas cannot be reused across frames while the page is still displaying it, so every frame allocates a fresh one
+ * (measured at well under a millisecond; the browser reclaims them).
+ *
+ * A `createCanvas` factory is injectable so the gate can drive the real painter from Node, where `document` does not
+ * exist and `@napi-rs/canvas` does.
+ */
+export function renderBackdropPreviewCanvas(
+  config: BackdropConfig,
+  createCanvas: (width: number, height: number) => HTMLCanvasElement = (width, height) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    return canvas;
+  }
+): HTMLCanvasElement | null {
+  const { width, height } = resolveLivePreviewSize(config.width, config.height);
+  const canvas = createCanvas(width, height);
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  paintBackdrop(ctx, { ...config, width, height, hdPrint: false }, width, height);
+  return canvas;
+}
+
+/**
+ * The same render, encoded — kept for callers that genuinely need a URL and cannot hold a canvas.
+ *
+ * Nothing in the live-preview path uses it any more; the studio's own canvas preview paints directly and the page
+ * overlay takes the canvas. It exists because "give me a data URL of a small backdrop" is a reasonable thing to ask
+ * for, and because a fallback that is never exercised is a fallback that has rotted by the time it is needed.
+ */
+export function renderBackdropPreviewDataUrl(
+  config: BackdropConfig,
+  quality = 0.85,
+  createCanvas?: (width: number, height: number) => HTMLCanvasElement
+): string {
+  const canvas = renderBackdropPreviewCanvas(config, createCanvas);
+  if (!canvas) return '';
+  const webp = canvas.toDataURL('image/webp', quality);
+  if (webp.startsWith('data:image/webp')) return webp;
+  return canvas.toDataURL('image/png');
+}
+
 /* ── the studio's own defaults ───────────────────────────────────────────────────────── */
 
 /** What a first open should show: a certificate cream parchment, because that is the most common job. */
