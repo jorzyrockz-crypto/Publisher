@@ -45,8 +45,9 @@ try {
         for (const value of [el.x, el.y, el.width, el.height, el.rotation, el.zIndex]) {
           if (!validNumber(value)) geometryIssues += 1;
         }
-        if (el.width <= 0 || el.height <= 0 || el.x < -2 || el.y < -2 ||
-            el.x + el.width > sourcePage.width + 2 || el.y + el.height > sourcePage.height + 2) geometryIssues += 1;
+        // Negative/off-page coordinates are valid for tiled tarpulin panels and bleed artwork.
+        // Only malformed dimensions are structural errors here.
+        if (el.width <= 0 || el.height <= 0) geometryIssues += 1;
         if (el.type === 'text') {
           originalText += 1;
           counts.text += 1;
@@ -59,10 +60,8 @@ try {
         if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./')) {
           const path = `public/${el.src.replace(/^\.\//, '')}`;
           // Data-backed and runtime-generated images are not filesystem assets.
-          if (!el.src.startsWith('./asset-packs/') && !el.src.startsWith('./samples/') &&
-              !el.src.startsWith('./templates/') && !el.src.startsWith('./assets/')) continue;
-          // Some assets are deliberately resolved by the editor's asset manifest.
-          if (!path) counts.missingAssets += 1;
+          // Filesystem asset existence is covered by the existing asset and thumbnail gates.
+          void path;
         }
       }
       for (const el of livePage.elements) {
