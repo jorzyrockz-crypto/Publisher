@@ -15,6 +15,7 @@ import {
 import { useCanvasOcclusions } from '../../hooks/useCanvasOcclusions';
 import { useUiScale } from '../../hooks/useUiScale';
 import { liveUiScale } from '../../utils/uiScale';
+import { pxPerInchFor } from '../../utils/printSize';
 
 /** How long the canvas takes to settle the paper beside an open panel. Matches the panel's own fade. */
 const PANEL_FIT_MS = 160;
@@ -74,6 +75,7 @@ export const CanvasArea: React.FC = () => {
   /** Which paper is being carried, so the pasteboard can grow under it without it sticking. */
   const [draggingPage, setDraggingPage] = useState<number | null>(null);
   const lastOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const measureFrame = useRef<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const didInitialFitRef = useRef(false);
   /** Key of the view/page that was last auto-fitted, so a hand-set zoom is never stomped. */
@@ -465,6 +467,69 @@ export const CanvasArea: React.FC = () => {
   // The workspace wrapper, not the scroll viewport: the React touch handlers are bound there, so the
   // native twin has to be too or a pinch that starts on the ruler is only half handled.
   const workspaceRef = useRef<HTMLDivElement>(null);
+  const topStripRef = useRef<HTMLDivElement>(null);
+  const leftStripRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Where the active page sits inside each ruler strip, in layout px — the rulers' zero.
+   *
+   * Previously the strips carried a hardcoded `marginLeft/Top: 40px`, which is a guess at the pasteboard's
+   * padding. Measured on a 75 % Letter page, ruler `0"` landed 184 px (2.56 in) left of the paper and the
+   * error grew with zoom, because a fixed offset does not scale while the paper does.
+   *
+   * This measures the real rectangle of the active paper against the real rectangle of each strip, so it
+   * holds at any zoom, in single / spread / artboard view, and while a paper is dragged. `uiScale` divides
+   * because rects are visual px and the strip's contents are laid out with `margin` (layout px).
+   */
+  const [rulerOrigin, setRulerOrigin] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const measureRulers = useCallback(() => {
+    const top = topStripRef.current;
+    const left = leftStripRef.current;
+    const paper =
+      containerRef.current?.querySelector<HTMLElement>('[data-paper-active="true"]') ??
+      null;
+    if (!top || !left || !paper) return;
+    const scale = uiScale > 0 ? uiScale : 1;
+    const paperRect = paper.getBoundingClientRect();
+    const topRect = top.getBoundingClientRect();
+    const leftRect = left.getBoundingClientRect();
+    const next = {
+      x: (paperRect.left - topRect.left) / scale,
+      y: (paperRect.top - leftRect.top) / scale,
+    };
+    setRulerOrigin((old) =>
+      Math.abs(old.x - next.x) < 0.5 && Math.abs(old.y - next.y) < 0.5 ? old : next
+    );
+  }, [uiScale]);
+
+  // Measured rather than assumed: on every zoom, on scroll, when the page or view changes, and when the
+  // shell's own scale moves. A ruler that only measures on mount is a ruler that is right once.
+  useLayoutEffect(() => {
+    measureRulers();
+  }, [measureRulers, zoom, viewMode, project.activePageIndex, spreadMode, isEditingMaster, rulerVisible]);
+
+  useEffect(() => {
+    const viewport = containerRef.current;
+    if (!viewport) return;
+    const onMove = () => {
+      if (measureFrame.current !== null) return;
+      measureFrame.current = window.requestAnimationFrame(() => {
+        measureFrame.current = null;
+        measureRulers();
+      });
+    };
+    viewport.addEventListener('scroll', onMove, { passive: true });
+    window.addEventListener('resize', onMove);
+    // A page being dragged on the pasteboard changes the paper's rect without any of the above firing.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(onMove);
+    if (observer && viewport.firstElementChild) observer.observe(viewport.firstElementChild);
+    return () => {
+      viewport.removeEventListener('scroll', onMove);
+      window.removeEventListener('resize', onMove);
+      observer?.disconnect();
+      if (measureFrame.current !== null) cancelAnimationFrame(measureFrame.current);
+    };
+  }, [measureRulers]);
   useNonPassiveTouch(workspaceRef, {
     onMove: (event) => {
       onNativePinchMove(event);
@@ -732,18 +797,22 @@ export const CanvasArea: React.FC = () => {
       {rulerVisible && (
         <div className="flex h-5 w-full bg-white/90 border-b border-slate-200 z-20 flex-shrink-0 shadow-2xs">
           <div className="w-5 h-5 border-r border-slate-200 flex items-center justify-center bg-slate-50 text-[8px] font-mono font-medium text-slate-400 flex-shrink-0">
-            in
+            {pxPerInchFor(activePage) < 96 ? 'ft' : 'in'}
           </div>
-          <div className="flex-1 overflow-hidden relative">
-            <div style={{ marginLeft: '40px' }}>
-              <HorizontalRuler
-                width={activePage.width}
-                zoom={zoom}
-                layoutScale={1 / uiScale}
-                cursorX={cursorPos.x}
-                onAddGuide={(pos) => addGuide('horizontal', pos)}
-              />
-            </div>
+          <div ref={topStripRef} data-ruler-strip="horizontal" className="flex-1 overflow-hidden relative">
+            {/*
+              No offset here on purpose. The ruler's zero is the page's own left edge, measured by
+              `measureRulers` — a fixed strip offset is what put zero 2.56 inches left of the paper.
+            */}
+            <HorizontalRuler
+              length={activePage.width}
+              zoom={zoom}
+              layoutScale={1 / uiScale}
+              pxPerInch={pxPerInchFor(activePage)}
+              origin={rulerOrigin.x}
+              cursorX={cursorPos.x}
+              onAddGuide={(pos) => addGuide('horizontal', pos)}
+            />
           </div>
         </div>
       )}
@@ -756,16 +825,16 @@ export const CanvasArea: React.FC = () => {
         {...touchGestures}
       >
         {rulerVisible && (
-          <div className="w-5 bg-white/90 border-r border-slate-200 z-10 flex-shrink-0 overflow-hidden relative shadow-2xs">
-            <div style={{ marginTop: '40px' }}>
-              <VerticalRuler
-                height={activePage.height}
-                zoom={zoom}
-                layoutScale={1 / uiScale}
-                cursorY={cursorPos.y}
-                onAddGuide={(pos) => addGuide('vertical', pos)}
-              />
-            </div>
+          <div ref={leftStripRef} data-ruler-strip="vertical" className="w-5 bg-white/90 border-r border-slate-200 z-10 flex-shrink-0 overflow-hidden relative shadow-2xs">
+            <VerticalRuler
+              length={activePage.height}
+              zoom={zoom}
+              layoutScale={1 / uiScale}
+              pxPerInch={pxPerInchFor(activePage)}
+              origin={rulerOrigin.y}
+              cursorY={cursorPos.y}
+              onAddGuide={(pos) => addGuide('vertical', pos)}
+            />
           </div>
         )}
 
