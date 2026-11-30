@@ -101,12 +101,42 @@ rather than five.
 
 The studio used to be a full-screen card with a dimmed scrim, and the card's own canvas was the only view of the
 ground. That was the wrong shape for this tool: its output is a change *to the page you are looking at*, and its whole
-purpose is judging that change. Covering the page to ask "how does this look on my page?" answers nothing, and the
-scrim dimmed exactly the thing under judgement.
+purpose is judging that change. Covering the page to ask "how does this look on my page?" answers nothing, and the scrim
+dimmed exactly the thing under judgement.
 
-So the panel **docks to the right edge** — `fixed inset-y-0 right-0`, 380 px wide, clamped off the edge on a narrow
-window — and the document stays fully visible and undimmed to its left. It is `aria-modal="false"` because the page
-beside it stays interactive: you can pan, zoom and select while the draft is up.
+So the panel **docks to the right edge** — `fixed inset-y-0 right-0`, 360 px, clamped off the edge on a narrow window.
+The document stays fully visible, undimmed and interactive beside it (`aria-modal="false"`; panning, zooming and
+selecting all still work).
+
+### The dock reserves its space
+
+A `fixed` panel that says nothing is a panel *on top of* the page it was opened to show: the canvas keeps centring the
+paper underneath it, so half the page slides out of sight behind the dock — the one thing this tool must not do.
+
+The workspace already solves this for its pinned panels, through `utils/canvasOcclusion`: a floating surface publishes
+the rectangle it covers, and `CanvasArea` fits the paper into what is left, animating the padding on the same curve the
+side drawers use. The dock joins that store. The rect is measured from the panel (`getBoundingClientRect`, re-published
+on resize), not computed — the panel's height is its content's, and a constant would be wrong the moment the header or
+footer changed. It is withdrawn on close and on unmount, so the page is never left padded beside an empty edge.
+
+The dock wrapper is also `pointer-events-none` with an `auto` card inside, so its 12 px gutter is genuinely empty: a
+click there reaches the page rather than a full-height invisible sheet.
+
+### There is no preview inside the panel
+
+There was one: a canvas at the page's ratio, the reader's own content rendered over it by `renderPageModelToCanvas`,
+and a margin guide on top. It was the right thing when the studio was a full-screen card and that canvas was the only
+view of the ground. Once the draft paints on the real page — at the real zoom, with the reader's real text, frames and
+stickers over it, and the workspace's own margin guides already there — it became a second, smaller, *less accurate*
+copy of a decision already on screen. Two previews of one decision is a UI that asks to be compared with itself.
+
+Removing it also removed: an offscreen page render per element edit, the data URL for it, a canvas repaint per control
+change, and three controls (`Margins`, `Content`) that existed only to drive those.
+
+What took its place is the one thing the page cannot show — *which* motif and palette produced what you are looking at.
+A strip above the controls names them, shows the live palette's four colours (including a hand-edited one), and carries
+the actions that need no picture: Shuffle, HD, and download the ground as a PNG. The live on/off switch lives on that
+strip too, next to the thing it describes.
 
 ### The draft is not in the document
 
@@ -147,13 +177,9 @@ frame cheap without the preview lying about the composition.
 
 - **Apply** renders at full resolution (`resolveBackdropSize`, honouring `hdPrint`), commits through
   `applyImageBackdrop` — one undo step, locked, replace-never-stack, `'active' | 'all'` — clears the draft and closes.
-  Closing is expected here: with the page beside the panel, the panel has said everything it has to say.
 - **`×`, Escape, Cloud AI** go through one `closeStudio`, which clears the draft and closes. Three exits that each had
   to remember to clear would eventually be four.
 - **Unmount** clears it too, for the paths that bypass every handler — a route change, a tab switch, an error boundary.
-
-The header carries a **Live preview** switch (on by default) and says *"Live preview — click Apply to keep"*: a reader
-returning to the tab after a distraction has no other way to know the page is showing a draft.
 
 ## The preview is painted in the commit, not a frame after it
 

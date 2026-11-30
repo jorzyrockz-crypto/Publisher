@@ -124,25 +124,20 @@ check:css` (added with the fix) reproduces that exact fault.
 
 | File | Lines | What it is |
 | --- | --- | --- |
-| `src/components/modals/BackdropStudioModal.tsx` | 900 | The tool. A docked right-hand panel: a preview strip, the controls, a footer. |
+| `src/components/modals/BackdropStudioModal.tsx` | 830 | The tool. A docked right-hand panel: a chosen-summary strip, the controls, a footer. |
 | `src/utils/backdropEngine.ts` | 743 | The painter. Zero dependencies, no React, no DOM beyond a canvas. |
 | `src/utils/pageBackdrop.ts` | 121 | Turns a rendered backdrop into a page's background, exactly. Shared by every insertion path. |
-| `src/components/canvas/PageCanvas.tsx` | 1770 | Paints the live draft as the page's ground and hides the published one. |
+| `src/components/canvas/PageCanvas.tsx` | 1770 | Paints the live draft as the page's ground, hides the published one, mounts the canvas. |
 
 Key positions in `BackdropStudioModal.tsx`:
 
 | Line | Symbol | Role |
 | --- | --- | --- |
-| 139 | `previewSize` | 420 px long edge at the page's ratio — never the page's pixel count |
-| 153 | `previewConfig` | The one config the painter is ever handed (`hdPrint: false`) |
-| 175 | `paintPreview` | **Ref callback.** Paints during the commit, so a control and its pixels land together |
 | 274 | `handleApply` | Stays open, raises a toast |
 | 316 | `handleInsertAsImage` | The other door: a card on the page, 72 % of page size |
 | 352 | `if (!isBackdropStudioOpen) return null` | Unmounts rather than hiding |
 | 368 | `data-backdrop-studio` | The card; the overlay is its parent |
 | 465 | `<canvas data-backdrop-canvas>` | Declares `width`/`height` so frame one is never 300 × 150 |
-| 485 | `[data-backdrop-content]` | The page's own content over the ground, `aria-hidden`, `pointer-events-none` |
-| 493 | `[data-backdrop-margins]` | The margin guide |
 
 Key positions in `backdropEngine.ts`:
 
@@ -187,8 +182,8 @@ Key positions in `backdropEngine.ts`:
 
 | Script | Checks | What it holds |
 | --- | --- | --- |
-| `scripts/check-backdrop-studio.mjs` | 95 | Structure, the transparent content render, the ref-callback paint, insertion geometry, no raw hex |
-| `scripts/probe-backdrop-studio.mjs` | 62 | Runs the real modal in jsdom: paints, content layer, toasts, Escape, Apply-stays-open |
+| `scripts/check-backdrop-studio.mjs` | 133 | Structure, the removal of the in-panel preview, the dock's occlusion, the live-preview lifecycle, insertion geometry, no raw hex |
+| `scripts/probe-backdrop-studio.mjs` | 75 | Runs the real modal in jsdom: dock, no in-panel preview, live drafts, toasts, Escape, revert-on-close |
 | `scripts/probe-notify.mjs` | 20 | Holds `toast` and `notice` apart — focus, pointer, auto-dismiss, replace-not-stack |
 | `scripts/check-css-blocks.mjs` | 8 | **New.** Every block balanced; nothing re-scoped by a missing brace |
 

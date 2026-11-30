@@ -27,13 +27,12 @@
  * Tokens only — no raw hex utilities — so `check:dark` stays clean and the studio follows the theme. The canvas is
  * the one place a literal colour is allowed, because it *is* the artwork rather than the chrome around it.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Dices,
   Download,
   HelpCircle,
   ImagePlus,
-  Layers,
   Loader2,
   Lock,
   Maximize2,
@@ -46,8 +45,7 @@ import {
 import { usePublisher } from '../../context/PublisherContext';
 import { ColorInput } from '../common/ColorInput';
 import { notify } from '../common/NotifyProvider';
-import { renderPageModelToCanvas } from '../../utils/canvasRenderer';
-import { resolveMasterElementsForProject } from '../../utils/printUtils';
+import { setCanvasOcclusion } from '../../utils/canvasOcclusion';
 import { GuideGate } from '../common/ToolGuide';
 import { isAGuideOpen } from '../../utils/toolGuides';
 import { TOOL_GUIDES } from '../../constants/toolGuides';
@@ -58,7 +56,6 @@ import {
   defaultBackdropConfig,
   renderBackdropDataUrl,
   renderBackdropPreviewCanvas,
-  renderBackdropToCanvas,
   resolveBackdropSize,
   type BackdropConfig,
   type BackdropMotif,
@@ -113,22 +110,6 @@ export const BackdropStudioModal: React.FC = () => {
   );
   const [scope, setScope] = useState<'active' | 'all'>('active');
   const [locked, setLocked] = useState(true);
-  const [showMargins, setShowMargins] = useState(false);
-  /**
-   * Show the reader's own page content over the draft backdrop.
-   *
-   * This is the question the whole tool exists to answer — *does my heading read on this ground?* — and until now the
-   * preview answered only half of it: the page's shape and the motif, but never the words that will sit on it. A
-   * certificate's title is 40 pt gold on cream, or navy on navy; no amount of motif picking tells you which without
-   * looking.
-   *
-   * Defaults on, because a preview that has to be switched on is a preview most readers never see. It is overlaid,
-   * never merged: the export path is untouched, and turning it off leaves the bare ground for judging the motif's
-   * own edges.
-   */
-  const [showContent, setShowContent] = useState(() => activePage.elements.length > 0);
-  /** A PNG of the page's own elements, drawn without its background so the draft shows through. */
-  const [contentOverlay, setContentOverlay] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [presetId, setPresetId] = useState(BACKDROP_PALETTES[0].id);
@@ -137,59 +118,19 @@ export const BackdropStudioModal: React.FC = () => {
   const [guideRequest, setGuideRequest] = useState(0);
 
 
-  /* The preview. Runs on every config change, which is cheap: the canvas is displayed at ~420 px, not at page size. */
-  const previewSize = useMemo(() => {
-    /*
-     * Sized from a *height* budget, not a width one.
-     *
-     * The preview used to be the left half of a full-screen card, so 420 px wide was right. In a 380 px panel it is a
-     * strip above the controls, and the binding constraint is vertical: an A4 page at 420 wide is 594 tall, which
-     * would leave no room for a single slider in a panel a few hundred pixels high. Fitting the height keeps the
-     * page's ratio and simply makes the strip smaller, which is correct — the real page beside the panel is the
-     * preview that matters now, and this one only has to show the ground.
-     */
-    const box = 200;
-    const ratio = pageWidth / Math.max(1, pageHeight);
-    return { width: Math.round(box * ratio), height: Math.round(box) };
-  }, [pageWidth, pageHeight]);
-
   /**
-   * The preview config, whole.
+   * There is no preview inside this panel.
    *
-   * The preview renders at the page's *ratio* and at a fixed long edge, never at the page's pixel count: a tabloid
-   * page is 1056 × 1632, and repainting that on every slider tick would make the sliders feel broken. The export
-   * path renders at the real size, and the two share `paintBackdrop`, so what is on screen is the shape of what will
-   * be applied.
+   * There was one — a canvas at the page's ratio, with the reader's own content rendered over it and a margin guide on
+   * top. It was the right thing when the studio was a full-screen card and that canvas was the only view of the ground.
+   * Since the panel docked beside the document, that canvas is a second, smaller, *less accurate* copy of something
+   * already on screen: the draft is painted on the real page at the real zoom, with the reader's real text, frames and
+   * stickers over it, and the margin guides live there too.
+   *
+   * Two previews of one decision is a UI that asks to be compared with itself, so the in-panel one is gone. What it
+   * cost to keep: an offscreen page render per element edit (`renderPageModelToCanvas`), a data URL for it, a canvas
+   * repaint per control change, and three controls that existed only to drive them.
    */
-  const previewConfig = useMemo<BackdropConfig>(
-    () => ({ ...sized, width: previewSize.width, height: previewSize.height, hdPrint: false }),
-    [sized, previewSize]
-  );
-
-  /**
-   * Paint in the ref callback, so a control and its pixels land in the same frame.
-   *
-   * The old paint was a `useEffect`, which runs *after* React's commit — late enough that the browser may already
-   * have painted the frame the click produced. The order was: click → React commits the chosen chip → browser paints
-   * → effect repaints the canvas → browser paints again. Measured on the real pipeline (jsdom over a real rasteriser),
-   * a motif switch cost 11.4 ms median; the 5.6 ms of painting was never the problem, the frame it was deferred by
-   * was. The chip looked chosen and the canvas looked one step behind it.
-   *
-   * A ref callback is the honest place for this. React invokes it during the commit, before the browser paints, and
-   * invokes it again on every commit where it changed identity — so a new `previewConfig` gets a new callback, the
-   * element is repainted *in* that commit, and both reach the screen together. Nothing is measured about the DOM, no
-   * ref is read during render, and the element is one this component owns: mutating its bitmap changes no output
-   * React renders, so the render stays pure in the sense that matters.
-   *
-   * The detach call (`null`) does nothing: the canvas is not going anywhere, and clearing it would blink the preview.
-   */
-  const paintPreview = useCallback(
-    (node: HTMLCanvasElement | null) => {
-      if (!node) return;
-      renderBackdropToCanvas(node, previewConfig);
-    },
-    [previewConfig]
-  );
 
   /**
    * Should the page show the draft?
@@ -200,6 +141,46 @@ export const BackdropStudioModal: React.FC = () => {
    * off is a mode you are stuck in.
    */
   const [liveOnPage, setLiveOnPage] = useState(true);
+
+  /**
+   * Tell the canvas how much of it this panel covers — so the page moves aside instead of sitting under it.
+   *
+   * The workspace already has exactly this mechanism (`utils/canvasOcclusion`, published by `PinnedPanel`): the canvas
+   * measures what floating surfaces cover and fits the paper into the rest. A dock that is `fixed` and silent means the
+   * page keeps centring itself under a panel that is on top of it — so the reader opens a preview of their page and the
+   * page slides half out of sight.
+   *
+   * Publishing here costs one entry in a module-level store and gives the canvas the room as padding, animated on the
+   * same curve the side drawers use. The rect is measured rather than computed: the panel's height is its content's, and
+   * a constant would be wrong the moment the header or footer changes.
+   */
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!isBackdropStudioOpen) {
+      setCanvasOcclusion('backdrop-studio', null);
+      return undefined;
+    }
+    const node = panelRef.current;
+    if (!node) return undefined;
+    const publish = () => {
+      const box = node.getBoundingClientRect();
+      setCanvasOcclusion('backdrop-studio', {
+        left: box.left,
+        top: box.top,
+        right: box.right,
+        bottom: box.bottom,
+      });
+    };
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(node);
+    /* Removed on close *and* on unmount: a stale rect in the store would keep the page padded beside a panel that is
+       no longer there. */
+    return () => {
+      observer.disconnect();
+      setCanvasOcclusion('backdrop-studio', null);
+    };
+  }, [isBackdropStudioOpen]);
 
   /**
    * The live sync loop: one render per frame, at most, and never one per slider input.
@@ -284,48 +265,6 @@ export const BackdropStudioModal: React.FC = () => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isBackdropStudioOpen, closeStudio]);
-
-  /**
-   * The page's content, painted once per element change rather than on every slider tick.
-   *
-   * `renderPageModelToCanvas(..., transparent)` is the same renderer the PNG and PDF exporters use, so what the
-   * preview draws is what will print — not a second, approximate layout that could disagree with the page. It runs
-   * at a modest scale because it is a preview: the backdrop path renders at page size, this only has to be crisp at
-   * ~420 px.
-   */
-  useEffect(() => {
-    if (!isBackdropStudioOpen) return undefined;
-    let cancelled = false;
-    if (activePage.elements.length === 0) {
-      /*
-       * Deferred rather than set synchronously: a synchronous write here is another render in the same commit cycle
-       * for a value the first render already implies. The render reads `elements.length === 0` directly and skips
-       * the layer, so there is nothing to clear — and if a page is emptied while the studio is open, the next paint
-       * clears it.
-       */
-      const clear = window.setTimeout(() => setContentOverlay(null), 0);
-      return () => window.clearTimeout(clear);
-    }
-    const scale = Math.min(1.5, Math.max(0.5, 640 / Math.max(1, pageWidth)));
-    void (async () => {
-      try {
-        const canvas = await renderPageModelToCanvas(
-          activePage,
-          scale,
-          true,
-          resolveMasterElementsForProject(project, activePage)
-        );
-        if (!cancelled) setContentOverlay(canvas.toDataURL('image/png'));
-      } catch {
-        /* A preview that cannot draw is not a reason to block the tool; the ground still shows. */
-        if (!cancelled) setContentOverlay(null);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // The page object is replaced by every edit, so its identity is the dependency that matters.
-  }, [isBackdropStudioOpen, activePage, project, pageWidth]);
 
   const patch = useCallback((next: Partial<BackdropConfig>) => {
     setConfig((prev) => ({ ...prev, ...next }));
@@ -449,6 +388,15 @@ export const BackdropStudioModal: React.FC = () => {
 
   const pageCount = project.pages.length;
   const activeMotif = BACKDROP_MOTIFS.find((m) => m.id === config.motif) ?? BACKDROP_MOTIFS[0];
+  /**
+   * The palette's name, or the honest absence of one.
+   *
+   * Editing a swatch sets `presetId` to `''` — a hand-mixed colour is no longer the preset, and saying so is the
+   * difference between a readout and a lie. `Custom palette` is what the palette section's own dot row says in that
+   * case, so the two agree.
+   */
+  const activePaletteLabel =
+    BACKDROP_PALETTES.find((preset) => preset.id === presetId)?.label ?? 'Custom palette';
 
   return (
     /*
@@ -471,98 +419,52 @@ export const BackdropStudioModal: React.FC = () => {
      * No backdrop dismissal. A click that overshoots the card is a near-miss, not a decision to discard the draft;
      * the × and Escape are the two ways out, and both put the page back.
      */
-    <div className="fixed inset-y-0 right-0 z-50 flex p-3">
+    /*
+     * `inset-y-*` and a `right` inset rather than `inset-0` plus an inner height: at `--sp-ui-scale: 1.25` the root is
+     * zoomed, so a `vh` figure would overhang the viewport. Insets follow the zoomed box, and the bottom inset *is* the
+     * height — which is also why there is no `max-h`.
+     *
+     * The dock is `pointer-events-none` and the card inside is `pointer-events-auto`, so the padding around the card is
+     * genuinely empty: a click in that 12 px gutter reaches the page rather than a full-height invisible sheet. Without
+     * it the panel would swallow clicks for the whole right edge of the workspace while looking like a floating card.
+     */
+    <div className="pointer-events-none fixed inset-y-0 right-0 z-50 flex p-3">
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="false"
         aria-label="Backdrop Studio"
         data-backdrop-studio
-        /* `max-w-[calc(100%-24px)]` rather than a media query: at 380 px the panel is narrow enough for any phone
-           that can hold the workspace, and the clamp keeps it from touching both edges on the narrowest one. */
-        className="relative flex h-full w-[380px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-[16px] border border-line bg-surface shadow-elevated"
+        /* 360 px, clamped off the edge on the narrowest window. Narrower than the first dock because the preview strip
+           went with the thumbnail: what is left is a column of chips and sliders, and they do not need 380. */
+        className="pointer-events-auto relative flex h-full w-[360px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-[14px] border border-line bg-surface shadow-elevated"
       >
-        <header className="flex h-[58px] shrink-0 items-center gap-3 border-b border-line-soft px-5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
-            <Wand2 size={17} />
+        <header className="flex h-[52px] shrink-0 items-center gap-2.5 border-b border-line-soft pl-4 pr-2">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-ink">
+            <Wand2 size={14} />
           </div>
           <div className="min-w-0">
-            <h2 className="text-[13.5px] font-bold leading-tight text-ink">Backdrop Studio</h2>
-            <p className="truncate text-[10.5px] leading-tight text-ink-muted">
-              {liveOnPage ? 'Live preview — click Apply to keep' : 'Preview off — Apply still works'}
-            </p>
-            <p className="truncate text-[10px] leading-tight text-ink-faint">
-              {pageWidth} × {pageHeight} px · {activeMotif.label}
-              {config.hdPrint ? ` · HD ${exportSize.width} × ${exportSize.height}` : ''}
-              {scope === 'all' ? ` · all ${project.pages.length} pages` : ''}
+            <h2 className="truncate text-[12.5px] font-bold leading-tight text-ink">Backdrop Studio</h2>
+            {/* The promise, always present, never truncated away: it is the one line that explains the dock. */}
+            <p className="truncate text-[10px] leading-tight text-ink-muted">
+              {liveOnPage
+                ? scope === 'all'
+                  ? `Live on all ${project.pages.length} pages — Apply to keep`
+                  : 'Live on this page — Apply to keep'
+                : 'Preview off — Apply still works'}
             </p>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {/*
-              The indicator, and the on/off switch in one control.
+              Margins and Content used to live here, and both were controls *for the panel's own thumbnail* — a dashed
+              guide over it, and an image of the page's elements over it. With the thumbnail gone they would have
+              nothing to act on.
 
-              It says two things at once, and both matter while the thing it describes is out of this panel's view:
-              that the page beside you is showing a *draft*, and that nothing is kept until Apply. A reader who comes
-              back to a tab after a distraction has no other way to tell the page is not what their document holds.
-
-              It is a button rather than a badge because a badge you cannot press is a mode you are stuck in — with
-              the panel docked, "let me look at the bare ground" is a real request, and the toggle answers it without
-              closing the tool.
+              Both of the things they showed are already on the page beside the panel and always were: the margin
+              guides are the workspace's own (the canvas draws them for every page, toggleable from the status bar),
+              and the reader's content is simply *the page*. So they are not re-implemented here — the panel points at
+              the page rather than duplicating it.
             */}
-            <button
-              type="button"
-              onClick={() => setLiveOnPage((v) => !v)}
-              aria-pressed={liveOnPage}
-              data-live-preview-toggle
-              title={
-                liveOnPage
-                  ? 'Stop showing the draft on the page'
-                  : 'Show the draft behind your page content'
-              }
-              className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[10.5px] font-bold transition-colors ${
-                liveOnPage ? 'bg-accent-soft text-accent-ink' : 'text-ink-muted hover:bg-surface-sunken'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full ${liveOnPage ? 'bg-accent-ink' : 'bg-ink-faint'}`}
-              />
-              {liveOnPage ? 'Live preview' : 'Preview off'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowMargins((v) => !v)}
-              aria-pressed={showMargins}
-              title="Show the page margins"
-              className={`flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-[10.5px] font-bold transition-colors ${
-                showMargins ? 'bg-accent-soft text-accent-ink' : 'text-ink-muted hover:bg-surface-sunken'
-              }`}
-            >
-              <Maximize2 size={13} />
-              Margins
-            </button>
-            {/*
-              Content over the ground. Disabled rather than hidden on an empty page: a control that vanishes is a
-              control the reader has to rediscover, and its absence is itself an explanation here.
-            */}
-            <button
-              type="button"
-              onClick={() => setShowContent((v) => !v)}
-              disabled={activePage.elements.length === 0}
-              aria-pressed={showContent}
-              title={
-                activePage.elements.length === 0
-                  ? 'This page has no content yet'
-                  : 'Show your page content over the backdrop'
-              }
-              className={`flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-[10.5px] font-bold transition-colors disabled:cursor-default disabled:opacity-40 ${
-                showContent && activePage.elements.length > 0
-                  ? 'bg-accent-soft text-accent-ink'
-                  : 'text-ink-muted hover:bg-surface-sunken'
-              }`}
-            >
-              <Layers size={13} />
-              Content
-            </button>
             <button
               type="button"
               onClick={() => setIsAIImageModalOpen(true)}
@@ -608,99 +510,98 @@ export const BackdropStudioModal: React.FC = () => {
           the right one: the reader's eye goes to the document, not to a thumbnail of it.
         */}
         <div className="flex min-h-0 flex-1 flex-col">
-          {/* ── the ground, on its own ────────────────────────────────────────────── */}
-          <div className="flex shrink-0 flex-col border-b border-line-soft bg-surface-sunken px-4 py-3">
-            <div className="flex items-center justify-center">
-              <div
-                className="relative overflow-hidden rounded-[10px] border border-line bg-surface shadow-xs"
-                style={{ width: previewSize.width, maxWidth: '100%' }}
-              >
-                <canvas
-                  ref={paintPreview}
-                  data-backdrop-canvas
-                  aria-label={`Backdrop preview: ${activeMotif.label}`}
-                  /* Declared here, not only by the painter: an attribute-backed size is correct on the very first
-                     frame, so there is never a 300 × 150 flash before the first paint resizes it. */
-                  width={previewSize.width}
-                  height={previewSize.height}
-                  className="block h-auto w-full"
+          {/*
+          What the panel shows instead of a thumbnail: *what is currently chosen*, as chips, and the three actions
+          that do not need a picture.
+
+          This is the one thing a copy of the page could not give — the page shows the result, but not which motif and
+          which palette produced it. Naming them here means the reader can read the sentence "Parchment on Certificate
+          Cream & Gold" while looking at the page, and the next section's chips already carry their pressed state.
+
+          The colour swatches are the live palette, so a hand-edited accent is visible without opening the palette
+          section — and it is the *only* place the four colours of the current draft appear together.
+        */}
+        <div className="flex shrink-0 items-center gap-3 border-b border-line-soft bg-surface-sunken px-4 py-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="truncate text-[11px] font-bold leading-tight text-ink">{activeMotif.label}</p>
+            <div className="flex items-center gap-1" aria-hidden="true">
+              {SWATCHES.map(({ key, label }) => (
+                <span
+                  key={key}
+                  title={`${label}: ${config.palette[key]}`}
+                  className="h-3.5 w-3.5 rounded-[4px] border border-line-soft"
+                  style={{ backgroundColor: config.palette[key] }}
                 />
-                {/*
-                  The reader's own page, at the same scale as the canvas beneath it. It is an `<img>` of the real
-                  renderer's output rather than a second DOM tree of the page: the whole point is that it is exactly
-                  what will print, and a DOM approximation would be a different thing that merely looked similar.
-
-                  `pointer-events-none` so it cannot intercept the margin-guide toggle's hit area, and it sits under
-                  the guide on purpose — the guide is chrome about the page, the content is the page.
-                */}
-                {showContent && contentOverlay && (
-                  <img
-                    src={contentOverlay}
-                    alt=""
-                    data-backdrop-content
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 h-full w-full select-none"
-                  />
-                )}
-                {showMargins && (
-                  <div
-                    aria-hidden
-                    data-backdrop-margins
-                    className="pointer-events-none absolute border border-dashed border-accent-line"
-                    style={{
-                      top: `${(activePage.margins.top / activePage.height) * 100}%`,
-                      left: `${(activePage.margins.left / activePage.width) * 100}%`,
-                      width: `${((activePage.width - activePage.margins.left - activePage.margins.right) / activePage.width) * 100}%`,
-                      height: `${((activePage.height - activePage.margins.top - activePage.margins.bottom) / activePage.height) * 100}%`,
-                    }}
-                  />
-                )}
-              </div>
+              ))}
             </div>
-
-            <p className="mt-2 shrink-0 text-center text-[10px] text-ink-faint">
-              {pageWidth} × {pageHeight} px
-              {activePage.elements.length === 0
-                ? ' — an empty page, so only the ground shows'
-                : showContent
-                  ? ' — your content over the draft ground'
-                  : ' — the ground alone'}
+            <p className="truncate text-[10px] leading-tight text-ink-faint">
+              {activePaletteLabel} · {pageWidth} × {pageHeight} px
+              {config.hdPrint ? ` · HD ${exportSize.width} × ${exportSize.height}` : ''}
             </p>
-
-            <div className="mt-3 flex shrink-0 items-center justify-center gap-1.5">
-              <button
-                type="button"
-                onClick={shuffle}
-                className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[10.5px] font-bold text-ink transition-colors hover:bg-surface-sunken"
-              >
-                <Dices size={13} />
-                Shuffle
-              </button>
-              <button
-                type="button"
-                onClick={() => patch({ hdPrint: !config.hdPrint })}
-                aria-pressed={config.hdPrint}
-                className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[10.5px] font-bold transition-colors ${
-                  config.hdPrint
-                    ? 'border-accent-line bg-accent-soft text-accent-ink'
-                    : 'border-line bg-surface text-ink hover:bg-surface-sunken'
-                }`}
-              >
-                <Maximize2 size={13} />
-                HD 2×
-              </button>
-              <button
-                type="button"
-                onClick={handleDownload}
-                className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[10.5px] font-bold text-ink transition-colors hover:bg-surface-sunken"
-              >
-                <Download size={13} />
-                PNG
-              </button>
-            </div>
           </div>
+          <div className="flex shrink-0 items-center gap-1">
+            {/*
+              The live switch lives here rather than in the header, and it is a control rather than a badge.
 
-          {/* ── the controls ──────────────────────────────────────────────────────── */}
+              Beside the chips it reads as part of "what is on the page right now", which is exactly what it toggles — in
+              the header it was a fifth icon competing with Cloud AI and Close for a 360px strip, and its state is
+              already said in words underneath the title. A badge you cannot press would be a mode you are stuck in:
+              with the panel docked, "let me look at the bare ground" is a real request.
+            */}
+            <button
+              type="button"
+              onClick={() => setLiveOnPage((v) => !v)}
+              aria-pressed={liveOnPage}
+              data-live-preview-toggle
+              title={liveOnPage ? 'Stop showing the draft on the page' : 'Show the draft behind your page content'}
+              className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-[10px] font-bold transition-colors ${
+                liveOnPage
+                  ? 'border-accent-line bg-accent-soft text-accent-ink'
+                  : 'border-line bg-surface text-ink-muted hover:bg-surface-sunken'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${liveOnPage ? 'bg-accent-ink' : 'bg-ink-faint'}`}
+              />
+              {liveOnPage ? 'Live' : 'Off'}
+            </button>
+            <button
+              type="button"
+              onClick={shuffle}
+              title="Try another variation of this motif"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-surface-sunken"
+            >
+              <Dices size={13} />
+              <span className="sr-only">Shuffle the seed</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => patch({ hdPrint: !config.hdPrint })}
+              aria-pressed={config.hdPrint}
+              title="Render the applied backdrop at twice the resolution, for print"
+              className={`flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-[10px] font-bold transition-colors ${
+                config.hdPrint
+                  ? 'border-accent-line bg-accent-soft text-accent-ink'
+                  : 'border-line bg-surface text-ink hover:bg-surface-sunken'
+              }`}
+            >
+              <Maximize2 size={12} />
+              HD
+            </button>
+            <button
+              type="button"
+              onClick={handleDownload}
+              title="Save the ground on its own, as a PNG"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-surface-sunken"
+            >
+              <Download size={13} />
+              <span className="sr-only">Download the ground</span>
+            </button>
+          </div>
+        </div>
+
+        {/* ── the controls ──────────────────────────────────────────────────────── */}
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
             <section className="space-y-2">
               <div className="flex items-baseline justify-between">

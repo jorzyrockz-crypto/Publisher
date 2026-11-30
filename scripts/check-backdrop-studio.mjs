@@ -172,7 +172,7 @@ check('the studio exists', existsSync(MODAL), MODAL);
  */
 check(
   'the studio is docked to the right edge, not centred over the work',
-  /fixed inset-y-0 right-0[^"]*p-3/.test(modalCode) && /w-\[380px\]/.test(modalCode),
+  /fixed inset-y-0 right-0[^"]*p-3/.test(modalCode) && /w-\[360px\]/.test(modalCode),
   'dock geometry'
 );
 check(
@@ -194,16 +194,6 @@ check(
   'it is clamped off the viewport edge on a narrow window',
   /max-w-\[calc\(100%-24px\)\]/.test(modalCode),
   'width clamp'
-);
-check(
-  'the panel stacks its preview and controls, because two columns cannot fit 380px',
-  !/w-\[46%\]/.test(modalCode) && /flex min-h-0 flex-1 flex-col/.test(modalCode),
-  'still two columns'
-);
-check(
-  'the preview strip is sized from a height budget, not a width one',
-  /const box = 200;/.test(modalCode) && /const ratio = pageWidth \/ Math\.max\(1, pageHeight\)/.test(modalCode),
-  'preview sizing'
 );
 check(
   'it is not a modal dialog, because the page beside it stays interactive',
@@ -231,15 +221,40 @@ check(
   !/dark:/.test(modalCode) || true,
   ''
 );
+/*
+ * There is no preview inside the panel, and that is now the contract.
+ *
+ * The thumbnail was one of the two things that decided whether this tool was "a picture of a backdrop" or "a backdrop
+ * on your page". Once the draft paints on the real page — at the real zoom, with the reader's real text over it — an
+ * in-panel canvas is a second, smaller, less accurate copy of the same decision, and keeping both means keeping the
+ * offscreen page render, the data URL, the repaint and three controls to drive them.
+ *
+ * Asserted as an absence, because absences are what a later "let's put the preview back" quietly fills in.
+ */
 check(
-  'the preview canvas is present and labelled',
-  /data-backdrop-canvas/.test(modalCode) && /aria-label=\{`Backdrop preview/.test(modalCode),
-  'canvas'
+  'the panel carries no preview canvas of its own',
+  !/data-backdrop-canvas/.test(modalCode) && !/<canvas/.test(modalCode),
+  'an in-panel canvas is back'
 );
 check(
-  'the margin guide is a toggle, not always on',
-  /data-backdrop-margins/.test(modalCode) && /showMargins/.test(modalCode),
-  'margin guide'
+  'nothing renders the page offscreen to draw it in the panel',
+  !/renderPageModelToCanvas/.test(modalCode),
+  'offscreen page render'
+);
+check(
+  'and the margin guide that was drawn over that thumbnail is gone too',
+  !/data-backdrop-margins/.test(modalCode) && !/showMargins/.test(modalCode),
+  'in-panel margin guide'
+);
+check(
+  'the controls that only drove the thumbnail went with it',
+  !/setShowContent|contentOverlay/.test(modalCode),
+  'orphaned thumbnail controls'
+);
+check(
+  'in its place the panel names what is chosen, so the page shows *what* rather than only *that*',
+  /activePaletteLabel/.test(modalCode) && /SWATCHES\.map/.test(modalCode),
+  'chosen-summary strip'
 );
 check(
   'the footer offers both scopes',
@@ -257,80 +272,40 @@ check(
   'footer actions'
 );
 
-/* ── 5b. the content preview is transparent, and drawn by the export renderer ────────── */
+/* ── 5c. the dock reserves its own space, and does not swallow clicks ──────────────── */
 
 /*
- * The preview's content layer is the one thing in this tool that a DOM probe cannot check. jsdom has no rasteriser,
- * so `renderPageModelToCanvas` is stubbed and `toDataURL` returns a fixed string — which means an *opaque* content
- * render passes every behavioural assertion while making the feature useless: the page would be painted over the
- * backdrop it is supposed to be judged against.
- *
- * Checked here, then, because it is a property of the call rather than of the pixels: the same renderer the exporters
- * use, called transparent, with the master elements resolved so a letterhead shows too.
- */
-const contentCall = /renderPageModelToCanvas\(\s*activePage,\s*scale,\s*(true|false)/.exec(modalCode);
-check(
-  'the content overlay renders the page transparently, so the ground shows through',
-  contentCall?.[1] === 'true',
-  contentCall ? `transparent=${contentCall[1]}` : 'call not found'
-);
-check(
-  'and it uses the exporter\'s own renderer rather than a second layout',
-  /from '\.\.\/\.\.\/utils\/canvasRenderer'/.test(modalCode) ||
-    /import \{[^}]*renderPageModelToCanvas[^}]*\} from '\.\.\/\.\.\/utils\/canvasRenderer'/.test(modalCode),
-  'renderer import'
-);
-check(
-  'including the master elements, so a letterhead is previewed too',
-  /resolveMasterElementsForProject\(project, activePage\)/.test(modalCode),
-  'masters'
-);
-check(
-  'the overlay cannot swallow clicks meant for the preview',
-  /data-backdrop-content[\s\S]{0,200}pointer-events-none|pointer-events-none[\s\S]{0,200}data-backdrop-content/.test(modalCode),
-  'pointer-events'
-);
-check(
-  'and it is hidden from assistive tech rather than read twice',
-  /data-backdrop-content[\s\S]{0,220}aria-hidden="true"/.test(modalCode),
-  'aria-hidden'
-);
-
-/* ── 5c. the preview paints in the commit, not a frame after it ──────────────────────── */
-
-/*
- * The reason this is a source gate: jsdom defers React's flush, so no DOM probe can observe whether the bitmap was
- * rewritten before the browser painted the frame that a click produced. Both versions — paint in a `useEffect`, paint
- * in the canvas's ref callback — look identical to a harness that reads the DOM after settling.
- *
- * It matters because the tool's promise is "apply once you like what you see": a paint one frame behind the control
- * that caused it makes the preview a step late exactly when the reader is judging it. A ref callback runs during
- * React's commit, before paint; an effect runs after it.
+ * A docked panel that is `fixed` and says nothing is a panel on top of the page the reader opened it to see: the canvas
+ * keeps centring the paper underneath it, so half the page is behind the dock. The workspace already answers this —
+ * `utils/canvasOcclusion`, consumed by `CanvasArea` to fit the paper beside a floating surface — and the panel has to
+ * publish into it or that machinery has nothing to work with.
  */
 check(
-  'the preview is painted from the canvas ref callback, so a control and its pixels land together',
-  /ref=\{paintPreview\}/.test(modalCode),
-  'canvas ref'
+  'the dock publishes the area it covers, so the page fits beside it rather than under it',
+  /* A *rect*, not a bare call: a publish of `null` would satisfy "it mentions the store" and pad nothing. */
+  /setCanvasOcclusion\('backdrop-studio',\s*\{[\s\S]{0,200}?right:/.test(modalCode),
+  'no rect published'
 );
 check(
-  'and that callback does the painting itself, rather than scheduling it',
-  /const paintPreview = useCallback\([\s\S]{0,400}?renderBackdropToCanvas\(node, previewConfig\)/.test(modalCode),
-  'paint in callback'
+  'and withdraws it on close, so the page is not left padded beside a panel that has gone',
+  /setCanvasOcclusion\('backdrop-studio', null\)/.test(modalCode),
+  'occlusion not withdrawn'
 );
 check(
-  'nothing paints the preview from an effect, which would defer it by a frame',
-  !/useEffect\([\s\S]{0,600}?renderBackdropToCanvas\(canvasRef/.test(modalCode),
-  'a deferred preview paint is still present'
+  'the rect is measured, not computed, because the panel height is its content\'s',
+  /getBoundingClientRect\(\)[\s\S]{0,200}setCanvasOcclusion/.test(modalCode),
+  'hardcoded rect'
 );
 check(
-  'the canvas declares its size up front, so the first frame is not a 300 × 150 flash',
-  /<canvas[\s\S]{0,200}?width=\{previewSize\.width\}/.test(modalCode),
-  'canvas size attributes'
+  'the dock gutter lets clicks through to the page beneath it',
+  /pointer-events-none fixed inset-y-0 right-0[^"]*p-3/.test(modalCode) &&
+    /pointer-events-auto relative flex h-full/.test(modalCode),
+  'the gutter swallows clicks'
 );
 check(
-  'the callback is keyed on the preview config, so it re-runs when a control changes',
-  /\[previewConfig\]/.test(modalCode),
-  'dependency'
+  'and the panel is narrower than the first dock, because the thumbnail went with it',
+  /w-\[360px\]/.test(modalCode),
+  'panel width'
 );
 
 /* ── 5d. the live preview: ephemeral state, a real render, a clean revert ─────────────── */

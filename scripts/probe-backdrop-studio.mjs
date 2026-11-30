@@ -58,10 +58,23 @@ await build({
          * raise a receipt, which is the assertion. Whether the provider then renders it is checked separately.
          */
         if (id.includes('common/NotifyProvider')) return '\0probe-notify';
+        /* The dock publishes into this store so the canvas can fit the paper beside it. Recorded, not applied. */
+        if (id.includes('utils/canvasOcclusion')) return '\0probe-occlusion';
         return null;
       },
       load(id) {
         if (id === '\0probe-context') return 'export const usePublisher = () => globalThis.__probe;';
+        if (id === '\0probe-occlusion') {
+          return [
+            'export const setCanvasOcclusion = (id, rect) => {',
+            '  if (rect) global.__probe.occlusions.set(id, rect);',
+            '  else global.__probe.occlusions.delete(id);',
+            '  global.__probe.occlusionCalls.push({ id, rect });',
+            '};',
+            'export const subscribeCanvasOcclusion = () => () => {};',
+            'export const getCanvasOcclusions = () => [];',
+          ].join('\n');
+        }
         if (id === '\0probe-notify') {
           return [
             'export const notify = {',
@@ -98,6 +111,24 @@ dom.window.cancelAnimationFrame = (id) => clearTimeout(id);
 global.requestAnimationFrame = dom.window.requestAnimationFrame;
 global.cancelAnimationFrame = dom.window.cancelAnimationFrame;
 global.IS_REACT_ACT_ENVIRONMENT = true;
+
+/*
+ * jsdom has no `ResizeObserver`, and the dock publishes its covered rect through one (the panel's height is its
+ * content's, so the rect is measured). A stub that records observers is enough: the assertion below cares that the
+ * panel *publishes and withdraws* its occlusion, not that a resize fires.
+ */
+const resizeObservers = [];
+global.ResizeObserver = dom.window.ResizeObserver = class {
+  constructor(callback) {
+    this.callback = callback;
+    resizeObservers.push(this);
+  }
+  observe() {}
+  unobserve() {}
+  disconnect() {
+    this.disconnected = true;
+  }
+};
 
 /* ── the recording canvas ─────────────────────────────────────────────────────────────── */
 
@@ -185,7 +216,17 @@ const page = {
 };
 const project = { pages: [page, { ...page, id: 'p2' }, { ...page, id: 'p3' }], activePageIndex: 0 };
 
-const calls = { backdrop: [], insertImage: [], toasts: [], live: [], close: 0, openedAI: 0, liveCleared: 0 };
+const calls = {
+  backdrop: [],
+  insertImage: [],
+  toasts: [],
+  live: [],
+  close: 0,
+  openedAI: 0,
+  liveCleared: 0,
+  occlusions: new Map(),
+  occlusionCalls: [],
+};
 /*
  * The harness keeps the open state, and not only the close count.
  *
@@ -224,6 +265,8 @@ global.__probe = {
     else calls.live.push(next);
   },
   toasts: calls.toasts,
+  occlusions: calls.occlusions,
+  occlusionCalls: calls.occlusionCalls,
   insertBackdropAsImage: (spec) => calls.insertImage.push(spec),
 };
 
@@ -304,111 +347,65 @@ const guide = byText('button', 'Make a backdrop');
 if (guide) await click(guide);
 check('the guide can be dismissed to reach the tool', !byText('button', 'Make a backdrop'), 'guide still up');
 
-/* ── 2. the preview painted ──────────────────────────────────────────────────────────── */
+/* ── 2. there is no preview inside the panel ─────────────────────────────────────────── */
 
 /*
- * React runs the paint effect after the commit, and the act shim settles microtasks and one timer tick — the canvas
- * work lands a tick later. A short bounded flush here is honest about that rather than pretending the first read is
- * the settled state: the assertions below are about what the studio eventually draws, not how fast it does it.
+ * The thumbnail is gone, and this is where that is held. It used to be the tool's whole preview — a canvas at the page
+ * ratio with the reader's content rendered over it — and it was right when the studio was a full-screen card. Now the
+ * draft paints on the real page beside the panel, so an in-panel canvas is a second, smaller, less accurate copy of the
+ * same decision.
  */
-await actFn(async () => {
-  await new Promise((r) => setTimeout(r, 30));
-});
-
-const canvas = q('[data-backdrop-canvas]');
-check('a preview canvas is mounted', Boolean(canvas), 'canvas');
-check('the canvas was sized to the page ratio, not a square', Boolean(canvas) && canvas.width !== canvas.height, `${canvas?.width}×${canvas?.height}`);
+check('the panel renders no canvas of its own', !q('canvas[data-backdrop-canvas]') && !q('[data-backdrop-canvas]'), 'canvas is back');
+check('and no copy of the page content', !q('[data-backdrop-content]'), 'content layer is back');
+check('and no margin guide drawn over a thumbnail that is not there', !q('[data-backdrop-margins]'), 'margin guide is back');
 check(
-  'its aspect follows the page closely',
-  Boolean(canvas) && Math.abs(canvas.width / canvas.height - page.width / page.height) < 0.02,
-  canvas ? `${canvas.width}/${canvas.height} vs ${page.width}/${page.height}` : ''
-);
-check(
-  'the painter issued real drawing calls',
-  draw.calls.length > 20,
-  `${draw.calls.length} calls`
-);
-check(
-  'and it filled the whole canvas, edge to edge',
-  draw.calls.some((c) => c === `fillRect:${canvas?.width}x${canvas?.height}`),
-  draw.calls.filter((c) => c.startsWith('fillRect')).slice(0, 4).join(', ')
-);
-check(
-  'the palette it was handed reached a gradient',
-  draw.gradientStops.some((stops) => stops.some(([, colour]) => /#fdf8ec|#f3e6c9|#c8a24a/i.test(colour))),
-  `${draw.gradientStops.length} gradients`
+  'the controls that only drove that thumbnail are gone with it',
+  !byText('button', 'Content') && !byText('button', 'Margins'),
+  'orphaned thumbnail controls'
 );
 
-/* ── 2a. a control change repaints the canvas ────────────────────────────────────────── */
+/* What replaced it: the choice, named. The page shows the result; this shows what produced it. */
+check(
+  'in its place the panel names the motif and palette that are live',
+  /Parchment/.test(text()) && /Certificate Cream & Gold/.test(text()),
+  text().slice(0, 200)
+);
+check(
+  'and shows the palette four colours, including a hand-edited one',
+  qa('[title^="Ground:"]').length === 1 && qa('[title^="Accent 2:"]').length === 1,
+  `${qa('[title*="#"]').length} swatches`
+);
+check(
+  'the strip still carries the actions that do not need a picture',
+  Boolean(byText('button', 'HD')) && Boolean(q('button[title^="Try another variation"]')),
+  'shuffle/HD'
+);
+
+/* ── 2a. a control change is pushed to the page, not to a panel canvas ───────────────── */
 
 {
-  /*
-   * The user's promise for this tool is "apply once you like what you see", which holds only if what is on screen is
-   * current. Two things are asserted: a chip press actually repaints (the wiring), and the paint is issued from the
-   * canvas's ref callback rather than a deferred effect (the timing).
-   *
-   * Only the first is observable here. jsdom defers React's flush whether or not `act` is used, so "the bitmap was
-   * rewritten before the dispatch returned" cannot be read from a DOM harness — an attempt to assert it failed for
-   * that reason, not because the code was wrong. The ordering half is a source gate in `check:backdrop-studio`.
-   */
-  const clears = () => draw.calls.filter((c) => c === 'clearRect').length;
-  const before = clears();
+  const before = calls.live.length;
   const target = byText('button', 'Polka Confetti');
   check('the motif chip to press exists', Boolean(target), 'missing chip');
 
   await click(target);
-  check('pressing a motif repaints the canvas', clears() > before, `${before} → ${clears()} clearRects`);
+  await until(() => calls.live.length > before, 'draft after a motif change');
+  check('pressing a motif pushes a fresh draft to the page', calls.live.length > before, `${calls.live.length} drafts`);
   check(
     'and the chip that was pressed is the one now marked pressed',
     byText('button', 'Polka Confetti')?.getAttribute('aria-pressed') === 'true',
     byText('button', 'Polka Confetti')?.getAttribute('aria-pressed')
   );
-  check(
-    'the repaint kept the preview size, so it is a repaint and not a resize',
-    /* The strip is sized from a height budget in the docked panel; the width follows the page's ratio. */
-    q('[data-backdrop-canvas]')?.height === 200 && (q('[data-backdrop-canvas]')?.width ?? 0) > 0,
-    `${q('[data-backdrop-canvas]')?.width}×${q('[data-backdrop-canvas]')?.height}`
-  );
-  check(
-    'the page content is still over it, so a repaint does not drop the layer',
-    Boolean(q('[data-backdrop-content]')),
-    'content layer lost'
-  );
-}
-
-/* ── 2b. the page's own content, over the ground ─────────────────────────────────────── */
-
-{
   /*
-   * This is the question the tool exists to answer: does the heading read on this ground? The overlay is an image of
-   * `renderPageModelToCanvas`'s output — the same renderer the PNG and PDF exporters use — so the assertion is that
-   * a transparent render of THIS page was produced and placed over the canvas, not that a DOM copy looks similar.
+   * `clearRect` is what the *live preview* issues, into an offscreen canvas the harness is also counting. So the count
+   * rising is the feature working — the page's draft was rendered — and the assertion that matters is that none of
+   * that work produced a canvas inside the panel.
    */
-  const overlay = q('[data-backdrop-content]');
-  check('the page content is drawn over the ground', Boolean(overlay), 'no content layer');
-  check('it is a rendered image of the page', /^data:image\//.test(overlay?.getAttribute('src') ?? ''), (overlay?.getAttribute('src') ?? '').slice(0, 40));
   check(
-    'it covers the preview exactly, so it lines up with the ground',
-    /absolute inset-0/.test(overlay?.className ?? '') && /h-full w-full/.test(overlay?.className ?? ''),
-    overlay?.className
+    'the render produced no canvas inside the panel',
+    !q('[data-backdrop-studio] canvas'),
+    'a panel canvas appeared'
   );
-  check('and it does not intercept clicks meant for the preview', /pointer-events-none/.test(overlay?.className ?? ''), overlay?.className);
-  check(
-    'it is decorative, so a screen reader reads the page rather than a second copy of it',
-    overlay?.getAttribute('aria-hidden') === 'true' && overlay?.getAttribute('alt') === '',
-    'aria'
-  );
-  check('the caption says what is being shown', /your content over the draft ground/.test(text()), text().slice(-80));
-
-  /* The toggle. Off leaves the bare ground, which is how the motif's own edges get judged. */
-  const contentBtn = byText('button', 'Content');
-  check('there is a Content toggle', Boolean(contentBtn), 'no toggle');
-  check('it starts pressed, because a preview you must switch on is one nobody sees', contentBtn?.getAttribute('aria-pressed') === 'true', contentBtn?.getAttribute('aria-pressed'));
-  await click(contentBtn);
-  check('turning it off leaves the ground alone', !q('[data-backdrop-content]'), 'layer still there');
-  check('and the caption says so', /the ground alone/.test(text()), text().slice(-70));
-  await click(byText('button', 'Content'));
-  check('turning it back on restores it', Boolean(q('[data-backdrop-content]')), 'layer missing');
 }
 
 /* ── 2d. the live preview: set on every change, cleared on every exit ─────────────────── */
@@ -456,7 +453,11 @@ check(
   const toggle = q('[data-live-preview-toggle]');
   check('the header carries a live-preview switch', Boolean(toggle), 'no toggle');
   check('and it starts on', toggle?.getAttribute('aria-pressed') === 'true', toggle?.getAttribute('aria-pressed'));
-  check('the header says what the page beside it is showing', /Live preview — click Apply to keep/.test(text()), text().slice(0, 160));
+  check(
+    'the header says what the page beside it is showing',
+    /Live on this page — Apply to keep/.test(text()),
+    text().slice(0, 160)
+  );
   const clearedBefore = calls.liveCleared;
   await click(toggle);
   check(
@@ -473,6 +474,51 @@ check(
    * second push that is never coming. The count is read from before the click instead.
    */
   check('turning it back on restores the draft', calls.live.length > resumed, `${calls.live.length} drafts`);
+}
+
+/* ── 2e. the dock behaves like a dock ────────────────────────────────────────────────── */
+
+{
+  /*
+   * A `fixed` panel that says nothing is a panel on top of the page it was opened to show: the canvas keeps centring
+   * the paper underneath it. The workspace answers that with one module-level store (`utils/canvasOcclusion`), which
+   * `PinnedPanel` already publishes into, so the assertion is that this panel joins it — and leaves it when it goes.
+   */
+  const published = calls.occlusions.get('backdrop-studio');
+  check('the dock publishes the area it covers, so the page can fit beside it', Boolean(published), 'nothing published');
+  /*
+   * jsdom reports a zero rect for every element, so the *scale* of the rectangle cannot be asserted here. What can be
+   * is its shape: four numbers, taken from `getBoundingClientRect` of the panel rather than from a constant — which
+   * `check:backdrop-studio` asserts against the source, where the call is visible.
+   */
+  check(
+    'the published rect is a measured rectangle rather than a bare flag',
+    published &&
+      ['left', 'top', 'right', 'bottom'].every((key) => typeof published[key] === 'number'),
+    JSON.stringify(published)
+  );
+  check(
+    'and it watches the panel rather than assuming its height',
+    resizeObservers.length > 0 && resizeObservers.some((observer) => !observer.disconnected),
+    `${resizeObservers.length} observers`
+  );
+
+  /*
+   * The gutter. The dock is `pointer-events-none` with an `auto` card inside, so a click in the 12px of padding reaches
+   * the page — otherwise the panel swallows clicks for the entire right edge while looking like a floating card.
+   */
+  const dock = q('[data-backdrop-studio]')?.parentElement;
+  check('the dock gutter is transparent to the pointer', /pointer-events-none/.test(dock?.className ?? ''), dock?.className);
+  check(
+    'while the card itself takes clicks',
+    /pointer-events-auto/.test(q('[data-backdrop-studio]')?.className ?? ''),
+    q('[data-backdrop-studio]')?.className?.slice(0, 60)
+  );
+  check(
+    'and there is still no scrim dimming the document behind it',
+    !/[^a-z-]fixed inset-0[\s\S]{0,80}bg-ink\//.test(document.documentElement.innerHTML),
+    'a scrim appeared'
+  );
 }
 
 /* ── 3. the controls ─────────────────────────────────────────────────────────────────── */
@@ -635,7 +681,7 @@ check(
  * not answer a key. That is not a technicality: the header's "Cloud AI" hand-off closes this dialog and opens the
  * other in the same tick, so a stale listener here would eat the reader's next Escape on a card they cannot see.
  */
-check('closing actually unmounts it, rather than only counting', !q('[data-backdrop-canvas]'), 'still mounted');
+check('closing actually unmounts it, rather than only counting', !q('[data-backdrop-studio]'), 'still mounted');
 
 const closesBeforeEscape = calls.close;
 await actFn(async () => {
@@ -660,6 +706,11 @@ check(
   'closing cleared the draft, so the page snaps back to its own backdrop',
   calls.liveCleared >= 2,
   `${calls.liveCleared} clears`
+);
+check(
+  'and withdrew the dock space, so the page is not left padded beside an empty edge',
+  !calls.occlusions.has('backdrop-studio'),
+  'still published after close'
 );
 check(
   'and nothing was committed on the way out',
