@@ -16,7 +16,8 @@ import {
   totalSignals,
 } from '../../utils/designFeedback';
 import { critiqueDesign, DesignCritique, storedCriticKey } from '../../utils/designCritic';
-import { LayoutScore, scoreLayout } from '../../utils/layoutScore';
+import { LayoutScore } from '../../utils/layoutScore';
+import { PURPOSE_LABEL, PageDiagnosis, diagnosePage, onlyTidyIsEligible, withArticle } from '../../utils/designIntent';
 import { X, Sparkles, Wand2, Settings2, Check, ScanEye, Gauge } from 'lucide-react';
 
 /** The score, as a badge: green A, blue B, amber C, red D. */
@@ -28,6 +29,17 @@ const scoreTone = (score: LayoutScore) =>
     : score.grade === 'C'
     ? 'bg-amber-50 text-amber-700 border-amber-200'
     : 'bg-rose-50 text-rose-700 border-rose-200';
+
+/**
+ * The verdict, as a banner: what the page needs comes before anything offered for it. Redesign
+ * is amber (work to do), refine is sky (nearly there), leave-alone is emerald (nothing to do).
+ */
+const verdictTone = (diagnosis: PageDiagnosis) =>
+  diagnosis.verdict === 'redesign'
+    ? 'bg-amber-50 border-amber-200 text-amber-900'
+    : diagnosis.verdict === 'refine'
+    ? 'bg-sky-50 border-sky-200 text-sky-900'
+    : 'bg-emerald-50 border-emerald-200 text-emerald-900';
 
 const GEMINI_KEY_STORAGE = 'studiopress_gemini_api_key';
 
@@ -48,6 +60,11 @@ export const DesignIdeasPanel: React.FC = () => {
   const [isCritiquing, setIsCritiquing] = useState(false);
   // Learned preferences are state, so a signal re-ranks the list in the same commit.
   const [feedback, setFeedback] = useState(() => getFeedback());
+  // The shelf shows what is worth applying for this page. "Show alternatives anyway" drops that
+  // bar on a page that has been told to leave it — a different direction is a legitimate want,
+  // it is just not an improvement. The choice is recorded against the page it was made for, so a
+  // new page starts from its own verdict's bar without an effect to reset anything.
+  const [showAllFor, setShowAllFor] = useState<string | null>(null);
   const [apiKeyDraft, setApiKeyDraft] = useState(() => {
     try {
       return localStorage.getItem(GEMINI_KEY_STORAGE) || '';
@@ -56,17 +73,55 @@ export const DesignIdeasPanel: React.FC = () => {
     }
   });
 
+  // What the page is and what it needs — decided before anything is offered.
+  const diagnosis = useMemo(() => diagnosePage(activePage), [activePage]);
+
+  const activePageId = activePage?.id;
+  const showAll = showAllFor !== null && showAllFor === activePageId;
+  const setShowAll = (value: boolean) => setShowAllFor(value ? activePageId ?? null : null);
+
   // Suggestions arrive ranked by how well they score as layouts, nudged by what this user has
-  // actually kept before. The panel is the same list it always was — it is just ordered.
+  // actually kept before — and only after they have passed the purpose, safety and worth-it gates.
   const signals = totalSignals(feedback);
 
-  const recommendations = useMemo(() => {
-    const ranked = rankDesignCandidates(activePage, aiAdvice, { limit: 8, feedback });
-    if (category === 'all') return ranked;
-    return ranked.filter((c) => c.category === category);
-  }, [activePage, aiAdvice, category, feedback]);
+  const ranked = useMemo(
+    () => rankDesignCandidates(activePage, aiAdvice, { limit: 8, feedback, showAll }),
+    [activePage, aiAdvice, feedback, showAll]
+  );
+  const recommendations = useMemo(
+    () => (category === 'all' ? ranked : ranked.filter((c) => c.category === category)),
+    [ranked, category]
+  );
 
-  const pageScore = useMemo(() => scoreLayout(activePage), [activePage]);
+  const pageScore = diagnosis.score;
+
+  // Why the shelf is empty, most specific reason first: a filtered-out category; a purpose that
+  // allows nothing but a tidy-up (the only case where "nothing else suits it" is true); the bar
+  // having been dropped; then the verdict — never a bare "no suggestions".
+  const emptyShelf = (): { headline: string; detail: string } => {
+    if (category !== 'all' && ranked.length > 0) {
+      const label = category === 'layouts' ? 'layout' : category === 'photo' ? 'photo' : 'theme';
+      return { headline: `No ${label} suggestions for this page — switch to All.`, detail: '' };
+    }
+    if (onlyTidyIsEligible(diagnosis.purpose)) {
+      return {
+        headline: `${withArticle(PURPOSE_LABEL[diagnosis.purpose]).replace(/^./, (c) => c.toUpperCase())} keeps its own structure.`,
+        detail: showAll
+          ? 'Even with the bar dropped, nothing else suits it — your own layout, tightened, is the only suggestion, and there was nothing to tighten.'
+          : 'Nothing else suits it, and your own layout had nothing to tighten.',
+      };
+    }
+    if (showAll) {
+      return { headline: 'No safe suggestion for this page.', detail: 'Every layout either lost content or broke something on this page.' };
+    }
+    if (diagnosis.verdict === 'leave-alone') {
+      return { headline: 'Nothing here would be an improvement.', detail: 'What you have is already the best version of this page.' };
+    }
+    if (diagnosis.verdict === 'refine') {
+      return { headline: 'Nothing here beats your page by enough to be worth applying.', detail: 'The issues listed above are quick to fix by hand — small moves, not a new layout.' };
+    }
+    return { headline: 'Every layout was unsafe for this page.', detail: 'Try adding or moving content first, then ask again.' };
+  };
 
   const handleCritique = async () => {
     setIsCritiquing(true);
@@ -200,8 +255,24 @@ export const DesignIdeasPanel: React.FC = () => {
         ))}
       </div>
 
-      {/* What the page scores, why, and — with a key — a second opinion from a vision model. */}
+      {/* What the page is, what it needs, why — and — with a key — a second opinion from a vision model. */}
       <div className="rounded-2xl border border-slate-200 bg-white p-2.5 space-y-2">
+        {/* The verdict leads: redesign, refine, or leave it. Everything below answers to it. */}
+        <div className={`rounded-xl border px-2.5 py-2 ${verdictTone(diagnosis)}`} data-verdict={diagnosis.verdict}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold leading-tight">{diagnosis.headline}</span>
+            <span className="text-[8.5px] font-semibold uppercase tracking-wide opacity-70 flex-shrink-0">
+              {diagnosis.verdict === 'leave-alone' ? 'Leave it' : diagnosis.verdict === 'refine' ? 'Refine' : 'Redesign'}
+            </span>
+          </div>
+          <p className="text-[9.5px] leading-snug mt-1 opacity-90">{diagnosis.reason}</p>
+          {diagnosis.purpose !== 'general' && (
+            <p className="text-[9px] leading-snug mt-1 opacity-70">
+              Read as {withArticle(PURPOSE_LABEL[diagnosis.purpose])} — only layouts that suit one are offered.
+            </p>
+          )}
+        </div>
+
         <div className="flex items-center justify-between">
           <span className="text-[10.5px] font-bold text-slate-700 flex items-center gap-1">
             <Gauge size={12} className="text-[#5c4bb8]" /> This page
@@ -290,6 +361,38 @@ export const DesignIdeasPanel: React.FC = () => {
 
       {/* Live Mini-Canvas Recommendations — ranked, with the reason on each card */}
       <div className="space-y-2.5">
+        {recommendations.length === 0 && (() => {
+          const shelf = emptyShelf();
+          return (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-3 space-y-1.5 text-center">
+              <div className="text-[10.5px] font-bold text-slate-700">{shelf.headline}</div>
+              {shelf.detail && <p className="text-[9.5px] leading-snug text-slate-500">{shelf.detail}</p>}
+              {!showAll && (
+                <button
+                  type="button"
+                  onClick={() => setShowAll(true)}
+                  className="mt-1 px-2.5 py-1 rounded-lg bg-[#efeafd] hover:bg-[#e6e0fb] text-[#5c4bb8] text-[10px] font-bold cursor-pointer transition"
+                >
+                  Show alternatives anyway
+                </button>
+              )}
+            </div>
+          );
+        })()}
+        {ranked.length > 0 && diagnosis.verdict !== 'redesign' && (
+          <button
+            type="button"
+            onClick={() => setShowAll(!showAll)}
+            className="w-full text-left text-[9px] text-slate-400 hover:text-slate-600 cursor-pointer"
+            title={showAll ? 'Hide what does not improve the page' : 'Drop the bar: show every safe, eligible layout'}
+          >
+            {showAll
+              ? 'Showing every safe suggestion — back to only what is worth applying'
+              : diagnosis.verdict === 'leave-alone'
+              ? 'Only alternatives are shown — see every safe suggestion'
+              : 'Only what beats this page is shown — see every safe suggestion'}
+          </button>
+        )}
         {recommendations.map((rec) => {
           const pg = rec.page;
           const thumbW = 216;
@@ -322,12 +425,29 @@ export const DesignIdeasPanel: React.FC = () => {
               {/* The score, and the one thing that would make this layout better. */}
               <div className="flex items-center gap-1.5 px-1">
                 <span
-                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border flex items-center gap-0.5 ${scoreTone(rec.score)}`}
+                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border flex items-center gap-0.5 flex-shrink-0 ${scoreTone(rec.score)}`}
                   title={rec.score.issues.map((i) => `${i.label}: ${i.detail}`).join('\n') || 'No issues found'}
                 >
                   <Gauge size={9} />
                   {rec.score.total} · {rec.score.grade}
                 </span>
+                {rec.alternative ? (
+                  <span
+                    className="text-[8.5px] font-bold px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 flex-shrink-0"
+                    title={`A different direction, not a better page: ${rec.uplift >= 0 ? '+' : ''}${rec.uplift} against your ${pageScore.total}.`}
+                  >
+                    Alternative · {rec.uplift >= 0 ? '+' : ''}{rec.uplift}
+                  </span>
+                ) : (
+                  <span
+                    className={`text-[8.5px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0 ${
+                      rec.uplift > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                    }`}
+                    title={`${rec.uplift >= 0 ? '+' : ''}${rec.uplift} points against your page's ${pageScore.total}.`}
+                  >
+                    {rec.uplift >= 0 ? '+' : ''}{rec.uplift} vs yours
+                  </span>
+                )}
                 <span className="text-[9px] text-slate-500 truncate flex-1">{rec.rationale}</span>
                 {rec.exploring && (
                   <span className="text-[8px] font-bold text-[#5c4bb8] px-1 rounded bg-[#efeafd]">

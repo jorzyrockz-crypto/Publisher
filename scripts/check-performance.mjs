@@ -53,8 +53,14 @@ const BUDGET = {
    * a kilobyte of headroom. This stays a ceiling that catches a runaway (a megabyte plate, a full-size image in a
    * thumbnail) rather than a freeze on the app — but a change that lands here should say what bought the bytes,
    * which is why this comment exists.
+   *
+   * Raised 780 → 790 kB (1.3 %) for Design Ideas deciding *whether* to suggest: the purpose classifier and
+   * verdict (`designIntent`), the eligibility/safety/uplift gates in `designCandidates`, the shared-edge
+   * alignment in `layoutScore`, and the panel's verdict banner, uplift chips and empty-shelf copy are
+   * 4.7 kB gzip (778.4 → 783.1). No data, no template, no dependency — the catalogue and startup
+   * budgets below are untouched.
    */
-  jsGzip: 780 * 1024,
+  jsGzip: 790 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 170 * 1024,

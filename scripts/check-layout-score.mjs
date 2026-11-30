@@ -104,6 +104,32 @@ try {
   ], page).metrics.alignment;
   check('matching left edges across boxes count as alignment', sameAxis === 1, String(sameAxis));
 
+  // Almost aligned is the amateur tell: five boxes at five positions a pixel or two apart are
+  // not a column, and the metric has to say so where any-pair matching within a tolerance said 1.0.
+  const { alignmentReport, sharedEdgeLines } = await server.ssrLoadModule('/src/utils/layoutScore.ts');
+  const drifted = [69, 71, 72, 73, 74].map((x, index) => box(`drift-${index}`, x, 80 + index * 60));
+  const driftedReport = alignmentReport(drifted);
+  check(
+    'boxes a pixel or two apart do not chain into one column',
+    driftedReport.score < 0.6,
+    `score ${driftedReport.score}`,
+  );
+  check(
+    'the near-miss is reported so the fix can be named',
+    driftedReport.nearMissed.length === 5,
+    JSON.stringify(driftedReport.nearMissed),
+  );
+  check(
+    'two real columns far apart are alignment, not a near-miss',
+    alignmentReport([
+      box('col-a-1', 80, 80), box('col-a-2', 80, 160), box('col-b-1', 480, 80), box('col-b-2', 480, 160),
+    ]).score === 1,
+  );
+  check(
+    'a lone box on its own line is a position, not a shared line',
+    sharedEdgeLines([box('a', 80, 80), box('b', 300, 80)], 'x').length === 0,
+  );
+
   const cleanStack = [
     box('top', 80, 80),
     box('bottom', 80, 128),

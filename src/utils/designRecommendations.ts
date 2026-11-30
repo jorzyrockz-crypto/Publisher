@@ -14,6 +14,7 @@ import {
 import { classifyElements, fitTextToBox } from './designBlueprints';
 import { GOOGLE_FONTS_CATALOG } from '../constants/fonts';
 import { ensureContrast, mixHex, relativeLuminance } from './documentPalette';
+import { classifyPagePurpose } from './designIntent';
 
 /**
  * The Design Ideas panel's layout recipes.
@@ -55,6 +56,12 @@ export interface DesignRecommendation {
   category: Exclude<DesignRecommendationCategory, 'all'>;
   badge: string;
   previewPage: Page;
+  /**
+   * Why this suggestion suits *this* document, in one line — set only when the generator knows
+   * (a formal treatment for a certificate, the user's own page tightened). Everything else falls
+   * back to what the scorer found.
+   */
+  why?: string;
 }
 
 export interface AIDesignAdvice {
@@ -2239,10 +2246,55 @@ const PALETTES = {
   dark: DARK_PALETTE,
 } as const;
 
+/**
+ * The formal treatments a certificate is offered — and nothing else.
+ *
+ * A certificate is a formal artifact with its own information architecture (title, recipient,
+ * citation, signatures, seal), not a blank canvas for poster recipes. Each treatment is the
+ * prestige frame wearing a different palette; `buildPrestigeFrameLayout` ends in `withExtras`,
+ * so the recipient, citation, signature rules and seal all survive. This is the one place the
+ * list is defined — the ranking consumes it, it does not rebuild it.
+ */
+const CERTIFICATE_DIRECTIONS: Array<{ id: string; title: string; subtitle: string; palette: Palette }> = [
+  {
+    id: 'certificate-classic',
+    title: 'Classic Academic',
+    subtitle: 'Navy ink, warm paper and a restrained gold accent',
+    palette: { bg: '#fdfbf7', text: '#1e293b', muted: '#475569', primary: '#1e3a8a', accent: '#b8873b', headingFont: DISPLAY, bodyFont: BODY },
+  },
+  {
+    id: 'certificate-modern',
+    title: 'Modern Formal',
+    subtitle: 'Clean white space, charcoal type and a fine blue rule',
+    palette: { bg: '#ffffff', text: '#172033', muted: '#475569', primary: '#243b53', accent: '#4f7cac', headingFont: GEO, bodyFont: BODY },
+  },
+  {
+    id: 'certificate-heritage',
+    title: 'Heritage Prestige',
+    subtitle: 'Ivory paper, deep forest ink and muted antique gold',
+    palette: { bg: '#fbf8f0', text: '#26352d', muted: '#58665c', primary: '#29483b', accent: '#ad8745', headingFont: DISPLAY, bodyFont: BODY },
+  },
+];
+
+const CERTIFICATE_WHY =
+  'A formal treatment for a certificate — recipient, citation, signatures and seal keep their places.';
+
 export function generateDesignRecommendations(
   page: Page,
   advice?: AIDesignAdvice | null
 ): DesignRecommendation[] {
+  if (classifyPagePurpose(page) === 'certificate') {
+    return CERTIFICATE_DIRECTIONS.map((direction) => ({
+      id: direction.id,
+      title: direction.title,
+      subtitle: direction.subtitle,
+      category: 'color-dark' as const,
+      badge: 'Certificate',
+      why: CERTIFICATE_WHY,
+      previewPage: buildPrestigeFrameLayout(page, direction.palette),
+    }));
+  }
+
   const recs: DesignRecommendation[] = [
     {
       id: 'wave-hero',

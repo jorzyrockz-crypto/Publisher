@@ -1,29 +1,81 @@
-# Design taste: scoring, learning, and a second opinion
+# Design taste: what the page needs, scoring, learning, and a second opinion
 
 The Design Ideas panel used to *produce* suggestions and leave the judging to you. Taste is not
 magic — most of what makes a layout look designed can be measured, the rest can be learned from
 the person using the app, and the last part can be borrowed from a vision model without training
 anything or copying anyone's templates.
 
-Three layers, in the order they run.
+Four layers, in the order they run. The first decides whether anything should be offered at all.
+
+## 0. `designIntent` — what this page is, and what it needs
+
+Before a single suggestion is worth showing, two questions are answered from the page's own
+evidence (`diagnosePage(page)` → `{ purpose, verdict, score, headline, reason }`):
+
+**Purpose.** `classifyPagePurpose` reads the page title and the text in the boxes — never element
+ids or names, which are implementation labels — and scores each purpose: title hits weigh 3, body
+words 1 (capped at 3), and a certificate is reinforced by its furniture (two or more rules, a seal)
+and its phrasing ("is proudly presented to", "in recognition of"). The winner has to clear a floor
+of 3, lead the runner-up by 2, *and be corroborated* — two different words, its furniture, or its
+phrasing. So "Office Memorandum" is a formal document, "Certificate of Recognition" is a
+certificate, "Community Festival Event Poster" is an event poster, and "Award-winning coffee" is
+a poster like any other.
+
+Purpose is an **eligibility rule, not a styling preference** (`ELIGIBLE_LAYOUTS`): a memo or a
+certificate keeps its information architecture and is offered only its own page, tightened (plus
+three formal treatments for a certificate); an event poster is not offered a product bento or an
+editorial reframe; a general page may be offered anything that passes the gates below.
+
+**Verdict.** The page is scored under its purpose's profile (below) and told one of three things:
+
+| verdict | when | what the shelf shows |
+|---|---|---|
+| `redesign` | empty page; any *bad* issue (text overlapping, something off the trim, contrast under 3:1); or under 72 | everything safe and eligible that beats the page |
+| `refine` | sound bones, but under 85 or any *warn* issue | only what beats the page by **4 or more**; the tidy-up by any margin |
+| `leave-alone` | 85+, nothing flagged | at most **three alternatives**, labelled as such — none is an improvement by definition |
+
+The panel leads with the verdict banner (headline + reason), so "Your page is already working"
+is an answer the panel can give. "Show alternatives anyway" drops the uplift bar for a user who
+wants a different direction; it never drops the safety gate.
+
+**A design may be suitable without being better. A good assistant must know the difference.**
+
+*Eligible is not better.* A layout can be the right *kind* of layout for a café menu — in its
+eligibility set — and still score below the menu the user already has. That is the standing rule
+of this feature, and the checks below are how it is kept: please carry it into every future change
+to eligibility, ranking or copy. Eligibility decides what
+may be offered; uplift decides whether it is worth offering. The six documents below hold the
+panel to that: on the café menu and the on-grid flyer, suitable layouts exist and every one of
+them is shown, if at all, with a negative chip — never as an improvement. An empty shelf says
+which of the two reasons applied: "nothing else suits this document" only when the purpose
+allows nothing but a tidy-up (`onlyTidyIsEligible`), otherwise "nothing here beats your page by
+enough".
 
 ## 1. `layoutScore` — a designer's eye, written down
 
-`scoreElements(elements, page)` scores a page 0–100 and returns the reasons.
+`scoreElements(elements, page, profile)` scores a page 0–100 and returns the reasons. The
+`profile` ('poster' by default, 'certificate' or 'document') is what the purpose is judged by:
+a certificate's two large lines (title and recipient) must clear the body, not each other.
 
 | metric | weight | what it measures |
 |---|---|---|
-| alignment | 0.16 | fraction of boxes that share an edge (±2px) with another box |
+| alignment | 0.16 | fraction of boxes on a line other boxes also sit on (±1px); a box on a near-miss pair of lines gets no credit |
 | rhythm | 0.12 | how close the gaps are to a 4/8px step |
-| hierarchy | 0.16 | heading:next text size ratio — 1.5–3.2x is right |
-| whitespace | 0.12 | ink coverage; 35–72% of the page is the comfortable band |
+| hierarchy | 0.16 | heading:next text size ratio — 1.5–3.2x is right (see profile above) |
+| whitespace | 0.12 | ink coverage; 12–72% of the page is comfortable — over reads crowded, under reads unfinished (the issue says which) |
 | contrast | 0.16 | every text element against the thing actually behind it |
-| collisions | 0.16 | text-on-text overlaps, objects past the trim, objects past the margins |
+| collisions | 0.16 | text-on-text overlaps, objects past the trim, objects past the margins — counts returned alongside the score |
 | balance | 0.06 | visual-weight centroid vs page centre (a third of the page is free) |
 | measure | 0.06 | characters per line — 45–75 reads well |
 
-Two details matter more than the weights:
+Three details matter more than the weights:
 
+- **Almost aligned is not aligned.** A line is a position ≥2 boxes put an edge on, measured from
+  the line's first member — not chained, so 69 / 71 / 72 / 73 / 74 is four positions, not a
+  column. Two shared lines within 6px of each other are a near-miss: the eye finds them and
+  cannot unsee them, so their boxes score nothing and the issue says "Edges nearly line up — N
+  objects sit a few pixels off a shared edge". `sharedEdgeLines` is the one definition both the
+  score and the tidy-up use.
 - **Backgrounds are not content.** A shape covering ~the whole page is furniture: it is excluded
   from ink, from margins and from the weight centroid. Without this, every blueprint with a
   coloured background scored as "too crowded".
@@ -31,16 +83,35 @@ Two details matter more than the weights:
   under the text's centre; a white headline on a navy shape is 16:1, not 1:1. An image backdrop
   stands the check down rather than guessing a colour.
 
-Output is `{ total, grade, metrics, issues, highlights }`. Issues are ordered worst-first, in
-sentences a person can act on ("“Empowering future-ready…” sits at 4.4:1 — below the 4.5:1 a body
-text needs"), and highlights are sorted by how well each thing is done, so two good layouts do not
-read identically.
+Output is `{ total, grade, metrics, issues, highlights, collisionCounts }`. Issues are ordered
+worst-first, in sentences a person can act on ("“Empowering future-ready…” sits at 4.4:1 — below
+the 4.5:1 a body text needs"), and highlights are sorted by how well each thing is done, so two
+good layouts do not read identically.
 
 ## 2. `designFeedback` + `designCandidates` — ranked, and learning
 
-`rankDesignCandidates(page, advice)` takes the blueprints the generators already emit, adds an
-"Your page, tightened" candidate (the user's own layout snapped to margins and edges when it is
-within 24px), scores every candidate, and sorts.
+`rankDesignCandidates(page, advice, { limit, feedback, showAll })` takes the blueprints the
+generators already emit, adds the two recompositions and a "Your page, tightened" candidate, and
+holds every one of them to four gates before the user sees it:
+
+| gate | rule |
+|---|---|
+| **eligible** | suits the page's purpose (`ELIGIBLE_LAYOUTS`) — recompositions included, or an editorial reframe could sneak back in for a memo |
+| **safe** | `contentLoss` finds no missing element and no changed word; `introducesHarm` finds no added overlap or off-trim object. Not a ranking preference: a suggestion that deletes a signature is withdrawn, however well it scores |
+| **worth it** | by the verdict's bar (above). A candidate's `uplift` is its score minus the page's own, and the card shows it ("+13 vs yours", or "Alternative · −4") |
+| **ranked** | `score + affinity` (±9), with the exploration bump once there is something learned |
+
+"Your page, tightened" (`documentVariant`) is the refinement the verdict asks for, in three
+passes that re-measure each other: collapse near-miss lines onto one line, pull anything within
+24px onto a margin, then put anything within 6px onto a line its neighbours share. A page of five
+boxes at 69–74 is not a page that needs a new layout; it needs those boxes on one line, and this
+is the suggestion that does exactly that (and the scorer can now see the difference: +13).
+
+The recompositions ("Editorial Reframe", "Centered Showcase") used to run the user's page through
+`composeDesignForTarget` — a *lossy* artboard-fit compositor that keeps a kicker, a hero, two
+subtitles and a CTA — and promise "your content, re-composed". On a certificate that deleted the
+citation and both signatures. `anchorDropped` now stacks anything the compositor did not place
+under what it did, so the preview is honest and the safety gate can judge it.
 
 ### The recipe shelf
 
@@ -102,9 +173,29 @@ ranker over the layer-1 metrics is a contained piece of work.
 ## Verification
 
 ```
+npm run check:design-ideas   55 checks
+npm run check:layout-score    23 checks
+
+purpose       "Sample Page" with event-* element ids → general; "Community Festival Event Poster" → event-poster;
+              "Office Memorandum" → formal-document; "Certificate of Excellence" → certificate;
+              "Award-winning coffee" → general (one word is a mention, not an identity)
+verdict       empty → redesign; overlapping text → redesign ("Text is overlapping");
+              five boxes at 69–74 → refine ("Edges nearly line up"); the same boxes on one line → leave-alone
+alignment     69/71/72/73/74 scores 0.0 (five near-missed); two columns at 48 and 420 score 1.0
+tidy-up       five boxes at 69–74 → all five at the margin; +13 over the page
+gates         refine: every recipe ≥ +4, tidy > 0; redesign: everything > 0; leave-alone: ≤ 3 alternatives,
+              none of them the tidy-up; showAll reveals the rest unlabelled
+safety        no candidate on 10 archetypes loses an element, changes a word, or adds an overlap;
+              recompositions keep all 7 elements of a six-paragraph page and all 9 of a certificate
+profile       certificate hierarchy 1.00 as a certificate, 0.72 judged as a poster; memo has no "breathe more"
+```
+
+The older figures below are from the first cut of the scorer and are kept for the learning and
+critic layers, which have not changed.
+
+```
 tidy layout   91 A   Edges line up across the layout
 messy layout  37 D   Text is overlapping, Low contrast, Edges do not line up, Too crowded
-separation    +54 points between a tidy and a messy page
 
 "Yours"      present on a messy page: 46 vs the page's own 37 (improves it)
 ranking      sorted by rank, 8 candidates, learnKey per family
