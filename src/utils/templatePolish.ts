@@ -512,7 +512,7 @@ export function polishProject(
       const polished = polishPage(page, category, hint);
       // Apply strict safe-area rules to the template catalogue only. Certificate-specific
       // furniture and fixed-format forms retain their authored geometry.
-      return category === "Champs Reading"
+      return category === "Champs Reading" || category === "Certificate"
         ? polished
         : {
             ...polished,
