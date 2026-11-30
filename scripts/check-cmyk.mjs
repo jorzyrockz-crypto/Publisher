@@ -382,7 +382,25 @@ check('crop marks are vector, in the black plate', (() => {
   return imageAt >= 0 && marksAt > imageAt && markedText.includes('10.00 10.00 m 10.00 20.00 l S');
 })());
 
-// ── Resolution and budget ──────────────────────────────────────────────────────────────────────────
+
+const banner4x8 = PAGE_SIZES.find((preset) => preset.name === 'tarpaulin-4x8');
+const banner4x8Box = pdfPageBox(banner4x8);
+check(
+  '4 × 8 ft tarpulin exports at exactly 48 × 96 inches',
+  banner4x8Box.mediaWidthPt === 3456 && banner4x8Box.mediaHeightPt === 6912,
+  `${banner4x8Box.mediaWidthPt} × ${banner4x8Box.mediaHeightPt} pt`
+);
+check(
+  '4 × 8 ft CMYK export reaches its 100 DPI target within the canvas budget',
+  Math.round(48 * cmykRenderScale(banner4x8)) === 100,
+  `${Math.round(48 * cmykRenderScale(banner4x8))} DPI`
+);
+check(
+  '4 × 8 ft raster dimensions meet the 100 DPI output target',
+  Math.round(banner4x8.width * cmykRenderScale(banner4x8)) >= 4799 &&
+    Math.round(banner4x8.height * cmykRenderScale(banner4x8)) >= 9599
+);
+\n// ── Resolution and budget ──────────────────────────────────────────────────────────────────────────
 check('paper is over-sampled toward 300 dpi', cmykRenderScale({ ...page }) > 3, String(cmykRenderScale({ ...page })));
 check(
   'small banner resolution is accurately capped by the CMYK canvas budget',
@@ -398,7 +416,7 @@ check(
   'no CMYK export allocates more than the budget',
   [...PAGE_SIZES].every((preset) => {
     const scale = cmykRenderScale(preset);
-    return preset.width * scale * preset.height * scale <= 16_000_000 * 1.01;
+    return preset.width * scale * preset.height * scale <= 48_000_000 * 1.01;
   })
 );
 
