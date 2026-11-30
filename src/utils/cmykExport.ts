@@ -4,6 +4,8 @@ import { projectBaseName } from './projectFile';
 import { expandCanvasWithBleed } from './imageExport';
 import { pdfPageBox, pxPerInchFor } from './printSize';
 import { canvasToCmyk, tacLimitFor } from './cmyk';
+import { createIccCmykConverter } from './iccCmykTransform';
+import type { IccCmykConverter } from './iccCmykTransform';
 import { buildCmykPdfParts, cmykRenderScale } from './pdfCmyk';
 import type { CmykPdfPage } from './pdfCmyk';
 import type { DocumentProject } from '../types/publisher';
@@ -24,7 +26,8 @@ async function deflateCanvasToCmyk(
   context: CanvasRenderingContext2D,
   width: number,
   height: number,
-  tacLimit: number
+  tacLimit: number,
+  iccConverter?: IccCmykConverter
 ): Promise<{ data: Uint8Array; maxInk: number }> {
   const Stream = (globalThis as { CompressionStream?: typeof CompressionStream }).CompressionStream;
   if (!Stream) {
@@ -42,7 +45,9 @@ async function deflateCanvasToCmyk(
     for (let y = 0; y < height; y += rowsPerChunk) {
       const rows = Math.min(rowsPerChunk, height - y);
       const image = context.getImageData(0, y, width, rows);
-      const converted = canvasToCmyk(image, tacLimit);
+      const converted = iccConverter
+        ? iccConverter.convert(image.data, width * rows, tacLimit)
+        : canvasToCmyk(image, tacLimit);
       maxInk = Math.max(maxInk, converted.maxInk);
       await writer.write(converted.data as unknown as BufferSource);
     }
@@ -106,7 +111,21 @@ export async function exportToCmykPdf(
   const bleedIn = Number.isFinite(options.bleedIn) ? Math.max(0, options.bleedIn ?? 0) : 0;
   let maxInk = 0;
   const dpi: number[] = [];
+  let outputIccProfile: Uint8Array | undefined;
+  let iccConverter: IccCmykConverter | undefined;
+  if (project.iccProfile) {
+    if (project.iccProfile.colorSpace !== 'CMYK') {
+      throw new Error('CMYK PDF export requires an assigned CMYK output profile. Import a CMYK ICC profile in Settings.');
+    }
+    const binary = atob(project.iccProfile.dataBase64);
+    outputIccProfile = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    if (outputIccProfile.length !== project.iccProfile.byteLength) {
+      throw new Error('The assigned ICC profile data is incomplete. Re-import the profile before exporting.');
+    }
+    iccConverter = await createIccCmykConverter(outputIccProfile);
+  }
 
+  try {
   for (let index = 0; index < project.pages.length; index += 1) {
     const page = project.pages[index];
     if (!Number.isFinite(page.width) || page.width <= 0 || !Number.isFinite(page.height) || page.height <= 0) {
@@ -137,7 +156,7 @@ export async function exportToCmykPdf(
     const pixelHeight = canvas.height;
     const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('Could not read the rendered page');
-    const converted = await deflateCanvasToCmyk(context, pixelWidth, pixelHeight, tacLimitFor(page));
+    const converted = await deflateCanvasToCmyk(context, pixelWidth, pixelHeight, tacLimitFor(page), iccConverter);
     maxInk = Math.max(maxInk, converted.maxInk);
 
     // Release the browser-side canvas backing store before moving to the next page.
@@ -160,21 +179,12 @@ export async function exportToCmykPdf(
     });
     options.onProgress?.(index + 1, project.pages.length);
   }
+  } finally {
+    iccConverter?.dispose();
+  }
 
   // Keep the PDF as chunks: flattening all compressed pages into one Uint8Array would duplicate
   // the entire document immediately before Blob creation, raising peak memory on large projects.
-  let outputIccProfile: Uint8Array | undefined;
-  if (project.iccProfile) {
-    if (project.iccProfile.colorSpace !== 'CMYK') {
-      throw new Error('CMYK PDF export requires an assigned CMYK output profile. Import a CMYK ICC profile in Settings.');
-    }
-    const binary = atob(project.iccProfile.dataBase64);
-    outputIccProfile = Uint8Array.from(binary, (character) => character.charCodeAt(0));
-    if (outputIccProfile.length !== project.iccProfile.byteLength) {
-      throw new Error('The assigned ICC profile data is incomplete. Re-import the profile before exporting.');
-    }
-  }
-
   const parts = buildCmykPdfParts(sheets, {
     title: projectBaseName(project.name || 'studiopress'),
     creator: 'StudioPress (CMYK)',
