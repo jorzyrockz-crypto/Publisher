@@ -701,7 +701,7 @@ export async function executePrintJob(
     const dpiScale = settings.qualityDpi >= 300 ? 2 : 1.5;
     for (const pg of pages) {
       const masterEls = resolveMasterElementsForProject(project, pg);
-      const canvas = await renderPageModelToCanvas(pg, dpiScale, false, masterEls, project.colorMode ?? 'rgb');
+      const canvas = await renderPageModelToCanvas(pg, dpiScale, false, masterEls, project?.colorMode ?? 'rgb');
       renderedByPageId.set(pg.id, canvas.toDataURL('image/png'));
     }
 
@@ -733,7 +733,7 @@ export async function executePrintJob(
     const targetIdx = Math.max(0, Math.min(pages.length - 1, settings.tarpapelTargetPageIndex || 0));
     const targetPage = pages[targetIdx] || pages[0];
     const masterEls = resolveMasterElementsForProject(project, targetPage);
-    const tiles = await slicePageIntoTarpapelTiles(targetPage, settings, masterEls);
+    const tiles = await slicePageIntoTarpapelTiles(targetPage, settings, masterEls, project?.colorMode ?? 'rgb');
     const { isLandscape } = resolvePaperBaseDimensions(
       settings.paperSize,
       settings.sheetOrientation,
