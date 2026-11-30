@@ -101,7 +101,9 @@ export const WordArtPickerModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center select-none p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-[15px] shadow-[0_20px_70px_rgba(21,35,45,0.22)] border border-[#e5e9ee]/90 w-full max-w-lg overflow-hidden flex flex-col">
+      {/* No height cap of its own: the overlay's `p-4` already keeps it inside the visible window, and a
+          `max-h-*` here would be in a unit the 125 % zoomed shell does not share. */}
+      <div className="bg-white rounded-[15px] shadow-[0_20px_70px_rgba(21,35,45,0.22)] border border-[#e5e9ee]/90 w-full max-w-lg max-h-full overflow-hidden flex flex-col">
         {/* Header */}
         <div className="bg-gradient-to-r from-[#5a44c9] to-[#8a6ff0] text-white px-5 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-sm">

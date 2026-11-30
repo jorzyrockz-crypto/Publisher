@@ -19,7 +19,7 @@
  *
  *   npm run check:modals
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 let passed = 0;
 const failures = [];
@@ -291,4 +291,53 @@ if (failures.length) {
   console.log(`\n${passed} passed, ${failures.length} failed\n`);
   process.exit(1);
 }
+
+/* ── every modal fits the visible window, at any UI scale ──────────────────────────── */
+
+/**
+ * The 125 % shell zooms `html` and sizes `#root` to `100vw / 1.25`, but `vh` and `vw` still measure the *window*.
+ * So a card capped with `max-h-[90vh]` was allowed to be 1.25× taller than the box it was laid out in, and its
+ * footer — the Print and Save buttons — slid off the bottom edge. It is silent at 100 %, which is why it shipped.
+ *
+ * Every card is now capped by its overlay's inset (`max-h-full`) instead. This walks the directory rather than a
+ * hand-written list, so a eleventh modal cannot reintroduce the unit by simply not being mentioned here.
+ */
+{
+  // Every file that draws a `fixed inset-0` overlay, wherever it lives — the Home preview dialog had the same
+  // bug, and a gate that only walked `modals/` would have blessed it.
+  const walk = (dir) =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? walk(`${dir}/${entry.name}`)
+        : entry.name.endsWith('.tsx')
+          ? [`${dir}/${entry.name}`]
+          : []
+    );
+  const overlays = walk('src/components').filter((file) =>
+    /fixed inset-0/.test(readFileSync(file, 'utf8'))
+  );
+  const offenders = [];
+  for (const file of overlays) {
+    const source = readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    // The print window's own stylesheet is not the app shell: `100vh` there is a page, not a dialog.
+    const withoutPrintCss = source.replace(/win\.document\.write\([\s\S]*?\);/, '');
+    const hits = withoutPrintCss.match(/\b\d+(?:\.\d+)?(?:vh|vw)\b/g) ?? [];
+    if (hits.length) offenders.push(`${file.replace('src/components/', '')}: ${hits.join(', ')}`);
+  }
+  check(
+    'no modal sizes itself in viewport units',
+    offenders.length === 0,
+    offenders.join(' · ')
+  );
+
+  // A capped card is only useful if something inside scrolls; otherwise the cap just hides the footer.
+  const unscrollable = overlays.filter(
+    (file) => !/overflow-y-auto|overflow-auto/.test(readFileSync(file, 'utf8'))
+  );
+  check('every modal has a scrolling region inside its cap', unscrollable.length === 0, unscrollable.join(', '));
+}
+
+
 console.log(`Modals: ${passed} checks passed — Merge & Print follows Tarpapel and Collage.`);

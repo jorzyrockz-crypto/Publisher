@@ -134,7 +134,10 @@ export const MailMergeModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex items-center justify-center select-none p-4 animate-in fade-in duration-150">
-      <div className="bg-white rounded-[15px] shadow-[0_20px_70px_rgba(21,35,45,0.22)] border border-[#e5e9ee]/90 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      {/* Capped by the overlay's inset, not by `vh`: inside the 125 % shell `html` is zoomed and `#root`
+          is `100vw / 1.25`, but `vh` still measures the window — so a `max-h-[90vh]` card overhung the
+          bottom by the scale factor and took its footer buttons off screen. */}
+      <div className="bg-white rounded-[15px] shadow-[0_20px_70px_rgba(21,35,45,0.22)] border border-[#e5e9ee]/90 w-full max-w-2xl overflow-hidden flex flex-col max-h-full">
         {/* Header */}
         <div className="bg-gradient-to-r from-[#5a44c9] to-[#8a6ff0] text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-sm">
