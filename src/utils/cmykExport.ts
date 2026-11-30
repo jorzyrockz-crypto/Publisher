@@ -163,9 +163,22 @@ export async function exportToCmykPdf(
 
   // Keep the PDF as chunks: flattening all compressed pages into one Uint8Array would duplicate
   // the entire document immediately before Blob creation, raising peak memory on large projects.
+  let outputIccProfile: Uint8Array | undefined;
+  if (project.iccProfile) {
+    if (project.iccProfile.colorSpace !== 'CMYK') {
+      throw new Error('CMYK PDF export requires an assigned CMYK output profile. Import a CMYK ICC profile in Settings.');
+    }
+    const binary = atob(project.iccProfile.dataBase64);
+    outputIccProfile = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    if (outputIccProfile.length !== project.iccProfile.byteLength) {
+      throw new Error('The assigned ICC profile data is incomplete. Re-import the profile before exporting.');
+    }
+  }
+
   const parts = buildCmykPdfParts(sheets, {
     title: projectBaseName(project.name || 'studiopress'),
     creator: 'StudioPress (CMYK)',
+    outputIccProfile,
   });
   const blob = new Blob(parts as unknown as BlobPart[], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
