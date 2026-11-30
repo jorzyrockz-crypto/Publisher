@@ -10,7 +10,11 @@ export interface IccCmykConverter {
 }
 
 export async function createIccCmykConverter(profileBytes: Uint8Array): Promise<IccCmykConverter> {
-  const cms = await import('@kittl/little-cms');
+  const [cms, formats, flags] = await Promise.all([
+    import('@kittl/little-cms'),
+    import('@kittl/little-cms/formats'),
+    import('@kittl/little-cms/flags'),
+  ]);
   const initialized = await cms.initWasm();
   if (initialized.error) throw initialized.error;
 
@@ -25,11 +29,11 @@ export async function createIccCmykConverter(profileBytes: Uint8Array): Promise<
   }
   const transformResult = cms.cmsCreateTransform(
     sourceResult.value,
-    cms.TYPE_RGB_8,
+    formats.TYPE_RGB_8,
     outputResult.value,
-    cms.TYPE_CMYK_8,
+    formats.TYPE_CMYK_8,
     cms.CmsIntent.Percepttual,
-    cms.FLAGS_BLACKPOINTCOMPENSATION
+    flags.FLAGS_BLACKPOINTCOMPENSATION
   );
   if (transformResult.error || !transformResult.value) {
     cms.cmsCloseProfile(sourceResult.value);
