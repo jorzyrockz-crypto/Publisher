@@ -129,18 +129,47 @@ try {
   }, 'Flyer', 'community reading');
   check('editorial composition declines rather than truncating long copy', longCopy === null);
 
-  const unbreakableHeadline = composeEditorial({
-    id: 'unbreakable-headline-page',
-    name: 'Unbreakable Headline Flyer',
+  // A real flyer headline, long enough to overflow the three-line budget even after the fitter
+  // walks down to its minimum size. The previous fixture was 'M'.repeat(80): at the 24 pt minimum
+  // on an 816-wide page that wraps into exactly three lines, so it could never exceed the budget
+  // and the assertion was unsatisfiable by any correct implementation.
+  const overlongHeadline = composeEditorial({
+    id: 'overlong-headline-page',
+    name: 'Overlong Headline Flyer',
     width: 816,
     height: 1056,
     backgroundColor: '#ffffff',
     elements: [
-      makeText('flyer-title', 'M'.repeat(80), 44, { y: 60 }),
+      makeText('flyer-title', 'MIDWEEK MUSIC WORKSHOP, MASTERCLASSES AND COMMUNITY AWARDS EVENING FOR EVERY FAMILY IN THE REGION', 44, { y: 60 }),
       makeText('flyer-description', 'A short supporting description for the event.', 18, { y: 300 }),
     ],
   }, 'Flyer', 'community reading');
-  check('editorial composition declines a headline that exceeds its line budget at minimum size', unbreakableHeadline === null);
+  check('editorial composition declines a headline that exceeds its line budget at minimum size', overlongHeadline === null);
+
+  // Same length, two different glyph widths. The advance table treats wide glyphs (m, w, W, @)
+  // as 0.88 em and narrow ones (i, l, 1) as 0.30 em; the pair below sits either side of the
+  // three-line boundary, so a table that ignored glyph width would pass or fail both together.
+  const wrapCount = (title, width) => composeEditorial({
+    id: 'cap-probe-page',
+    name: 'Cap Probe Flyer',
+    width,
+    height: 1056,
+    backgroundColor: '#ffffff',
+    elements: [
+      makeText('flyer-title', title, 44, { y: 60 }),
+      makeText('flyer-description', 'A short supporting description.', 18, { y: 300 }),
+    ],
+  }, 'Flyer', 'community reading');
+  const wideTitle = 'W'.repeat(80);
+  const narrowerTitle = 'W'.repeat(95);
+  check(
+    'wide-glyph advance cap keeps an 80-wide-glyph headline inside its line budget',
+    wrapCount(wideTitle, 816) !== null,
+  );
+  check(
+    'the same glyph run declines once it passes the line budget',
+    wrapCount(narrowerTitle, 816) === null,
+  );
 
   const crampedCopy = composeEditorial({
     id: 'cramped-copy-page',
@@ -156,7 +185,10 @@ try {
   }, 'Flyer', 'community reading');
   check('editorial composition declines when body copy cannot fit above its footer', crampedCopy === null);
 
-  const wideGlyphBody = composeEditorial({
+  // Body copy that cannot fit above the footer without dropping below the legible minimum size
+  // must decline. 400 wide glyphs at 10 pt needs 241 px of a 240 px panel, so the only way the old
+  // code could compose this page was by shrinking the body to 9 pt.
+  const makeBodyFlyer = (body) => composeEditorial({
     id: 'wide-glyph-body-page',
     name: 'Wide Glyph Body Flyer',
     width: 320,
@@ -164,10 +196,25 @@ try {
     backgroundColor: '#ffffff',
     elements: [
       makeText('flyer-title', 'READING DAY', 24, { y: 60 }),
-      makeText('flyer-description', 'W'.repeat(400), 12, { y: 180 }),
+      makeText('flyer-description', body, 12, { y: 180 }),
     ],
   }, 'Flyer', 'reading day');
-  check('editorial composition accounts for wide glyphs in long body copy', wideGlyphBody === null);
+
+  const wideGlyphBody = makeBodyFlyer('W'.repeat(400));
+  check('editorial composition declines body copy that would need to shrink below the legible minimum', wideGlyphBody === null);
+
+  // Enough copy to be classified as body rather than an eyebrow, and to need the fitter to walk
+  // down to its floor - but not so much that it must break the floor.
+  const shortBody = makeBodyFlyer('Community reading activities for every learner. '.repeat(3).trim());
+  check('editorial composition still composes body copy that fits at a legible size', shortBody !== null);
+  if (shortBody) {
+    const bodyEl = shortBody.elements.find((el) => el.id === 'cmp-body-wide-glyph-body-page');
+    check(
+      'composed body copy is never smaller than the 10 pt minimum',
+      bodyEl !== undefined && bodyEl.fontSize >= 10,
+      bodyEl ? `body at ${bodyEl.fontSize} pt` : 'no body element',
+    );
+  }
 
   const longEyebrow = composeEditorial({
     id: 'long-eyebrow-page',

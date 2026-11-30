@@ -310,6 +310,17 @@ const bar = (id: string, rect: Rect, fill: string, zIndex = 4): ShapeElement =>
 /** Which categories have a composition a studio would reach for. */
 const COMPOSED: TemplateCategory[] = ["Poster", "Flyer", "Invitation"];
 
+/**
+ * The smallest body size a composed layout may ship.
+ *
+ * Long copy used to be squeezed down to 9 pt to make it fit above the footer. On a 320 × 600 flyer
+ * that is a legible-size failure, not a layout: 10 pt is already the point at which a paragraph
+ * stops being readable at arm's length, so shrinking past it trades readability for the privilege
+ * of keeping a composition the page cannot hold. Below this floor the caller declines the
+ * composition and the template keeps its own design.
+ */
+const MIN_BODY_FONT_SIZE = 10;
+
 /** Anything with a table, a connector, a collage or an odd amount of copy keeps its own design. */
 function isComposable(page: Page): boolean {
   if (
@@ -791,7 +802,7 @@ export function composeEditorial(
     if (copy.body) {
       let bodyFontSize = bodySize;
       let bodyHeight = bodyH;
-      while (bodyFontSize > 9 && y + bodyHeight > bodyLimit) {
+      while (bodyFontSize > MIN_BODY_FONT_SIZE && y + bodyHeight > bodyLimit) {
         bodyFontSize -= 1;
         const bodyTextWidth = textW * (centred ? 1 : 0.95);
         const lines = measureBodyLines(copy.body, bodyTextWidth, bodyFontSize);
