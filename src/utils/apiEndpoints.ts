@@ -2,14 +2,14 @@
  * Static-hosting aware endpoint resolver.
  *
  * In development StudioPress proxies third-party APIs through the Vite dev
- * server (`/api/pollinations`, `/api/clipart-free`, `/api/wikimedia-*`) so the
- * browser never sees a cross-origin request.  A production build (GitHub Pages,
- * Netlify, S3, ...) has no dev server, so those `/api/*` routes would 404.
+ * server (`/api/clipart-free`, `/api/wikimedia-*`) so the browser never sees a
+ * cross-origin request.  A production build (GitHub Pages, Netlify, S3, ...) has
+ * no dev server, so those `/api/*` routes would 404.
  *
  * This module centralises the decision:
  *
- *  1. APIs that already send permissive CORS headers (Pollinations, Wikimedia,
- *     Iconify) are called **directly** in production.
+ *  1. APIs that already send permissive CORS headers (Wikimedia, Iconify) are
+ *     called **directly** in production.
  *  2. APIs that require a proxy in production (Clipart.Free, because its API is
  *     keyed and sends no CORS header) use an optional user-configured proxy
  *     (Cloudflare Worker / Vercel function).  The URL can come from
@@ -29,7 +29,6 @@ export const IS_STATIC_HOST = !env.DEV;
 
 export const CLIPART_PROXY_STORAGE_KEY = 'studiopress_clipart_proxy_url';
 export const WIKIMEDIA_PROXY_STORAGE_KEY = 'studiopress_wikimedia_proxy_url';
-export const POLLINATIONS_KEY_STORAGE_KEY = 'studiopress_pollinations_api_key';
 
 function readStorage(key: string): string | null {
   try {
@@ -82,53 +81,6 @@ export function getWikimediaProxyBase(): string {
 
 export function saveWikimediaProxyBase(url: string): void {
   writeStorage(WIKIMEDIA_PROXY_STORAGE_KEY, url);
-}
-
-/* ------------------------------------------------------------------ */
-/* Pollinations.ai — free Flux image generation                        */
-/* ------------------------------------------------------------------ */
-
-/**
- * Optional Pollinations key. Anonymous generation is now throttled or rejected
- * outright (HTTP 401/402/500), so a key can be pasted in the UI
- * (`studiopress_pollinations_api_key`) or inlined at build time with
- * `VITE_POLLINATIONS_API_KEY`.
- */
-export function getPollinationsKey(): string {
-  const stored = readStorage(POLLINATIONS_KEY_STORAGE_KEY);
-  if (stored !== null) return stored.trim();
-  return String(env.VITE_POLLINATIONS_API_KEY || '').trim();
-}
-
-export function savePollinationsKey(key: string): void {
-  writeStorage(POLLINATIONS_KEY_STORAGE_KEY, key);
-}
-
-/**
- * Candidate URLs for a Pollinations request.
- *
- * Order: legacy keyless host (still the fastest when it answers), the current
- * `gen.pollinations.ai` API, then the Vite dev proxy. The key, when present, is
- * appended as `?key=` — that form survives `<img src>` requests, which cannot
- * send an Authorization header.
- *
- * @param pathAndQuery e.g. `/prompt/a%20cat?model=flux&width=768`
- */
-export function resolvePollinationsUrls(pathAndQuery: string): string[] {
-  const key = getPollinationsKey();
-  const withKey = (url: string): string => {
-    if (!key || /[?&]key=/.test(url)) return url;
-    return `${url}${url.includes('?') ? '&' : '?'}key=${encodeURIComponent(key)}`;
-  };
-
-  const direct = `https://image.pollinations.ai${pathAndQuery}`;
-  const gen = pathAndQuery.startsWith('/prompt/')
-    ? `https://gen.pollinations.ai/image/${pathAndQuery.slice('/prompt/'.length)}`
-    : `https://gen.pollinations.ai${pathAndQuery}`;
-  const devProxy = `/api/pollinations${pathAndQuery}`;
-
-  const ordered = IS_STATIC_HOST ? [direct, gen, devProxy] : [devProxy, direct, gen];
-  return unique(ordered).map(withKey);
 }
 
 /* ------------------------------------------------------------------ */

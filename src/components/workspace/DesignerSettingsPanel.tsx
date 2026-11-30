@@ -4,10 +4,6 @@ import {
   getSavedClipartFreeKey,
   saveClipartFreeKey,
 } from '../../utils/clipartSearch';
-import {
-  getPollinationsKey,
-  savePollinationsKey,
-} from '../../utils/apiEndpoints';
 import { clearWorkspaceStorage } from '../../utils/workspaceStorage';
 import { notify } from '../common/NotifyProvider';
 import {
@@ -63,7 +59,6 @@ export const DesignerSettingsPanel: React.FC = () => {
       return '';
     }
   });
-  const [pollinationsKey, setPollinationsKey] = useState(() => getPollinationsKey());
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const flashNotice = (msg: string) => {
@@ -73,7 +68,6 @@ export const DesignerSettingsPanel: React.FC = () => {
 
   const handleSaveKeys = () => {
     saveClipartFreeKey(cfKey.trim());
-    savePollinationsKey(pollinationsKey.trim());
     try {
       if (geminiKey.trim()) {
         localStorage.setItem('studiopress_gemini_api_key', geminiKey.trim());
@@ -240,13 +234,12 @@ export const DesignerSettingsPanel: React.FC = () => {
             placeholder="Gemini API Key"
             className="w-full h-7 px-2.5 rounded-[8px] border border-[#e5e9ee] bg-[#f8fafb] text-[11px] text-[#161a22] outline-none focus:border-[#6e56cf]"
           />
-          <input
-            type="password"
-            value={pollinationsKey}
-            onChange={(e) => setPollinationsKey(e.target.value)}
-            placeholder="Pollinations API Key"
-            className="w-full h-7 px-2.5 rounded-[8px] border border-[#e5e9ee] bg-[#f8fafb] text-[11px] text-[#161a22] outline-none focus:border-[#6e56cf]"
-          />
+          {/* Free Cloud AI needs no key: Puter asks for one browser sign-in instead. Said here so nobody goes
+              looking for a field to paste something into. */}
+          <p className="text-[10.5px] leading-snug text-[#7b8794]">
+            <b className="text-[#4a5661]">Puter Free AI</b> needs no key — one browser sign-in the first time you
+            generate. Cloud AI and Offline Art work without anything saved here.
+          </p>
           <button
             type="button"
             onClick={handleSaveKeys}
