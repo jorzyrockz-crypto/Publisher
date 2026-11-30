@@ -68,6 +68,7 @@ export const CanvasArea: React.FC = () => {
     closeWorkspacePanels,
     canAddPage,
     pageLimitReason,
+    theme,
   } = usePublisher();
 
   const [isPanning, setIsPanning] = useState(false);
@@ -1054,6 +1055,7 @@ export const CanvasArea: React.FC = () => {
               `measureRulers` — a fixed strip offset is what put zero 2.56 inches left of the paper.
             */}
             <HorizontalRuler
+              theme={theme}
               trackLength={rulerTrack.w}
               pageLength={activePage.width}
               zoom={zoom}
@@ -1083,6 +1085,7 @@ export const CanvasArea: React.FC = () => {
         {rulerVisible && (
           <div ref={leftStripRef} data-ruler-strip="vertical" className="w-5 bg-white/90 border-r border-slate-200 z-10 flex-shrink-0 overflow-hidden relative shadow-2xs">
             <VerticalRuler
+              theme={theme}
               trackLength={rulerTrack.h}
               pageLength={activePage.height}
               zoom={zoom}

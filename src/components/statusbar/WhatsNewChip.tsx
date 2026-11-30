@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { CURRENT_RELEASE_LABEL } from '../../constants/currentRelease';
-import { hasUnseenRelease, markReleaseSeen } from '../../utils/whatsNew';
+import { hasUnseenRelease, isInsideWhatsNewPanel, markReleaseSeen } from '../../utils/whatsNew';
 
 // The notes are a card full of icons, copy and pictures; the chip is a 26 px button. Only the button has to
 // be in the startup bundle — the panel arrives on the click that opens it (`check:perf` holds the budget).
@@ -42,7 +42,13 @@ export const WhatsNewChip: React.FC = () => {
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      // The card is portalled to `document.body`, so it is not inside `rootRef` and every click in it — a
+      // chevron, a dot, "Got it" — read as an outside click and closed the panel before the click could do its
+      // job. That was the reported bug: the Next chevron looked dead. Ask the card as well as the chip.
+      if (rootRef.current?.contains(target)) return;
+      if (isInsideWhatsNewPanel(target)) return;
+      setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);

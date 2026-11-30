@@ -143,11 +143,32 @@ check(
   img?.getAttribute('src') === './whats-new/look-clay.webp',
   String(img?.getAttribute('src'))
 );
+/*
+ * Certificates used to have no banner, so this asserted a fixed count of four. It has one now — the app's own
+ * certificate ground, cropped and titled — so the count is no longer the fact worth holding.
+ *
+ * The fact worth holding is that the art is *reused*: no group got a second render of a picture that already
+ * exists. One asset per group, nothing spare, and the only file allowed to appear twice is `look-clay`, which
+ * the previous release shares with this one.
+ */
 check('the art ships no second render', (() => {
-  const { readdirSync } = require('node:fs');
+  const { readdirSync, readFileSync } = require('node:fs');
   const files = readdirSync('public/whats-new');
-  return files.filter((f) => f.startsWith('look-')).length === 1 && files.length === 4;
-})(), 'one look-clay asset, four group banners');
+  // Counted from the source rather than by importing it: this script runs without the TypeScript loader, and
+  // the release module's own imports are extensionless. The three groups of the current release are the three
+  // `image:` lines above `CURRENT_RELEASE`.
+  const source = readFileSync('src/constants/whatsNewRelease.ts', 'utf8');
+  // The current release's three groups are the constants declared *after* the previous release's, so the slice
+  // starts at the `2026.11` release rather than at the top of the file — otherwise it counts the older release's
+  // banners too and the numbers stop meaning anything.
+  const current = source.slice(source.indexOf("id: '2026.11'"), source.indexOf('export const CURRENT_RELEASE'));
+  const banners = [...current.matchAll(/image: '\.\/whats-new\/([^']+)'/g)].map((m) => m[1]);
+  return (
+    files.filter((f) => f.startsWith('look-')).length === 1 &&
+    new Set(banners).size === banners.length &&
+    banners.every((banner) => files.includes(banner))
+  );
+})(), 'one picture per group, and the shared look-clay asset');
 check(
   'the art is decorative rather than described twice',
   img?.getAttribute('alt') === '' && img?.getAttribute('aria-hidden') === 'true',

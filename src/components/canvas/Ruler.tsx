@@ -31,9 +31,22 @@ const MIN_LABEL_PX = 56;
 /** Nothing draws a ruler that needs more than this many ticks; it means the maths has gone wrong. */
 const MAX_TICKS = 4000;
 
-/** The two tones: the paper is bright, everything that is not paper is muted. */
-const PAPER_FILL = '#ffffff';
-const OUTSIDE_FILL = '#f1f5f9';
+/**
+ * The two tones, per theme.
+ *
+ * Light: the paper is bright and everything that is not paper is muted, so the sheet's bounds read at a glance.
+ *
+ * Dark: the same *relationship*, inverted. A #ffffff band twelve pixels tall across the top of a #131720 canvas
+ * is the brightest object in the app — and it is a measuring instrument, not content. The paper keeps a touch
+ * more light than the pasteboard (so the sheet's edge is still findable) and stops being a light source. The
+ * ruler takes the muted step for the region beyond the paper, the way it takes the bright one in light mode.
+ */
+const FILLS = {
+  light: { paper: '#ffffff', outside: '#f1f5f9' },
+  dark: { paper: '#222836', outside: '#131720' },
+} as const;
+
+type RulerTheme = keyof typeof FILLS;
 
 /**
  * What the ruler is counting.
@@ -238,6 +251,14 @@ export function rulerTicks(lengthPx: number, pxPerInch: number, unit: number): R
 }
 
 interface RulerBaseProps {
+  /**
+   * Which theme's tones to draw with.
+   *
+   * Passed rather than read from the context: these two components are pure measuring instruments that a check
+   * renders directly, and the theme is the one piece of app state they need. Reading it here would put a context
+   * hook on the hot path of a component that re-renders on every zoom.
+   */
+  theme?: RulerTheme;
   /** The ruler track's full length in layout px — the strip it fills, not just the paper. */
   trackLength: number;
   /** The paper's extent along this axis, in design px. */
@@ -287,6 +308,7 @@ interface HorizontalRulerProps extends RulerBaseProps {
 }
 
 export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
+  theme = 'light',
   trackLength,
   pageLength,
   zoom,
@@ -305,6 +327,7 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
    * white band cannot drift from the paper by a fraction of a pixel per inch. The zoom is only the
    * fallback for the frame before the first measurement lands.
    */
+  const fills = FILLS[theme];
   const unit = measuredPageLength && pageLength > 0 ? measuredPageLength / pageLength : zoom * inverseLayoutScale;
   const ticks = sheet
     ? sheetTicks(trackLength, origin, pageLength, sheet, unit)
@@ -335,19 +358,19 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
       <div
         data-ruler-shade="before"
         className="absolute inset-y-0 left-0"
-        style={{ width: `${paper.start}px`, backgroundColor: OUTSIDE_FILL }}
+        style={{ width: `${paper.start}px`, backgroundColor: fills.outside }}
       />
       <div
         data-ruler-shade="paper"
         className="absolute inset-y-0"
-        style={{ left: `${paper.start}px`, width: `${paper.width}px`, backgroundColor: PAPER_FILL }}
+        style={{ left: `${paper.start}px`, width: `${paper.width}px`, backgroundColor: fills.paper }}
       />
       <div
         data-ruler-shade="after"
         className="absolute inset-y-0 right-0"
         style={{
           left: `${paper.start + paper.width}px`,
-          backgroundColor: OUTSIDE_FILL,
+          backgroundColor: fills.outside,
         }}
       />
 
@@ -365,9 +388,9 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
               } ${
                 tick.major
                   ? onPaper
-                    ? 'bg-slate-400'
-                    : 'bg-slate-300'
-                  : 'bg-slate-300/70'
+                    ? 'bg-slate-400 dark:!bg-[#8b96a3]'
+                    : 'bg-slate-300 dark:!bg-[#5b6678]'
+                  : 'bg-slate-300/70 dark:!bg-[#5b6678]/70'
               }`}
               style={{ left: `${x}px`, height: tick.major ? undefined : '4px' }}
             />
@@ -402,6 +425,7 @@ interface VerticalRulerProps extends RulerBaseProps {
 }
 
 export const VerticalRuler: React.FC<VerticalRulerProps> = ({
+  theme = 'light',
   trackLength,
   pageLength,
   zoom,
@@ -427,6 +451,8 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
     onAddGuide(Math.round((fromTrack - origin) / (unit > 0 ? unit : 1)));
   };
 
+  const fills = FILLS[theme];
+
   return (
     <div
       data-ruler="vertical"
@@ -439,17 +465,17 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
       <div
         data-ruler-shade="before"
         className="absolute inset-x-0 top-0"
-        style={{ height: `${paper.start}px`, backgroundColor: OUTSIDE_FILL }}
+        style={{ height: `${paper.start}px`, backgroundColor: fills.outside }}
       />
       <div
         data-ruler-shade="paper"
         className="absolute inset-x-0"
-        style={{ top: `${paper.start}px`, height: `${paper.width}px`, backgroundColor: PAPER_FILL }}
+        style={{ top: `${paper.start}px`, height: `${paper.width}px`, backgroundColor: fills.paper }}
       />
       <div
         data-ruler-shade="after"
         className="absolute inset-x-0 bottom-0"
-        style={{ top: `${paper.start + paper.width}px`, backgroundColor: OUTSIDE_FILL }}
+        style={{ top: `${paper.start + paper.width}px`, backgroundColor: fills.outside }}
       />
 
       {ticks.map((tick) => {
@@ -465,9 +491,9 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
               } ${
                 tick.major
                   ? onPaper
-                    ? 'bg-slate-400'
-                    : 'bg-slate-300'
-                  : 'bg-slate-300/70'
+                    ? 'bg-slate-400 dark:!bg-[#8b96a3]'
+                    : 'bg-slate-300 dark:!bg-[#5b6678]'
+                  : 'bg-slate-300/70 dark:!bg-[#5b6678]/70'
               }`}
               style={{ top: `${y}px`, width: tick.major ? undefined : '4px' }}
             />

@@ -187,6 +187,15 @@ const GROUPS_2026_12_IDEAS: WhatsNewGroup = {
 const GROUPS_2026_12_CERTIFICATES: WhatsNewGroup = {
   id: 'certificates',
   title: 'Certificates',
+  /*
+   * The only group that had no banner, so paging to it dropped a hundred pixels of picture and the card shrank
+   * under the reader's eye — the third slide looked like a different, smaller card rather than the same one.
+   *
+   * Not a new render: this is one of the app's own certificate grounds (`cert-bg-maroon-heritage`), cropped to
+   * the banner band and titled by the type its own template sets, so the picture says what the group says.
+   */
+  image: './whats-new/certificates-paper.webp',
+  imageAlt: 'A certificate in cream and maroon, titled "Certificate of Achievement" and awarded to Maria Clara Santos',
   items: [
     {
       icon: 'fit',

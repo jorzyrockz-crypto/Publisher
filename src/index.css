@@ -1696,6 +1696,28 @@ html.dark .bg-slate-200\/70:not([data-paper-canvas="true"] *) {
   background-color: #2a3142 !important;
 }
 
+/* The same surfaces *at a fraction*.
+   Tailwind emits `bg-slate-100/70` as its own class, so none of the rules above reach it. The one that mattered
+   most was the Collage Maker's workspace: a 70 % `slate-100` field stayed pale on a dark card, and the footer's
+   "Group collage slots together" — correctly themed to light ink — sat on it as white text on a light band. */
+html.dark .bg-slate-100\/70:not([data-paper-canvas="true"] *),
+html.dark .bg-slate-100\/90:not([data-paper-canvas="true"] *),
+html.dark .bg-slate-50\/80:not([data-paper-canvas="true"] *),
+html.dark .bg-slate-50\/90:not([data-paper-canvas="true"] *),
+html.dark .bg-slate-50\/60:not([data-paper-canvas="true"] *) {
+  background-color: #222836 !important;
+}
+
+html.dark .bg-slate-300\/70:not([data-paper-canvas="true"] *) {
+  background-color: #3a4459 !important;
+}
+
+/* `slate-400` is a dot, a tick, a drag handle — a mid-grey that reads as a hole on a dark card. */
+html.dark .bg-slate-400:not([data-paper-canvas="true"] *),
+html.dark .bg-slate-400\/75:not([data-paper-canvas="true"] *) {
+  background-color: #5b6678 !important;
+}
+
 html.dark .bg-slate-300:not([data-paper-canvas="true"] *) {
   background-color: #3a4459 !important;
 }
@@ -1703,6 +1725,133 @@ html.dark .bg-slate-300:not([data-paper-canvas="true"] *) {
 html.dark .bg-\[\#efeafd\],
 html.dark .bg-\[\#f4f2ff\] {
   background-color: #2c2447 !important;
+}
+
+/* ----------------------------------------------------------------------------
+   The light surfaces the map above does not name.
+
+   `#efeafd`, `#f4f2ff` and the slate steps were the only backgrounds with a dark
+   override, so the rest of the app's pale panels survived into dark mode intact:
+   the Master Page bar, the "Active" brand pill, the row number chips in the
+   Merge & Print data table, the trim buttons. All of them were light-on-dark in
+   the same way the inks above were dark-on-dark — the same fault, the other way
+   up.
+
+   Grouped by what the colour *is* rather than by which component happened to
+   write it, so a new panel that reaches for the app's usual near-white lands in
+   the right bucket without anyone adding a rule.
+
+   A translucent white belongs to this family too: `bg-white/70` on a dark card
+   is a pale film over the ink. Its dark counterpart is a light film over the
+   card, so it becomes the same near-white at reduced alpha rather than a dark
+   wash.
+   ---------------------------------------------------------------------------- */
+
+html.dark .bg-white\/70:not([data-paper-canvas="true"] *),
+html.dark .bg-white\/60:not([data-paper-canvas="true"] *),
+html.dark .bg-white\/50:not([data-paper-canvas="true"] *),
+html.dark .bg-white\/40:not([data-paper-canvas="true"] *),
+html.dark .bg-white\/30:not([data-paper-canvas="true"] *),
+html.dark .bg-white\/25:not([data-paper-canvas="true"] *) {
+  background-color: rgba(230, 235, 242, 0.14) !important;
+}
+
+html.dark .hover\:bg-white\/70:hover:not([data-paper-canvas="true"] *),
+html.dark .hover\:bg-white\/60:hover:not([data-paper-canvas="true"] *),
+html.dark .hover\:bg-white\/50:hover:not([data-paper-canvas="true"] *) {
+  background-color: rgba(230, 235, 242, 0.2) !important;
+}
+
+/* Near-white neutrals — a field, a band, a zebra stripe, a chip. One step above the card, which is what these
+   were on paper: #f4f6f9 (16 uses), #f6f8fb, #f6f7f9, #f7f9fb, #fafbfc, #eef1f5 … */
+html.dark .bg-\[\#f4f6f9\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f6f8fb\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f6f7f9\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f7f9fb\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#fafbfc\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#eef1f5\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f6f8fa\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#fbfcfd\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f5f6f8\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f4f6f8\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f6f7fa\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#eef1f6\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#faf8ff\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#faf9ff\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f8f7fe\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#fffafa\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#fcfbff\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f8f7ff\]:not([data-paper-canvas="true"] *) {
+  background-color: #232935 !important;
+}
+
+/* Violet tints — the soft accent field, the selected tile, the quiet secondary button. #e6e0fb (6 uses),
+   #e5ddfb (5), and the near-white purples that are a violet tint read at a glance. */
+html.dark .bg-\[\#e6e0fb\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#e5ddfb\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f8f6ff\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#e4dbfc\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f1eff9\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f7f5ff\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#f6f3ff\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#c9c6d8\]:not([data-paper-canvas="true"] *) {
+  background-color: #2c2447 !important;
+}
+
+/* Rose tints — a destructive field or a "this one is different" band. Matches the `bg-rose-50` treatment
+   already above. */
+html.dark .bg-\[\#ffe4e7\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#fff1f2\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#fdecea\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#fff5f6\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#fff5f5\]:not([data-paper-canvas="true"] *) {
+  background-color: #2f1d25 !important;
+}
+
+/* The neutral chips a control is drawn *on* — a stepper's track, a dot that is not the current one. They were
+   mid-greys on paper and are mid-greys here; on `#1a1f2b` they read as holes. */
+html.dark .bg-\[\#e9edf2\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#d8dde3\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#b9c0c9\]:not([data-paper-canvas="true"] *) {
+  background-color: #3a4459 !important;
+}
+
+/* The hairline, painted as a filled 1 px `div` rather than as a border — the separator between two groups of
+   actions in the floating bars, and the rule above the footer of a popover. Thirteen call sites do it this way,
+   so the border map above never reached them: on a dark bar these drew as bright white lines a pixel wide, the
+   most conspicuous thing on the screen. */
+html.dark .bg-\[\#e5e9ee\]:not([data-paper-canvas="true"] *) {
+  background-color: #2a3140 !important;
+}
+
+/* The selected step in the Merge & Print pagination — a filled hairline-violet chip. */
+html.dark .bg-\[\#d3c9f9\]:not([data-paper-canvas="true"] *) {
+  background-color: #4f3e8c !important;
+}
+
+/* Cream, for a warm field on a warm panel. */
+html.dark .bg-\[\#fff8ec\]:not([data-paper-canvas="true"] *) {
+  background-color: #2e2318 !important;
+}
+
+/* The soft accent as a *film* rather than a field — `bg-[#efeafd]/45` on a selected chip, `/60` on the brand
+   card's face. Tailwind makes each fraction its own class, so the solid rule above never reached them: on dark
+   the "Active" brand pill kept a 75 % white-violet wash that all but erased its own label. The dark counterpart
+   is a tint of the accent over the card, at the same weight. */
+html.dark .bg-\[\#efeafd\]\/45:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#efeafd\]\/60:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#efeafd\]\/70:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#efeafd\]\/75:not([data-paper-canvas="true"] *) {
+  background-color: rgba(124, 98, 230, 0.26) !important;
+}
+
+/* Hover variants of the same surfaces, so a button does not light up on the way down. */
+html.dark .hover\:bg-\[\#f4f6f9\]:hover:not([data-paper-canvas="true"] *),
+html.dark .hover\:bg-\[\#f6f8fb\]:hover:not([data-paper-canvas="true"] *),
+html.dark .hover\:bg-\[\#f6f7f9\]:hover:not([data-paper-canvas="true"] *),
+html.dark .hover\:bg-\[\#fafbfc\]:hover:not([data-paper-canvas="true"] *),
+html.dark .hover\:bg-\[\#f7f9fb\]:hover:not([data-paper-canvas="true"] *) {
+  background-color: #2a3140 !important;
 }
 
 html.dark .bg-rose-50:not([data-paper-canvas="true"] *) {
@@ -1775,6 +1924,101 @@ html.dark .text-\[\#6e56cf\]:not([data-paper-canvas="true"] *) {
 
 html.dark .text-amber-950 {
   color: #fcd34d !important;
+}
+
+/* ----------------------------------------------------------------------------
+   The inks the map above does not name.
+
+   The nine hexes under "Text colors" above were the ones a modal happened to use
+   when dark mode was written. The rest of the app is written in neutral greys and
+   in the violet that the modals use for their accent text, and every one of them
+   had no override — so on a dark surface they stayed exactly as they were: a
+   #4a3f9e secondary button label (1.96:1) vanished, #b42318 destructive text read
+   as a smear (2.51:1), and the muted greys sat at the edge of legibility.
+
+   Same mechanism as everything above — `!important` on a class selector, scoped
+   away from paper artwork — because these are utilities already written into
+   several thousand lines of components, and rewriting every call site to a token
+   would be a much larger change than the fault warrants.
+
+   Each value is the nearest step on the dark ramp that clears WCAG AA (4.5:1
+   against the #1a1f2b card surface) with room to spare. The greys are lifted by
+   lightness only, keeping their neutral cast, so a muted label still reads as
+   muted rather than as body copy.
+   ---------------------------------------------------------------------------- */
+
+/* Muted and faint greys — labels, hints, counters, placeholders.
+   #9aa4af (24 uses), #9aa4b0 (23), #8a8fa3 (23), #8a94a0 (15), #7b8794 (13) were 4.5–6.5:1, which passes on
+   paper and reads as a smudge on #1a1f2b. */
+html.dark .text-\[\#9aa4af\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#9aa4b0\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#9aa5b1\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#9aa1ad\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#8a8fa3\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#8a94a0\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#8a95a1\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#8b95a1\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#8d99a5\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#8b96a3\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#91929e\]:not([data-paper-canvas="true"] *) {
+  color: #a8b2c2 !important;
+}
+
+/* The step below that — still present, unmistakably quieter than body copy. */
+html.dark .text-\[\#7b8794\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#b0b8c1\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#b3bac2\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#c3ccd6\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#a8b2bd\]:not([data-paper-canvas="true"] *) {
+  color: #97a2b3 !important;
+}
+
+/* Body and near-body greys that were just dark enough to disappear. */
+html.dark .text-\[\#3f4a56\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#3d4a57\]:not([data-paper-canvas="true"] *) {
+  color: #cbd4e1 !important;
+}
+
+/* Violet accent text. The buttons' own accent (#5c4bb8 / #6e56cf) is already mapped to #b7a4ff; the *labels*
+   written one step darker — the secondary-button ink — were not, and at 1.96:1 they were the least legible
+   colour in the app. */
+html.dark .text-\[\#4a3f9e\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#4a3c8c\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#3c2f96\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#5c5470\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#6b6480\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#7a6dbb\]:not([data-paper-canvas="true"] *) {
+  color: #b3a4ff !important;
+}
+
+/* The quieter violet — a count, a caption on an accent panel. */
+html.dark .text-\[\#8b7ce0\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#8b82b8\]:not([data-paper-canvas="true"] *) {
+  color: #9c8ce6 !important;
+}
+
+/* Destructive and warning inks. #b42318 at 2.51:1 is a failure, not a preference: an error the reader cannot
+   read is an error that did not happen. Rose and amber both lift onto the dark ramp the surfaces already use. */
+html.dark .text-\[\#b42318\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#c0392b\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#9c3d2e\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#8a3b32\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#9f2948\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#b4364a\]:not([data-paper-canvas="true"] *) {
+  color: #ff9d95 !important;
+}
+
+html.dark .text-\[\#b45309\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#78350f\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#8a5310\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#8a5a12\]:not([data-paper-canvas="true"] *),
+html.dark .text-\[\#8a6d3b\]:not([data-paper-canvas="true"] *) {
+  color: #f0c274 !important;
+}
+
+/* Teal, used for the "it worked" counter. */
+html.dark .text-\[\#0b5c56\]:not([data-paper-canvas="true"] *) {
+  color: #6fd8cd !important;
 }
 
 /* Tools banners — clay art on two grounds.
