@@ -40,6 +40,32 @@ const box = (id, x, y, width = 160, height = 40) => ({
 });
 
 try {
+  const crossAxisOnly = scoreElements([
+    box('cross-a', 80, 300, 120, 40),
+    box('cross-b', 300, 80, 40, 120),
+  ], page).metrics.alignment;
+  check(
+    'matching x coordinates to y coordinates do not count as alignment',
+    crossAxisOnly === 0,
+    String(crossAxisOnly),
+  );
+
+  const squareCoordinates = scoreElements([
+    box('square-a', 100, 100, 40, 40),
+    box('square-b', 500, 500, 80, 80),
+  ], page).metrics.alignment;
+  check(
+    'one box cannot align with its own cross-axis coordinates',
+    squareCoordinates === 0,
+    String(squareCoordinates),
+  );
+
+  const sameAxis = scoreElements([
+    box('same-axis-a', 80, 80, 160, 40),
+    box('same-axis-b', 80, 160, 160, 40),
+  ], page).metrics.alignment;
+  check('matching left edges across boxes count as alignment', sameAxis === 1, String(sameAxis));
+
   const cleanStack = [
     box('top', 80, 80),
     box('bottom', 80, 128),
