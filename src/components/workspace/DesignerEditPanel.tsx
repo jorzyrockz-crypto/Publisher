@@ -386,12 +386,23 @@ export const DesignerEditPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              const next = !(snapToGuides || snapToGrid);
+              // Both on → both off; otherwise both on. The old condition was `!(a || b)`, so with guides-snap
+              // off and grid-snap on the button read as "on" and one click turned *both* off.
+              const next = !(snapToGuides && snapToGrid);
               setSnapToGuides(next);
               setSnapToGrid(next);
             }}
-            className={`${pill(snapToGuides || snapToGrid)} flex items-center justify-center gap-1`}
-            title="Smart snap to guides and grid"
+            className={`${pill(snapToGuides && snapToGrid)} flex items-center justify-center gap-1`}
+            title={
+              snapToGuides && snapToGrid
+                ? 'Snap: guides and grid — click to turn both off'
+                : snapToGuides
+                  ? 'Snap: guides only — click to add the grid'
+                  : snapToGrid
+                    ? 'Snap: grid only — click to add guides'
+                    : 'Snap: off — click to turn guides and grid on'
+            }
+            aria-pressed={snapToGuides && snapToGrid}
           >
             <Magnet size={11} /> Snap
           </button>

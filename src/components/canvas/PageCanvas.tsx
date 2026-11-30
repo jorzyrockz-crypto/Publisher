@@ -6,6 +6,7 @@ import { SelectionBox } from './SelectionBox';
 import { calculateSnap } from '../../utils/snapping';
 import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
 import { computeTarpapelMetrics } from '../../utils/printUtils';
+import { pxPerInchFor, PAPER_PX_PER_INCH } from '../../utils/printSize';
 import { resizeTextBox } from '../../utils/textResize';
 import { unionBounds } from '../../utils/selectionBounds';
 import { createHandlerCache } from '../../utils/handlerCache';
@@ -73,6 +74,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     tarpapelOverlayVisible,
     printSettings,
     snapToGuides,
+    snapToGrid,
     selectElement,
     selectElements,
     clearSelection,
@@ -119,6 +121,20 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
   } | null>(null);
 
   const targetPage = page || activePage;
+
+  /**
+   * The grid step, in design px — the same number the overlay draws and the snap pulls to.
+   *
+   * A constant 24 px was the whole of the old grid: not an inch subdivision, not tied to the page, and it could
+   * not be snapped to because `snapToGrid` was never read. Now the step follows the publication the way the
+   * ruler does — half an inch on paper, six on a banner (where an inch is a smudge across a room) — so the
+   * lines on screen are the lines a drag lands on.
+   */
+  const gridStep = (() => {
+    const perInch = pxPerInchFor(targetPage);
+    const isBanner = perInch < PAPER_PX_PER_INCH;
+    return Math.max(8, Math.round((isBanner ? 6 : 0.5) * perInch));
+  })();
   const targetPageIndex = pageIndex !== undefined ? pageIndex : project.activePageIndex;
   const isActivePage = targetPageIndex === project.activePageIndex;
 
@@ -496,7 +512,10 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
         snapToGuides,
         true,
         // Six screen pixels, so the pull feels the same zoomed out as zoomed in.
-        6 / Math.max(zoom, 0.05)
+        6 / Math.max(zoom, 0.05),
+        // `snapToGrid` finally reaches the snap. The step follows the publication: a half inch on paper, six
+        // inches on a banner, one sheet slot on a tarpapel — the same ladder the ruler ticks.
+        snapToGrid ? { step: gridStep } : null
       );
 
       setActiveAlignGuideH(snap.horizontalGuide);
@@ -1102,11 +1121,15 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       {/* Optional Grid Overlay */}
       {gridVisible && (
         <div
+          data-canvas-grid="true"
+          data-grid-step={gridStep}
           className="absolute inset-0 pointer-events-none opacity-20"
           style={{
+            // A major line every fourth cell, so the grid reads as a grid rather than as texture.
             backgroundImage:
               'linear-gradient(to right, #0078d4 1px, transparent 1px), linear-gradient(to bottom, #0078d4 1px, transparent 1px)',
-            backgroundSize: '24px 24px',
+            backgroundSize: `${gridStep}px ${gridStep}px`,
+            backgroundPosition: '0 0',
           }}
         />
       )}
@@ -1636,6 +1659,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
               <SelectionBox
                 element={element}
                 zoom={zoom}
+                gridStep={snapToGrid ? gridStep : null}
                 onInteractionStart={beginInteraction}
                 onInteractionEnd={endInteraction}
                 onContextMenu={(e) => openElementMenu(element, e.clientX, e.clientY)}

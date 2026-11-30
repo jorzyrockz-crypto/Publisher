@@ -1,5 +1,6 @@
 import { DocumentProject, Page, PublisherElement } from '../types/publisher';
 import { renderPageModelToCanvas } from './canvasRenderer';
+import { BANNER_PX_PER_INCH, pxPerInchFor } from './printSize';
 
 export type PrintLayoutMode = 'standard' | 'booklet' | 'tarpapel';
 
@@ -208,8 +209,21 @@ export function resolvePaperBaseDimensions(
     wIn = 11;
     hIn = 17;
   } else if (paperSize === 'auto' && fallbackPage) {
-    wIn = Math.min(fallbackPage.width, fallbackPage.height) / 96;
-    hIn = Math.max(fallbackPage.width, fallbackPage.height) / 96;
+    // `auto` means "the sheet this page would print on", not "this page as one giant sheet". A 3 × 2 A4
+    // tarpapel is a 84 × 39 cm poster: reading it back as its own sheet gave a 33.8 in tile and a 256 × 79 cm
+    // poster, so the overlay drew cuts where nothing would ever be cut. Half a US Letter / A4 is the boundary:
+    // below it the page is a sheet; above it the page is the artwork and the sheet comes from the printer.
+    // A banner is excluded outright — it is never a sheet at its own resolution.
+    const pageWIn = fallbackPage.width / pxPerInchFor(fallbackPage);
+    const pageHIn = fallbackPage.height / pxPerInchFor(fallbackPage);
+    const short = Math.min(pageWIn, pageHIn);
+    const long = Math.max(pageWIn, pageHIn);
+    const isOwnSheet = pxPerInchFor(fallbackPage) === BANNER_PX_PER_INCH ? false : short <= 8.27 && long <= 11.69;
+    if (isOwnSheet) {
+      wIn = short;
+      hIn = long;
+    }
+    // else: leave the US Letter default, which is what a printer loaded with paper will produce.
   }
 
   const isLandscape =
@@ -250,8 +264,11 @@ export interface TarpapelMetrics {
 export function computeTarpapelMetrics(page: Page, settings: PrintSettings): TarpapelMetrics {
   const cols = Math.max(1, Math.min(8, Math.round(settings.tarpapelCols || 2)));
   const rows = Math.max(1, Math.min(8, Math.round(settings.tarpapelRows || 2)));
+  // A tarpapel is *defined* as A4 sheets glued together — the school's paper, and the number every print shop
+  // in the country quotes. `auto` therefore means A4 here and never "the page as its own sheet", so the canvas
+  // overlay and the print modal resolve the same grid from the same settings.
   const { widthIn: sheetWIn, heightIn: sheetHIn, isLandscape } = resolvePaperBaseDimensions(
-    settings.paperSize,
+    settings.paperSize === 'auto' ? 'a4' : settings.paperSize,
     settings.sheetOrientation,
     page
   );
@@ -268,8 +285,11 @@ export function computeTarpapelMetrics(page: Page, settings: PrintSettings): Tar
   const totalPosterWCm = totalPosterWIn * 2.54;
   const totalPosterHCm = totalPosterHIn * 2.54;
 
-  const pageWIn = Math.max(1, page.width) / 96;
-  const pageHIn = Math.max(1, page.height) / 96;
+  // The page's own resolution, not paper's: a banner is 48 design px to the inch (`docs/tarpaulin.md`), so an
+  // unconditional /96 doubled its physical size and halved every DPI verdict below.
+  const pagePerIn = pxPerInchFor(page);
+  const pageWIn = Math.max(1, page.width) / pagePerIn;
+  const pageHIn = Math.max(1, page.height) / pagePerIn;
   const scaleFactor =
     settings.tarpapelFitMode === 'cover'
       ? Math.max(totalPosterWIn / pageWIn, totalPosterHIn / pageHIn)
@@ -281,7 +301,7 @@ export function computeTarpapelMetrics(page: Page, settings: PrintSettings): Tar
   let lowResImageCount = 0;
   for (const el of page.elements) {
     if (el.type === 'image' && el.visible !== false) {
-      const printedElWIn = (el.width / 96) * scaleFactor;
+      const printedElWIn = (el.width / pagePerIn) * scaleFactor;
       // Approximate natural raster density assuming standard 1200px source if unknown
       const approxPx = 1200;
       const estDpi = printedElWIn > 0 ? Math.round(approxPx / printedElWIn) : settings.qualityDpi;

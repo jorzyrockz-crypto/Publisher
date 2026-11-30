@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useRef, useEffect, useLayoutEffect } from 'react';
+import React, { useCallback, useMemo, useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { snapPaperPosition } from '../../utils/artboardSnapping';
 import { ARTBOARD_GAP, MAX_ZOOM, MIN_ZOOM } from '../../constants/artboard';
@@ -16,6 +16,8 @@ import { useCanvasOcclusions } from '../../hooks/useCanvasOcclusions';
 import { useUiScale } from '../../hooks/useUiScale';
 import { liveUiScale } from '../../utils/uiScale';
 import { pxPerInchFor } from '../../utils/printSize';
+import { computeTarpapelMetrics } from '../../utils/printUtils';
+import type { SheetRuler } from './Ruler';
 
 /** How long the canvas takes to settle the paper beside an open panel. Matches the panel's own fade. */
 const PANEL_FIT_MS = 160;
@@ -52,6 +54,7 @@ export const CanvasArea: React.FC = () => {
     setToolMode,
     isRightPanelOpen,
     isLeftPanelOpen,
+    printSettings,
     addPage,
     setIsBrandBoardModalOpen,
     setActivePageIndex,
@@ -489,6 +492,25 @@ export const CanvasArea: React.FC = () => {
   /** Pointer position over the paper, in the ruler's own coordinate space (layout px from the track). */
   const [rulerCursor, setRulerCursor] = useState<{ x?: number; y?: number }>({});
 
+  /**
+   * The active page's sheet grid, when it is a tarpapel.
+   *
+   * A tarpapel is N A4 sheets glued together, so the ruler reads in sheets — every seam a major tick, every
+   * quarter sheet a minor one. `computeTarpapelMetrics` is the same function the exporter and the print modal
+   * use, so the grid on the ruler is the grid the sheets are actually cut on. It is `null` for anything that
+   * is not a tarpapel, and paper and banners keep their inch/foot ladders.
+   */
+  const sheetGrid = useMemo<{ x: SheetRuler; y: SheetRuler } | null>(() => {
+    if (printSettings.printMode !== 'tarpapel') return null;
+    const metrics = computeTarpapelMetrics(activePage, printSettings);
+    // Design px per *sheet* along each axis. The assembled poster is `cols × printable − overlaps`, but the
+    // sheet a teacher counts is the sheet as it is cut, so the ruler divides the page evenly by the count.
+    return {
+      x: { sheetSize: activePage.width / Math.max(1, metrics.cols), count: metrics.cols },
+      y: { sheetSize: activePage.height / Math.max(1, metrics.rows), count: metrics.rows },
+    };
+  }, [printSettings, activePage]);
+
   /** The paper the rulers measure: the active page in a multi-page view, the only page otherwise. */
   const activePaperEl = useCallback(
     (): HTMLElement | null =>
@@ -880,7 +902,7 @@ export const CanvasArea: React.FC = () => {
       {rulerVisible && (
         <div className="flex h-5 w-full bg-white/90 border-b border-slate-200 z-20 flex-shrink-0 shadow-2xs">
           <div className="w-5 h-5 border-r border-slate-200 flex items-center justify-center bg-slate-50 text-[8px] font-mono font-medium text-slate-400 flex-shrink-0">
-            {pxPerInchFor(activePage) < 96 ? 'ft' : 'in'}
+            {sheetGrid ? 'sheet' : pxPerInchFor(activePage) < 96 ? 'ft' : 'in'}
           </div>
           <div ref={topStripRef} data-ruler-strip="horizontal" className="flex-1 overflow-hidden relative">
             {/*
@@ -891,9 +913,10 @@ export const CanvasArea: React.FC = () => {
               trackLength={rulerTrack.w}
               pageLength={activePage.width}
               zoom={zoom}
-              layoutScale={1 / uiScale}
+              inverseLayoutScale={1 / uiScale}
               pxPerInch={pxPerInchFor(activePage)}
               measuredPageLength={rulerPaperSize.w}
+              sheet={sheetGrid?.x}
               origin={rulerOrigin.x}
               cursorX={rulerCursor.x}
               onAddGuide={(pos) => addGuide('horizontal', pos)}
@@ -915,9 +938,10 @@ export const CanvasArea: React.FC = () => {
               trackLength={rulerTrack.h}
               pageLength={activePage.height}
               zoom={zoom}
-              layoutScale={1 / uiScale}
+              inverseLayoutScale={1 / uiScale}
               pxPerInch={pxPerInchFor(activePage)}
               measuredPageLength={rulerPaperSize.h}
+              sheet={sheetGrid?.y}
               origin={rulerOrigin.y}
               cursorY={rulerCursor.y}
               onAddGuide={(pos) => addGuide('vertical', pos)}

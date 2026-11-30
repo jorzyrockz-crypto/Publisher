@@ -389,7 +389,7 @@ const clickAt = async (clientX, axis = 'horizontal', props = {}) => {
   return dropped;
 };
 
-// Visual delta = clientX - 0. At layoutScale 1 (uiScale 1), a click 1 in past the origin (72 layout px at
+// Visual delta = clientX - 0. At inverseLayoutScale 1 (uiScale 1), a click 1 in past the origin (72 layout px at
 // 0.75 zoom) must drop a guide at exactly 1 in of design px = 96.
 const guide100 = await clickAt(ORIGIN_X + 72);
 check(
@@ -403,7 +403,7 @@ check(
 // `clientX`: a click at 220 visual px is 176 layout px, of which 130 is the origin — 46 layout px into the
 // paper, and at a unit of 0.75 × 0.8 = 0.6 that is 77 design px. The old code divided by 0.8 and would have
 // reported 242, nearly three and a half inches for a one-inch click.
-const scaled = { layoutScale: 1 / 1.25 };
+const scaled = { inverseLayoutScale: 1 / 1.25 };
 const guideScaled = await clickAt(ORIGIN_X + 90, 'horizontal', scaled);
 const expectedScaled = Math.round((220 * (1 / 1.25) - ORIGIN_X) / (0.75 * (1 / 1.25)));
 const dividedScaled = Math.round((220 / (1 / 1.25) - ORIGIN_X) / (0.75 * (1 / 1.25)));
@@ -453,6 +453,16 @@ check(
   'the hardcoded 40px ruler offsets are gone',
   !/marginLeft: '40px'/.test(area) && !/marginTop: '40px'/.test(area),
   'a fixed strip offset is what put zero 2.5 inches off the paper'
+);
+check(
+  'the ruler names the reciprocal for what it is',
+  !/\blayoutScale\b/.test(rulerSrc) && /inverseLayoutScale/.test(rulerSrc),
+  'a prop called layoutScale holding 1/uiScale is the trap this rename removes'
+);
+check(
+  'the canvas passes the reciprocal as the reciprocal',
+  (area.match(/inverseLayoutScale=\{1 \/ uiScale\}/g) ?? []).length === 2,
+  ''
 );
 check(
   'the ruler hardcodes 96 design px per inch nowhere',

@@ -1452,10 +1452,7 @@ export const PROGRAM_AND_TARPAPEL_TEMPLATES: TemplateDefinition[] = [
             {
               id: 'cw-title',
               type: 'text',
-              x: 48,
-              y: 36,
-              width: 600,
-              height: 54,
+              x: 48, y: 40, width: 600, height: 50,
               rotation: 0,
               zIndex: 2,
               text: 'WEEKLY PLANNER',
@@ -1795,10 +1792,7 @@ export const PROGRAM_AND_TARPAPEL_TEMPLATES: TemplateDefinition[] = [
             {
               id: 'nr-title',
               type: 'text',
-              x: 48,
-              y: 22,
-              width: 720,
-              height: 54,
+              x: 48, y: 48, width: 720, height: 54,
               rotation: 0,
               zIndex: 2,
               text: 'NARRATIVE ACCOMPLISHMENT REPORT',
