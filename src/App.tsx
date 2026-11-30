@@ -33,6 +33,14 @@ const BulkCertificateModal = React.lazy(() =>
 const AIImageModal = React.lazy(() =>
   import('./components/modals/AIImageModal').then((m) => ({ default: m.AIImageModal }))
 );
+// The docked assistant is a whole editing surface; it loads when an assistant tab is first opened, which puts its
+// bytes in their own chunk rather than in the entry the app paints Home from.
+const AssistantTabPanel = React.lazy(() =>
+  import('./components/workspace/AssistantTabPanel').then((m) => ({ default: m.AssistantTabPanel }))
+);
+const ImportedImageToast = React.lazy(() =>
+  import('./components/workspace/ImportedImageToast').then((m) => ({ default: m.ImportedImageToast }))
+);
 const CollageModal = React.lazy(() =>
   import('./components/modals/CollageModal').then((m) => ({ default: m.CollageModal }))
 );
@@ -63,6 +71,8 @@ export const AppContent: React.FC = () => {
     selectedElementIds,
     closeCollageControl,
     closeTextControl,
+    workspaceTabs,
+    activeTabId,
   } = usePublisher();
   const windowWidth = useWindowWidth();
   const prevWidthRef = useRef(windowWidth);
@@ -134,6 +144,11 @@ export const AppContent: React.FC = () => {
     setIsRightPanelOpen(false);
   }, [setIsRightPanelOpen]);
 
+  /** True when the active tab is a docked assistant rather than a document. */
+  const activeTabIsAssistant = Boolean(
+    workspaceTabs.find((t) => t.id === activeTabId)?.assistantProvider ||
+      workspaceTabs.find((t) => t.id === activeTabId)?.kind === 'assistant'
+  );
   const isNarrow = windowWidth < 1024;
   const hasNarrowDrawerOpen = isNarrow && (isLeftPanelOpen || isRightPanelOpen);
 
@@ -155,8 +170,19 @@ export const AppContent: React.FC = () => {
           {/* 1. Clean Top Bar */}
           <TopBar />
 
-          {/* 2. Main Work Area: Tool Rail + Drawer, Canvas, Inspector */}
+          {/*
+            2. Main Work Area: Tool Rail + Drawer, Canvas, Inspector.
+
+            An assistant tab replaces the canvas, not the chrome: the rail, the tab strip and the status bar stay,
+            because that is what makes the assistant "1/3 of the app" rather than a window floating over it.
+          */}
           <div className="flex flex-1 w-full min-h-0 overflow-hidden relative">
+            {activeTabIsAssistant ? (
+              <Suspense fallback={<div className="flex-1 bg-[#f6f8fa]" />}>
+                <AssistantTabPanel />
+              </Suspense>
+            ) : (
+              <>
             <DesignerToolRail />
             <CanvasArea />
             {hasNarrowDrawerOpen && (
@@ -172,6 +198,15 @@ export const AppContent: React.FC = () => {
             <Suspense fallback={null}>
               <PropertiesPanel />
             </Suspense>
+              </>
+            )}
+            {/* Lives on the workspace, not inside a tab: the picture arrives while the assistant tab is open, and
+                it has to be waiting where the document is. */}
+            {!activeTabIsAssistant && (
+              <Suspense fallback={null}>
+                <ImportedImageToast />
+              </Suspense>
+            )}
           </div>
 
           {/* 3. Excel-Style Bottom Sheet Tabs & Status Bar */}
