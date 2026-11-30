@@ -40,6 +40,24 @@ const box = (id, x, y, width = 160, height = 40) => ({
 });
 
 try {
+  const rotatedPastBleed = scoreElements([
+    { ...box('rotated-edge', -20, 100, 200, 100), rotation: 45 },
+  ], page);
+  check(
+    'rotated shapes are audited against their visual bounds beyond bleed tolerance',
+    rotatedPastBleed.issues.some((issue) => issue.id === 'off-page'),
+    JSON.stringify(rotatedPastBleed.issues),
+  );
+
+  const rotatedIntoMargin = scoreElements([
+    { ...box('rotated-margin', 42, 100, 200, 100), rotation: 45 },
+  ], page);
+  check(
+    'rotated shapes crossing a safe margin are flagged',
+    rotatedIntoMargin.issues.some((issue) => issue.id === 'margins'),
+    JSON.stringify(rotatedIntoMargin.issues),
+  );
+
   const crossAxisOnly = scoreElements([
     box('cross-a', 80, 300, 120, 40),
     box('cross-b', 300, 80, 40, 120),
