@@ -1,21 +1,25 @@
 import React from 'react';
 
 /**
- * The rulers measure the **paper**, not the pasteboard.
+ * The rulers measure the **paper**, across the **whole track**.
  *
- * What was here: a hardcoded `step = 96` (paper's px/in) and a `40px` offset applied by the caller. Two
- * independent lies. The offset meant zero sat wherever the fixed strip happened to be — measured on a
- * 75 % Letter page, ruler `0"` was **184 px (2.56 in) left of the paper** — and the 96 meant that on a
- * banner, which is authored at 48 px per printed inch, every tick labelled `1"` was really two inches.
+ * Two bugs lived here, both visible by measuring a screenshot:
  *
- * Both are gone. `origin` is measured from the page's own rectangle by the caller (so it survives zoom,
- * scroll, a dragged paper and a spread), and `pxPerInch` comes from the page (`pxPerInchFor`), so an inch
- * is an inch on a letter sheet and on a tarpaulin.
+ *   1. A hardcoded `40px` strip offset meant zero sat wherever the fixed strip happened to be. On a 75 %
+ *      Letter page ruler `0"` was 184 px (2.56 in) left of the paper, and the error grew with zoom because
+ *      a fixed offset does not scale while the paper does.
+ *   2. `step = 96` assumed paper's resolution. A tarpaulin is authored at 48 px per printed inch, so on a
+ *      banner every tick labelled `1"` was really two inches.
  *
- * The ladder adapts to what is on screen: labels are only drawn when they would not collide, so a 4 ft
- * banner zoomed out reads `1'` and the same banner at 240 % reads `½"`-style subdivisions. Everything is
- * emitted in whole eighths of an inch, because that is the finest a tape measure gets and it keeps the
- * labels exact instead of `0.8333"`.
+ * What replaced them:
+ *
+ *   - `origin` is measured from the page's own `getBoundingClientRect()` against the ruler's rect, so zero
+ *     is the paper's edge at every zoom, scroll, window size and panel state.
+ *   - `pxPerInch` comes from the page (`pxPerInchFor`), so an inch is an inch on paper and on a banner.
+ *   - The track is drawn for its **whole length**, including the negative region left of / above the paper
+ *     and the region past its far edge, so the ruler no longer stops dead at `11"`.
+ *   - Everything outside `[origin, origin + pageSpan]` is shaded `#f1f5f9` and the paper span is white, so
+ *     the sheet's exact bounds are readable at a glance on both axes.
  */
 
 /** Physical steps a ruler may label, in inches — the fractions a tape measure actually carries. */
@@ -27,9 +31,15 @@ const MIN_LABEL_PX = 56;
 /** Nothing draws a ruler that needs more than this many ticks; it means the maths has gone wrong. */
 const MAX_TICKS = 4000;
 
+/** The two tones: the paper is bright, everything that is not paper is muted. */
+const PAPER_FILL = '#ffffff';
+const OUTSIDE_FILL = '#f1f5f9';
+
 export interface RulerTick {
-  /** Distance from the page's edge, in **design** px. */
+  /** Distance from the track's start, in **layout** px. Negative to the left of / above the paper. */
   position: number;
+  /** Signed inches from the paper's edge — the number under the tick. */
+  inches: number;
   /** Carries a number. */
   major: boolean;
   label?: string;
@@ -38,70 +48,133 @@ export interface RulerTick {
 const EIGHTHS = ['', '⅛', '¼', '⅜', '½', '⅝', '¾', '⅞'] as const;
 
 /**
- * `0"`, `½"`, `6"`, `1'` — whole eighths, so the label is exact instead of `0.8333"`.
+ * `0"`, `½"`, `6"`, `1'`, `-2"` — whole eighths, so the label is exact instead of `0.8333"`.
  *
- * A fraction has no whole part (`½"`, not `0½"`), and a tick that lands exactly on a foot is written in
- * feet. Everything else keeps the inch mark.
+ * A fraction has no whole part (`½"`, not `0½"`), a tick that lands exactly on a foot is written in feet,
+ * and the negative region past the paper's leading edge keeps its sign.
  */
 export function formatInches(value: number): string {
-  const eighths = Math.round(value * 8);
+  const sign = value < 0 ? '-' : '';
+  const eighths = Math.round(Math.abs(value) * 8);
   const whole = Math.floor(eighths / 8);
   const rest = eighths - whole * 8;
   if (rest === 0 && whole === 0) return '0"';
-  if (rest === 0 && whole % 12 === 0) return `${whole / 12}'`;
-  return `${whole > 0 ? whole : ''}${EIGHTHS[rest]}"`;
+  if (rest === 0 && whole % 12 === 0) return `${sign}${whole / 12}'`;
+  return `${sign}${whole > 0 ? whole : ''}${EIGHTHS[rest]}"`;
+}
+
+/** Layout px per printed inch, for this page at this zoom. */
+const pxPerInchLayout = (pxPerInch: number, unit: number) =>
+  (pxPerInch > 0 ? pxPerInch : 96) * (unit > 0 ? unit : 1);
+
+/**
+ * The labelled step: the smallest on the ladder whose spacing clears `MIN_LABEL_PX` on screen.
+ * Minors are two rungs finer, which is four subdivisions wherever the ladder allows it.
+ */
+export function labelStepFor(pxPerInch: number, unit: number): number {
+  const perInch = pxPerInchLayout(pxPerInch, unit);
+  return LADDER_IN.find((step) => step * perInch >= MIN_LABEL_PX) ?? LADDER_IN[LADDER_IN.length - 1];
+}
+
+/** The minor step that goes with a given label step. */
+const minorStepFor = (labelStep: number): number => {
+  const index = LADDER_IN.indexOf(labelStep as (typeof LADDER_IN)[number]);
+  return LADDER_IN[Math.max(0, index - 2)];
+};
+
+/**
+ * Ticks for the **whole track**, in layout px, including the negative region.
+ *
+ * `origin` is the page's leading edge in layout px and `pageLength` is the page's extent in design px, so
+ * the paper occupies `[origin, origin + pageLength * unit]`. Ticks are stepped in inches from the paper's
+ * own zero, which is what makes `-2"` and `12"` mean what they say.
+ */
+export function trackTicks(
+  trackLength: number,
+  origin: number,
+  pageLength: number,
+  pxPerInch: number,
+  unit: number
+): RulerTick[] {
+  void pageLength; // the paper's extent is drawn as shading, not as a tick range
+  const scale = unit > 0 ? unit : 1;
+  const perInch = pxPerInchLayout(pxPerInch, scale);
+  const labelStep = labelStepFor(pxPerInch, scale);
+  const step = minorStepFor(labelStep);
+
+  const span = step * perInch;
+  if (!Number.isFinite(span) || span <= 0 || !Number.isFinite(trackLength) || trackLength <= 0) return [];
+
+  const first = Math.floor((0 - origin) / span);
+  const last = Math.ceil((trackLength - origin) / span);
+  if (last - first > MAX_TICKS) return [];
+
+  const ticks: RulerTick[] = [];
+  for (let i = first; i <= last; i += 1) {
+    const inches = i * step;
+    const position = origin + inches * perInch;
+    const ratio = inches / labelStep;
+    const major = Math.abs(ratio - Math.round(ratio)) < 1e-6;
+    ticks.push(major ? { position, inches, major, label: formatInches(inches) } : { position, inches, major });
+  }
+  return ticks;
 }
 
 /**
- * The ticks for one axis.
+ * The page's own ladder, from 0 to its far edge, in **design** px.
  *
- * `unit` is layout px per design px (`zoom / uiScale`), so the spacing test is against what is actually
- * painted. The labelled step is the smallest on the ladder whose spacing clears `MIN_LABEL_PX`; minors
- * are two rungs finer, which is four subdivisions where the ladder allows it.
+ * `unit` is not used for the positions — those are a property of the page — it only decides how fine the
+ * ladder can be before the labels collide. `trackTicks` is the other half of the pair and works in *layout*
+ * px, because it starts from a measured origin; the two units are named in both signatures for that reason.
  */
 export function rulerTicks(lengthPx: number, pxPerInch: number, unit: number): RulerTick[] {
   const perInch = pxPerInch > 0 ? pxPerInch : 96;
-  const scale = unit > 0 ? unit : 1;
-  const spacing = (stepIn: number) => stepIn * perInch * scale;
+  const labelStep = labelStepFor(pxPerInch, unit);
+  const step = minorStepFor(labelStep);
 
-  const labelStep = LADDER_IN.find((step) => spacing(step) >= MIN_LABEL_PX) ?? LADDER_IN[LADDER_IN.length - 1];
-  const minorIndex = Math.max(0, LADDER_IN.indexOf(labelStep) - 2);
-  const minorStep = LADDER_IN[minorIndex];
-
-  // A page whose length is not a whole number of steps still gets its last tick inside the paper.
   const total = lengthPx / perInch;
   const ticks: RulerTick[] = [];
-  const count = Math.ceil(total / minorStep) + 1;
+  const count = Math.ceil(total / step) + 1;
   if (count > MAX_TICKS) return [];
 
   for (let i = 0; i < count; i += 1) {
-    const inches = i * minorStep;
+    const inches = i * step;
     const position = inches * perInch;
     if (position > lengthPx + 0.5) break;
     const ratio = inches / labelStep;
     const major = Math.abs(ratio - Math.round(ratio)) < 1e-6;
-    ticks.push(major ? { position, major, label: formatInches(inches) } : { position, major });
+    ticks.push(major ? { position, inches, major, label: formatInches(inches) } : { position, inches, major });
   }
   return ticks;
 }
 
 interface RulerBaseProps {
-  /** The page's extent along this axis, in design px. */
-  length: number;
+  /** The ruler track's full length in layout px — the strip it fills, not just the paper. */
+  trackLength: number;
+  /** The paper's extent along this axis, in design px. */
+  pageLength: number;
   /** Design px → visual px. */
   zoom: number;
   /**
-   * Visual px → layout px, when the shell is scaled (docs/display-scale.md). Pointer maths keeps
-   * `zoom`, because a pointer delta is a screen distance; tick positions need the painted scale.
+   * Visual px → layout px, when the shell is scaled (docs/display-scale.md). Pointer maths keeps `zoom`,
+   * because a pointer delta is a screen distance; tick positions need the painted scale.
    */
   layoutScale?: number;
   /** Design px per printed inch for **this page** — 96 on paper, 48 on a banner (`pxPerInchFor`). */
   pxPerInch: number;
-  /** Where the page's edge sits inside the ruler strip, in layout px. Measured by the caller. */
+  /** Layout px from the track's start to the paper's leading edge. Measured by the caller. */
   origin: number;
-  /** Pointer position along the axis, in design px, when the pointer is over the page. */
+  /** Pointer position along the track, in layout px from the track's start. */
   cursor?: number;
   onAddGuide: (position: number) => void;
+}
+
+/** Where the paper sits along the track, in layout px. Shared by both axes. */
+function paperSpan(trackLength: number, origin: number, pageLength: number, unit: number) {
+  const span = pageLength * (unit > 0 ? unit : 1);
+  const left = Math.max(0, Math.min(trackLength, origin));
+  const right = Math.max(0, Math.min(trackLength, origin + span));
+  return { start: left, width: Math.max(0, right - left) };
 }
 
 interface HorizontalRulerProps extends RulerBaseProps {
@@ -109,7 +182,8 @@ interface HorizontalRulerProps extends RulerBaseProps {
 }
 
 export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
-  length,
+  trackLength,
+  pageLength,
   zoom,
   layoutScale = 1,
   pxPerInch,
@@ -119,35 +193,67 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
 }) => {
   /** Design unit → layout pixel, for everything drawn. */
   const unit = zoom * layoutScale;
-  const ticks = rulerTicks(length, pxPerInch, unit);
+  const ticks = trackTicks(trackLength, origin, pageLength, pxPerInch, unit);
+  const paper = paperSpan(trackLength, origin, pageLength, unit);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    // A pointer delta is a visual distance, so `zoom` — not `unit` — is the divisor. The rect is the
-    // page's own left edge now, so this is a distance from the paper, not from the strip.
-    const pos = Math.round((e.clientX - rect.left) / zoom);
-    onAddGuide(pos);
+    const scale = layoutScale > 0 ? layoutScale : 1;
+    // Distance from the paper's edge, in design px. The rect is the track, so `origin` comes out first.
+    const fromTrack = (e.clientX - rect.left) / scale;
+    onAddGuide(Math.round((fromTrack - origin) / zoom));
   };
 
   return (
     <div
       data-ruler="horizontal"
-      className="relative h-5 bg-white/80 backdrop-blur-xs border-b border-slate-200 select-none overflow-hidden cursor-row-resize"
-      style={{ width: `${length * unit}px`, marginLeft: `${origin}px` }}
+      data-ruler-track="true"
+      className="absolute inset-0 select-none overflow-hidden cursor-row-resize"
+      style={{ width: '100%' }}
       onMouseDown={handleMouseDown}
       title="Click and drag downwards to create a horizontal guide line"
     >
+      {/* Outside the paper: muted. The paper span itself: white. Both span the full track height. */}
+      <div
+        data-ruler-shade="before"
+        className="absolute inset-y-0 left-0"
+        style={{ width: `${paper.start}px`, backgroundColor: OUTSIDE_FILL }}
+      />
+      <div
+        data-ruler-shade="paper"
+        className="absolute inset-y-0"
+        style={{ left: `${paper.start}px`, width: `${paper.width}px`, backgroundColor: PAPER_FILL }}
+      />
+      <div
+        data-ruler-shade="after"
+        className="absolute inset-y-0 right-0"
+        style={{
+          left: `${paper.start + paper.width}px`,
+          backgroundColor: OUTSIDE_FILL,
+        }}
+      />
+
       {ticks.map((tick) => {
-        const x = tick.position * unit;
+        const x = tick.position;
+        if (x < -1 || x > trackLength + 1) return null;
+        const onPaper = tick.position >= paper.start - 0.5 && tick.position <= paper.start + paper.width + 0.5;
         return (
-          <React.Fragment key={tick.position}>
+          <React.Fragment key={tick.inches}>
             <div
-              className={`absolute top-0 w-[1px] ${tick.major ? 'bottom-0 bg-slate-300' : 'bottom-0 bg-slate-200'}`}
+              className={`absolute top-0 w-[1px] ${
+                tick.major
+                  ? onPaper
+                    ? 'bg-slate-400'
+                    : 'bg-slate-300'
+                  : 'bg-slate-300/70'
+              }`}
               style={{ left: `${x}px`, height: tick.major ? undefined : '4px' }}
             />
             {tick.label !== undefined && (
               <span
-                className="absolute top-0.5 text-[8.5px] font-mono font-medium text-slate-400 pl-1 pointer-events-none whitespace-nowrap"
+                className={`absolute top-0.5 text-[8.5px] font-mono font-medium pl-1 pointer-events-none whitespace-nowrap ${
+                  onPaper ? 'text-slate-500' : 'text-slate-400'
+                }`}
                 style={{ left: `${x}px` }}
               >
                 {tick.label}
@@ -157,11 +263,12 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
         );
       })}
 
-      {/* Hairline cursor tracker */}
-      {cursorX !== undefined && cursorX >= 0 && cursorX <= length && (
+      {/* Hairline cursor tracker — same coordinate space as the track, so it sits under the pointer. */}
+      {cursorX !== undefined && Number.isFinite(cursorX) && cursorX >= 0 && cursorX <= trackLength && (
         <div
+          data-ruler-cursor="horizontal"
           className="absolute top-0 bottom-0 w-[1.5px] bg-indigo-600 pointer-events-none z-10 shadow-xs"
-          style={{ left: `${cursorX * unit}px` }}
+          style={{ left: `${cursorX}px` }}
         />
       )}
     </div>
@@ -173,7 +280,8 @@ interface VerticalRulerProps extends RulerBaseProps {
 }
 
 export const VerticalRuler: React.FC<VerticalRulerProps> = ({
-  length,
+  trackLength,
+  pageLength,
   zoom,
   layoutScale = 1,
   pxPerInch,
@@ -183,33 +291,62 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
 }) => {
   /** Design unit → layout pixel, for everything drawn. */
   const unit = zoom * layoutScale;
-  const ticks = rulerTicks(length, pxPerInch, unit);
+  const ticks = trackTicks(trackLength, origin, pageLength, pxPerInch, unit);
+  const paper = paperSpan(trackLength, origin, pageLength, unit);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const pos = Math.round((e.clientY - rect.top) / zoom);
-    onAddGuide(pos);
+    const scale = layoutScale > 0 ? layoutScale : 1;
+    const fromTrack = (e.clientY - rect.top) / scale;
+    onAddGuide(Math.round((fromTrack - origin) / zoom));
   };
 
   return (
     <div
       data-ruler="vertical"
-      className="relative w-5 bg-white/80 backdrop-blur-xs border-r border-slate-200 select-none overflow-hidden cursor-col-resize"
-      style={{ height: `${length * unit}px`, marginTop: `${origin}px` }}
+      data-ruler-track="true"
+      className="absolute inset-0 select-none overflow-hidden cursor-col-resize"
+      style={{ height: '100%' }}
       onMouseDown={handleMouseDown}
       title="Click and drag rightwards to create a vertical guide line"
     >
+      <div
+        data-ruler-shade="before"
+        className="absolute inset-x-0 top-0"
+        style={{ height: `${paper.start}px`, backgroundColor: OUTSIDE_FILL }}
+      />
+      <div
+        data-ruler-shade="paper"
+        className="absolute inset-x-0"
+        style={{ top: `${paper.start}px`, height: `${paper.width}px`, backgroundColor: PAPER_FILL }}
+      />
+      <div
+        data-ruler-shade="after"
+        className="absolute inset-x-0 bottom-0"
+        style={{ top: `${paper.start + paper.width}px`, backgroundColor: OUTSIDE_FILL }}
+      />
+
       {ticks.map((tick) => {
-        const y = tick.position * unit;
+        const y = tick.position;
+        if (y < -1 || y > trackLength + 1) return null;
+        const onPaper = tick.position >= paper.start - 0.5 && tick.position <= paper.start + paper.width + 0.5;
         return (
-          <React.Fragment key={tick.position}>
+          <React.Fragment key={tick.inches}>
             <div
-              className={`absolute left-0 w-full ${tick.major ? 'h-[1px] bg-slate-300' : 'h-[1px] bg-slate-200'}`}
+              className={`absolute left-0 h-[1px] ${
+                tick.major
+                  ? onPaper
+                    ? 'bg-slate-400'
+                    : 'bg-slate-300'
+                  : 'bg-slate-300/70'
+              }`}
               style={{ top: `${y}px`, width: tick.major ? undefined : '4px' }}
             />
             {tick.label !== undefined && (
               <span
-                className="absolute left-0.5 text-[8.5px] font-mono font-medium text-slate-400 pointer-events-none whitespace-nowrap"
+                className={`absolute left-0.5 text-[8.5px] font-mono font-medium pointer-events-none whitespace-nowrap ${
+                  onPaper ? 'text-slate-500' : 'text-slate-400'
+                }`}
                 style={{ top: `${y + 1}px` }}
               >
                 {tick.label}
@@ -219,10 +356,11 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
         );
       })}
 
-      {cursorY !== undefined && cursorY >= 0 && cursorY <= length && (
+      {cursorY !== undefined && Number.isFinite(cursorY) && cursorY >= 0 && cursorY <= trackLength && (
         <div
+          data-ruler-cursor="vertical"
           className="absolute left-0 right-0 h-[1.5px] bg-indigo-600 pointer-events-none z-10 shadow-xs"
-          style={{ top: `${cursorY * unit}px` }}
+          style={{ top: `${cursorY}px` }}
         />
       )}
     </div>

@@ -25,7 +25,7 @@ const check = (name, condition, detail = '') => {
 
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
 const ruler = await server.ssrLoadModule('/src/components/canvas/Ruler.tsx');
-const { rulerTicks, formatInches } = ruler;
+const { rulerTicks, trackTicks, labelStepFor, formatInches } = ruler;
 await server.close();
 
 /* ── the labels are exact fractions of an inch ─────────────────────────────────────── */
@@ -37,6 +37,9 @@ check('three eighths is a fraction glyph', formatInches(0.375) === '⅜"', forma
 check('twelve inches is a foot', formatInches(12) === "1'", formatInches(12));
 check('twenty-four inches is two feet', formatInches(24) === "2'", formatInches(24));
 check('zero is not blank', formatInches(0) === '0"', formatInches(0));
+check('the region before the paper keeps its sign', formatInches(-2) === '-2"', formatInches(-2));
+check('a negative fraction keeps its sign', formatInches(-0.5) === '-½"', formatInches(-0.5));
+check('a negative foot keeps its sign', formatInches(-12) === "-1'", formatInches(-12));
 
 /* ── paper: an inch is 96 design px, labelled every inch when there is room ───────── */
 
@@ -100,6 +103,246 @@ check(
 check('a nonsensical resolution is treated as paper', rulerTicks(816, 0, 1).length > 0);
 check('a degenerate scale still returns something finite', rulerTicks(816, 96, 0.0001).length <= 4000);
 
+/* ── the track spans everything, including the region before the paper ───────────── */
+
+// 900 px of track, the paper starting 200 px in, an 8.5 in page at 100 %: ticks must exist left of zero.
+const track = trackTicks(1400, 200, 816, 96, 1);
+const negatives = track.filter((t) => t.inches < 0);
+check(
+  'ticks are drawn to the left of the paper, with negative values',
+  negatives.length > 0 && negatives.every((t) => t.position < 200),
+  `${negatives.length} negative ticks`
+);
+check(
+  'the negative ticks are labelled too',
+  negatives.some((t) => t.label === '-1"'),
+  JSON.stringify(negatives.map((t) => t.label))
+);
+check(
+  'the track keeps ticking past the paper\'s far edge',
+  track.some((t) => t.position > 200 + 816),
+  `last tick at ${track.at(-1)?.position}, paper ends at ${200 + 816}`
+);
+check(
+  'zero is exactly the paper edge',
+  track.some((t) => t.inches === 0 && Math.abs(t.position - 200) < 1e-6),
+  JSON.stringify(track.find((t) => t.inches === 0))
+);
+check(
+  'the ticks cover the whole track, not just the page',
+  track[0].position <= 0 + 1e-6 && track.at(-1).position >= 1400 - 1e-6,
+  `from ${track[0]?.position?.toFixed(1)} to ${track.at(-1)?.position?.toFixed(1)} of 1400`
+);
+check(
+  'a paper scrolled off the left still produces ticks',
+  trackTicks(600, -400, 816, 96, 1).length > 0,
+  'scroll position must not empty the ruler'
+);
+check(
+  'no tick is drawn for a zero-length track',
+  trackTicks(0, 0, 816, 96, 1).length === 0
+);
+check(
+  'the labelled step grows as the scale shrinks',
+  labelStepFor(96, 1) < labelStepFor(96, 0.2),
+  `${labelStepFor(96, 1)} vs ${labelStepFor(96, 0.2)}`
+);
+
+/* ── the 1056 × 816 landscape case from the brief, at four zooms ─────────────────── */
+
+for (const zoom of [0.5, 0.75, 1, 1.5]) {
+  const unit = zoom;
+  const pageW = 1056;
+  const trackLen = 2200;
+  // the paper is centred in the viewport, as single-page view does
+  const origin = Math.round((trackLen - pageW * unit) / 2);
+  const ticks = trackTicks(trackLen, origin, pageW, 96, unit);
+  const zero = ticks.find((t) => Math.abs(t.inches) < 1e-9);
+  const eleven = ticks.find((t) => Math.abs(t.inches - 11) < 1e-9);
+  const rightEdge = origin + pageW * unit;
+  check(
+    `at ${zoom * 100} % the 0" tick is on the paper's left edge`,
+    zero !== undefined && Math.abs(zero.position - origin) < 0.01,
+    `0" at ${zero?.position?.toFixed(2)}, paper at ${origin}`
+  );
+  check(
+    `at ${zoom * 100} % the 11" tick is on the paper's right edge`,
+    eleven !== undefined && Math.abs(eleven.position - rightEdge) < 0.01,
+    `11" at ${eleven?.position?.toFixed(2)}, edge at ${rightEdge.toFixed(2)}`
+  );
+  const eightAndHalf = trackTicks(trackLen, origin, 816, 96, unit).find((t) => Math.abs(t.inches - 8.5) < 1e-9);
+  check(
+    `at ${zoom * 100} % the 8½" tick is 8.5 inches down`,
+    eightAndHalf !== undefined && Math.abs(eightAndHalf.position - (origin + 8.5 * 96 * unit)) < 0.01,
+    `${eightAndHalf?.position?.toFixed(2)} vs ${(origin + 8.5 * 96 * unit).toFixed(2)}`
+  );
+}
+
+
+/* ── what the DOM actually gets ──────────────────────────────────────────────────── */
+
+// Arithmetic proves the ladder; only a render proves the track is drawn full-width with the paper shaded
+// and bright. jsdom has no layout, so every rect is stubbed to the two rectangles the ruler is given.
+const { createRequire } = await import('node:module');
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom');
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/' });
+const { window: win } = dom;
+globalThis.window = win;
+globalThis.document = win.document;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+Object.defineProperty(globalThis, 'navigator', { value: win.navigator, configurable: true });
+
+const React = (await import('react')).default;
+const { createRoot } = await import('react-dom/client');
+const { act } = await import('react');
+
+const host = win.document.createElement('div');
+win.document.body.appendChild(host);
+const root = createRoot(host);
+
+const shaded = () => [...host.querySelectorAll('[data-ruler-shade]')];
+const shadeOf = (name) => host.querySelector(`[data-ruler-shade="${name}"]`);
+const ticksOf = (axis) => [...host.querySelectorAll(`[data-ruler="${axis}"] > div`)].filter((el) => !el.hasAttribute('data-ruler-shade'));
+const tickLabels = (axis) =>
+  [...host.querySelectorAll(`[data-ruler="${axis}"] > span`)].map((el) => ({
+    text: el.textContent,
+    left: parseFloat(el.style.left ?? el.style.top),
+  }));
+
+// A 1056 × 816 landscape page at 75 %, scrolled so the paper starts 130 px into a 900 px track.
+const PAGE_W = 1056;
+const PAGE_H = 816;
+const ZOOM = 0.75;
+const ORIGIN_X = 130;
+const ORIGIN_Y = 40;
+const TRACK_W = 900;
+const TRACK_H = 700;
+
+const renderRuler = async (props) => {
+  await act(async () => {
+    root.render(
+      React.createElement(
+        'div',
+        { style: { position: 'relative', width: TRACK_W, height: TRACK_H } },
+        React.createElement(ruler.HorizontalRuler, {
+          trackLength: TRACK_W,
+          pageLength: PAGE_W,
+          zoom: ZOOM,
+          pxPerInch: 96,
+          origin: ORIGIN_X,
+          cursorX: ORIGIN_X + 96 * ZOOM,
+          onAddGuide: () => {},
+          ...props,
+        }),
+        React.createElement(ruler.VerticalRuler, {
+          trackLength: TRACK_H,
+          pageLength: PAGE_H,
+          zoom: ZOOM,
+          pxPerInch: 96,
+          origin: ORIGIN_Y,
+          cursorY: ORIGIN_Y + 96 * ZOOM,
+          onAddGuide: () => {},
+          ...props,
+        })
+      )
+    );
+  });
+};
+
+await renderRuler({});
+
+check('both axes render a track', host.querySelectorAll('[data-ruler-track]').length === 2);
+check('each track is shaded in three bands', shaded().length === 6, `${shaded().length} bands`);
+check(
+  'the paper band is white and starts exactly at the measured origin',
+  parseFloat(shadeOf('paper').style.left) === ORIGIN_X &&
+    shadeOf('paper').style.backgroundColor === 'rgb(255, 255, 255)',
+  `${shadeOf('paper')?.style.left} / ${shadeOf('paper')?.style.backgroundColor}`
+);
+const paperPx = PAGE_W * ZOOM; // 792 layout px at 75 %
+check(
+  'the paper band is the page s scaled width, clipped to the track',
+  Math.abs(parseFloat(shadeOf('paper').style.width) - Math.min(paperPx, TRACK_W - ORIGIN_X)) < 0.5,
+  `${shadeOf('paper')?.style.width} vs ${Math.min(paperPx, TRACK_W - ORIGIN_X)}`
+);
+check(
+  'the band before the paper is muted grey, not white',
+  parseFloat(shadeOf('before').style.width) === ORIGIN_X &&
+    shadeOf('before').style.backgroundColor === 'rgb(241, 245, 249)',
+  `${shadeOf('before')?.style.width} / ${shadeOf('before')?.style.backgroundColor}`
+);
+check(
+  'the band after the paper fills the rest of the track',
+  shadeOf('after') !== null && parseFloat(shadeOf('after').style.left) > 0,
+  shadeOf('after')?.style.left
+);
+check(
+  'the track spans the strip rather than stopping at the page',
+  host.querySelector('[data-ruler="horizontal"]').style.width === '100%' &&
+    host.querySelector('[data-ruler="vertical"]').style.height === '100%',
+  'a track as long as the paper is the blank cutoff'
+);
+
+const hTicks = ticksOf('horizontal');
+const hLabels = tickLabels('horizontal');
+const labels = hLabels.map((el) => el.text).filter(Boolean);
+check(
+  'the top ruler labels the region before the paper',
+  labels.some((text) => text.startsWith('-')),
+  JSON.stringify(labels.slice(0, 6))
+);
+check(
+  'the top ruler keeps labelling past the paper',
+  labels.some((text) => /^1[0-9]"/.test(text)),
+  JSON.stringify(labels.slice(-4))
+);
+check(
+  'every label is inside the track, never clipped off either end',
+  hLabels.length > 0 && hLabels.every((el) => el.left >= -1 && el.left <= TRACK_W + 1),
+  'a tick outside the track is a tick the browser silently drops'
+);
+
+const cursorH = host.querySelector('[data-ruler-cursor="horizontal"]');
+const cursorV = host.querySelector('[data-ruler-cursor="vertical"]');
+check(
+  'the blue hairline sits under the pointer in the ruler s own space',
+  cursorH !== null && Math.abs(parseFloat(cursorH.style.left) - (ORIGIN_X + 96 * ZOOM)) < 0.5,
+  `${cursorH?.style.left} vs ${ORIGIN_X + 96 * ZOOM}`
+);
+check(
+  'the vertical hairline is placed the same way',
+  cursorV !== null && Math.abs(parseFloat(cursorV.style.top) - (ORIGIN_Y + 96 * ZOOM)) < 0.5,
+  `${cursorV?.style.top} vs ${ORIGIN_Y + 96 * ZOOM}`
+);
+
+// A scrolled viewport moves the paper's measured origin; nothing else about the ruler may depend on it.
+await renderRuler({ origin: 0 });
+check(
+  'with the paper at the track s start there is no leading band',
+  parseFloat(shadeOf('before').style.width) === 0,
+  shadeOf('before')?.style.width
+);
+check(
+  'the paper still starts at zero',
+  parseFloat(shadeOf('paper').style.left) === 0,
+  shadeOf('paper')?.style.left
+);
+
+// A banner: 48 px per printed inch, so the shading must still track the page's own extent.
+await renderRuler({ pxPerInch: 48 });
+check(
+  'a banner shades the same page box — the band is the paper, not the inch',
+  Math.abs(parseFloat(shadeOf('paper').style.width) - Math.min(paperPx, TRACK_W - ORIGIN_X)) < 0.5,
+  shadeOf('paper')?.style.width
+);
+check(
+  'a banner ticks feet where paper ticks inches',
+  tickLabels('horizontal').some((el) => /^\d+'$/.test(el.text)) ||
+    tickLabels('horizontal').some((el) => /^\d{2,}"/.test(el.text)),
+  JSON.stringify(tickLabels('horizontal').map((el) => el.text).slice(0, 8))
+);
+
 /* ── the wiring: origin measured, inch from the page ─────────────────────────────── */
 
 const area = (await import('node:fs')).readFileSync('src/components/canvas/CanvasArea.tsx', 'utf8');
@@ -128,6 +371,35 @@ check(
   measuredIntoHorizontal.slice(0, 160)
 );
 check(
+  'both rulers are handed the full track, not the page size',
+  /trackLength=\{rulerTrack\.w\}/.test(measuredIntoHorizontal) &&
+    /trackLength=\{rulerTrack\.h\}/.test(measuredIntoVertical) &&
+    !/length=\{activePage\./.test(area),
+  'a track as long as the page stops dead at the paper s edge'
+);
+check(
+  'the cursor is in the ruler s own coordinate space',
+  /cursorX=\{rulerCursor\.x\}/.test(measuredIntoHorizontal) && /cursorY=\{rulerCursor\.y\}/.test(measuredIntoVertical),
+  'the old tracker multiplied by zoom alone, so it drifted by the origin'
+);
+check(
+  'the origin is the paper rect minus the ruler rect',
+  /const paperRect = paper\.getBoundingClientRect\(\)/.test(area) &&
+    /paperRect\.left - topRect\.left/.test(area) &&
+    /paperRect\.top - leftRect\.top/.test(area),
+  'measuring the pasteboard instead of the paper is the original bug with more steps'
+);
+check(
+  'the measured element is the page, not a container',
+  /data-paper-active/.test(area) && /data-paper-canvas/.test(area),
+  'the rulers zero on the artwork s edge'
+);
+check(
+  'the observer watches the strips and the paper',
+  /new ResizeObserver/.test(area) && /topStripRef\.current/.test(area) && /leftStripRef\.current/.test(area),
+  'a panel opening resizes the viewport without firing a window resize'
+);
+check(
   'the vertical ruler is handed the measured origin',
   /origin=\{rulerOrigin\.y\}/.test(measuredIntoVertical),
   measuredIntoVertical.slice(0, 160)
@@ -151,6 +423,11 @@ check(
   'the ruler follows a scroll',
   /addEventListener\('scroll'/.test(area) && /data-ruler="horizontal"/.test(rulerSrc),
   'a ruler measured once is a ruler that is right once'
+);
+check(
+  'the scroll handler is throttled to one frame',
+  /requestAnimationFrame/.test(area) && /measureFrame\.current/.test(area),
+  'a scroll fires at pointer rate'
 );
 check(
   'the origin is re-measured when the zoom or the view changes',
