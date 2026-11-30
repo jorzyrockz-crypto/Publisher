@@ -55,9 +55,9 @@ const GROUPS_2026_11: WhatsNewGroup[] = [
     items: [
     {
       icon: 'print',
-      title: 'A tarpapel counts in sheets, not inches',
+      title: 'Bulk certificates and tarpapels print at size',
       detail:
-        'A tarpapel is A4 sheets glued together, so it reads in sheets: S1, S2, S3, a tick on every seam the printer actually cuts — not an even split of the page, which was 2.6 cm off on a Letter poster. Set the grid and it says how many sheets and seams before you print. Tarpaulins still read in feet, with the resolution you are getting at that size, and Commercial PDF converts to CMYK here so the shop prints your numbers instead of re-converting the design.',
+        "One design, many names: paste a class list and Bulk Certificates lays out 1, 2, 4 or 8 to a sheet, with Card fit — Fit, Fill or Stretch — and equal cut lines at 1/2, 1/4 or 1/8 of the paper, remembered the next time you open it. A tarpapel is A4 sheets glued together, so that ruler reads in sheets: S1, S2, S3, a tick on every seam your printer actually cuts. Tarpaulins still read in feet, with the resolution you are getting at that size, and Commercial PDF converts to CMYK here so the shop prints your numbers.",
     },
     ],
   },

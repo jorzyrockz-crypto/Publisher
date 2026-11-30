@@ -44,7 +44,18 @@ for (const [name, source] of [
 ]) {
   check(`${name} is a full-screen dialog`, /fixed inset-0/.test(source));
   check(`${name} dims and blurs the page behind it`, /backdrop-blur/.test(source));
-  check(`${name} closes on a backdrop click`, /onClick=\{\(\) => set\w+\(false\)\}/.test(source));
+  // Bulk Certificates is the exception, on purpose: it covers 90 % of the screen, so a click that overshoots
+  // the card is a near-miss rather than a decision to discard two hundred pasted names. Its own checks below
+  // hold it to the stricter rule.
+  if (name === 'Bulk Certificates') {
+    check(
+      `${name} does NOT close on a backdrop click`,
+      !/fixed inset-0[^>]*onClick=\{\(\) => set\w+\(false\)\}/.test(source),
+      'a dialog this large must not treat a stray click as "discard everything"'
+    );
+  } else {
+    check(`${name} closes on a backdrop click`, /onClick=\{\(\) => set\w+\(false\)\}/.test(source));
+  }
   check(`${name} uses the studio's card radius`, /rounded-2xl|rounded-\[15px\]/.test(source));
 }
 
@@ -208,8 +219,13 @@ check(
 check(
   'the sheet grid comes from the one imposition',
   /const \{ cols, rows: rowsPerSheet \} = imposition\(preset, portrait\)/.test(bulk) &&
-    /const tileW = \(sheet\.width - gap \* \(cols \+ 1\)\) \/ cols/.test(bulk) &&
-    /const tileH = \(sheet\.height - gap \* \(rowsPerSheet \+ 1\)\) \/ rowsPerSheet/.test(bulk)
+    /const slots = imposeSheetForPage\(config\)/.test(bulk),
+  'the modal used to divide the sheet itself; the engine owns the equal-fraction grid now'
+);
+check(
+  'the old unequal cell arithmetic is gone',
+  !/\(sheet\.width - gap \* \(cols \+ 1\)\) \/ cols/.test(bulk),
+  'cells of (W − gap·(cols+1))/cols are not the 1/2, 1/4 and 1/8 of the paper a guillotine is set to'
 );
 check(
   'no second derivation of columns or rows exists',
