@@ -330,6 +330,75 @@ export function computeTarpapelMetrics(page: Page, settings: PrintSettings): Tar
   };
 }
 
+/**
+ * Where the sheets actually fall **on the artwork**, in design px.
+ *
+ * The poster is built by printing the design at `fitScale`, cutting it into A4 sheets that advance by
+ * `printable − overlap`, and centring the whole mosaic on the artwork. So the seams are not an even division of
+ * the page: they depend on the fit scale, the sheet's printable area, the glue overlap and the centring offset.
+ * On a Letter poster with a 3 × 2 grid the first seam sits 2.6 cm from where an even split would put it — which
+ * is the difference between the ruler agreeing with the printer and the ruler lying.
+ *
+ * The canvas overlay and the ruler both read this, so the dashed tile edges and the major ticks are the same
+ * lines by construction rather than by two matching calculations.
+ */
+export interface TarpapelSheetGeometry {
+  /** Sheets across and down. */
+  cols: number;
+  rows: number;
+  /** Design px per printed inch after fitting the poster (the artwork's scale, not the page's). */
+  fitScale: number;
+  /** Offset of the artwork inside the poster, in design px. Non-zero only when one axis has slack. */
+  artOffsetX: number;
+  artOffsetY: number;
+  /** Seam positions across the artwork, in design px from its left edge — `cols − 1` of them. */
+  seamXs: number[];
+  /** Seam positions down the artwork, in design px from its top edge — `rows − 1` of them. */
+  seamYs: number[];
+  /** Printed width/height of one sheet as it lands on the page, in design px. */
+  tileWidthPx: number;
+  tileHeightPx: number;
+}
+
+export function computeTarpapelSheetGeometry(page: Page, settings: PrintSettings): TarpapelSheetGeometry {
+  const tm = computeTarpapelMetrics(page, settings);
+  const stepWIn = Math.max(0.1, tm.printableWIn - tm.overlapIn);
+  const stepHIn = Math.max(0.1, tm.printableHIn - tm.overlapIn);
+  const fitScale =
+    settings.tarpapelFitMode === 'cover'
+      ? Math.max(tm.totalPosterWIn / Math.max(1, page.width), tm.totalPosterHIn / Math.max(1, page.height))
+      : Math.min(tm.totalPosterWIn / Math.max(1, page.width), tm.totalPosterHIn / Math.max(1, page.height));
+  const artWIn = page.width * fitScale;
+  const artHIn = page.height * fitScale;
+  const artOffXIn = (tm.totalPosterWIn - artWIn) / 2;
+  const artOffYIn = (tm.totalPosterHIn - artHIn) / 2;
+
+  // A tile is anchored at `min(slack, i × step)` so the last sheet never hangs past the poster's edge; that
+  // clamp is part of the printer's geometry too, so it is reproduced here rather than assumed away.
+  const seamXs: number[] = [];
+  for (let c = 1; c < tm.cols; c += 1) {
+    const tileLeftIn = Math.min(Math.max(0, tm.totalPosterWIn - tm.printableWIn), c * stepWIn);
+    seamXs.push((tileLeftIn - artOffXIn) / fitScale);
+  }
+  const seamYs: number[] = [];
+  for (let r = 1; r < tm.rows; r += 1) {
+    const tileTopIn = Math.min(Math.max(0, tm.totalPosterHIn - tm.printableHIn), r * stepHIn);
+    seamYs.push((tileTopIn - artOffYIn) / fitScale);
+  }
+
+  return {
+    cols: tm.cols,
+    rows: tm.rows,
+    fitScale,
+    artOffsetX: artOffXIn / fitScale,
+    artOffsetY: artOffYIn / fitScale,
+    seamXs,
+    seamYs,
+    tileWidthPx: tm.printableWIn / fitScale,
+    tileHeightPx: tm.printableHIn / fitScale,
+  };
+}
+
 export interface SheetMarkGeometry {
   lines: Array<{ x1: number; y1: number; x2: number; y2: number }>;
   labels: Array<{ text: string; x: number; y: number; align?: 'left' | 'right' | 'center' }>;
