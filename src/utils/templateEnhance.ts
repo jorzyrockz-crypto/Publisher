@@ -365,7 +365,7 @@ function wordArtChoice(el: TextElement, category: TemplateCategory, page: Page):
   }
 
   const fallback = [...WORD_ART_STYLES]
-    .filter(allowed)
+    .filter((option) => allowed(option.id))
     .map((option) => ({ id: option.id, score: contrastScore(option.id, bgLum) }))
     .filter((option) => option.score >= MIN_CONTRAST)
     .sort((a, b) => b.score - a.score);
