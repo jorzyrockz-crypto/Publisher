@@ -175,6 +175,57 @@ check(
   `${CURRENT_RELEASE_ID} / ${CURRENT_RELEASE_LABEL} vs ${CURRENT_RELEASE.id} / ${CURRENT_RELEASE.label}`
 );
 
+/* ── the notes are actually *about* this release ────────────────────────────────────────── */
+// Everything above holds the notes to a good *shape*, and a well-shaped note about a different release passes
+// all of it. That is exactly how six PRs of ruler, grid, tarpapel and template work shipped with notes that
+// still only mentioned Layers and zoom: the shape was fine. So the vocabulary of the work is checked against the
+// copy — not commit subjects (those read like plumbing), but the words a reader would be told.
+
+const COPY = CURRENT_RELEASE.items.map((item) => `${item.title} ${item.detail}`).join(' ');
+const REQUIRED_TOPICS = [
+  {
+    topic: 'rulers and guides',
+    pattern: /\bruler|\bguides?\b/i,
+    why: 'the ruler work is the most visible change in this release',
+  },
+  {
+    topic: 'the grid snapping',
+    pattern: /\bgrid\b[\s\S]{0,80}\bsnap|\bsnap[\s\S]{0,80}\bgrid/i,
+    why: 'a switch that was drawn and wired to nothing is exactly the kind of thing notes exist for',
+  },
+  {
+    topic: 'tarpapel sheets',
+    pattern: /\btarpapel\b/i,
+    why: 'the tarpapel measures differently now',
+  },
+  {
+    topic: 'templates that fit',
+    pattern: /\btemplates?\b/i,
+    why: 'twenty-seven boxes moving is visible on every template page',
+  },
+];
+for (const { topic, pattern, why } of REQUIRED_TOPICS) {
+  check(`the notes mention ${topic}`, pattern.test(COPY), why);
+}
+
+// An item that names no noun a person can act on is a placeholder that passed the shape check.
+check(
+  'no item is a placeholder',
+  CURRENT_RELEASE.items.every((item) => item.title.trim().length >= 12 && item.detail.trim().length >= 60),
+  CURRENT_RELEASE.items
+    .filter((item) => item.title.trim().length < 12 || item.detail.trim().length < 60)
+    .map((item) => item.title)
+    .join(', ')
+);
+
+// The details are the authored voice; a detail that is a commit subject ("fix: ...", "feat(scope): ...") is the
+// generated changelog this release deliberately is not.
+check(
+  'the details read as prose, not as commit subjects',
+  CURRENT_RELEASE.items.every((item) => !/^(fix|feat|chore|refactor|docs|test|build|perf|ci)(\(|:)/i.test(item.title)),
+  CURRENT_RELEASE.items.map((item) => item.title).join(' | ')
+);
+
 const CHIP = readFileSync(new URL('../src/components/statusbar/WhatsNewChip.tsx', import.meta.url), 'utf8');
 const PANEL = readFileSync(new URL('../src/components/statusbar/WhatsNewPanel.tsx', import.meta.url), 'utf8');
 const UTIL = readFileSync(new URL('../src/utils/whatsNew.ts', import.meta.url), 'utf8');
