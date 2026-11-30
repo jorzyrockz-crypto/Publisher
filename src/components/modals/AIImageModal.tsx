@@ -16,9 +16,11 @@ import {
   PROCEDURAL_MOTIFS,
   ProceduralMotif,
   enhancePromptText,
+  ensurePuterReady,
   generateHybridAIImage,
+  normaliseCloudModel,
+  prepareImageForInsert,
 } from '../../utils/aiImageGenerator';
-import { getPollinationsKey, savePollinationsKey } from '../../utils/apiEndpoints';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import {
   Wand2,
@@ -47,17 +49,18 @@ export const AIImageModal: React.FC = () => {
   const [showNegative, setShowNegative] = useState(false);
 
   const [engineMode, setEngineMode] = useState<AIEngineMode>('hybrid');
-  const [cloudModel, setCloudModel] = useState<AICloudModel>('flux');
+  // Anything saved by an older build (`flux`, `turbo`, …) pointed at a provider that now refuses anonymous
+  // calls; those ids map onto Puter rather than leaving the select on an option that no longer exists.
+  const [cloudModel, setCloudModel] = useState<AICloudModel>(() => {
+    try {
+      return normaliseCloudModel(localStorage.getItem('studiopress_cloud_model'));
+    } catch {
+      return 'puter';
+    }
+  });
   const [geminiApiKey, setGeminiApiKey] = useState<string>(() => {
     try {
       return localStorage.getItem('studiopress_gemini_api_key') || '';
-    } catch {
-      return '';
-    }
-  });
-  const [pollinationsKey, setPollinationsKey] = useState<string>(() => {
-    try {
-      return getPollinationsKey();
     } catch {
       return '';
     }
@@ -132,6 +135,19 @@ export const AIImageModal: React.FC = () => {
     setErrorMsg(null);
 
     try {
+      /**
+       * Authenticate once, before the batch fans out.
+       *
+       * A two-image batch runs both generations in parallel, and Puter's free tier needs a signed-in browser. If
+       * each call negotiated that itself, the second would see "not signed in" while the first popup was still
+       * open and open another one. `ensurePuterReady` shares one in-flight promise, so this is the single
+       * popup — and doing it here, not inside the generator, is what keeps the sign-in in front of the spinner
+       * rather than behind two spinners.
+       */
+      if (engineMode !== 'procedural' && cloudModel !== 'gemini') {
+        await ensurePuterReady();
+      }
+
       const seeds = batchCount === 2 ? [baseSeed, baseSeed + 137] : [baseSeed];
       const results = await Promise.all(
         seeds.map((s) =>
@@ -162,15 +178,17 @@ export const AIImageModal: React.FC = () => {
         setErrorMsg('Generation cancelled.');
       } else {
         setErrorMsg(
-          code === 'RATE_LIMITED'
-            ? 'Cloud AI is rate-limited right now (429). Wait a few seconds or switch to Hybrid / Offline Art.'
-            : code === 'AUTH_REQUIRED'
-              ? 'Pollinations now requires an API key. Open the API Keys bar above and paste a key from enter.pollinations.ai — or switch to Auto Hybrid / Offline Art.'
-              : code === 'PAYMENT_REQUIRED'
-                ? 'This Pollinations model needs pollen credits on your key. Use another key or switch to Auto Hybrid / Offline Art.'
-                : code.startsWith('UPSTREAM_')
-                  ? `Pollinations answered ${code.replace('UPSTREAM_', 'HTTP ')} — its free models are down. Auto Hybrid / Offline Art still works.`
-                  : `${code} — Try another Cloud Model or switch to Auto Hybrid / Offline Art.`
+          code === 'OFFLINE'
+            ? "You're offline. Reconnect to use Cloud AI, or switch to Offline Art."
+            : code === 'AUTH_CANCELLED'
+              ? 'Puter sign-in was cancelled. Sign in once to generate free Cloud AI images, or switch to Offline Art.'
+              : code === 'PUTER_TIMEOUT' || code === 'PUTER_UNAVAILABLE'
+                ? 'Puter could not be reached — its script was blocked or is down. Offline Art still works, or try again in a moment.'
+                : code === 'PUTER_IMAGE_LOAD_FAILED' || code === 'PUTER_EMPTY_RESPONSE'
+                  ? 'Puter answered without an image. Try again, or switch to Offline Art.'
+                  : code === 'Request timed out'
+                    ? 'Cloud AI took too long. Try again, or switch to Offline Art.'
+                    : `${code} — Try another Cloud Model or switch to Offline Art.`
         );
       }
     } finally {
@@ -223,11 +241,20 @@ export const AIImageModal: React.FC = () => {
     };
   };
 
-  const handleInsert = (asSticker = false) => {
+  /**
+   * Insert the current image onto the page.
+   *
+   * Async only because of compression: an opaque image is re-encoded to WebP here, which keeps the project save
+   * small (images are stored as data URLs). A sticker, or anything whose background was removed, keeps PNG —
+   * the alpha is the point of it. Everything else about the insert is unchanged.
+   */
+  const handleInsert = async (asSticker = false) => {
     if (!currentResult?.dataUrl) return;
+    const keepsAlpha = asSticker || Boolean(currentResult.bgRemoved);
+    const src = await prepareImageForInsert(currentResult.dataUrl, keepsAlpha);
     const { width, height } = computeInsertSize();
 
-    addImage(currentResult.dataUrl, {
+    addImage(src, {
       name: `${asSticker ? 'Sticker' : 'AI Art'}: ${currentResult.prompt.slice(0, 22)}`,
       width: asSticker ? Math.min(200, width) : width,
       height: asSticker ? Math.min(200, height) : height,
@@ -248,9 +275,11 @@ export const AIImageModal: React.FC = () => {
     setIsAIImageModalOpen(false);
   };
 
-  const handleSetAsBackground = () => {
+  const handleSetAsBackground = async () => {
     if (!currentResult?.dataUrl) return;
-    addImage(currentResult.dataUrl, {
+    // A backdrop is always opaque, so it always compresses.
+    const src = await prepareImageForInsert(currentResult.dataUrl, false);
+    addImage(src, {
       name: `Page Background: ${currentResult.prompt.slice(0, 20)}`,
       x: 0,
       y: 0,
@@ -292,7 +321,7 @@ export const AIImageModal: React.FC = () => {
               <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
                 <span>AI Image Studio</span>
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#efeafd] text-[#5c4bb8]">
-                  Flux + Gemini + Cutout
+                  Puter + Gemini + Cutout
                 </span>
               </h2>
               <p className="text-[11px] text-slate-500">
@@ -343,12 +372,18 @@ export const AIImageModal: React.FC = () => {
                   onClick={() => setShowKeyBar(!showKeyBar)}
                   className="text-[10px] font-bold text-[#5c4bb8] hover:underline"
                 >
-                  {geminiApiKey || pollinationsKey ? 'API Keys Set ✓' : '+ API Keys (Optional)'}
+                  {geminiApiKey ? 'Gemini key set ✓' : '+ Gemini key (optional)'}
                 </button>
               </div>
 
+              {/* Puter needs no key, so this bar exists for one provider only now. It is opened from here or by
+                  choosing Gemini as the cloud model. */}
               {showKeyBar && (
                 <div className="p-2 rounded-xl bg-[#efeafd] border border-[#d3c9f9] flex flex-wrap items-center gap-1.5">
+                  <p className="w-full text-[10px] leading-snug text-[#4a3f9e]">
+                    <b>Puter Free AI</b> needs no key — just one browser sign-in. A Gemini key is only required for
+                    the Gemini model.
+                  </p>
                   <input
                     type="password"
                     value={geminiApiKey}
@@ -363,18 +398,6 @@ export const AIImageModal: React.FC = () => {
                       }
                     }}
                     placeholder="Paste Gemini API key..."
-                    className="flex-1 min-w-[130px] bg-white border border-[#d3c9f9] rounded-lg px-2 py-1 text-[10.5px] outline-none"
-                  />
-                  <input
-                    type="password"
-                    value={pollinationsKey}
-                    onChange={(e) => {
-                      // Pollinations now gates generation behind a key; stored per
-                      // browser and appended as ?key= to every image request.
-                      setPollinationsKey(e.target.value);
-                      savePollinationsKey(e.target.value);
-                    }}
-                    placeholder="Paste Pollinations key (enter.pollinations.ai)"
                     className="flex-1 min-w-[130px] bg-white border border-[#d3c9f9] rounded-lg px-2 py-1 text-[10.5px] outline-none"
                   />
                   <button
@@ -421,14 +444,29 @@ export const AIImageModal: React.FC = () => {
                       Cloud Model
                     </label>
                     {cloudModel === 'gemini' && (
-                      <span className="text-[10px] text-amber-600 font-medium">
-                        Requires Google Cloud Billing
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowKeyBar(true)}
+                        className="text-[10px] font-bold text-[#5c4bb8] hover:underline"
+                      >
+                        {geminiApiKey ? 'Gemini key set ✓' : 'Paste Gemini key →'}
+                      </button>
                     )}
                   </div>
                   <select
                     value={cloudModel}
-                    onChange={(e) => setCloudModel(e.target.value as AICloudModel)}
+                    onChange={(e) => {
+                      const next = normaliseCloudModel(e.target.value);
+                      setCloudModel(next);
+                      try {
+                        localStorage.setItem('studiopress_cloud_model', next);
+                      } catch {
+                        // Private mode: the choice simply does not persist.
+                      }
+                      // Choosing Gemini is a request for its key input, so the bar opens with it rather than
+                      // leaving the user to find a separate toggle.
+                      if (next === 'gemini') setShowKeyBar(true);
+                    }}
                     className="w-full rounded-xl border border-[#e5e9ee] bg-slate-50 hover:bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#b3a4f2]"
                   >
                     {AI_CLOUD_MODELS.map((m) => (
@@ -437,6 +475,10 @@ export const AIImageModal: React.FC = () => {
                       </option>
                     ))}
                   </select>
+                  {/* The one line that answers "do I need a key?" before it is asked. */}
+                  <p className="mt-1 text-[10px] leading-snug text-slate-500">
+                    {AI_CLOUD_MODELS.find((m) => m.id === cloudModel)?.description}
+                  </p>
                 </div>
               )}
             </div>
@@ -835,7 +877,7 @@ export const AIImageModal: React.FC = () => {
                     Ready to Create Artwork
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Pick <strong>Photo</strong>, <strong>Clipart / Sticker</strong>, <strong>Logo</strong>, or <strong>Poster Backdrop</strong> — generate freely with <strong>Flux.1</strong>, customize aspect ratios, or remove backgrounds for die-cut stickers.
+                    Pick <strong>Photo</strong>, <strong>Clipart / Sticker</strong>, <strong>Logo</strong>, or <strong>Poster Backdrop</strong> — generate freely with <strong>Puter</strong>, customize aspect ratios, or remove backgrounds for die-cut stickers.
                   </p>
                 </div>
               )}
@@ -850,13 +892,13 @@ export const AIImageModal: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        setCloudModel('flux');
+                        setCloudModel('puter');
                         setErrorMsg(null);
                         handleGenerate();
                       }}
                       className="px-2.5 py-1 rounded-lg bg-[#6e56cf] text-white font-bold text-[10px] whitespace-nowrap hover:bg-[#5c4bb8] transition cursor-pointer flex-shrink-0"
                     >
-                      Switch to Flux.1 Free
+                      Switch to Puter Free AI
                     </button>
                   )}
                 </div>

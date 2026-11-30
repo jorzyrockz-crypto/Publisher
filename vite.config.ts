@@ -60,11 +60,6 @@ export default defineConfig({
     port: 5173,
     allowedHosts: true,
     proxy: {
-      '/api/pollinations': {
-        target: 'https://image.pollinations.ai',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/pollinations/, ''),
-      },
       '/api/clipart-free': {
         target: 'https://clipart.free',
         changeOrigin: true,
