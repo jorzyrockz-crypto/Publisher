@@ -72,6 +72,12 @@ const inspectorCount = (read('src/components/sidebar/PropertiesPanel.tsx').match
 check(`the Inspector still has at most the ${INSPECTOR_BASELINE} popovers it had when the panel landed`, inspectorCount <= INSPECTOR_BASELINE, String(inspectorCount));
 console.log(`colour panel: Inspector popovers ${inspectorCount} / ${INSPECTOR_BASELINE} baseline (migration ratchet)`);
 
+// ── The document-wide scheme switcher stays visible and identifies the applied scheme ─────────
+const brand = read('src/components/workspace/DesignerBrandPanel.tsx');
+check('the workspace exposes document colour schemes in the Brand panel', /subTab === 'schemes'/.test(brand) && /COLOR_SCHEMES\.map/.test(brand));
+check('the active document scheme is exposed accessibly', /aria-pressed=\{active\}/.test(brand) && /project\.colorScheme === scheme\.id/.test(brand));
+check('the applied scheme is visibly identified', /active && \(/.test(brand) && />\s*Active\s*</.test(brand));
+
 // ── The request covers every kind of colour ────────────────────────────────────────────────────
 const types = read('src/types/colourControl.ts');
 for (const kind of ['page-fill', 'shape', 'text', 'wordart']) {
