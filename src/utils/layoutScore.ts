@@ -178,16 +178,63 @@ function scoreHierarchy(elements: PublisherElement[]): number {
   return ratioScore(sizes[0] / Math.max(1, sizes[1]));
 }
 
-/** Room to breathe: 45–70% of the page covered is the comfortable band for print. */
+/**
+ * Area actually covered by visible content. Overlapping objects are one patch of ink, not
+ * several: summing their boxes made layered cards and text over photos look artificially crowded.
+ */
+function coveredArea(elements: PublisherElement[], pageW: number, pageH: number): number {
+  const rectangles = elements
+    .filter((el) => el.visible !== false && !isPageBackground(el, pageW, pageH))
+    .map((el) => ({
+      left: Math.max(0, el.x),
+      right: Math.min(pageW, el.x + el.width),
+      top: Math.max(0, el.y),
+      bottom: Math.min(pageH, el.y + el.height),
+    }))
+    .filter((rect) => rect.right > rect.left && rect.bottom > rect.top);
+
+  const xEdges = [...new Set(rectangles.flatMap((rect) => [rect.left, rect.right]))]
+    .sort((a, b) => a - b);
+  let area = 0;
+
+  for (let i = 0; i < xEdges.length - 1; i += 1) {
+    const left = xEdges[i];
+    const right = xEdges[i + 1];
+    if (right <= left) continue;
+
+    const intervals = rectangles
+      .filter((rect) => rect.left < right && rect.right > left)
+      .map((rect) => [rect.top, rect.bottom] as const)
+      .sort((a, b) => a[0] - b[0]);
+
+    let coveredHeight = 0;
+    let start = 0;
+    let end = 0;
+    let hasInterval = false;
+    for (const [top, bottom] of intervals) {
+      if (!hasInterval) {
+        start = top;
+        end = bottom;
+        hasInterval = true;
+      } else if (top <= end) {
+        end = Math.max(end, bottom);
+      } else {
+        coveredHeight += end - start;
+        start = top;
+        end = bottom;
+      }
+    }
+    if (hasInterval) coveredHeight += end - start;
+    area += (right - left) * coveredHeight;
+  }
+
+  return area;
+}
+
+/** Room to breathe: 35–72% of the page covered is the comfortable band for print. */
 function scoreWhitespace(elements: PublisherElement[], pageW: number, pageH: number): number {
   const pageArea = Math.max(1, pageW * pageH);
-  let ink = 0;
-  elements.forEach((el) => {
-    if (el.visible === false) return;
-    if (isPageBackground(el, pageW, pageH)) return;
-    ink += Math.min(el.width, pageW) * Math.min(el.height, pageH);
-  });
-  const coverage = Math.min(1, ink / pageArea);
+  const coverage = clamp01(coveredArea(elements, pageW, pageH) / pageArea);
   const low = 0.35;
   const high = 0.72;
   if (coverage >= low && coverage <= high) return 1;
