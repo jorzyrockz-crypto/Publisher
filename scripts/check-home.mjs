@@ -361,6 +361,74 @@ const ok = (cond, msg, extra = '') => {
     'the strong light glass alpha left its contrast budget');
 }
 
+
+/* 8. the release banner: the news gets the hero, and reuses what already exists to do it */
+{
+  const hero = readFileSync('src/components/home/HomeHero.tsx', 'utf8');
+  const banner = readFileSync('src/components/home/HomeWhatsNewBanner.tsx', 'utf8');
+  const panel = readFileSync('src/components/statusbar/WhatsNewPanel.tsx', 'utf8');
+  const css = readFileSync('src/index.css', 'utf8');
+
+  ok(hero.includes('<HomeWhatsNewBanner />'), 'the release banner is not mounted in the hero');
+  ok(
+    hero.indexOf('<HomeWhatsNewBanner />') < hero.indexOf('What will you design today?'),
+    'the banner has to sit above the question — news below the fold is not news'
+  );
+
+  // The art is the release's own group banner. A second hand-made illustration is exactly the thing that goes
+  // stale the first time the notes are rewritten, and it would be new bytes on the wire for no new meaning.
+  ok(
+    /src=["'{]?[^>]*whats-new\/look-clay\.webp/.test(banner),
+    'the banner must use the release art that already ships'
+  );
+  ok(
+    !/whats-new\/(?!look-clay)/.test(banner.replace(/src=\{[^}]*\}/g, '')),
+    'the banner references a second image asset'
+  );
+  ok(
+    /loading="lazy"/.test(banner) && /decoding="async"/.test(banner),
+    'a hero image on the first screen still has to opt out of blocking the paint'
+  );
+  ok(
+    /alt=""/.test(banner) && /aria-hidden="true"/.test(banner),
+    'the art is decorative: the headline already says what the banner is'
+  );
+
+  // One gesture, one key. A banner with its own "seen" flag is how a dot ends up outliving the reading.
+  ok(banner.includes('markReleaseSeen'), 'opening the notes from the banner must mark the release read');
+  ok(
+    !/localStorage\.setItem\(\s*['"]studiopress\.seenRelease/.test(banner),
+    'the banner must not write the seen key itself — that is the shared helper’s job'
+  );
+  ok(
+    /sessionStorage/.test(banner) && !/localStorage\.setItem\([^)]*ReleaseDismissed/.test(banner),
+    'hiding the banner is a session decision, not a saved preference'
+  );
+
+  // The copy that would otherwise be permanent debt: the notes are a lazy chunk, and Home is the entry bundle.
+  ok(
+    /lazy\(\(\) =>\s*\n?\s*import\('\.\.\/statusbar\/WhatsNewPanel'\)/.test(banner),
+    'the notes must stay a lazy chunk — Home is in the entry bundle (see check:perf)'
+  );
+  ok(
+    !banner.includes('whatsNewRelease'),
+    'the banner must not import the release copy into the entry bundle'
+  );
+
+  // One card, two anchors. The chip on the bottom edge opens upward; the banner opens downward.
+  ok(/drop\?: 'up' \| 'down'/.test(panel), 'the notes card gained no way to be anchored from below');
+  ok(
+    /drop === 'down' \? 'top-full/.test(panel),
+    'the notes open in the wrong direction from the banner'
+  );
+  ok(/drop = 'up'/.test(panel), 'the status bar must keep opening upward by default');
+
+  // The ground and the scrim, in both themes: the headline sits on a photograph.
+  ok(css.includes('.home-release {'), 'the banner has no ground of its own');
+  ok(css.includes('.home-release-scrim'), 'the banner has no scrim, so the headline sits on raw art');
+  ok(/html\.dark \.home-release-scrim/.test(css), 'the scrim has no dark variant');
+}
+
 console.log(`${total} assertions`);
 console.log(fail === 0 ? 'ALL CHECKS PASSED' : `${fail} FAILURES`);
 process.exitCode = fail === 0 ? 0 : 1;

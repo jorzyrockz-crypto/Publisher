@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, X } from 'lucide-react';
 import { TEMPLATES } from '../../constants/templates';
 import { HomeShortcuts } from './HomeShortcuts';
+import { HomeWhatsNewBanner } from './HomeWhatsNewBanner';
 
 /**
  * The top of Home: the question, the search, and the six formats people actually start from.
@@ -13,6 +14,10 @@ import { HomeShortcuts } from './HomeShortcuts';
  * The search is the hero's real content — it filters the grid below as you type, so there is no
  * submit button and nothing to navigate to, and no caption line under it either: the gallery's own
  * heading counts what matched. The count survives as a live region for screen readers.
+ *
+ * The release banner sits above the question rather than below the shortcuts: it is news, and news
+ * that has scrolled past the fold is not news. It is also the one thing on this screen that is
+ * allowed to disappear — dismissing it leaves the hero exactly as it was before the banner existed.
  */
 export const HomeHero: React.FC<{
   query: string;
@@ -21,6 +26,10 @@ export const HomeHero: React.FC<{
 }> = ({ query, onQueryChange, resultCount }) => {
   return (
     <section className="pt-1 text-center">
+      <div className="mb-6 text-left">
+        <HomeWhatsNewBanner />
+      </div>
+
       <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink sm:text-3xl">
         What will you design today?
       </h1>
