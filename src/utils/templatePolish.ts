@@ -6,7 +6,7 @@ import type {
   TextElement,
 } from "../types/publisher";
 import type { TemplateCategory } from "../constants/templates";
-import { textBackdrop } from "./layoutScore";
+import { coveredArea, textBackdrop } from "./layoutScore";
 import { contrastRatio, relativeLuminance } from "./documentPalette";
 import {
   artworkFor,
@@ -401,19 +401,16 @@ function relieveDensity(
   elements: PublisherElement[],
   stats: PolishStats,
 ): PublisherElement[] {
-  const pageArea = page.width * page.height;
-  const ink = elements.reduce((sum, el) => {
-    if (el.visible === false || isBackgroundShape(el, page)) return sum;
-    return sum + el.width * el.height;
-  }, 0);
-  if (ink / pageArea <= 0.78) return elements;
+  const pageArea = Math.max(1, page.width * page.height);
+  const initialCoverage = coveredArea(elements, page.width, page.height) / pageArea;
+  if (initialCoverage <= 0.78) return elements;
 
   // Shrink the biggest decorations (shapes, not text or pictures) a little, keeping their
-  // centres, until the page is back inside the comfortable band. A locked element is furniture
-  // the author pinned — a border rule, a band — and resizing it is exactly what locking prevents.
-  const pad = page.width * page.height * 0.04;
+  // centres, until actual covered area is back inside the comfortable band. Overlapping layers
+  // are not counted twice, and a fully covered decoration is left alone if shrinking it reveals
+  // no additional whitespace. Locked furniture remains untouched.
   let working = elements;
-  let inkNow = ink;
+  let covered = coveredArea(working, page.width, page.height);
   const decorations = elements
     .filter(
       (el): el is ShapeElement =>
@@ -422,15 +419,12 @@ function relieveDensity(
     .sort((a, b) => b.width * b.height - a.width * a.height);
 
   for (const decoration of decorations.slice(0, 3)) {
-    if (inkNow / pageArea <= 0.72) break;
-    const scale = 0.88;
-    const w = Math.round(decoration.width * scale);
-    const h = Math.round(decoration.height * scale);
+    if (covered / pageArea <= 0.72) break;
+    const w = Math.max(1, Math.round(decoration.width * 0.88));
+    const h = Math.max(1, Math.round(decoration.height * 0.88));
     const cx = decoration.x + decoration.width / 2;
     const cy = decoration.y + decoration.height / 2;
-    inkNow -= decoration.width * decoration.height;
-    inkNow += w * h;
-    working = working.map((el) =>
+    const candidate = working.map((el) =>
       el.id === decoration.id
         ? {
             ...el,
@@ -441,8 +435,11 @@ function relieveDensity(
           }
         : el,
     );
+    const nextCovered = coveredArea(candidate, page.width, page.height);
+    if (nextCovered >= covered) continue;
+    working = candidate;
+    covered = nextCovered;
     stats.lightened += 1;
-    void pad;
   }
   return working;
 }
