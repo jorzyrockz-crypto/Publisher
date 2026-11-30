@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { parseIccProfile, ICC_PROFILE_MAX_BYTES } from '../src/utils/iccProfiles.ts';
 
-function makeProfile(space = 'RGB ', description = 'Studio Test'): ArrayBuffer {
+function makeProfile(space = 'RGB ', description = 'Studio Test') {
   const bytes = new Uint8Array(168);
   const view = new DataView(bytes.buffer);
   const ascii = (offset, value) => {
