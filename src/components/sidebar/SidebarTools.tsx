@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { AssetPackPanel } from './AssetPackPanel';
 import { SchoolClipartPanel } from './SchoolClipartPanel';
+import { ART_SOURCES } from '../../constants/artSources';
 
 /**
  * Tools — the jobs that begin with material, not with a blank page.
@@ -180,7 +181,22 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
   }
 
   return (
-    <div className="px-3 pt-2.5 pb-2.5 border-b border-[#eef1f5] shrink-0">
+    <div className={`px-3 pt-2.5 pb-2.5 shrink-0 ${showLabel ? 'border-b border-[#eef1f5]' : ''}`}>
+      {/*
+        The list's own intro, in the drawer, when the drawer is the only thing on screen.
+
+        The cards below are jobs; two of them are libraries, and a reader who has just come from Stock has no way to
+        tell which is which from a picture and a two-word hint. One sentence, and the order of the list stops being a
+        puzzle: "Art packs are a *set*. For one piece at a time, Stock searches nine libraries." The compact card still
+        carries the short form, because it has no room for a paragraph.
+      */}
+      {!compact && (
+        <p className="mb-2 text-[10px] leading-snug text-[#8a94a0]">
+          <span className="font-bold text-[#6a7682]">{ART_SOURCES.kit.label}</span> means a set that matches:
+          backdrops, frames and the stickers cut for them. For one piece at a time,{' '}
+          <span className="font-bold text-[#6a7682]">{ART_SOURCES.stock.label}</span> searches the libraries.
+        </p>
+      )}
       {showLabel && (
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-[9px] font-bold uppercase tracking-[0.09em] text-[#9aa4b0]">
@@ -237,9 +253,18 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
           compact={compact}
           onClick={() => setIsTarpapelModalOpen(true)}
         />
+        {/*
+          A kit, and the card says so.
+
+          The hint used to list the layers — "Backdrops, frames, stickers" — which is what a kit *contains* and not what
+          makes it one: a reader comparing it with Stock read two product names and two inventories. "A set that
+          matches" is the distinction, and it is the same string Home's shelf and the drawer's own header use, from
+          `constants/artSources`. Three surfaces, one sentence, so nobody has to work out whether "art packs" and
+          "asset packs" are the same thing.
+        */}
         <ToolBanner
-          title="Story Kit"
-          hint={compact ? 'Art packs' : 'Backdrops, frames, stickers'}
+          title={ART_SOURCES.kit.label}
+          hint={compact ? 'Sets' : ART_SOURCES.kit.hint}
           art="storykit"
           theme={theme}
           tone="teal"
@@ -257,7 +282,7 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
         />
         <ToolBanner
           title="School Clipart"
-          hint={compact ? '24 pieces' : 'Corners, ribbons, seals, props'}
+          hint={compact ? '24 pieces' : 'Part of Studio graphics, not a kit'}
           art="storykit"
           theme={theme}
           tone="violet"

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Download, Loader2, Package, Plus, Trash2 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
+import { ART_SOURCES } from '../../constants/artSources';
 import {
   FEATURED_PACK_ZIP,
   getAssetUrl,
@@ -94,9 +95,12 @@ export const StoryKitsSection: React.FC = () => {
             <Package size={14} className="text-accent-ink" />
             Story Kits
           </h2>
-          <p className="text-meta text-ink-muted">
-            Backdrops, frames, stickers and badges drawn to be used together.
-          </p>
+          {/*
+            The same sentence the Tools card carries (`constants/artSources`). It used to be a fourth phrasing of the
+            same product — "asset packs" here, "art packs" on the card, "Backdrops, frames, stickers" in the drawer —
+            which asked the reader to work out they were one thing.
+          */}
+          <p className="text-meta text-ink-muted">{ART_SOURCES.kit.blurb}</p>
         </div>
         <div className="flex items-center gap-2">
           <a

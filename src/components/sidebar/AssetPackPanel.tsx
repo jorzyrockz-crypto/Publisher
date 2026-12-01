@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Box, Download, Layers, Loader2, Package, Search, Trash2 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
+import { ART_SOURCES } from '../../constants/artSources';
 import {
   AssetPackError,
   FEATURED_PACK_ZIP,
@@ -285,10 +286,15 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
               <Box size={14} className="text-accent" />
               <span className="truncate">{activePack?.name ?? 'Asset packs'}</span>
             </div>
+            {/*
+              The kit's own line stays a count — it is about *this* pack. What is new is the sentence under the empty
+              state, which is where a reader who expected Stock lands: an installed pack is offline and matched, a
+              searched one is neither.
+            */}
             <div className="text-[11px] text-ink-muted">
               {activePack
                 ? `${total} pieces · v${activePack.version}${activePack.source === 'installed' ? ' · offline' : ' · included'}`
-                : 'Nothing installed yet'}
+                : `Nothing installed — ${ART_SOURCES.kit.hint.toLowerCase()}, browsed by layer`}
             </div>
           </div>
           {activePack?.source === 'installed' && (

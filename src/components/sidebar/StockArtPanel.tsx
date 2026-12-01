@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { SAMPLE_GRAPHICS } from '../../constants/sampleGraphics';
 import { useResizablePanel, useWindowWidth } from '../../hooks/useResizablePanel';
+import { ART_SOURCES } from '../../constants/artSources';
 import {
   ClipartFreeItem,
   fetchClipartAsDataUrl,
@@ -724,7 +725,7 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         SAMPLE_GRAPHICS.map((g) => ({
           uid: `builtin-${g.id}`,
           source: 'builtin',
-          sourceLabel: 'Built-in',
+          sourceLabel: ART_SOURCES.studio.label,
           title: g.name,
           // The tile paints ~96 px; `thumbSrc` is the ≤400 px rendition, `src` stays for placement.
           thumbUrl: g.thumbSrc ?? g.src,
@@ -801,7 +802,7 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     ).map((g) => ({
       uid: `builtin-${g.id}`,
       source: 'builtin' as const,
-      sourceLabel: 'Built-in',
+      sourceLabel: ART_SOURCES.studio.label,
       title: g.name,
       thumbUrl: g.thumbSrc ?? g.src,
       isSvg: g.src.startsWith('data:image/svg+xml'),
@@ -1243,7 +1244,13 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   // unless you are looking at one — a row of eight "(0)" chips tells the user nothing.
   const sourceTabs: Array<{ id: StockSourceFilter; label: string; title: string; count: number }> = [
     { id: 'all', label: 'All', title: 'Every source', count: totalAllCount },
-    { id: 'builtin', label: 'Built-in', title: 'StudioPress graphics', count: builtinItems.length },
+    /*
+      The one tab whose name is a distinction rather than a library.
+      Shipped art sits in Stock so a search for "border" does not send anyone to another drawer — but it is not a
+      library among libraries, so the tab says whose it is instead of saying "Built-in", which describes how it is
+      bundled rather than what it is.
+    */
+    { id: 'builtin', label: 'Studio', title: ART_SOURCES.studio.blurb, count: builtinItems.length },
     {
       id: 'clipartfree',
       label: 'Clipart',
@@ -1319,10 +1326,18 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           </div>
           <div>
             <h3 className="text-lead font-semibold text-ink leading-tight">
-              Stock Art & Clipart
+              {ART_SOURCES.stock.label}
             </h3>
+            {/*
+              The subtitle used to count sources — "Unified search across 9 sources" — which says how the drawer works
+              and not what it is for. It now carries the distinction that sends a reader here rather than to Story Kit:
+              one piece at a time, no set to keep. The source count moved into the tab row, where the tabs *are* the
+              sources and already carry their own counts.
+            */}
             <p className="text-2xs text-ink-muted leading-tight">
-              Unified search across {pexelsConfigured === true ? 10 : 9} sources
+              {embedded
+                ? ART_SOURCES.stock.hint
+                : `${ART_SOURCES.stock.hint} · ${pexelsConfigured === true ? 10 : 9} libraries`}
             </p>
           </div>
         </div>
