@@ -87,6 +87,52 @@ honest word than *built-in*: it says where they came from without claiming they 
 (what the art is for) and the origin (where this copy came from) are two different questions, and conflating them is
 what produced the false sentence.
 
+## Do zipped kits show up in Stock's search?
+
+They did not — and neither did the included ones. Stock's search model was the studio catalogue plus nine network
+libraries; `All` mixed only those. A kit's pieces were reachable exclusively through the Kit drawer, by layer, one kit at
+a time, which meant a reader who typed "sea" into Stock was told there was no sea on their machine while three sea
+backdrops sat in an installed pack.
+
+**Zipped is an origin, not a hiding place.** Both origins go through `listAssetPacks`, so both are indexed:
+
+| | before | after |
+| --- | --- | --- |
+| Kits tab | — | **Kits** (`listAssetPacks` → every piece, filtered by `matchesPieceQuery`) |
+| `All` view | studio + 9 libraries | + kit pieces **when there is a query** |
+| Placing a piece | by layer, in the Kit drawer only | by layer, from either surface |
+
+Three decisions worth stating:
+
+- **Kits join `All` only for a search.** Browsing everything is the Kit drawer's job; 57 extra tiles in the empty-query
+  grid would bury the studio catalogue behind art that already has a drawer of its own.
+- **The tile carries the layer.** `Under the Sea · backdrop` — because the same drawing can be a sticker on one page and
+  a border on another, and the picture does not say which.
+- **No die-cut-sticker shortcut on a kit piece.** That button overrides the element's role; a kit piece's layer is the
+  whole point of it arriving correctly.
+
+### One placement function, because two drift
+
+The Kit drawer had thirty lines computing where a piece lands. Fine while it was the only door. With a second door, a
+frame picked by layer would be page-wide and the same frame found by typing would be a 220 px chip — the same drawing,
+two results. So the rules moved to **`utils/kitPlacement.ts`**, a pure function with no DOM, called by both panels:
+
+| layer | x / y | size | fit | z |
+| --- | --- | --- | --- | --- |
+| backdrop | 0, 0 | the page | cover | **0** — behind everything, locked |
+| frame, `fit: 'page'` | 0, 0 | the page | **fill** — a frame inset from the edge is not a frame | 20 |
+| frame, strip | hugging its slot | spans the edge | contain | 20 |
+| sticker / badge | centred | ≤ 260 / ≤ 180 | contain | 20 |
+
+Every piece also arrives *pristine*: no placeholder plate, crop, zoom or border, because those defaults belong to images
+the reader is framing, and a kit piece was drawn right.
+
+**The gate found a real bug while being written.** A strip's orientation came from its `slot`. But in the shipped kits
+the two disagree: *Hanging Canopy Leaves* is 1024 × 408 (a horizontal garland) and declares `slot: 'top'`; *Side Ivy
+Border* is 244 × 1024 and declares `slot: 'left'`. Asking for a side border in `check:art-sources` returned a **2819 px**
+wide strip on a 794 px page. Orientation now comes from the artwork's own ratio and `slot` decides only which edge it
+hugs — and both dimensions are clamped to the page, because a frame that leaves the paper is not a frame.
+
 ## Where the copy lives
 
 `src/constants/artSources.ts` — one record per family, with `label` (what the drawer is called), `hint` (the card's
@@ -120,9 +166,11 @@ therefore holds three things:
    frame → sticker → badge; the studio catalogue really is dozens, not thousands. And the copy no longer says
    "offline", because a shipped kit's artwork is not offline until it has been fetched.
 
-Five mutations were reverted into the tree and each failed by name: the inventory hint returning to the card, the
+Eight mutations were reverted into the tree and each failed by name: the inventory hint returning to the card, the
 source count returning as Stock's subtitle, the Studio tab being renamed back to `Built-in`, the "installed and
-offline" claim returning to the model, and Home's shelf re-typing the origin badge instead of reading it.
+offline" claim returning to the model, Home's shelf re-typing the origin badge, slot-only strip orientation (the
+overflow bug), a ground that is neither behind nor locked, and a kit branch made unreachable with `if (false && …)` —
+that last one is why the gate now asserts the branch is *reachable*, not merely that its text exists.
 
 ## Not done, and why
 

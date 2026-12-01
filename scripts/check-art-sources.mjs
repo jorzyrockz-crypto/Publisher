@@ -15,7 +15,8 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { ART_SOURCE_DOORS, ART_SOURCES } from '../src/constants/artSources.ts';
-import { BUILTIN_PACKS } from '../src/utils/assetStore.ts';
+import { BUILTIN_PACKS, matchesPieceQuery, listKitPieces } from '../src/utils/assetStore.ts';
+import { piecePlacement, PRISTINE_PIECE, LAYER_NOUN } from '../src/utils/kitPlacement.ts';
 
 let passed = 0;
 const failures = [];
@@ -210,6 +211,198 @@ check(
   'and Stock opens as a drawer pane too, not a dialog',
   /StockArtPanel embedded/.test(read(RAIL)),
   'stock door'
+);
+
+/* ── 4. a kit piece is findable, and lands by its layer ─────────────────────────────── */
+
+/*
+ * "Zipped" is an origin, not a hiding place.
+ *
+ * A kit installed from a `.zip` lives in IndexedDB, an included one lives in the build, and both are read through
+ * `listAssetPacks` — so both are searchable from Stock, and a piece found by typing has to arrive exactly where the
+ * same piece picked by layer arrives. These checks are behavioural: they run the real index and the real placement.
+ */
+/*
+ * Node has no origin, so the reader's relative `./asset-packs/...` URLs have to be resolved by hand. Stubbing `fetch`
+ * rather than reading the manifests directly keeps the *real* path under test: `listAssetPacks` → `fetchBuiltinPacks`
+ * → the same parser the app uses, so a manifest that stops parsing fails here rather than only in a browser.
+ */
+const manifestCache = new Map();
+globalThis.fetch = async (url) => {
+  const path = String(url).replace(/^\.\//, '');
+  if (!manifestCache.has(path)) {
+    const file = `public/${path}`;
+    if (!existsSync(file)) throw new Error(`not found: ${path}`);
+    manifestCache.set(path, readFileSync(file, 'utf8'));
+  }
+  const body = manifestCache.get(path);
+  return { ok: true, json: async () => JSON.parse(body) };
+};
+
+const pieces = await listKitPieces();
+check('every kit on this device is indexed as pieces', pieces.length > 40, `${pieces.length} pieces`);
+check(
+  'and the index covers the included kits, which are never installed',
+  BUILTIN_PACKS.every((pack) => pieces.some((piece) => piece.pack.packId === pack.packId)),
+  'included kit missing from the index'
+);
+check(
+  'a piece carries its pack, so the full-size artwork can still be read',
+  pieces.every((piece) => Boolean(piece.pack.baseUrl) || piece.pack.source === 'installed'),
+  'pack not carried'
+);
+
+/* Query matching, run against the real manifests. */
+const sea = pieces.filter((piece) => matchesPieceQuery(piece.asset, 'sea'));
+const corner = pieces.filter((piece) => matchesPieceQuery(piece.asset, 'corner'));
+const borders = pieces.filter((piece) => matchesPieceQuery(piece.asset, 'border'));
+check('a word from the art finds pieces', sea.length >= 2, `${sea.length} for "sea"`);
+check('and a word from the manifest tags finds them too', corner.length >= 1, `${corner.length} for "corner"`);
+check(
+  'a layer word finds that layer, because no manifest tags a piece with what it is',
+  borders.length > 0 && borders.every((piece) => piece.asset.layer === 'frame'),
+  `${borders.length} frames for "border"`
+);
+check('an empty query matches everything, as an index must', matchesPieceQuery(pieces[0].asset, '   '));
+
+/* Placement, run as a pure function against each layer. */
+const page = { width: 794, height: 1123 };
+const backdrop = pieces.find((piece) => piece.asset.layer === 'backdrop');
+const pageFrame = pieces.find((piece) => piece.asset.layer === 'frame' && piece.asset.fit === 'page');
+const sticker = pieces.find((piece) => piece.asset.layer === 'sticker');
+check('there is one of each kind to place', Boolean(backdrop && pageFrame && sticker), 'manifest shape');
+
+const ground = piecePlacement(backdrop.asset, page);
+check(
+  'a ground becomes the page: origin, page size, filled, behind everything, locked',
+  ground.x === 0 &&
+    ground.y === 0 &&
+    ground.width === page.width &&
+    ground.height === page.height &&
+    ground.objectFit === 'cover' &&
+    ground.zIndex === 0 &&
+    ground.locked === true,
+  JSON.stringify(ground)
+);
+if (pageFrame) {
+  const frame = piecePlacement(pageFrame.asset, page);
+  check(
+    'a page-drawn frame stretches to the paper rather than being fitted to its width',
+    frame.width === page.width && frame.height === page.height && frame.objectFit === 'fill',
+    JSON.stringify(frame)
+  );
+}
+const sideBorder = pieces.find((piece) => piece.asset.layer === 'frame' && piece.asset.slot === 'left');
+const topBorder = pieces.find((piece) => piece.asset.layer === 'frame' && piece.asset.slot === 'top');
+if (sideBorder) {
+  const edge = piecePlacement(sideBorder.asset, page);
+  check(
+    'a tall side border spans the height and hugs its own edge',
+    edge.height === page.height && edge.x === 0 && edge.width < page.width,
+    JSON.stringify(edge)
+  );
+  const flipped = piecePlacement({ ...sideBorder.asset, slot: 'right' }, page);
+  check(
+    'and hugs the other edge when its slot says so, without leaving the page',
+    flipped.x + flipped.width === page.width && flipped.x > 0,
+    JSON.stringify(flipped)
+  );
+}
+if (topBorder) {
+  const strip = piecePlacement(topBorder.asset, page);
+  check(
+    'a wide strip spans the width, whatever its slot claims',
+    strip.width === page.width && strip.x === 0 && strip.height <= page.height,
+    JSON.stringify(strip)
+  );
+  /*
+   * The disagreement that was a real bug: a 1024 × 408 garland declaring a vertical slot used to be computed as
+   * `pageH × ratio` — wider than the page — with its edge clamped to zero.
+   */
+  const forced = piecePlacement({ ...topBorder.asset, slot: 'right' }, page);
+  check(
+    'and a horizontal strip forced into a vertical slot still lands inside the page',
+    forced.width <= page.width && forced.height <= page.height && forced.x >= 0 && forced.y >= 0,
+    JSON.stringify(forced)
+  );
+}
+const chip = piecePlacement(sticker.asset, page);
+check(
+  'a sticker lands centred at a readable size, not at the origin',
+  chip.x > 0 && chip.y > 0 && chip.width <= 260 && chip.height <= 260,
+  JSON.stringify(chip)
+);
+check(
+  'and every piece arrives pristine — no placeholder plate, crop or zoom',
+  Object.entries(PRISTINE_PIECE).every(([key, value]) => chip[key] === value),
+  JSON.stringify(PRISTINE_PIECE)
+);
+check(
+  'a badge is smaller than a sticker, because it is furniture',
+  (() => {
+    const badge = pieces.find((piece) => piece.asset.layer === 'badge');
+    if (!badge) return true;
+    const placed = piecePlacement(badge.asset, page);
+    return Math.max(placed.width, placed.height) <= 180;
+  })(),
+  'badge size'
+);
+check('the layer nouns a result is labelled with are all defined', Object.keys(LAYER_NOUN).length === 4);
+
+/* One placement path, not two. */
+const kitPanel = stripComments(read(KIT));
+check(
+  'the kit drawer places through the shared function',
+  /addImage\(src, piecePlacement\(asset, activePage\)\)/.test(kitPanel) &&
+    !/asset\.layer === 'backdrop'/.test(kitPanel),
+  'placement still written twice'
+);
+
+/* The search surface. */
+const stockCode = stripComments(read(STOCK));
+check(
+  'Stock indexes the kits through the same list the picker renders',
+  /listAssetPacks\(\)/.test(stockCode) && /matchesPieceQuery\(asset, q\)/.test(stockCode),
+  'kits not indexed'
+);
+check(
+  'so an imported kit and an included one are equally searchable',
+  /listAssetPacks/.test(read('src/utils/assetStore.ts')) &&
+    /return \[\.\.\.builtin, \.\.\.installed\]/.test(read('src/utils/assetStore.ts')),
+  'two lists'
+);
+check(
+  'kit results are their own source, with the kit as the label',
+  /source: 'kits'/.test(stockCode) && /sourceLabel: pack\.name/.test(stockCode),
+  'source'
+);
+check(
+  'a kit piece found by search is placed by layer, not by a guessed size',
+  /piecePlacement\(asset, activePage\)/.test(stockCode) && /getAssetDataUrl\(pack, asset, 'full'\)/.test(stockCode),
+  'insert path'
+);
+check(
+  'and that branch is reachable, not dead code kept for the source reader',
+  /* `if (false && item.source === 'kits')` satisfies every grep above. The branch has to be the branch. */
+  /if \(item\.source === 'kits' && item\.rawKitPiece\)/.test(stockCode) &&
+    !/if \(false/.test(stockCode) &&
+    !/&& false/.test(stockCode),
+  'unreachable branch'
+);
+check(
+  'and it is resolved before the network sources, because it needs no network',
+  stockCode.indexOf("item.source === 'kits'") < stockCode.indexOf("item.source === 'clipartfree'"),
+  'kit branch order'
+);
+check(
+  'kits join the mixed view only for a search, so browsing all is still Studio’s',
+  /\.\.\.\(query\.trim\(\) \? \[kitItems\] : \[\]\)/.test(stockCode),
+  'kits in the empty grid'
+);
+check(
+  'and a kit piece gets no die-cut-sticker shortcut, whose layer would be overridden',
+  /item\.source !== 'kits'/.test(stockCode),
+  'sticker shortcut'
 );
 
 /* ── report ─────────────────────────────────────────────────────────────────────────── */

@@ -77,7 +77,13 @@ export const ART_SOURCES: Record<ArtSourceFamily, ArtSourceCopy> = {
   stock: {
     label: 'Stock',
     hint: 'One piece, searched',
-    blurb: 'Photos, icons and art from nine libraries, searched together — one piece at a time, no set to keep.',
+    /*
+     * It names the kits, because it can now find them. A search box that quietly also looks inside the Kits drawer is
+     * a search box whose scope a reader has to discover by accident; saying so costs one clause and turns "where is
+     * the sea backdrop?" from a trip to another drawer into a typed word.
+     */
+    blurb:
+      'Photos, icons and art from nine libraries, plus pieces from the kits on this device — one piece at a time, searched together.',
     question: 'Do I know what I am looking for?',
   },
   studio: {
@@ -121,7 +127,7 @@ export const ART_SOURCE_DOORS: { family: ArtSourceFamily; door: string; note: st
   {
     family: 'kit',
     door: 'Tools ▸ Story Kit (rail ▸ Tools, and Home ▸ Story Kits)',
-    note: 'Opens in place inside the drawer; the page stays visible while you pick.',
+    note: 'Opens in place inside the drawer; the page stays visible while you pick. Individual pieces are also findable from Stock’s search, and land by layer there.',
   },
   {
     family: 'stock',
