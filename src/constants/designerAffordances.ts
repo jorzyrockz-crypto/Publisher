@@ -319,6 +319,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'Opening Layers over the paper animates it into the part of the view the panel is not covering (160 ms, alongside the panel), and closing puts the view back — unless it has been zoomed or panned since. A panel that covers nothing moves nothing. Artboard view scrolls the pasteboard aside; single-page view, which has no pasteboard, is given the room as animated padding instead.',
   },
   {
+    id: 'backdrop-studio-dock',
+    label: 'Backdrop Studio reserves its edge, and the page re-frames beside it',
+    surface: 'Backdrop Studio · dock',
+    designer: { file: 'src/components/modals/BackdropStudioModal.tsx', symbol: 'reserveCanvasEdge' },
+    origin: 'Tools · Backdrop Studio',
+    note: 'The dock publishes the strip it occupies to the reserved store (`utils/canvasOcclusion`), and the canvas re-frames the paper into what is left — always, not only when the dock happens to cover it, because a dock is a decision rather than an accident. The edge is declared (`edge: \'right\'`) rather than inferred: a fixed dock is taller than the canvas viewport, so nearest-edge arithmetic would read it as a top inset. The fit button and zoom menu honour the same reservation. Opening the studio also folds the drawer and the Inspector through `closeWorkspacePanels`, so the page is not squeezed between two columns.',
+  },
+  {
     id: 'artboard-card-chrome',
     label: 'Per-artboard chrome: name, add, duplicate, delete, size',
     surface: 'Canvas · artboard card',

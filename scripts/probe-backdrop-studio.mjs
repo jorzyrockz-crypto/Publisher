@@ -58,7 +58,7 @@ await build({
          * raise a receipt, which is the assertion. Whether the provider then renders it is checked separately.
          */
         if (id.includes('common/NotifyProvider')) return '\0probe-notify';
-        /* The dock publishes into this store so the canvas can fit the paper beside it. Recorded, not applied. */
+              /* The dock reserves an edge in this store so the canvas can fit the paper beside it. Recorded, not applied. */
         if (id.includes('utils/canvasOcclusion')) return '\0probe-occlusion';
         return null;
       },
@@ -71,8 +71,15 @@ await build({
             '  else global.__probe.occlusions.delete(id);',
             '  global.__probe.occlusionCalls.push({ id, rect });',
             '};',
+            /* The dock reserves an edge instead of floating over one; recorded the same way, in its own map. */
+            'export const reserveCanvasEdge = (id, rect) => {',
+            '  if (rect) global.__probe.reserved.set(id, rect);',
+            '  else global.__probe.reserved.delete(id);',
+            '  global.__probe.reservedCalls.push({ id, rect });',
+            '};',
             'export const subscribeCanvasOcclusion = () => () => {};',
             'export const getCanvasOcclusions = () => [];',
+            'export const getCanvasReserved = () => [];',
           ].join('\n');
         }
         if (id === '\0probe-notify') {
@@ -128,6 +135,23 @@ global.ResizeObserver = dom.window.ResizeObserver = class {
   disconnect() {
     this.disconnected = true;
   }
+};
+
+/*
+ * A measureable dock.
+ *
+ * jsdom reports a zero box for every element, and the dock *skips* a zero box on purpose — an unlaid-out panel must
+ * not reserve nothing and then go quiet until a resize. That guard is worth keeping, so the harness gives the panel a
+ * plausible box instead of the probe asserting a rect that can never exist here: 340 × 776 pinned to the workspace's
+ * bottom-right, the same shape the real dock resolves to on a 1280 × 800 window.
+ */
+const DOCK_BOX = { left: 900, top: 12, right: 1240, bottom: 788, width: 340, height: 776 };
+const zeroBox = () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0 });
+dom.window.Element.prototype.getBoundingClientRect = function getBoundingClientRect() {
+  if (this.hasAttribute?.('data-backdrop-studio')) {
+    return { ...DOCK_BOX, x: DOCK_BOX.left, y: DOCK_BOX.top, toJSON: () => DOCK_BOX };
+  }
+  return { ...zeroBox(), toJSON: zeroBox };
 };
 
 /* ── the recording canvas ─────────────────────────────────────────────────────────────── */
@@ -226,6 +250,9 @@ const calls = {
   liveCleared: 0,
   occlusions: new Map(),
   occlusionCalls: [],
+  reserved: new Map(),
+  reservedCalls: [],
+  closedPanels: 0,
 };
 /*
  * The harness keeps the open state, and not only the close count.
@@ -267,6 +294,11 @@ global.__probe = {
   toasts: calls.toasts,
   occlusions: calls.occlusions,
   occlusionCalls: calls.occlusionCalls,
+  reserved: calls.reserved,
+  reservedCalls: calls.reservedCalls,
+  closeWorkspacePanels: () => {
+    calls.closedPanels += 1;
+  },
   insertBackdropAsImage: (spec) => calls.insertImage.push(spec),
 };
 
@@ -455,7 +487,7 @@ check(
   check('and it starts on', toggle?.getAttribute('aria-pressed') === 'true', toggle?.getAttribute('aria-pressed'));
   check(
     'the header says what the page beside it is showing',
-    /Live on this page — Apply to keep/.test(text()),
+    /Draft on this page · Apply to keep/.test(text()),
     text().slice(0, 160)
   );
   const clearedBefore = calls.liveCleared;
@@ -465,7 +497,7 @@ check(
     calls.liveCleared > clearedBefore,
     `${calls.liveCleared} clears`
   );
-  check('and says so', /Preview off/.test(text()), 'header copy');
+  check('and says so', /Draft hidden · Apply still works/.test(text()), 'header copy');
   const resumed = calls.live.length;
   await click(q('[data-live-preview-toggle]'));
   /*
@@ -476,26 +508,44 @@ check(
   check('turning it back on restores the draft', calls.live.length > resumed, `${calls.live.length} drafts`);
 }
 
-/* ── 2e. the dock behaves like a dock ────────────────────────────────────────────────── */
+/* ── 2e. the dock behaves like a dock ───────────────────────────────────────────────── */
 
 {
   /*
    * A `fixed` panel that says nothing is a panel on top of the page it was opened to show: the canvas keeps centring
-   * the paper underneath it. The workspace answers that with one module-level store (`utils/canvasOcclusion`), which
-   * `PinnedPanel` already publishes into, so the assertion is that this panel joins it — and leaves it when it goes.
+   * the paper underneath it, so half the page is behind the dock.
+   *
+   * This asserts the *reserved* store rather than the floating one, and the distinction is the feature. A floating
+   * panel makes room only when it covers the paper; a dock has taken the edge on purpose, so the page is re-framed
+   * whether or not it was underneath. Reserving is the verb that says so, and the store folds it unconditionally.
    */
-  const published = calls.occlusions.get('backdrop-studio');
-  check('the dock publishes the area it covers, so the page can fit beside it', Boolean(published), 'nothing published');
+  const reserved = calls.reserved.get('backdrop-studio');
+  check('the dock reserves the canvas edge, so the page re-frames beside it', Boolean(reserved), 'nothing reserved');
+  check(
+    'it reserves an edge rather than floating over one',
+    Boolean(reserved) && !calls.occlusions.has('backdrop-studio'),
+    JSON.stringify(calls.occlusionCalls)
+  );
+  check(
+    "with the panel's own measured box, four numbers in viewport space",
+    Boolean(reserved?.rect) &&
+      ['left', 'top', 'right', 'bottom'].every((key) => typeof reserved.rect[key] === 'number') &&
+      reserved.rect.right > reserved.rect.left,
+    JSON.stringify(reserved)
+  );
+  check(
+    'and the edge declared rather than guessed from a rect taller than the canvas',
+    reserved?.edge === 'right',
+    reserved?.edge
+  );
   /*
-   * jsdom reports a zero rect for every element, so the *scale* of the rectangle cannot be asserted here. What can be
-   * is its shape: four numbers, taken from `getBoundingClientRect` of the panel rather than from a constant — which
-   * `check:backdrop-studio` asserts against the source, where the call is visible.
+   * Measured, not assumed: the rect has to be the dock's own box, so a later "just use 360" width in the source would
+   * fail here rather than only in the source gate.
    */
   check(
-    'the published rect is a measured rectangle rather than a bare flag',
-    published &&
-      ['left', 'top', 'right', 'bottom'].every((key) => typeof published[key] === 'number'),
-    JSON.stringify(published)
+    'the reserved rect is the panel box, not a constant',
+    reserved?.rect?.left === DOCK_BOX.left && reserved?.rect?.right === DOCK_BOX.right,
+    JSON.stringify(reserved)
   );
   check(
     'and it watches the panel rather than assuming its height',
@@ -519,6 +569,15 @@ check(
     !/[^a-z-]fixed inset-0[\s\S]{0,80}bg-ink\//.test(document.documentElement.innerHTML),
     'a scrim appeared'
   );
+
+  /*
+   * The workspace is cleared on the way in.
+   *
+   * Three full-height columns on a 1280 px window leave the page a sliver, and an open Inspector would be *under* the
+   * dock — it is `fixed` to the window's right edge. So opening the studio runs the same gesture as clicking empty
+   * canvas. Asserted as a count, because the probe cannot see the rail: what it can see is that the studio asked.
+   */
+  check('opening the studio asked the workspace to fold its panels', calls.closedPanels >= 1, `${calls.closedPanels} asks`);
 }
 
 /* ── 3. the controls ─────────────────────────────────────────────────────────────────── */
@@ -708,14 +767,36 @@ check(
   `${calls.liveCleared} clears`
 );
 check(
-  'and withdrew the dock space, so the page is not left padded beside an empty edge',
-  !calls.occlusions.has('backdrop-studio'),
-  'still published after close'
+  'and gave the reserved edge back, so the page is not left padded beside an empty edge',
+  !calls.reserved.has('backdrop-studio'),
+  'still reserved after close'
 );
 check(
   'and nothing was committed on the way out',
   calls.backdrop.length === 2,
   `${calls.backdrop.length} applies`
+);
+
+/*
+ * The exit nobody presses: unmounting with the dock open.
+ *
+ * Every handler withdraws the reservation, so a check made only after `×` proves nothing about the effect's cleanup —
+ * the close already ran it. A route change, a tab switch or an error boundary unmounts the studio with no handler
+ * involved, and a reservation left in the store would keep the page padded beside an edge that is now empty, for the
+ * rest of the session.
+ */
+global.__probe.setIsBackdropStudioOpen(true);
+await actFn(async () => {
+  await new Promise((r) => setTimeout(r, 0));
+});
+check('the dock is back and reserving before the unmount test', calls.reserved.has('backdrop-studio'), 'not reserving');
+await actFn(async () => {
+  root.unmount();
+});
+check(
+  'unmounting the studio gives the edge back, for the exits that bypass every handler',
+  !calls.reserved.has('backdrop-studio'),
+  'reservation survived unmount'
 );
 
 

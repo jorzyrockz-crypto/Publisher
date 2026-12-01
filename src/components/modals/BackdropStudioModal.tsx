@@ -45,7 +45,7 @@ import {
 import { usePublisher } from '../../context/PublisherContext';
 import { ColorInput } from '../common/ColorInput';
 import { notify } from '../common/NotifyProvider';
-import { setCanvasOcclusion } from '../../utils/canvasOcclusion';
+import { reserveCanvasEdge } from '../../utils/canvasOcclusion';
 import { GuideGate } from '../common/ToolGuide';
 import { isAGuideOpen } from '../../utils/toolGuides';
 import { TOOL_GUIDES } from '../../constants/toolGuides';
@@ -77,6 +77,53 @@ const SWATCHES = [
   { key: 'accent2', label: 'Accent 2' },
 ] as const;
 
+
+/**
+ * The heading of one control group.
+ *
+ * Six sections used to carry their own copy of this string — same size, same tracking, same colour, written out each
+ * time. That is how a panel drifts: one heading ends up 0.25 px off and the column stops looking like a column. One
+ * component means the rhythm is a decision rather than six coincidences.
+ */
+const SectionTitle: React.FC<{ children: React.ReactNode; icon?: React.ReactNode }> = ({ children, icon }) => (
+  <h3 className="flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-faint">
+    {icon}
+    {children}
+  </h3>
+);
+
+/**
+ * A labelled slider with its value on the right.
+ *
+ * The value is *always* shown, in tabular figures, because the question a reader asks of a slider they cannot read is
+ * "where is it?" — and a bare thumb on a 300 px track cannot answer that. The input keeps its `aria-label`, which is
+ * what a screen reader announces; the visible label is a separate span so the two can differ in wording.
+ */
+const SliderRow: React.FC<{
+  label: string;
+  value: number;
+  display: string;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}> = ({ label, value, display, min, max, onChange }) => (
+  <label className="block">
+    <span className="flex items-baseline justify-between text-[10px] font-semibold text-ink-muted">
+      <span>{label}</span>
+      <span className="tabular-nums text-ink-body">{display}</span>
+    </span>
+    <input
+      type="range"
+      min={min}
+      max={max}
+      value={value}
+      onChange={(e) => onChange(Number(e.target.value))}
+      className="mt-0.5 w-full cursor-pointer accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-focus"
+      aria-label={label}
+    />
+  </label>
+);
+
 export const BackdropStudioModal: React.FC = () => {
   const {
     isBackdropStudioOpen,
@@ -87,6 +134,7 @@ export const BackdropStudioModal: React.FC = () => {
     applyImageBackdrop,
     insertBackdropAsImage,
     setLiveBackdropPreview,
+    closeWorkspacePanels,
   } = usePublisher();
 
   /*
@@ -143,32 +191,39 @@ export const BackdropStudioModal: React.FC = () => {
   const [liveOnPage, setLiveOnPage] = useState(true);
 
   /**
-   * Tell the canvas how much of it this panel covers — so the page moves aside instead of sitting under it.
+   * Take the canvas's right edge, so the page moves left instead of sitting under the panel.
    *
-   * The workspace already has exactly this mechanism (`utils/canvasOcclusion`, published by `PinnedPanel`): the canvas
-   * measures what floating surfaces cover and fits the paper into the rest. A dock that is `fixed` and silent means the
-   * page keeps centring itself under a panel that is on top of it — so the reader opens a preview of their page and the
-   * page slides half out of sight.
+   * The workspace already has the machinery (`utils/canvasOcclusion`): a surface publishes a rectangle and the canvas
+   * frames the paper in what is left, animating the room on the same curve the side drawers use.
    *
-   * Publishing here costs one entry in a module-level store and gives the canvas the room as padding, animated on the
-   * same curve the side drawers use. The rect is measured rather than computed: the panel's height is its content's, and
-   * a constant would be wrong the moment the header or footer changes.
+   * The studio publishes to the *reserved* store rather than the covered one, and that is the whole reason this tool
+   * needed a new verb. A pinned panel floats over the pasteboard and makes room only when it happens to cover the
+   * paper — a rule that stops a panel opening from jerking a view that was already fine. A dock is not that: the reader
+   * opened a work surface that deliberately eats the right edge, and the page is what it was opened to look at. Asking
+   * "do I overlap?" would usually answer *no* at fit zoom, nothing would move, and the page would stay centred with
+   * half of it behind the dock. So a reserved edge is unconditional, and the paper re-centres in the left-hand part.
+   *
+   * The rect is measured rather than computed: the panel's height is its content's, and the strip's width is whatever
+   * the layout resolved at this window size and display scale. `getBoundingClientRect` is the only honest source for
+   * both.
    */
   const panelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!isBackdropStudioOpen) {
-      setCanvasOcclusion('backdrop-studio', null);
+      reserveCanvasEdge('backdrop-studio', null);
       return undefined;
     }
     const node = panelRef.current;
     if (!node) return undefined;
     const publish = () => {
       const box = node.getBoundingClientRect();
-      setCanvasOcclusion('backdrop-studio', {
-        left: box.left,
-        top: box.top,
-        right: box.right,
-        bottom: box.bottom,
+      /* A zero-width box is a panel that has not been laid out yet (or one measured while hidden). Publishing it
+         would reserve nothing and then not publish again until a resize — so it is skipped rather than stored. */
+      if (box.width < 1 || box.height < 1) return;
+      reserveCanvasEdge('backdrop-studio', {
+        /* Declared, not inferred: this dock is on the right, whatever its height does to nearest-edge arithmetic. */
+        edge: 'right',
+        rect: { left: box.left, top: box.top, right: box.right, bottom: box.bottom },
       });
     };
     publish();
@@ -178,7 +233,7 @@ export const BackdropStudioModal: React.FC = () => {
        no longer there. */
     return () => {
       observer.disconnect();
-      setCanvasOcclusion('backdrop-studio', null);
+      reserveCanvasEdge('backdrop-studio', null);
     };
   }, [isBackdropStudioOpen]);
 
@@ -245,6 +300,24 @@ export const BackdropStudioModal: React.FC = () => {
     setLiveBackdropPreview(null);
     setIsBackdropStudioOpen(false);
   }, [setLiveBackdropPreview, setIsBackdropStudioOpen]);
+
+  /**
+   * Opening the studio clears the workspace first.
+   *
+   * Three full-height columns on a 1280 px window leave the page a sliver, and two of them would be *under* the dock:
+   * it is `fixed` to the window's right edge, so an open Inspector would be covered by it and an open drawer would
+   * squeeze the page from the other side. The point of the dock is that the page stays large beside it, so opening
+   * the studio runs the same gesture as clicking empty canvas — `closeWorkspacePanels`, which folds the drawer, the
+   * Inspector and the pinned Layers panel through one existing path rather than three new ones here.
+   *
+   * It fires on the transition to open, not on mount: a studio already open when this effect first runs (a hot reload,
+   * a remount) must not fold panels the reader opened afterwards.
+   */
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    if (isBackdropStudioOpen && !wasOpenRef.current) closeWorkspacePanels();
+    wasOpenRef.current = isBackdropStudioOpen;
+  }, [isBackdropStudioOpen, closeWorkspacePanels]);
 
   /*
    * Escape closes the studio, unless a guide is up — the guide claims the key in capture and stops propagation, but
@@ -405,28 +478,23 @@ export const BackdropStudioModal: React.FC = () => {
      * Every other tool here covers the document, because what it makes is a *new thing* — a picture, a collage, a
      * merged certificate — and the reader does not need the page to make it. This tool is the opposite: its output is
      * a change *to the page you are looking at*, and its whole purpose is judging that change. Covering the page to
-     * ask "how does this look on my page?" answers nothing, and the old scrim (`bg-ink/35 backdrop-blur`) made it
-     * worse by dimming exactly the thing being judged.
+     * ask "how does this look on my page?" answers nothing, and the old scrim (`bg-ink/35 backdrop-blur`) dimmed
+     * exactly the thing being judged.
      *
-     * So the panel docks to the right edge and the document stays fully visible and undimmed to its left. It is
-     * `fixed`, not in flow, because docking it in flow would reflow the canvas and shift the page under the reader's
-     * eye each time it opened.
+     * So the panel docks to the right edge, the document stays fully visible and undimmed to its left, and the canvas
+     * is told the strip is taken (see the publish effect above) so the page re-centres in what is left rather than
+     * sitting half under the dock.
      *
-     * `top-3 right-3 bottom-3` rather than `inset-0` and an inner height: at `--sp-ui-scale: 1.25` the root is
-     * zoomed, so a `vh` figure would overhang the viewport. Insets follow the zoomed box instead, which is why there
-     * is no `max-h` either — the bottom inset *is* the height.
+     * `inset-y-0` + `right-0` + `p-3` rather than `inset-0` with an inner height: at `--sp-ui-scale: 1.25` the root is
+     * zoomed, so a `vh` figure would overhang the viewport. Insets follow the zoomed box, and the bottom inset *is*
+     * the height — which is why there is no `max-h` either.
+     *
+     * The wrapper is `pointer-events-none` and the card inside is `pointer-events-auto`, so the 12 px gutter is
+     * genuinely empty: a click there reaches the page rather than a full-height invisible sheet swallowing the whole
+     * right edge of the workspace.
      *
      * No backdrop dismissal. A click that overshoots the card is a near-miss, not a decision to discard the draft;
      * the × and Escape are the two ways out, and both put the page back.
-     */
-    /*
-     * `inset-y-*` and a `right` inset rather than `inset-0` plus an inner height: at `--sp-ui-scale: 1.25` the root is
-     * zoomed, so a `vh` figure would overhang the viewport. Insets follow the zoomed box, and the bottom inset *is* the
-     * height — which is also why there is no `max-h`.
-     *
-     * The dock is `pointer-events-none` and the card inside is `pointer-events-auto`, so the padding around the card is
-     * genuinely empty: a click in that 12 px gutter reaches the page rather than a full-height invisible sheet. Without
-     * it the panel would swallow clicks for the whole right edge of the workspace while looking like a floating card.
      */
     <div className="pointer-events-none fixed inset-y-0 right-0 z-50 flex p-3">
       <div
@@ -435,26 +503,29 @@ export const BackdropStudioModal: React.FC = () => {
         aria-modal="false"
         aria-label="Backdrop Studio"
         data-backdrop-studio
-        /* 360 px, clamped off the edge on the narrowest window. Narrower than the first dock because the preview strip
-           went with the thumbnail: what is left is a column of chips and sliders, and they do not need 380. */
-        className="pointer-events-auto relative flex h-full w-[360px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-[14px] border border-line bg-surface shadow-elevated"
+        /* 340 px: a column of chips, swatches and sliders, and a footer that has to hold two action pills. Clamped
+           off the edge on the narrowest window so the card is never wider than the screen it sits in. */
+        className="pointer-events-auto relative flex h-full w-[340px] max-w-[calc(100%-24px)] flex-col overflow-hidden rounded-[14px] border border-line bg-surface shadow-elevated"
       >
-        <header className="flex h-[52px] shrink-0 items-center gap-2.5 border-b border-line-soft pl-4 pr-2">
+        <header className="flex h-[54px] shrink-0 items-center gap-2.5 border-b border-line-soft pl-3.5 pr-2">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-ink">
             <Wand2 size={14} />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h2 className="truncate text-[12.5px] font-bold leading-tight text-ink">Backdrop Studio</h2>
-            {/* The promise, always present, never truncated away: it is the one line that explains the dock. */}
+            {/*
+              One line, and it is the promise rather than a label: with the panel beside the page, "what am I looking
+              at?" is the question the header has to answer, and the answer changes with the live switch and the scope.
+            */}
             <p className="truncate text-[10px] leading-tight text-ink-muted">
               {liveOnPage
                 ? scope === 'all'
-                  ? `Live on all ${project.pages.length} pages — Apply to keep`
-                  : 'Live on this page — Apply to keep'
-                : 'Preview off — Apply still works'}
+                  ? `Draft on all ${project.pages.length} pages · Apply to keep`
+                  : 'Draft on this page · Apply to keep'
+                : 'Draft hidden · Apply still works'}
             </p>
           </div>
-          <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5">
             {/*
               Margins and Content used to live here, and both were controls *for the panel's own thumbnail* — a dashed
               guide over it, and an image of the page's elements over it. With the thumbnail gone they would have
@@ -467,27 +538,19 @@ export const BackdropStudioModal: React.FC = () => {
             */}
             <button
               type="button"
-              onClick={() => setIsAIImageModalOpen(true)}
-              className="flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-[10.5px] font-bold text-accent-ink transition-colors hover:bg-accent-soft"
-            >
-              <Sparkles size={13} />
-              Cloud AI
-            </button>
-            <button
-              type="button"
               onClick={() => setGuideRequest((n) => n + 1)}
               title="How this tool works"
               aria-label="Show the guide"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-surface-sunken"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-surface-sunken hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus"
             >
               <HelpCircle size={15} />
             </button>
             <button
               type="button"
               onClick={closeStudio}
-              title="Close"
+              title="Close (Esc)"
               aria-label="Close"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-surface-sunken"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-ink-faint transition-colors hover:bg-surface-sunken hover:text-ink-body focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus"
             >
               <X size={16} />
             </button>
@@ -501,265 +564,254 @@ export const BackdropStudioModal: React.FC = () => {
           reopenSignal={guideRequest}
         />
 
-        {/*
-          One column, not two.
-
-          The two-column layout belonged to a full-screen card where the preview was half the width. In a 380 px panel
-          the preview is a *strip* — it is secondary now, because the real page beside the panel is the big preview —
-          and the controls get the rest of the height. Stacking them is the only arrangement that fits, and it is also
-          the right one: the reader's eye goes to the document, not to a thumbnail of it.
-        */}
         <div className="flex min-h-0 flex-1 flex-col">
+          {/* ── what is on the page, and the controls that need no picture ─────────────────── */}
           {/*
-          What the panel shows instead of a thumbnail: *what is currently chosen*, as chips, and the three actions
-          that do not need a picture.
+            There is no thumbnail here, and this strip is what replaced it.
 
-          This is the one thing a copy of the page could not give — the page shows the result, but not which motif and
-          which palette produced it. Naming them here means the reader can read the sentence "Parchment on Certificate
-          Cream & Gold" while looking at the page, and the next section's chips already carry their pressed state.
-
-          The colour swatches are the live palette, so a hand-edited accent is visible without opening the palette
-          section — and it is the *only* place the four colours of the current draft appear together.
-        */}
-        <div className="flex shrink-0 items-center gap-3 border-b border-line-soft bg-surface-sunken px-4 py-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <p className="truncate text-[11px] font-bold leading-tight text-ink">{activeMotif.label}</p>
-            <div className="flex items-center gap-1" aria-hidden="true">
-              {SWATCHES.map(({ key, label }) => (
+            A copy of the page could show the *result*; it could not show which motif and which palette produced it. So
+            the strip answers the one question the page cannot — naming the motif, showing the live palette's four
+            colours together (including a hand-edited one) — and carries the actions that are about the ground itself
+            rather than about how it sits: Shuffle, HD, and the PNG download. The live switch belongs beside them,
+            because it is the switch for *this* strip's subject.
+          */}
+          <div className="shrink-0 border-b border-line-soft bg-surface-sunken px-3.5 py-2.5">
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[11.5px] font-bold leading-tight text-ink" data-chosen-motif>
+                  {activeMotif.label}
+                  <span className="ml-1.5 font-medium text-ink-muted">{activeMotif.useFor}</span>
+                </p>
+                <p className="mt-0.5 truncate text-[10px] leading-tight text-ink-faint">
+                  {activePaletteLabel} · {pageWidth} × {pageHeight} px
+                  {config.hdPrint ? ` · HD ${exportSize.width} × ${exportSize.height}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLiveOnPage((v) => !v)}
+                aria-pressed={liveOnPage}
+                data-live-preview-toggle
+                title={liveOnPage ? 'Stop showing the draft on the page' : 'Show the draft behind your page content'}
+                className={`flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus ${
+                  liveOnPage
+                    ? 'border-accent-line bg-accent-soft text-accent-ink'
+                    : 'border-line bg-surface text-ink-muted hover:bg-surface'
+                }`}
+              >
                 <span
-                  key={key}
-                  title={`${label}: ${config.palette[key]}`}
-                  className="h-3.5 w-3.5 rounded-[4px] border border-line-soft"
-                  style={{ backgroundColor: config.palette[key] }}
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${liveOnPage ? 'bg-accent-ink' : 'bg-ink-faint'}`}
                 />
-              ))}
+                {liveOnPage ? 'Live' : 'Off'}
+              </button>
             </div>
-            <p className="truncate text-[10px] leading-tight text-ink-faint">
-              {activePaletteLabel} · {pageWidth} × {pageHeight} px
-              {config.hdPrint ? ` · HD ${exportSize.width} × ${exportSize.height}` : ''}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {/*
-              The live switch lives here rather than in the header, and it is a control rather than a badge.
-
-              Beside the chips it reads as part of "what is on the page right now", which is exactly what it toggles — in
-              the header it was a fifth icon competing with Cloud AI and Close for a 360px strip, and its state is
-              already said in words underneath the title. A badge you cannot press would be a mode you are stuck in:
-              with the panel docked, "let me look at the bare ground" is a real request.
-            */}
-            <button
-              type="button"
-              onClick={() => setLiveOnPage((v) => !v)}
-              aria-pressed={liveOnPage}
-              data-live-preview-toggle
-              title={liveOnPage ? 'Stop showing the draft on the page' : 'Show the draft behind your page content'}
-              className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-[10px] font-bold transition-colors ${
-                liveOnPage
-                  ? 'border-accent-line bg-accent-soft text-accent-ink'
-                  : 'border-line bg-surface text-ink-muted hover:bg-surface-sunken'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full ${liveOnPage ? 'bg-accent-ink' : 'bg-ink-faint'}`}
-              />
-              {liveOnPage ? 'Live' : 'Off'}
-            </button>
-            <button
-              type="button"
-              onClick={shuffle}
-              title="Try another variation of this motif"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-surface-sunken"
-            >
-              <Dices size={13} />
-              <span className="sr-only">Shuffle the seed</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => patch({ hdPrint: !config.hdPrint })}
-              aria-pressed={config.hdPrint}
-              title="Render the applied backdrop at twice the resolution, for print"
-              className={`flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-[10px] font-bold transition-colors ${
-                config.hdPrint
-                  ? 'border-accent-line bg-accent-soft text-accent-ink'
-                  : 'border-line bg-surface text-ink hover:bg-surface-sunken'
-              }`}
-            >
-              <Maximize2 size={12} />
-              HD
-            </button>
-            <button
-              type="button"
-              onClick={handleDownload}
-              title="Save the ground on its own, as a PNG"
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-surface-sunken"
-            >
-              <Download size={13} />
-              <span className="sr-only">Download the ground</span>
-            </button>
-          </div>
-        </div>
-
-        {/* ── the controls ──────────────────────────────────────────────────────── */}
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
-            <section className="space-y-2">
-              <div className="flex items-baseline justify-between">
-                <h3 className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-faint">Motif</h3>
-                <span className="text-[10px] text-ink-faint">{activeMotif.useFor}</span>
+            <div className="mt-2 flex items-center gap-2">
+              {/* The live palette, in order: ground, second ground, accent, second accent. */}
+              <div className="flex items-center gap-1" aria-hidden="true">
+                {SWATCHES.map(({ key, label }) => (
+                  <span
+                    key={key}
+                    title={`${label}: ${config.palette[key]}`}
+                    className="h-4 w-4 rounded-[5px] border border-line"
+                    style={{ backgroundColor: config.palette[key] }}
+                  />
+                ))}
               </div>
-              {BACKDROP_MOTIF_GROUPS.map((group) => (
-                <div key={group} className="space-y-1">
-                  <h4 className="text-[9.5px] font-semibold text-ink-muted">{group}</h4>
-                  <div className="flex flex-wrap gap-1">
-                    {BACKDROP_MOTIFS.filter((m) => m.group === group).map((motif) => (
-                      <button
-                        key={motif.id}
-                        type="button"
-                        onClick={() => chooseMotif(motif.id)}
-                        aria-pressed={config.motif === motif.id}
-                        title={motif.useFor}
-                        className={`cursor-pointer rounded-[7px] border px-2 py-1 text-[10px] font-semibold transition-colors ${
-                          config.motif === motif.id
-                            ? 'border-accent-line bg-accent-soft text-accent-ink'
-                            : 'border-line bg-surface text-ink-body hover:bg-surface-sunken'
-                        }`}
-                      >
-                        {motif.label}
-                      </button>
-                    ))}
-                  </div>
+              <div className="ml-auto flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={shuffle}
+                  title="Try another variation of this motif"
+                  className="flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-2 text-[10px] font-bold text-ink transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus"
+                >
+                  <Dices size={12} />
+                  Shuffle
+                </button>
+                <button
+                  type="button"
+                  onClick={() => patch({ hdPrint: !config.hdPrint })}
+                  aria-pressed={config.hdPrint}
+                  title="Render the applied backdrop at twice the resolution, for print"
+                  className={`flex h-7 cursor-pointer items-center gap-1 rounded-lg border px-2 text-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus ${
+                    config.hdPrint
+                      ? 'border-accent-line bg-accent-soft text-accent-ink'
+                      : 'border-line bg-surface text-ink hover:bg-surface-sunken'
+                  }`}
+                >
+                  <Maximize2 size={11} />
+                  HD
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  title="Save the ground on its own, as a PNG"
+                  aria-label="Download the ground"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus"
+                >
+                  <Download size={12} />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* ── the controls ──────────────────────────────────────────────────────── */}
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
+              <section className="space-y-2">
+                <div className="flex items-baseline justify-between">
+                  <SectionTitle>Motif</SectionTitle>
+                  <span className="text-[10px] text-ink-faint">{activeMotif.useFor}</span>
                 </div>
-              ))}
-            </section>
-
-            <section className="space-y-2">
-              <h3 className="flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-faint">
-                <PaletteIcon size={10} />
-                Palette
-              </h3>
-              <div className="grid grid-cols-2 gap-1">
-                {BACKDROP_PALETTES.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => choosePreset(preset.id)}
-                    aria-pressed={presetId === preset.id}
-                    title={preset.useFor}
-                    className={`flex cursor-pointer items-center gap-1.5 rounded-[7px] border px-1.5 py-1 text-left transition-colors ${
-                      presetId === preset.id
-                        ? 'border-accent-line bg-accent-soft'
-                        : 'border-line bg-surface hover:bg-surface-sunken'
-                    }`}
-                  >
-                    <span className="flex shrink-0 -space-x-1" aria-hidden>
-                      {[preset.palette.bg1, preset.palette.bg2, preset.palette.accent1, preset.palette.accent2].map(
-                        (colour, i) => (
-                          <span
-                            key={`${preset.id}-${i}`}
-                            className="h-3 w-3 rounded-full border border-line"
-                            style={{ backgroundColor: colour }}
-                          />
-                        )
-                      )}
-                    </span>
-                    <span className="truncate text-[10px] font-semibold text-ink-body">{preset.label}</span>
-                  </button>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-4 gap-1.5 rounded-[10px] border border-line bg-surface-sunken p-1.5">
-                {SWATCHES.map((swatch) => (
-                  <div key={swatch.key} className="flex flex-col items-center gap-0.5">
-                    <ColorInput
-                      value={customPalette[swatch.key]}
-                      onChange={(e) => editSwatch(swatch.key, e.target.value)}
-                      className="h-6 w-6 rounded-full border border-line p-0 cursor-pointer"
-                      target="fill"
-                    />
-                    <span className="text-[9px] font-semibold text-ink-muted">{swatch.label}</span>
+                {BACKDROP_MOTIF_GROUPS.map((group) => (
+                  <div key={group} className="space-y-1">
+                    <h4 className="text-[9.5px] font-semibold text-ink-muted">{group}</h4>
+                    <div className="flex flex-wrap gap-1">
+                      {BACKDROP_MOTIFS.filter((m) => m.group === group).map((motif) => (
+                        <button
+                          key={motif.id}
+                          type="button"
+                          onClick={() => chooseMotif(motif.id)}
+                          aria-pressed={config.motif === motif.id}
+                          title={motif.useFor}
+                          className={`cursor-pointer rounded-[7px] border px-2 py-1 text-[10px] font-semibold transition-colors ${
+                            config.motif === motif.id
+                              ? 'border-accent-line bg-accent-soft text-accent-ink'
+                              : 'border-line bg-surface text-ink-body hover:bg-surface-sunken'
+                          }`}
+                        >
+                          {motif.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 ))}
-              </div>
-            </section>
+              </section>
 
-            <section className="space-y-2">
-              <h3 className="flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-faint">
-                <ShieldCheck size={10} />
-                Text safe zone
-              </h3>
-              <div className="grid grid-cols-3 gap-1 rounded-[10px] bg-line-soft p-1">
-                {SAFE_ZONES.map((zone) => (
-                  <button
-                    key={zone.id}
-                    type="button"
-                    onClick={() => patch({ safeZone: zone.id })}
-                    aria-pressed={config.safeZone === zone.id}
-                    title={zone.hint}
-                    className={`cursor-pointer rounded-[7px] py-1.5 text-[10px] font-bold transition-colors ${
-                      config.safeZone === zone.id
-                        ? 'bg-surface text-accent-ink shadow-xs'
-                        : 'text-ink-muted hover:text-ink'
-                    }`}
-                  >
-                    {zone.label}
-                  </button>
-                ))}
-              </div>
-              {config.safeZone !== 'none' && (
-                <label className="block">
-                  <span className="flex justify-between text-[10px] font-semibold text-ink-muted">
-                    <span>Strength</span>
-                    <span>{config.safeZoneStrength ?? 55}%</span>
-                  </span>
-                  <input
-                    type="range"
+              <section className="space-y-2">
+                <SectionTitle icon={<PaletteIcon size={10} />}>Palette</SectionTitle>
+                <div className="grid grid-cols-2 gap-1">
+                  {BACKDROP_PALETTES.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => choosePreset(preset.id)}
+                      aria-pressed={presetId === preset.id}
+                      title={preset.useFor}
+                      className={`flex cursor-pointer items-center gap-1.5 rounded-[7px] border px-1.5 py-1 text-left transition-colors ${
+                        presetId === preset.id
+                          ? 'border-accent-line bg-accent-soft'
+                          : 'border-line bg-surface hover:bg-surface-sunken'
+                      }`}
+                    >
+                      <span className="flex shrink-0 -space-x-1" aria-hidden>
+                        {[preset.palette.bg1, preset.palette.bg2, preset.palette.accent1, preset.palette.accent2].map(
+                          (colour, i) => (
+                            <span
+                              key={`${preset.id}-${i}`}
+                              className="h-3 w-3 rounded-full border border-line"
+                              style={{ backgroundColor: colour }}
+                            />
+                          )
+                        )}
+                      </span>
+                      <span className="truncate text-[10px] font-semibold text-ink-body">{preset.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-4 gap-1.5 rounded-[10px] border border-line bg-surface-sunken p-1.5">
+                  {SWATCHES.map((swatch) => (
+                    <div key={swatch.key} className="flex flex-col items-center gap-0.5">
+                      <ColorInput
+                        value={customPalette[swatch.key]}
+                        onChange={(e) => editSwatch(swatch.key, e.target.value)}
+                        className="h-6 w-6 rounded-full border border-line p-0 cursor-pointer"
+                        target="fill"
+                      />
+                      <span className="text-[9px] font-semibold text-ink-muted">{swatch.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="space-y-2">
+                <SectionTitle icon={<ShieldCheck size={10} />}>Text safe zone</SectionTitle>
+                <div className="grid grid-cols-3 gap-1 rounded-[10px] bg-line-soft p-1">
+                  {SAFE_ZONES.map((zone) => (
+                    <button
+                      key={zone.id}
+                      type="button"
+                      onClick={() => patch({ safeZone: zone.id })}
+                      aria-pressed={config.safeZone === zone.id}
+                      title={zone.hint}
+                      className={`cursor-pointer rounded-[7px] py-1.5 text-[10px] font-bold transition-colors ${
+                        config.safeZone === zone.id
+                          ? 'bg-surface text-accent-ink shadow-xs'
+                          : 'text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      {zone.label}
+                    </button>
+                  ))}
+                </div>
+                {config.safeZone !== 'none' && (
+                  <SliderRow
+                    label="Strength"
+                    value={config.safeZoneStrength ?? 55}
+                    display={`${config.safeZoneStrength ?? 55}%`}
                     min={10}
                     max={100}
-                    value={config.safeZoneStrength ?? 55}
-                    onChange={(e) => patch({ safeZoneStrength: Number(e.target.value) })}
-                    className="w-full cursor-pointer accent-accent"
-                    aria-label="Safe zone strength"
+                    onChange={(value) => patch({ safeZoneStrength: value })}
                   />
-                </label>
-              )}
-            </section>
+                )}
+              </section>
 
-            <section className="space-y-2">
-              <h3 className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-ink-faint">Fine-tune</h3>
-              <label className="block">
-                <span className="flex justify-between text-[10px] font-semibold text-ink-muted">
-                  <span>Detail</span>
-                  <span>{config.complexity ?? 5}/10</span>
-                </span>
-                <input
-                  type="range"
+              <section className="space-y-2">
+                <SectionTitle>Fine-tune</SectionTitle>
+                <SliderRow
+                  label="Detail"
+                  value={config.complexity ?? 5}
+                  display={`${config.complexity ?? 5}/10`}
                   min={1}
                   max={10}
-                  value={config.complexity ?? 5}
-                  onChange={(e) => patch({ complexity: Number(e.target.value) })}
-                  className="w-full cursor-pointer accent-accent"
-                  aria-label="Detail"
+                  onChange={(value) => patch({ complexity: value })}
                 />
-              </label>
-              <label className="block">
-                <span className="flex justify-between text-[10px] font-semibold text-ink-muted">
-                  <span>Paper grain</span>
-                  <span>{config.grain ?? 18}%</span>
-                </span>
-                <input
-                  type="range"
+                <SliderRow
+                  label="Paper grain"
+                  value={config.grain ?? 18}
+                  display={`${config.grain ?? 18}%`}
                   min={0}
                   max={100}
-                  value={config.grain ?? 18}
-                  onChange={(e) => patch({ grain: Number(e.target.value) })}
-                  className="w-full cursor-pointer accent-accent"
-                  aria-label="Paper grain"
+                  onChange={(value) => patch({ grain: value })}
                 />
-              </label>
-            </section>
+              </section>
+
+              {/*
+                The hand-off, kept but demoted.
+
+                Cloud AI was a third button in the header, competing with the guide and the × for a 340 px strip — a door
+                to another tool outranking the controls of this one. It is not a control of this tool: it is what you
+                reach for when the ground needs a *subject* (a puppy, a rice field, a lantern), which no procedural
+                motif can draw. So it sits at the end of the list, where a reader arrives after deciding that motifs are
+                not it, and it reads as a sentence rather than as an action competing with Apply.
+              */}
+              <button
+                type="button"
+                onClick={() => setIsAIImageModalOpen(true)}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-[10px] border border-line-soft bg-surface px-2.5 py-2 text-left transition-colors hover:border-accent-line hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus"
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent-ink">
+                  <Sparkles size={12} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[10.5px] font-bold leading-tight text-ink">Need a subject?</span>
+                  <span className="block truncate text-[9.5px] leading-tight text-ink-faint">
+                    Cloud AI draws pictures a motif cannot
+                  </span>
+                </span>
+              </button>
+            </div>
           </div>
-        </div>
 
         {/* ── footer: scope, lock, and the two ways to place it ──────────────────── */}
         <footer className="shrink-0 border-t border-line-soft bg-surface px-5 py-2.5">
@@ -768,8 +820,8 @@ export const BackdropStudioModal: React.FC = () => {
               {notice}
             </p>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-[10px] bg-line-soft p-1" role="group" aria-label="Scope">
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-0.5 rounded-[9px] bg-line-soft p-0.5" role="group" aria-label="Scope">
               {(
                 [
                   { id: 'active' as const, label: 'This page' },
@@ -781,7 +833,7 @@ export const BackdropStudioModal: React.FC = () => {
                   type="button"
                   onClick={() => setScope(option.id)}
                   aria-pressed={scope === option.id}
-                  className={`cursor-pointer rounded-[7px] px-2.5 py-1 text-[10.5px] font-bold transition-colors ${
+                  className={`cursor-pointer rounded-[7px] px-2 py-1 text-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus ${
                     scope === option.id ? 'bg-surface text-accent-ink shadow-xs' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
@@ -790,26 +842,31 @@ export const BackdropStudioModal: React.FC = () => {
               ))}
             </div>
 
-            <label className="flex cursor-pointer items-center gap-1.5 text-[10.5px] font-semibold text-ink-body">
+            <label
+              title="A locked backdrop cannot be moved by accident while you lay things over it"
+              className="flex cursor-pointer items-center gap-1.5 text-[10px] font-semibold text-ink-body"
+            >
               <input
                 type="checkbox"
                 checked={locked}
                 onChange={(e) => setLocked(e.target.checked)}
-                className="accent-accent"
+                className="h-3 w-3 accent-accent"
               />
-              <Lock size={11} className="text-ink-faint" />
-              Lock background
+              <Lock size={10} className="shrink-0 text-ink-faint" />
+              <span className="truncate">Lock</span>
             </label>
 
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => void handleInsertAsImage()}
                 disabled={busy !== null}
-                className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[10.5px] font-bold text-ink transition-colors hover:bg-surface-sunken disabled:opacity-50"
+                title="Drop the ground on the page as a picture you can move, instead of using it as the page's own ground"
+                className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[10px] font-bold text-ink transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus disabled:opacity-50"
               >
                 {busy === 'Adding…' ? <Loader2 size={13} className="animate-spin" /> : <ImagePlus size={13} />}
-                Insert as image
+                <span aria-hidden="true">As image</span>
+                <span className="sr-only">Insert as image</span>
               </button>
               {/*
                 The label states the *promise*, because the panel is beside the page and the page is what the reader
@@ -824,7 +881,7 @@ export const BackdropStudioModal: React.FC = () => {
                 type="button"
                 onClick={() => void handleApply()}
                 disabled={busy !== null}
-                className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-accent px-3.5 text-[10.5px] font-bold text-white transition-colors hover:bg-accent-hover disabled:opacity-60"
+                className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-accent px-3.5 text-[10px] font-bold text-white transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-focus disabled:opacity-60"
               >
                 <Sparkles size={13} />
                 {busy === 'Applying…' ? 'Applying…' : 'Apply backdrop'}

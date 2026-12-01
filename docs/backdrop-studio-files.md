@@ -112,7 +112,7 @@ check:css` (added with the fix) reproduces that exact fault.
 
 | Thing | Where it lives instead | Why |
 | --- | --- | --- |
-| The docked panel (`fixed inset-y-0 right-0`, `w-[380px]`, the clamp) | utilities in `BackdropStudioModal.tsx` | Geometry follows the theme's spacing; there is no scrim to style |
+| The docked panel (`fixed inset-y-0 right-0`, `w-[340px]`, the clamp, the `pointer-events` gutter) | utilities in `BackdropStudioModal.tsx` | Geometry follows the theme's spacing; there is no scrim to style |
 | Pill shape, border, shadow, `bottom-6`, `z-[320]` | Tailwind utilities on the element in `NotifyProvider.tsx` | Tokens only; no literal colours |
 | `pointer-events-none` on the layer, `auto` on the card | utility classes | It is the behaviour that makes a toast not block the page, so it sits next to the markup |
 | Modal shell, two columns, footer | utilities in `BackdropStudioModal.tsx` | Follows the other tools |
@@ -124,10 +124,14 @@ check:css` (added with the fix) reproduces that exact fault.
 
 | File | Lines | What it is |
 | --- | --- | --- |
-| `src/components/modals/BackdropStudioModal.tsx` | 830 | The tool. A docked right-hand panel: a chosen-summary strip, the controls, a footer. |
+| `src/components/modals/BackdropStudioModal.tsx` | 895 | The tool. A docked right-hand panel: a chosen-summary strip, the controls, a footer, and the `reserveCanvasEdge` publish. |
+| `src/utils/canvasOcclusion.ts` | 107 | Two stores: `covered` (a floating panel, room only if it covers the paper) and `reserved` (a dock, room always). |
+| `src/utils/canvasInsets.ts` | 180 | The geometry, including `dockInsets` — a declared edge, because a fixed dock is taller than the viewport. |
+| `src/utils/canvasFit.ts` | 105 | `usableInsets` composes both stores; `measureUsableViewport` is what the fit button and the zoom menu read. |
+| `src/components/canvas/CanvasArea.tsx` | 1453 | Applies the room: `wantsRoom()`, the 160 ms tween, and the padding single view gets instead of a scrollbar. |
 | `src/utils/backdropEngine.ts` | 743 | The painter. Zero dependencies, no React, no DOM beyond a canvas. |
 | `src/utils/pageBackdrop.ts` | 121 | Turns a rendered backdrop into a page's background, exactly. Shared by every insertion path. |
-| `src/components/canvas/PageCanvas.tsx` | 1770 | Paints the live draft as the page's ground, hides the published one, mounts the canvas. |
+| `src/components/canvas/PageCanvas.tsx` | 1790 | Paints the live draft as the page's ground, hides the published one, mounts the canvas **sized to the page** — a canvas is a replaced element, so its 640 px buffer would otherwise be its CSS box. |
 
 Key positions in `BackdropStudioModal.tsx`:
 
@@ -182,10 +186,11 @@ Key positions in `backdropEngine.ts`:
 
 | Script | Checks | What it holds |
 | --- | --- | --- |
-| `scripts/check-backdrop-studio.mjs` | 133 | Structure, the removal of the in-panel preview, the dock's occlusion, the live-preview lifecycle, insertion geometry, no raw hex |
-| `scripts/probe-backdrop-studio.mjs` | 75 | Runs the real modal in jsdom: dock, no in-panel preview, live drafts, toasts, Escape, revert-on-close |
+| `scripts/check-backdrop-studio.mjs` | 142 | Structure, the removal of the in-panel preview, the dock's *reserved* edge and declared side, the workspace fold on open, the live-preview lifecycle, insertion geometry, no raw hex |
+| `scripts/probe-backdrop-studio.mjs` | 81 | Runs the real modal in jsdom: the reserved rect is the panel box, the edge is declared, unmount gives it back, no in-panel preview, live drafts, toasts, Escape |
 | `scripts/probe-notify.mjs` | 20 | Holds `toast` and `notice` apart — focus, pointer, auto-dismiss, replace-not-stack |
-| `scripts/check-css-blocks.mjs` | 8 | **New.** Every block balanced; nothing re-scoped by a missing brace |
+| `scripts/check-css-blocks.mjs` | 8 | Every block balanced; nothing re-scoped by a missing brace |
+| `scripts/check-canvas-fit.mjs` | 48 | Geometry of composing a dock with a floating panel: the right edge, no double-count, a dock wider than the canvas |
 
 `check:css` is wired into `package.json`. The rest were already in the gate.
 

@@ -30,20 +30,33 @@ hold. There is no prompt box in Backdrop Studio, on purpose.
 ## The shape
 
 ```
- ┌ header ──────────────────────────────────────────────────────────────────┐
- │  ⬒ Backdrop Studio                     794 × 1123 px · Parchment   ?   ✕ │
- ├──────────────────┬──────────────────────────────────────────────────────┤
- │                  │ Motif                                                │
- │   the page,      │  Gradients     Aurora Mesh  Pastel Wash  Radial …    │
- │   live           │  Paper         Parchment  Watercolour  Slate  Linen  │
- │   (canvas at     │  Patterns      Grid  Confetti  Ruled  Ornament       │
- │   the page's     │ Palette   ●●●● Certificate Cream & Gold  …           │
- │   aspect)        │           ▢ ▢ ▢ ▢  custom swatches                   │
- │                  │ Text safe zone   None │ Light │ Dark   ▬▬▬▬ 40 %     │
- │  Shuffle  HD  PNG│ Fine-tune   Detail ▬▬▬▬▬ 5/10   Grain ▬▬▬ 24 %      │
- ├──────────────────┴──────────────────────────────────────────────────────┤
- │ This page │ All pages (5)     Lock background ☑    Insert as image  Apply │
- └─────────────────────────────────────────────────────────────────────────┘
+     ┌──────────────────────────────────────────────┐
+     │ ⬒ Backdrop Studio                      ?   ✕ │  54 px
+     │   Draft on this page · Apply to keep          │
+     ├──────────────────────────────────────────────┤
+     │ Parchment  Soft paper behind a big heading   │  the chosen summary:
+     │ Certificate Cream & Gold · 794 × 1123 px     │  what the page cannot say
+     │ ■■■■                        Live  Shuffle HD ⤓│
+     ├──────────────────────────────────────────────┤
+     │ MOTIF                          Soft colour…  │
+     │  Gradients  Aurora Mesh  Pastel Wash  Radial  │
+     │  Paper      Parchment  Watercolour  Slate     │
+     │  Patterns   Grid  Confetti  Ruled  Ornament   │
+     │ PALETTE                                      │
+     │  ●●●● Certificate Cream & Gold   ●●●● DepEd…  │
+     │  ▢ ▢ ▢ ▢  custom swatches                     │
+     │ TEXT SAFE ZONE   None │ Light │ Dark   40 %   │
+     │ FINE-TUNE        Detail  ▬▬▬▬ 5/10            │
+     │                  Grain   ▬▬▬ 24 %             │
+     │ ┌──────────────────────────────────────────┐ │
+     │ │ ✦ Need a subject?  Cloud AI draws …      │ │  the hand-off, demoted
+     │ └──────────────────────────────────────────┘ │
+     ├──────────────────────────────────────────────┤
+     │ This page │ All pages (5)  ☑ Lock   As image │
+     │                                        Apply │
+     └──────────────────────────────────────────────┘
+       340 px, docked right; the page keeps the rest
+       and is re-framed into it (see below)
 ```
 
 ## The engine — `src/utils/backdropEngine.ts`
@@ -104,20 +117,47 @@ ground. That was the wrong shape for this tool: its output is a change *to the p
 purpose is judging that change. Covering the page to ask "how does this look on my page?" answers nothing, and the scrim
 dimmed exactly the thing under judgement.
 
-So the panel **docks to the right edge** — `fixed inset-y-0 right-0`, 360 px, clamped off the edge on a narrow window.
+So the panel **docks to the right edge** — `fixed inset-y-0 right-0`, 340 px, clamped off the edge on a narrow window.
 The document stays fully visible, undimmed and interactive beside it (`aria-modal="false"`; panning, zooming and
 selecting all still work).
 
-### The dock reserves its space
+### The dock reserves its space, and the page moves left
 
 A `fixed` panel that says nothing is a panel *on top of* the page it was opened to show: the canvas keeps centring the
 paper underneath it, so half the page slides out of sight behind the dock — the one thing this tool must not do.
 
-The workspace already solves this for its pinned panels, through `utils/canvasOcclusion`: a floating surface publishes
-the rectangle it covers, and `CanvasArea` fits the paper into what is left, animating the padding on the same curve the
-side drawers use. The dock joins that store. The rect is measured from the panel (`getBoundingClientRect`, re-published
-on resize), not computed — the panel's height is its content's, and a constant would be wrong the moment the header or
-footer changed. It is withdrawn on close and on unmount, so the page is never left padded beside an empty edge.
+The workspace already answers this for its pinned panels, through `utils/canvasOcclusion`: a floating surface
+publishes the rectangle it covers, and `CanvasArea` fits the paper into what is left, animating the room on the same
+curve the side drawers use. The dock needs the same store and a **different verb**, and that distinction is the whole
+design:
+
+| | A pinned panel | A dock |
+| --- | --- | --- |
+| What it is | floating over the pasteboard | a work surface the reader opened |
+| When the canvas moves | only if the panel covers the paper | **always** — it took the edge |
+| Why | a panel opening must not jerk a view that was already fine | at fit zoom the paper is usually *clear* of the dock, so an overlap test would move nothing, and the page would stay centred with half of it behind the panel |
+
+So the studio publishes to a separate **reserved** store (`reserveCanvasEdge`), whose rectangles are unconditional.
+`CanvasArea` asks `reserved.length > 0 || paperIsCovered()` instead of `paperIsCovered()`; the fit button and the zoom
+menu compose both stores through `usableInsets` in `utils/canvasFit.ts`, so ⤢ frames the paper beside the dock too.
+
+**The edge is declared, not inferred.** `edgeInsets` picks the edge a rectangle is *nearest*, which is right for a
+pinned panel floating inside the workspace. A dock is `fixed` to the *window*: it starts above the canvas viewport
+(which begins below the toolbars) and ends below it. Its rect is therefore taller than the viewport, and nearest-edge
+arithmetic read it as a **top** inset — the page got its room from the wrong side. That was a real failure found by
+`check:fit`, not a hypothetical. A dock knows which edge it is on, so it says so (`edge: 'right'`), and `dockInsets`
+takes the thickness on that axis only.
+
+The rect itself is measured (`getBoundingClientRect`, re-published on `ResizeObserver`), not computed: the panel's
+height is its content's, and a constant would be wrong the moment the strip or the footer changed. A box of zero size
+publishes nothing rather than a zero strip — an unlaid-out panel must not go quiet until the next resize. It is
+withdrawn on close and on unmount, so the page is never left padded beside an empty edge; the unmount path is asserted
+separately, because every handler also withdraws and a check made only after `×` would pass without it.
+
+**Opening the studio clears the workspace.** Three full-height columns on a 1280 px window leave the page a sliver, and
+an open Inspector would sit *under* the dock — it is fixed to the window's right edge. So opening runs the same gesture
+as clicking empty canvas, `closeWorkspacePanels`, which folds the drawer, the Inspector and the pinned Layers panel
+through one existing path rather than four flags set here.
 
 The dock wrapper is also `pointer-events-none` with an `auto` card inside, so its 12 px gutter is genuinely empty: a
 click there reaches the page rather than a full-height invisible sheet.
@@ -136,7 +176,25 @@ change, and three controls (`Margins`, `Content`) that existed only to drive tho
 What took its place is the one thing the page cannot show — *which* motif and palette produced what you are looking at.
 A strip above the controls names them, shows the live palette's four colours (including a hand-edited one), and carries
 the actions that need no picture: Shuffle, HD, and download the ground as a PNG. The live on/off switch lives on that
-strip too, next to the thing it describes.
+strip too, next to the thing it describes; in the header it was a fifth icon competing with Cloud AI and Close over a
+340 px row.
+
+### The chrome, and what it stopped doing
+
+The dock is a column of choices, so the chrome is sized for choices rather than for a window:
+
+- **A 54 px header** holding the title, one line of state (`Draft on this page · Apply to keep`), the guide and the ×.
+- **Cloud AI is demoted out of the header.** It was a third button beside them — a door to another tool outranking the
+  controls of this one. It is not a control of this tool: you reach for it when the ground needs a *subject*, which no
+  procedural motif draws. It now sits at the end of the controls, as a sentence ("Need a subject?") for the reader who
+  has already decided the motifs are not it.
+- **One heading component, one slider component.** Six sections each carried their own copy of the same heading string,
+  and three sliders each carried their own copy of label-plus-value; that is how a column drifts a quarter-pixel at a
+  time. `SectionTitle` and `SliderRow` make the rhythm a decision rather than six coincidences, and give every slider
+  the same always-visible, tabular value.
+- **A footer that fits.** The scope pills, `Lock`, `As image` and `Apply backdrop` sit on one row of a 340 px strip, and
+  every control on the panel carries a visible `focus-visible` ring — the keyboard path through thirty controls was
+  previously unmarked.
 
 ### The draft is not in the document
 
@@ -181,44 +239,30 @@ frame cheap without the preview lying about the composition.
   to remember to clear would eventually be four.
 - **Unmount** clears it too, for the paths that bypass every handler — a route change, a tab switch, an error boundary.
 
-## The preview is painted in the commit, not a frame after it
+## The preview is scheduled on a frame, and handed over as pixels
 
-The tool's promise is *apply once you like what you see*, which holds only if what is on screen is current. The paint
-used to be a `useEffect` — React runs those after the commit, late enough that the browser may already have painted
-the frame the click produced. On the real pipeline (jsdom over a real rasteriser) a motif switch measured **11.4 ms
-median**, and the painting itself was 5.6 ms: the frame it was deferred by was the cost, not the work.
+The paint used to be an effect that ran after the commit; it moved into a ref callback so a control and its pixels
+landed in the same commit. That was right for a canvas inside the panel, which React owned and re-rendered. It is wrong
+for this design, where the pixels are drawn on *another* component's page: the draft is context state, so the frame that
+sets it is a render, and painting during that render's commit would be a render-phase side effect in a component that
+does not own the surface being painted.
 
-It now runs from the canvas's **ref callback**. React invokes ref callbacks during the commit, before paint, and again
-whenever the callback's identity changes — so a new preview config repaints the canvas *in* the same commit that marks
-the chip as pressed. That is the correct place for it, unlike the render-phase side effect it replaced: no ref is read
-or written during render, and the canvas is an element this component owns, so mutating its bitmap changes nothing
-React renders.
+So the loop is `requestAnimationFrame`, and the frame is doing two jobs at once:
 
-The canvas also declares `width`/`height` from `previewSize`, so the first frame is never a 300 × 150 flash before the
-painter sizes it.
+- **it coalesces.** A drag emits pointer events faster than the browser can paint; cancel-and-reschedule means one
+  render per *painted* frame, bounded by the refresh rate rather than by how fast the pointer moves.
+- **it defers.** The draft arrives a frame after the input, which nobody can see, and never inside a commit.
 
-**Why this is gated by a source check.** jsdom defers React's flush whether or not `act()` is used, so both the effect
-and the ref callback look identical to a DOM read taken after settling — "the bitmap changed before the dispatch
-returned" is not observable there. `check:backdrop-studio` reads the wiring instead, and reverting the paint to an
-effect fails three checks by name.
+What must not be deferred is the *handoff*. The preview is not a data URL: `renderBackdropPreviewCanvas` returns a real
+canvas at 640 px on the long side, `setLiveBackdropPreview` stores it, and `PageCanvas` mounts it into a host div. An
+encode per frame measured 22 ms of the 35 ms a frame; handing the canvas over measured **8 ms**. A `<canvas>` cannot be
+a React child — React would have to adopt an element the studio owns — so `LiveBackdropCanvas` mounts it imperatively
+and clears the host on unmount.
 
-## The preview shows your page, not just the ground
-
-The left column is two layers: the draft backdrop painted into a canvas at the page's aspect, and — over it — the
-page's *own content*, rendered by `renderPageModelToCanvas(activePage, scale, /* transparent */ true, masters)`, the
-same renderer the PNG and PDF exporters use. So what is on screen is what will print, not a similar-looking DOM copy.
-
-It is on by default, because the question a backdrop has to answer is *does my heading read on this ground?* — and a
-preview that must be switched on is one most readers never see. The **Content** toggle turns it off to judge the
-motif's own edges, and is disabled rather than hidden on a page with no elements: a vanishing control has to be
-rediscovered, and its absence explains itself here.
-
-The layer is `aria-hidden` and `pointer-events-none` — the page is already the content, and the overlay must not
-swallow a click meant for the margin guide. It is never merged into the export; it is a preview only.
-
-One property a DOM probe cannot check, and therefore a source gate does: the render must be **transparent**. jsdom has
-no rasteriser, so an opaque render passes every behavioural assertion while making the feature useless — the page
-would be painted over the very ground it is being judged against. `check:backdrop-studio` reads the third argument.
+One detail that had to be got right and is now gated: a canvas is a *replaced* element, so its CSS box is its intrinsic
+size — the 640 px buffer, not the page. Without `h-full w-full` on the canvas the draft covers a 640 px box in the
+corner of an 1123 px page. The buffer being smaller than the display is the whole point; the display being smaller than
+the page is the bug.
 
 ## Applying: why it does not close
 
@@ -259,14 +303,16 @@ lock and the replace rule instead of writing its own unlocked, stacking element.
 
 ## Gates
 
-`npm run check:backdrop-studio` (85) asserts the engine's contracts and exercises `applyBackdropToPages` directly:
+`npm run check:backdrop-studio` (142) asserts the engine's contracts and exercises `applyBackdropToPages` directly:
 one page under `active`, every page under `all`, each page's own geometry, the lock default, the replace rule, and
 the photograph-is-not-a-backdrop case. Each rule was mutation-tested — breaking it fails the check by name.
 
-`scripts/probe-backdrop-studio.mjs` (79) runs the modal in jsdom against a **recording** 2D context, so it can tell
+`scripts/probe-backdrop-studio.mjs` (81) runs the modal in jsdom against a **recording** 2D context, so it can tell
 "drew a backdrop" from "drew nothing": it asserts the painter issued real drawing calls, filled the canvas edge to
 edge, used the palette it was handed, sized the preview to the page's aspect rather than a square, passed the
-chosen scope and lock through to the context action, and raised a receipt — while the studio stayed open.
+chosen scope and lock through to the context action, and raised a receipt — while the studio stayed open. It also holds the dock: the reserved rect is the panel's own box (not a
+constant), its edge is declared, the workspace is asked to fold on open, and the reservation is withdrawn on close
+*and* on unmount.
 
 `scripts/probe-notify.mjs` (20) drives the notification provider itself and holds the two shapes apart: a toast
 renders without taking focus or blocking the page, leaves on its own, and is replaced rather than stacked; a notice

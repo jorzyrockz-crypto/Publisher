@@ -43,12 +43,19 @@ const ENGINE = 'src/utils/backdropEngine.ts';
 const MODAL = 'src/components/modals/BackdropStudioModal.tsx';
 const CONTEXT = 'src/context/PublisherContext.tsx';
 
+const STORE = 'src/utils/canvasOcclusion.ts';
+const FIT = 'src/utils/canvasFit.ts';
+const storeCode = stripComments(read(STORE));
+const fitCode = stripComments(read(FIT));
 const engine = read(ENGINE);
 const engineCode = stripComments(engine);
 const modalCode = stripComments(read(MODAL));
 const contextCode = stripComments(read(CONTEXT));
 const CANVAS = 'src/components/canvas/PageCanvas.tsx';
+/** The workspace that does the fitting, as opposed to the page that paints. */
+const AREA = 'src/components/canvas/CanvasArea.tsx';
 const canvasCode = stripComments(read(CANVAS));
+const areaCode = stripComments(read(AREA));
 
 /* ── 1. the engine draws at page size, not at a ratio ─────────────────────────────────── */
 
@@ -172,7 +179,7 @@ check('the studio exists', existsSync(MODAL), MODAL);
  */
 check(
   'the studio is docked to the right edge, not centred over the work',
-  /fixed inset-y-0 right-0[^"]*p-3/.test(modalCode) && /w-\[360px\]/.test(modalCode),
+  /fixed inset-y-0 right-0[^"]*p-3/.test(modalCode) && /w-\[340px\]/.test(modalCode),
   'dock geometry'
 );
 check(
@@ -263,7 +270,7 @@ check(
 );
 check(
   'the lock is checked by default',
-  /useState\(true\)/.test(modalCode) && /Lock background/.test(modalCode),
+  /useState\(true\)/.test(modalCode) && /\bLock\b/.test(modalCode) && /checked=\{locked\}/.test(modalCode),
   'lock default'
 );
 check(
@@ -275,26 +282,71 @@ check(
 /* ── 5c. the dock reserves its own space, and does not swallow clicks ──────────────── */
 
 /*
- * A docked panel that is `fixed` and says nothing is a panel on top of the page the reader opened it to see: the canvas
- * keeps centring the paper underneath it, so half the page is behind the dock. The workspace already answers this —
- * `utils/canvasOcclusion`, consumed by `CanvasArea` to fit the paper beside a floating surface — and the panel has to
- * publish into it or that machinery has nothing to work with.
+ * A docked panel that says nothing is a panel on top of the page the reader opened it to see: the canvas keeps
+ * centring the paper underneath it, so half the page is behind the dock.
+ *
+ * The workspace already answers this for panels that *float* (`utils/canvasOcclusion`, consumed by `CanvasArea` to fit
+ * the paper beside a floating surface) — but floating is the wrong verb here, and the difference is the point of this
+ * section. A floating panel makes room only when it happens to cover the paper; a dock has taken the edge on purpose,
+ * so the paper is re-framed whether or not it was underneath. The studio therefore publishes to the *reserved* store,
+ * and these checks hold that it does, that the canvas honours it unconditionally, and that the fit button agrees.
  */
 check(
-  'the dock publishes the area it covers, so the page fits beside it rather than under it',
-  /* A *rect*, not a bare call: a publish of `null` would satisfy "it mentions the store" and pad nothing. */
-  /setCanvasOcclusion\('backdrop-studio',\s*\{[\s\S]{0,200}?right:/.test(modalCode),
-  'no rect published'
+  'the dock reserves the canvas edge, so the page is re-framed rather than covered',
+  /* A *rect*, not a bare call: a reserve of `null` would satisfy "it mentions the store" and pad nothing. */
+  /reserveCanvasEdge\('backdrop-studio',\s*\{[\s\S]{0,200}?right:/.test(modalCode),
+  'no rect reserved'
 );
 check(
-  'and withdraws it on close, so the page is not left padded beside a panel that has gone',
-  /setCanvasOcclusion\('backdrop-studio', null\)/.test(modalCode),
-  'occlusion not withdrawn'
+  'and gives the edge back on close, so the page is not left padded beside a panel that has gone',
+  /reserveCanvasEdge\('backdrop-studio', null\)/.test(modalCode),
+  'reserved edge not withdrawn'
 );
 check(
-  'the rect is measured, not computed, because the panel height is its content\'s',
-  /getBoundingClientRect\(\)[\s\S]{0,200}setCanvasOcclusion/.test(modalCode),
+  "the rect is measured, not computed, because the panel height is its content's",
+  /getBoundingClientRect\(\)[\s\S]{0,300}reserveCanvasEdge/.test(modalCode),
   'hardcoded rect'
+);
+check(
+  'and the edge is declared rather than inferred, because a fixed dock is taller than the viewport',
+  /edge: 'right'/.test(modalCode) && /export function dockInsets/.test(read('src/utils/canvasInsets.ts')),
+  'nearest-edge arithmetic'
+);
+check(
+  'a panel that has not been laid out publishes nothing, rather than reserving a zero strip',
+  /box\.width < 1/.test(modalCode),
+  'zero-size publish'
+);
+check(
+  'the reserved store is separate from the floating one, and folded by the same geometry',
+  /const reserved = new Map<string, DockReservation>\(\)/.test(storeCode) &&
+    /export function reserveCanvasEdge/.test(storeCode) &&
+    /dockInsets\(viewport, reserved\)/.test(fitCode),
+  'one store for both'
+);
+check(
+  'and the canvas makes room for a dock unconditionally, while a floating panel still has to cover the paper',
+  /reserved\.length > 0 \|\| paperIsCovered\(\)/.test(areaCode) &&
+    !/if \(paperIsCovered\(\)\) fitBesidePanel/.test(areaCode),
+
+  'dock treated as a floating panel'
+);
+check(
+  'so the fit button and the zoom menu frame the paper beside the dock too',
+  /measureUsableViewport\([\s\S]{0,160}getCanvasReserved\(\)/.test(fitCode),
+  'fit ignores the dock'
+);
+check(
+  'opening the studio clears the workspace, so the page is not squeezed between a drawer and the dock',
+  /if \(isBackdropStudioOpen && !wasOpenRef\.current\) closeWorkspacePanels\(\)/.test(modalCode),
+  'drawer left open'
+);
+check(
+  'and it does so through the one existing close path rather than by poking four flags',
+  /closeWorkspacePanels,/.test(modalCode) &&
+    !/setIsLeftPanelOpen\(false\)/.test(modalCode) &&
+    !/setIsRightPanelOpen\(false\)/.test(modalCode),
+  'second close path'
 );
 check(
   'the dock gutter lets clicks through to the page beneath it',
@@ -304,8 +356,13 @@ check(
 );
 check(
   'and the panel is narrower than the first dock, because the thumbnail went with it',
-  /w-\[360px\]/.test(modalCode),
+  /w-\[340px\]/.test(modalCode),
   'panel width'
+);
+check(
+  'the Cloud AI hand-off is demoted out of the header',
+  !/<header[\s\S]{0,1600}setIsAIImageModalOpen/.test(modalCode) && /Need a subject\?/.test(modalCode),
+  'hand-off still competing with Apply'
 );
 
 /* ── 5d. the live preview: ephemeral state, a real render, a clean revert ─────────────── */
@@ -394,6 +451,16 @@ check(
       canvasCode
     ),
   'hide published ground'
+);
+check(
+  'the draft canvas fills the page it is drawn on, rather than sitting at its 640 px buffer size',
+  /*
+   * A canvas is a replaced element: its CSS box defaults to its intrinsic size. The preview buffer is 640 px on the
+   * long side while the page may be 1123, so without an explicit `h-full w-full` the draft covered a corner of the page
+   * and the rest showed through. jsdom has no layout, so this is the only place the bug can be caught.
+   */
+  /\[&>canvas\]:block/.test(canvasCode) && /\[&>canvas\]:h-full/.test(canvasCode) && /\[&>canvas\]:w-full/.test(canvasCode),
+  'the preview canvas is sized by its buffer'
 );
 check(
   'the draft layer cannot take a click meant for the page',

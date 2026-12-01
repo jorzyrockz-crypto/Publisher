@@ -210,6 +210,12 @@ globalThis.__ctx = {
   selectElements: record('selectElements'),
   clearSelection: () => { selection = []; },
   closeWorkspacePanels: record('closeWorkspacePanels'),
+  /*
+   * The Backdrop Studio draft, as a stub must have it: `PageCanvas` reads `liveBackdropPreview.scope` when deciding
+   * which pages a draft appears on, so a context without the key crashes the page rather than showing no draft — and
+   * every assertion in this file is about a page that renders.
+   */
+  liveBackdropPreview: null,
   updateElement: record('updateElement'),
   updateElementsBatch: record('updateElementsBatch'),
   beginInteraction: record('beginInteraction'),

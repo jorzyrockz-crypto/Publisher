@@ -1836,7 +1836,23 @@ const LiveBackdropCanvas: React.FC<{
     };
   }, [canvas]);
 
-  return <div ref={hostRef} data-live-backdrop-canvas="true" className="block select-none" style={{ width, height }} />;
+  /*
+   * The host *is* the page's size, and the canvas has to fill it.
+   *
+   * A canvas is a replaced element: its CSS box defaults to its intrinsic size, which here is the 640 px preview buffer,
+   * not the page. Without `h-full w-full` the draft therefore covered a box in the corner of the page and left the rest
+   * of it showing whatever was underneath — the draft was correct and looked cropped. The element is styled at the
+   * point it is mounted rather than through a class on the host, because the canvas is not a React child and no utility
+   * class on the host reaches it.
+   */
+  return (
+    <div
+      ref={hostRef}
+      data-live-backdrop-canvas="true"
+      className="block select-none [&>canvas]:block [&>canvas]:h-full [&>canvas]:w-full"
+      style={{ width, height }}
+    />
+  );
 };
 
 
