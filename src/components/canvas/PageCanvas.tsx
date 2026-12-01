@@ -11,6 +11,9 @@ import { resizeTextBox } from '../../utils/textResize';
 import { unionBounds } from '../../utils/selectionBounds';
 import { isPageBackdropElement } from '../../utils/pageBackdrop';
 import { createHandlerCache } from '../../utils/handlerCache';
+import { useInView } from '../../hooks/useInView';
+import { FastPage } from './FastPage';
+import { pageFidelity } from '../../utils/pageFidelity';
 import { dragOrClick } from '../../utils/pointerIntent';
 import { rememberCaretPoint } from '../../utils/textCaret';
 import { CANVAS_CHROME, chrome, chromeScale, paperPx } from '../../constants/canvasChrome';
@@ -137,6 +140,20 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
   })();
   const targetPageIndex = pageIndex !== undefined ? pageIndex : project.activePageIndex;
   const isActivePage = targetPageIndex === project.activePageIndex;
+
+  /*
+   * How much of this page to paint.
+   *
+   * The active page is always full. A page that is on screen is always full. Everything else — the other
+   * five to nineteen pages of a booklet in the artboard or continuous view — is drawn light until it is
+   * either scrolled into view or zoomed up to reading size. `utils/pageFidelity.ts` is the rule and the
+   * reasoning; this is where the decision is made, once, and handed to the two branches below.
+   *
+   * The observer is the one Home uses for its cards: it fires once, cheap, and disconnects.
+   */
+  const [frameRef, frameInView] = useInView<HTMLDivElement>({ rootMargin: '240px' });
+  const fidelity = pageFidelity({ isActive: isActivePage, inView: frameInView || zoom >= 0.999, zoom });
+  const isFast = fidelity === 'fast';
 
   const canvasRef = useRef<HTMLDivElement>(null);
 
@@ -1063,7 +1080,18 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
 
   return (
     <div
+      ref={frameRef}
       data-page-frame="true"
+      /*
+       * A light page is also skipped by the compositor until it scrolls close. `content-visibility` is
+       * the browser's own version of this decision, made per box: the page keeps its size (the
+       * intrinsic line reserves it, so nothing jumps) and stops being painted, styled or laid out while
+       * it is off screen. The two together are what make a twenty-page artboard cost one page.
+       *
+       * Only for the fast branch — a full page is on screen by definition, so the hint would do nothing
+       * there but add a rendering-containment boundary around interactive chrome.
+       */
+      data-fast={isFast ? 'true' : undefined}
       style={{
         width: `calc(${targetPage.width}px * var(--sp-zoom, 1))`,
         height: `calc(${targetPage.height}px * var(--sp-zoom, 1))`,
@@ -1481,8 +1509,11 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
           })}
       </svg>
 
-      {/* Render Document Elements */}
-      {displayedElements
+      {/* Render Document Elements — or, off screen at a working zoom, the light version of them. */}
+      {isFast ? (
+        <FastPage page={{ ...targetPage, elements: displayedElements }} />
+      ) : (
+      displayedElements
         .filter((el) => el.visible !== false && el.type !== 'connector')
         /* The published ground steps aside for the draft that replaces it. See `hiddenBackdropIds`. */
         .filter((el) => !hiddenBackdropIds.has(el.id))
@@ -1781,7 +1812,8 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
             )}
           </div>
         );
-      })}
+      })
+      )}
       {/* Several selected: one frame around them all. Emerald still marks each box; this only says
           "these move together", so it is thin, white-haloed and never in the way. */}
       {isActivePage && selectionBounds && (

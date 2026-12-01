@@ -85,10 +85,24 @@ const worker = sources.find((source) => /new Worker\(/.test(source.text));
 check('no background worker requirement', !worker, worker && worker.path);
 
 // --- the glass budget: backdrop blur is the one effect that stutters on weak GPUs ------------
-const blur = sources.reduce(
-  (total, source) => total + (source.text.match(/backdrop-blur|backdrop-filter/g) || []).length,
-  0
-);
+/*
+ * One blur, one effect: a `backdrop-filter` copy of whatever is behind it, per frame it moves. The budget
+ * counts the surfaces that will blur *at runtime*, so a mention inside a comment is not a surface (the
+ * comment in `index.css` that explains the lite profile names the property four times and was, on the
+ * first run of this budget after it landed, counted as four blurred bars).
+ *
+ * The lite-profile *disable rule* is one more mention and not a surface either: it is inside
+ * `html[data-sp-perf='lite']`, which only ever turns blur off. Counting it would mean the budget
+ * punished the file that makes the app cheaper on a tablet.
+ */
+const withoutComments = (text) =>
+  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+const blur = sources.reduce((total, source) => {
+  const css = withoutComments(source.text)
+    // Drop the lite-profile block: it removes blur rather than adding it.
+    .replace(/html\[data-sp-perf='lite'\][^{]*\{[^}]*\}/g, '');
+  return total + (css.match(/backdrop-blur|backdrop-filter/g) || []).length;
+}, 0);
 check('blurred surfaces stay a countable few', blur <= 40, `${blur} backdrop surfaces`);
 check('blurred surfaces are still used for chrome, not for artwork', blur > 0, 'no backdrop surfaces found');
 

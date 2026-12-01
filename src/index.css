@@ -2325,6 +2325,51 @@ a[href] {
   );
 }
 
+/* ── The lite profile: what a low-end tablet stops paying for ─────────────────────────────────────
+   `utils/deviceProfile.ts` decides, before the first paint, and stamps `data-sp-perf` on <html>. Two
+   things are turned down, and they are the two that cost the most for the least:
+
+   1. **Backdrop blur.** `backdrop-filter` asks the compositor to copy whatever is *behind* the element
+      back into a buffer, blur it, and blend it — every frame the element moves, and the thing behind
+      these bars is the page. A floating action bar over a 1000 x 1400 paper is the most expensive
+      surface in the app, and the blur is 1-2 px of it. The bars are already 90-95 % opaque; on a lite
+      profile they go fully opaque and there is nothing left to blur. The saving is the copy, the blur
+      pass and a full-page readback per bar per frame.
+
+   2. **The paper's own shadow.** A 25 px blur under a page-sized box is a second full-size raster,
+      composited on every scroll. It is beautiful on a 27" display and invisible on a tablet held at
+      arm's length. It stays on `full`.
+
+   Both are `!important` because they sit under utilities that already won the specificity argument
+   against every other rule in the file; an attribute selector is how a plain stylesheet outranks a
+   utility without a build step. Deliberately scoped to `html[data-sp-perf='lite']`, so nothing here can
+   leak into the default profile. */
+html[data-sp-perf='lite'] .backdrop-blur,
+html[data-sp-perf='lite'] .backdrop-blur-xs,
+html[data-sp-perf='lite'] .backdrop-blur-sm,
+html[data-sp-perf='lite'] .backdrop-blur-md,
+html[data-sp-perf='lite'] .backdrop-blur-lg,
+html[data-sp-perf='lite'] .backdrop-blur-xl,
+html[data-sp-perf='lite'] .backdrop-blur-2xl,
+html[data-sp-perf='lite'] .backdrop-blur-3xl {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-sp-perf='lite'] [data-paper-canvas='true'] {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18) !important;
+}
+
+/* A page the canvas is drawing light: see `utils/pageFidelity.ts` and `components/canvas/FastPage.tsx`.
+   The frame reserves its size, so a page that wakes up does not shove the artboard around, and the
+   browser is allowed to skip painting, styling and laying it out entirely while it is off screen.
+   `auto` on the frame rather than on every child is deliberate: one containment boundary per page, and
+   the page wrapper is what the drag maths measures. */
+[data-page-frame][data-fast='true'] {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 600px;
+}
+
 /* Home owns its scrolling: `body` is overflow:hidden for the canvas, so without
    this a long gallery would scroll the document instead of the page area. */
 .home-scroll {
