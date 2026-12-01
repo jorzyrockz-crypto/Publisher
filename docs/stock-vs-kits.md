@@ -56,6 +56,37 @@ Two consequences worth stating, because they look like inconsistencies and are n
   network returns, so it sits in the mixed view with its source label like every other result. Filing by provenance
   instead of usefulness would be the tidier-looking wrong answer.
 
+## Is a kit "built-in"?
+
+No — and the question found a false promise in the copy this change had just written.
+
+There are **three kits in the build** (`Story Kit`, `Underwater Reading Reef`, `Local Cultural Motifs`), living in
+`public/asset-packs/` and listed by `BUILTIN_PACKS`. They are not installed anywhere: they are fetched, through the
+same manifest reader as an imported `.zip`. So "built-in" is true of them in one sense — they come with the app — and
+false in the sense the word usually carries, that they are a distinct kind of thing from an imported kit. The store
+resolves both through one code path; what a kit *is* has nothing to do with where it came from.
+
+The copy said **"installed and offline"**, and both halves were wrong:
+
+| said | actually |
+| --- | --- |
+| *installed* | three of them ship in the build and are never installed — only an imported `.zip` is |
+| *offline* | a shipped kit's artwork is fetched; it is only in the service worker's cache once a piece has been viewed, and its manifest is explicitly `no-cache` |
+
+So the two origins are now named, in `artSources.ts`, with neither called "built-in" in copy:
+
+- **`included`** — in the build. Nothing to do, cannot be removed, comes back with the app.
+- **`imported`** — a `.zip` this device installed. Stored in IndexedDB, removable, gone if site data is cleared.
+
+Both words come from `kitOriginLabel()`, so the drawer's header and Home's shelf cannot disagree. The one offline
+claim left is the true one: an imported pack keeps working without a connection, and clearing site data removes it —
+which is the thing a reader needs before deleting a pack to save space.
+
+**This is the answer to "should kits be considered built in?"** They are *included*, which is a stronger and more
+honest word than *built-in*: it says where they came from without claiming they are a separate species. The family
+(what the art is for) and the origin (where this copy came from) are two different questions, and conflating them is
+what produced the false sentence.
+
 ## Where the copy lives
 
 `src/constants/artSources.ts` — one record per family, with `label` (what the drawer is called), `hint` (the card's
@@ -84,11 +115,14 @@ therefore holds three things:
    crept in.
 2. **Every surface reads the model** — and none of the old strings survive in JSX (comments may quote them; code may
    not).
-3. **The claims are true** — nine libraries really are searched; a kit really does install for offline use and really
-   is ordered backdrop → frame → sticker → badge; the studio catalogue really is dozens, not thousands.
+3. **The claims are true** — nine libraries really are searched; the built-in kits really are listed in the build (and
+   their manifests exist on disk); both origins really do share one code path; a kit really is ordered backdrop →
+   frame → sticker → badge; the studio catalogue really is dozens, not thousands. And the copy no longer says
+   "offline", because a shipped kit's artwork is not offline until it has been fetched.
 
-Three mutations were reverted into the tree and each failed by name: the inventory hint returning to the card, the
-source count returning as Stock's subtitle, and the Studio tab being renamed back to `Built-in`.
+Five mutations were reverted into the tree and each failed by name: the inventory hint returning to the card, the
+source count returning as Stock's subtitle, the Studio tab being renamed back to `Built-in`, the "installed and
+offline" claim returning to the model, and Home's shelf re-typing the origin badge instead of reading it.
 
 ## Not done, and why
 

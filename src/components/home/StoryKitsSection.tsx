@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Download, Loader2, Package, Plus, Trash2 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { ART_SOURCES } from '../../constants/artSources';
+import { ART_SOURCES, kitOriginLabel } from '../../constants/artSources';
 import {
   FEATURED_PACK_ZIP,
   getAssetUrl,
@@ -192,7 +192,7 @@ export const StoryKitsSection: React.FC = () => {
                   <p className="truncate text-2xs text-ink-muted">
                     {counts.backdrop ?? 0} backdrops · {counts.frame ?? 0} frames ·{' '}
                     {counts.sticker ?? 0} stickers
-                    {isInstalled ? ' · imported' : ' · included'}
+                    {' · '}{kitOriginLabel(isInstalled ? 'installed' : 'builtin')}
                   </p>
                 </div>
 

@@ -15,6 +15,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { ART_SOURCE_DOORS, ART_SOURCES } from '../src/constants/artSources.ts';
+import { BUILTIN_PACKS } from '../src/utils/assetStore.ts';
 
 let passed = 0;
 const failures = [];
@@ -152,10 +153,39 @@ check(
   sources.every((id) => read(STOCK).includes(`'${id}'`)) && sources.length === 9,
   `${sources.length} sources`
 );
+/*
+ * The claim used to be "installed and offline", and it was false in both halves: three kits ship in the build and are
+ * never installed, and a shipped kit's artwork is only in the service worker's cache once a piece has been fetched
+ * (its manifest is explicitly `no-cache`). What is true is the store's actual promise — one code path for both
+ * origins, so an imported kit behaves like a shipped one.
+ */
 check(
-  'a kit really does install for offline use',
-  /network off/i.test(read('src/utils/assetStore.ts')),
+  'a kit’s two origins really do share one code path',
+  /function resolvePackBase|pack\.source === 'builtin'/.test(read('src/utils/assetStore.ts')),
+  'two readers'
+);
+check(
+  'and the built-in kits are listed in the build rather than installed',
+  /export const BUILTIN_PACKS: \{ packId: string; baseUrl: string \}\[\]/.test(read('src/utils/assetStore.ts')) &&
+    BUILTIN_PACKS.every((pack) => existsSync(`public/${pack.baseUrl.replace('./', '')}manifest.json`)),
+  'built-in manifest missing'
+);
+check(
+  'so the copy no longer promises offline for a kit',
+  !/installed and offline|works offline/i.test(ART_SOURCES.kit.blurb) &&
+    !/offline/i.test(read('src/components/sidebar/AssetPackPanel.tsx').replace(/\/\*[\s\S]*?\*\//g, '')),
   'offline claim'
+);
+check(
+  'the two origins are named, and neither is called "built-in" in copy',
+  /included: 'included'/.test(read(MODEL)) && /imported: 'imported'/.test(read(MODEL)),
+  'origin labels'
+);
+check(
+  'the drawer and Home’s shelf read the same labels instead of spelling them again',
+  /kitOriginLabel\(activePack\.source\)/.test(read(KIT)) &&
+    /kitOriginLabel\(isInstalled \? 'installed' : 'builtin'\)/.test(read(SHELF)),
+  'origin badge re-typed'
 );
 check(
   'and is really browsed by layer, in stacking order',

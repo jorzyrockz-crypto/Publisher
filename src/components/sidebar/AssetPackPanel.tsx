@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Box, Download, Layers, Loader2, Package, Search, Trash2 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { ART_SOURCES } from '../../constants/artSources';
+import { ART_SOURCES, kitOriginLabel } from '../../constants/artSources';
 import {
   AssetPackError,
   FEATURED_PACK_ZIP,
@@ -240,7 +240,7 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
         setLayer('all');
         setNotice({
           kind: 'info',
-          text: `Installed “${pack.name}” — ${pack.assets.length} pieces, works offline.`,
+          text: `Imported “${pack.name}” — ${pack.assets.length} pieces, on this device.`,
         });
       } catch (err) {
         setNotice({
@@ -288,12 +288,11 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
             </div>
             {/*
               The kit's own line stays a count — it is about *this* pack. What is new is the sentence under the empty
-              state, which is where a reader who expected Stock lands: an installed pack is offline and matched, a
-              searched one is neither.
+              state, which is where a reader who expected Stock lands: a kit is matched, a searched piece is not.
             */}
             <div className="text-[11px] text-ink-muted">
               {activePack
-                ? `${total} pieces · v${activePack.version}${activePack.source === 'installed' ? ' · offline' : ' · included'}`
+                ? `${total} pieces · v${activePack.version} · ${kitOriginLabel(activePack.source)}`
                 : `Nothing installed — ${ART_SOURCES.kit.hint.toLowerCase()}, browsed by layer`}
             </div>
           </div>
@@ -471,9 +470,14 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
           <Package size={11} />
           <span>Sample pack to copy from (.zip)</span>
         </a>
+        {/*
+          The format, stated once. "Keep working offline" was an assertion nobody had tested as written: an imported
+          pack lives in IndexedDB, so it survives a reload and a lost connection, but it does not survive the browser
+          clearing site data — which is the thing a reader actually needs to know before removing a pack to save space.
+        */}
         <p className="px-1 text-[10px] leading-snug text-ink-faint">
-          A pack is a folder with a manifest.json plus thumbs and full-size artwork. Imported packs
-          are stored on this device and keep working offline.
+          A pack is a folder with a manifest.json plus thumbs and full-size artwork. Imported packs live
+          on this device — they keep working without a connection, and clearing site data removes them.
         </p>
       </div>
     </Wrapper>

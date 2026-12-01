@@ -62,7 +62,16 @@ export const ART_SOURCES: Record<ArtSourceFamily, ArtSourceCopy> = {
   kit: {
     label: 'Story Kit',
     hint: 'A set that matches',
-    blurb: 'Backdrops, frames and stickers drawn to go together — one kit at a time, installed and offline.',
+    /*
+     * "Installed and offline" was wrong, and this is the sentence that taught me so.
+     *
+     * Three kits ship *inside* the app: they live in `public/asset-packs/`, are listed by the same manifest reader as
+     * an imported one, and are fetched rather than installed. So "installed" describes one of the two origins and
+     * "offline" described neither — a shipped kit is only in the service worker's cache once its pieces have been
+     * viewed, and the manifest itself is explicitly `no-cache`. What a kit *is* has nothing to do with where it came
+     * from: it is a set drawn to match. Where it came from is a badge on the card, and two different words for it.
+     */
+    blurb: 'Backdrops, frames and stickers drawn to go together — browse one kit by layer, in stacking order.',
     question: 'Does it have to match something?',
   },
   stock: {
@@ -78,6 +87,29 @@ export const ART_SOURCES: Record<ArtSourceFamily, ArtSourceCopy> = {
     question: 'Is it already drawn for this?',
   },
 };
+
+/**
+ * The two origins a kit can have — and the reason "built-in" needed two words.
+ *
+ * A *built-in* kit is not installed: it ships in the build, under `public/asset-packs/`, and is read through the same
+ * manifest as an imported one. Calling both "built-in" would say a shipped kit and an imported kit are the same kind
+ * of thing, when the only thing they share is the format. What a reader needs to know is where it came from and
+ * whether it survives a cleared cache, so:
+ *
+ *   `included` — in the build. Nothing to do, cannot be removed, comes back with the app.
+ *   `imported` — a `.zip` this device installed. Stored in IndexedDB, removable, and gone if site data is cleared.
+ *
+ * Neither is more "real": the store resolves both through one code path, so a kit imported from Home is
+ * indistinguishable from one that shipped.
+ */
+export const KIT_ORIGIN_LABEL: Record<'included' | 'imported', string> = {
+  included: 'included',
+  imported: 'imported',
+};
+
+/** The one place the origin badge is spelled, so the drawer and Home's shelf cannot disagree. */
+export const kitOriginLabel = (source: 'builtin' | 'installed'): string =>
+  KIT_ORIGIN_LABEL[source === 'builtin' ? 'included' : 'imported'];
 
 /**
  * Where a member of each family is reached from, spelled out for the guide and the checks.
