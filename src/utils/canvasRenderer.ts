@@ -23,7 +23,8 @@ import {
 } from './textLayout';
 import { buildTextEffectPainter } from './textEffects';
 import { elementClipPath } from './shapeClip';
-import { imageContentRect, imageFit } from './imageFrame';
+import { IMAGE_MASK_POINTS, imageContentRect, imageFit, maskOutlinePath } from './imageFrame';
+import { placeholderFrameInk, placeholderOpening } from './placeholderCatalog';
 import { resolveWordArtPaint, wordArtShadowChain, wordArtSpec } from './wordArt';
 import { renderWordArtCanvas } from './wordArtCanvas';
 import type { WordArtPass } from './wordArtCanvas';
@@ -68,40 +69,13 @@ function drawPolygonMask(ctx: CanvasRenderingContext2D, mask: string | undefined
   ctx.beginPath();
   if (mask === 'circle') {
     ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-  } else if (mask === 'diamond') {
-    ctx.moveTo(w / 2, 0);
-    ctx.lineTo(w, h / 2);
-    ctx.lineTo(w / 2, h);
-    ctx.lineTo(0, h / 2);
-    ctx.closePath();
-  } else if (mask === 'hexagon') {
-    ctx.moveTo(w * 0.25, 0);
-    ctx.lineTo(w * 0.75, 0);
-    ctx.lineTo(w, h * 0.5);
-    ctx.lineTo(w * 0.75, h);
-    ctx.lineTo(w * 0.25, h);
-    ctx.lineTo(0, h * 0.5);
-    ctx.closePath();
-  } else if (mask === 'triangle') {
-    ctx.moveTo(w * 0.5, 0);
-    ctx.lineTo(0, h);
-    ctx.lineTo(w, h);
-    ctx.closePath();
-  } else if (mask === 'star') {
-    const pts = [
-      [0.5, 0], [0.61, 0.35], [0.98, 0.35], [0.68, 0.57], [0.79, 0.91],
-      [0.5, 0.7], [0.21, 0.91], [0.32, 0.57], [0.02, 0.35], [0.39, 0.35],
-    ];
-    pts.forEach(([px, py], i) => {
-      if (i === 0) ctx.moveTo(px * w, py * h);
-      else ctx.lineTo(px * w, py * h);
-    });
-    ctx.closePath();
-  } else if (mask === 'heart') {
-    const pts = [
-      [0.5, 0.88], [0.12, 0.52], [0.04, 0.28], [0.18, 0.1], [0.38, 0.1],
-      [0.5, 0.24], [0.62, 0.1], [0.82, 0.1], [0.96, 0.28], [0.88, 0.52],
-    ];
+  } else if (mask && mask in IMAGE_MASK_POINTS) {
+    /*
+     * One table, two renderers. These fractions used to be written out here *and* in `imageFrame.ts`,
+     * and the CSS `polygon()` the screen used could drift from the `Path2D` printed — a star that looked
+     * right in the editor and clipped a corner off in the PDF.
+     */
+    const pts = IMAGE_MASK_POINTS[mask as keyof typeof IMAGE_MASK_POINTS];
     pts.forEach(([px, py], i) => {
       if (i === 0) ctx.moveTo(px * w, py * h);
       else ctx.lineTo(px * w, py * h);
@@ -976,19 +950,59 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
     ctx.restore();
     ctx.filter = 'none';
   } else {
-    ctx.fillStyle = '#f8fafc';
+    /*
+     * An empty slot, printed as the slot it is.
+     *
+     * This branch used to draw a dashed *rectangle* and two crossed diagonals whatever the opening was,
+     * so an empty circle printed as a disabled-looking box and a star printed as a square. It now traces
+     * the opening's own outline — the same path the screen clips to — with a small picture mark in the
+     * middle, and says what to do about it. A school prints a proof with the slots empty on purpose; the
+     * mark should read as an invitation, not as a photograph that failed to load.
+     */
+    const opening = placeholderOpening(el);
+    const ink = placeholderFrameInk;
+    ctx.fillStyle = ink.plate;
+    ctx.save();
+    ctx.clip(new Path2D(maskOutlinePath(opening, innerW, innerH)));
     ctx.fillRect(0, 0, innerW, innerH);
-    ctx.strokeStyle = '#cbd5e1';
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = ink.line;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([6, 4]);
-    ctx.strokeRect(2, 2, Math.max(4, innerW - 4), Math.max(4, innerH - 4));
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(innerW, innerH);
-    ctx.moveTo(innerW, 0);
-    ctx.lineTo(0, innerH);
-    ctx.stroke();
+    // Half the stroke inwards: a clip would slice a centred hairline in half.
+    ctx.stroke(new Path2D(maskOutlinePath(opening, innerW, innerH, 1)));
     ctx.setLineDash([]);
+
+    const size = Math.min(innerW, innerH);
+    const glyph = Math.max(6, Math.min(28, size * 0.28));
+    ctx.translate(innerW / 2, innerH / 2);
+    ctx.strokeStyle = ink.glyph;
+    ctx.lineWidth = Math.max(1, glyph * 0.09);
+    ctx.beginPath();
+    ctx.roundRect(-glyph / 2, -glyph / 2, glyph, glyph, glyph * 0.22);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-glyph * 0.18, -glyph * 0.18, glyph * 0.07, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-glyph * 0.32, glyph * 0.3);
+    ctx.lineTo(-glyph * 0.05, glyph * 0.02);
+    ctx.lineTo(glyph * 0.12, glyph * 0.2);
+    ctx.lineTo(glyph * 0.32, -glyph * 0.02);
+    ctx.stroke();
+    ctx.restore();
+
+    if (innerW >= 90 && innerH >= 60) {
+      ctx.save();
+      ctx.fillStyle = ink.note;
+      ctx.font = `600 ${Math.max(7, Math.min(10, size * 0.075))}px ui-sans-serif, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText('PHOTO HERE', innerW / 2, innerH / 2 + glyph * 0.78);
+      ctx.restore();
+    }
   }
   ctx.restore();
 

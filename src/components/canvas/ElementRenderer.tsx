@@ -25,7 +25,12 @@ import {
 } from '../../utils/textLayout';
 import type { GlyphBox } from '../../utils/textLayout';
 import { buildTextEffectPainter } from '../../utils/textEffects';
-import { imageContentRect, imageFit, imageMaskClip } from '../../utils/imageFrame';
+import { imageContentRect, imageFit, imageMaskClip, maskOutlinePath } from '../../utils/imageFrame';
+import {
+  placeholderInk,
+  placeholderOpening,
+  ratioLabel,
+} from '../../utils/placeholderCatalog';
 import {
   glintStarPath,
   resolveWordArtPaint,
@@ -1476,6 +1481,15 @@ const ImageRenderer: React.FC<{
   const placeholderInputRef = useRef<HTMLInputElement>(null);
   // Compact certificate logo slots need a smaller icon and single-line label.
   const isCompactPlaceholder = element.width < 80 || element.height < 80;
+  /*
+   * The opening an empty slot draws its outline in.
+   *
+   * A slot cut to a star used to show a dashed *rectangle* with two crossed diagonals — the outline and
+   * the clip disagreed, so a shaped hole looked like a square hole with a star's corners missing. The
+   * two now come from one path, and the print renderer asks the same function.
+   */
+  const slotOpening = placeholderOpening(element);
+  const slotOutline = maskOutlinePath(slotOpening, element.width, element.height, 1);
   const getFilterStyle = () => {
     const filters: string[] = [];
     if (element.brightness !== undefined && element.brightness !== 100) {
@@ -1948,20 +1962,37 @@ const ImageRenderer: React.FC<{
         ) : (
           <div
             className={`w-full h-full relative flex flex-col items-center justify-center overflow-hidden transition-colors ${
-              isDropTarget
-                ? 'bg-indigo-50/90 border-2 border-indigo-500 ring-4 ring-indigo-300/60 text-indigo-700'
-                : 'bg-slate-100/90 border border-dashed border-slate-300 text-slate-500'
+              isDropTarget ? 'ring-4' : ''
             }`}
-            style={{ filter: getFilterStyle() }}
+            style={{
+              filter: getFilterStyle(),
+              backgroundColor: isDropTarget ? placeholderInk.targetPlate : placeholderInk.plate,
+              ...(isDropTarget
+                ? { boxShadow: `inset 0 0 0 2px ${placeholderInk.targetLine}`, textDecoration: 'none' }
+                : {}),
+            }}
           >
-            {/* Subtle diagonal placeholder guides */}
+            {/*
+              * The slot's outline — its own shape, not a rectangle.
+              *
+              * Drawn dashed in the ink `placeholderCatalog` names, so the screen and the printed page use
+              * one palette. The viewBox is the element in its own pixels, which is why the path needs no
+              * scaling: the same string the exporter clips to.
+            */}
             <svg
-              className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
+              className="absolute inset-0 w-full h-full pointer-events-none"
               preserveAspectRatio="none"
-              viewBox="0 0 100 100"
+              viewBox={`0 0 ${Math.max(1, element.width)} ${Math.max(1, element.height)}`}
+              aria-hidden="true"
             >
-              <line x1="0" y1="0" x2="100" y2="100" stroke="#cbd5e1" strokeWidth="1" strokeDasharray="3 3" />
-              <line x1="100" y1="0" x2="0" y2="100" stroke="#cbd5e1" strokeWidth="1" strokeDasharray="3 3" />
+              <path
+                d={slotOutline}
+                fill="none"
+                stroke={isDropTarget ? placeholderInk.targetLine : placeholderInk.line}
+                strokeWidth={1.5}
+                strokeDasharray="6 4"
+                vectorEffect="non-scaling-stroke"
+              />
             </svg>
 
             <input
@@ -1998,25 +2029,30 @@ const ImageRenderer: React.FC<{
               <span className={`${isCompactPlaceholder ? 'text-[9px] leading-none whitespace-nowrap' : 'text-[11px]'} font-bold tracking-tight`}>
                 {isDropTarget ? 'Drop Image to Fill' : element.name || 'Picture Placeholder'}
               </span>
-              {!isDropTarget && element.width >= 110 && element.height >= 95 && (
-                <>
-                  {onImageReplace && (
-                    <button
-                      type="button"
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        placeholderInputRef.current?.click();
-                      }}
-                      className="px-2.5 py-1 rounded-full bg-white hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 text-[10px] font-bold shadow-xs transition cursor-pointer"
-                    >
-                      Choose Photo
-                    </button>
-                  )}
-                  <span className="text-[9.5px] text-slate-400">
-                    Drag photo here • {Math.round(element.width)}×{Math.round(element.height)}
-                  </span>
-                </>
+              {!isDropTarget && element.width >= 96 && element.height >= 84 && onImageReplace && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    placeholderInputRef.current?.click();
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-white hover:bg-[#6e56cf] text-[#5c4bb8] hover:text-white border border-[#d3c9f9] text-[10px] font-bold shadow-xs transition cursor-pointer"
+                >
+                  Choose Photo
+                </button>
+              )}
+              {/*
+                * The ratio, not the pixel box.
+                *
+                * "240×180" told a teacher nothing they could act on, and it went stale the moment the slot
+                * was dragged. The proportion is the reason they chose this slot in the first place — and
+                * it is what a photo has to match — so that is what the label says, at every size.
+              */}
+              {!isDropTarget && element.width >= 74 && element.height >= 54 && (
+                <span className="text-[9.5px] font-medium" style={{ color: placeholderInk.note }}>
+                  {ratioLabel(element.width, element.height)}
+                </span>
               )}
             </div>
           </div>

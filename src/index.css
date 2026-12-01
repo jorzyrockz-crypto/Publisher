@@ -1924,6 +1924,11 @@ html.dark .border-\[\#d3c9f9\] {
   border-color: #4f3e8c !important;
 }
 
+/* The dashed outline of an unconfigured control: the custom-slot door under the placeholder grid. */
+html.dark .border-\[\#d7dde5\] {
+  border-color: #374155 !important;
+}
+
 /* Text colors (excluding paper canvas artwork) */
 html.dark .text-\[\#161a22\]:not([data-paper-canvas="true"] *),
 html.dark .text-\[\#202833\]:not([data-paper-canvas="true"] *),

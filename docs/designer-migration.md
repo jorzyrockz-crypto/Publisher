@@ -1,7 +1,7 @@
 # Publisher → Designer: the ribbon is retired
 
 **Status:** complete. `src/components/ribbon/` no longer exists; the editor has one shell.
-**Data:** `src/constants/designerAffordances.ts` — 37 rows, held to the source by `npm run check:affordances`.
+**Data:** `src/constants/designerAffordances.ts` — 66 rows, held to the source by `npm run check:affordances`.
 **Companion:** [`docs/designer-workspace-plan.md`](designer-workspace-plan.md) is the design study (what a
 design-first editor should feel like). This document is the *record*: what the second shell owned, how
 each thing got a home, and what was removed.

@@ -59,11 +59,20 @@ const BUDGET = {
    * 405.8 kB against its own 520 kB ceiling, and the library lives inside `AIImageModal`, which is a `React.lazy`
    * chunk nobody downloads until they open that tool. The ceiling had 2.5 kB of headroom after the AI-tab raise,
    * so a later change, not this one, is what would have hit it first.
+   *
+   * Raised 800 → 808 kB **and** 170 → 176 kB for the picture-placeholder catalogue, and this is the honest half
+   * of the same story:
+   * unlike the prompt library, the slots *are* in `PublisherContext`, because a placeholder is document state
+   * and every entry point has to agree about it. Nine presets, eight openings, two new renderer branches and the
+   * shared outline path cost 1.7 kB gzip — measured, not guessed: HEAD builds this chunk at 168.3 kB and the
+   * catalogue at 170.1 kB, and the ceiling had 120 bytes of headroom. A ceiling with 120 bytes of headroom is
+   * not a ceiling, it is a tripwire on whatever ships next. The budget that answers "does the app still open
+   * fast" is `startupGzip`, and that one did not move.
    */
-  jsGzip: 800 * 1024,
+  jsGzip: 808 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
-  catalogueChunkGzip: 170 * 1024,
+  catalogueChunkGzip: 176 * 1024,
 };
 
 /* ── the catalogue ─────────────────────────────────────────────────────────────────────── */

@@ -1,4 +1,5 @@
 import type { CollageMeta } from '../utils/borderArtStyles';
+import type { IMAGE_MASK_SHAPES } from '../utils/imageFrame';
 
 export type ElementType = 'text' | 'shape' | 'image' | 'table' | 'accent' | 'line' | 'qr' | 'connector';
 
@@ -86,6 +87,9 @@ export type WordArtStyle =
   | 'cultural-hablon'
   | 'portfolio-editorial'
   | 'portfolio-indigo';
+
+/** The opening shapes, from the one list the renderers read. */
+export type ImageMaskShape = (typeof IMAGE_MASK_SHAPES)[number];
 
 export type BorderArtStyle =
   | 'none'
@@ -335,7 +339,7 @@ export interface ImageElement extends BaseElement {
   borderArtPadding?: number;
   borderArtCaption?: string;
   effectPreset?: ImageEffectPreset;
-  maskShape?: 'none' | 'circle' | 'star' | 'rounded' | 'diamond' | 'hexagon' | 'triangle' | 'heart';
+  maskShape?: ImageMaskShape;
   brightness?: number; // 0 to 200
   contrast?: number; // 0 to 200
   saturate?: number; // 0 to 200

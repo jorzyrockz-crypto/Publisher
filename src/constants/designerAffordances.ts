@@ -141,6 +141,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'Inspector section. The Inspector starts collapsed, which is why the Edit drawer carries an “Open Full Inspector” button.',
   },
   {
+    id: 'picture-placeholders',
+    label: 'Picture placeholders — nine empty slots, shaped and sized before a photo exists',
+    surface: 'Visuals drawer',
+    designer: { file: 'src/components/workspace/PlaceholderPicker.tsx', symbol: 'PLACEHOLDER_PRESETS.map' },
+    origin: 'InsertTab · addPicturePlaceholder',
+    note: 'Was one 240 x 180 rectangle behind the upload button in My media. It is an invitation rather than media you own, so it lives with the shapes now, and its outline is the shape it will cut.',
+  },
+  {
     id: 'shapes',
     label: 'Shapes (filled and outlined)',
     surface: 'Visuals drawer',
