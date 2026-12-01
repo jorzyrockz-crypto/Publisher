@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Crayon drawing on cream paper: a smiling sun, a rainbow and a green hill">
+  <defs>
+    <filter id="cp-wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <rect width="240" height="120" fill="#fdf8ee"/>
+  <g filter="url(#cp-wobble)" fill="none" stroke-linecap="round">
+    <g stroke-width="5" opacity="0.85">
+      <path d="M56 92a44 44 0 0 1 88 0" stroke="#e0663f"/>
+      <path d="M66 92a34 34 0 0 1 68 0" stroke="#e8a33c"/>
+      <path d="M76 92a24 24 0 0 1 48 0" stroke="#3aa981"/>
+      <path d="M86 92a14 14 0 0 1 28 0" stroke="#2f6fd0"/>
+    </g>
+    <g stroke="#e8a33c" stroke-width="4.5">
+      <path d="M186 18v8M186 54v8M168 40h-8M204 40h8"/>
+      <path d="M173 27l-6-6M199 27l6-6M173 53l-6 6M199 53l6 6"/>
+    </g>
+    <circle cx="186" cy="40" r="14" fill="#f6c26b" stroke="#e8a33c" stroke-width="4"/>
+    <path d="M180 38h2M190 38h2" stroke="#8a5a1e" stroke-width="3.4"/>
+    <path d="M180 45c3 3 9 3 12 0" stroke="#8a5a1e" stroke-width="3"/>
+    <path d="M-6 104q60-34 120-8t132 2" stroke="#3aa981" stroke-width="7"/>
+    <path d="M-6 114q70-24 140-2t112 0" stroke="#2f8a68" stroke-width="5" opacity="0.8"/>
+  </g>
+  <g filter="url(#cp-wobble)" fill="none" stroke-linecap="round">
+    <path d="M96 34l3.4 7 7.6 1-5.6 5.4 1.4 7.6-6.8-3.6-6.8 3.6 1.4-7.6-5.6-5.4 7.6-1z" stroke="#e8a33c" stroke-width="2.6"/>
+    <path d="M126 62l2.4 5 5.4.7-4 3.9 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.9 5.4-.7z" stroke="#3aa981" stroke-width="2.4"/>
+    <!-- a crayon, lying where a child put it down -->
+    <g stroke="#2f6fd0" stroke-width="2.6" stroke-linejoin="round">
+      <path d="M206 88l26 0-4 12h-18z"/>
+      <path d="M206 92h26M206 96h26"/>
+    </g>
+    <path d="M232 88l8 4-8 8z" fill="#2f6fd0" stroke="#2f6fd0" stroke-width="1.4"/>
+  </g>
+  <g fill="#fdf8ee" opacity="0.5">
+    <circle cx="70" cy="22" r="1.4"/><circle cx="96" cy="16" r="1"/><circle cx="46" cy="44" r="1.2"/>
+    <circle cx="120" cy="26" r="1"/><circle cx="150" cy="14" r="1.3"/>
+  </g>
+</svg>

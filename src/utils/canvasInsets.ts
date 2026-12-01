@@ -83,6 +83,52 @@ export function edgeInsets(viewport: ViewportRect, covered: ViewportRect[], slac
   return insets;
 }
 
+/**
+ * Which side of the window a dock is attached to.
+ *
+ * Declared rather than inferred, and the reason is a bug this file used to have. `edgeInsets` picks the edge a
+ * rectangle is *nearest*, which is right for a pinned panel floating inside the workspace. A dock is `fixed` to the
+ * window — it starts above the canvas viewport (which begins below the toolbars) and ends below it — so its rect is
+ * taller than the viewport and the nearest edge by distance is the *top*, not the right. The page then got its room
+ * from the wrong side. A dock knows which edge it is on; saying so is both cheaper and correct.
+ */
+export type DockEdge = 'left' | 'right' | 'top' | 'bottom';
+
+/** A surface attached to an edge of the window, and the rectangle it occupies. */
+export interface DockReservation {
+  edge: DockEdge;
+  rect: ViewportRect;
+}
+
+/**
+ * How much of the viewport a set of docks take, measured from the edge each one declares.
+ *
+ * Only the overlap counts — a dock fixed to the window can extend above and below the canvas viewport, and taking its
+ * raw width from the viewport's edge would reserve the same strip either way, which is what we want, but taking its
+ * *height* as a top inset would be nonsense. So each reservation contributes thickness on its own axis, clamped to the
+ * viewport and to half of it (a dock wider than the canvas must not invert the usable rect).
+ */
+export function dockInsets(viewport: ViewportRect, reservations: DockReservation[]): Insets {
+  const insets: Insets = { ...NO_INSETS };
+  const vw = widthOf(viewport);
+  const vh = heightOf(viewport);
+
+  for (const { edge, rect } of reservations) {
+    if (!overlaps(viewport, rect)) continue;
+    if (edge === 'right' || edge === 'left') {
+      const thickness = edge === 'right' ? viewport.right - rect.left : rect.right - viewport.left;
+      const capped = Math.min(Math.max(thickness, 0), vw / 2);
+      insets[edge] = Math.max(insets[edge], capped);
+    } else {
+      const thickness = edge === 'bottom' ? viewport.bottom - rect.top : rect.bottom - viewport.top;
+      const capped = Math.min(Math.max(thickness, 0), vh / 2);
+      insets[edge] = Math.max(insets[edge], capped);
+    }
+  }
+
+  return insets;
+}
+
 /** The rectangle the canvas can actually show: the viewport minus the covered edges. */
 export function insetRect(viewport: ViewportRect, insets: Insets): ViewportRect {
   return {

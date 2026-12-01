@@ -19,7 +19,8 @@ export const DesignerMediaPanel: React.FC<{
   onPlace: (src: string) => void;
   onDelete: (id: string) => void;
   onClear: () => void;
-  onAddPlaceholder: () => void;
+  /** Visuals, where the placeholder catalogue lives. */
+  onOpenVisuals: () => void;
   onOpenAI: () => void;
   onOpenStock: () => void;
   notice?: string | null;
@@ -29,7 +30,7 @@ export const DesignerMediaPanel: React.FC<{
   onPlace,
   onDelete,
   onClear,
-  onAddPlaceholder,
+  onOpenVisuals,
   onOpenAI,
   onOpenStock,
   notice,
@@ -55,14 +56,20 @@ export const DesignerMediaPanel: React.FC<{
           />
         </label>
         <div className="grid grid-cols-2 gap-1">
+          {/*
+            An empty slot is an invitation, not media you own — it lives in Visuals now, in the drawer
+            that owns shapes, where it can be chosen in nine proportions and eight openings instead of
+            one 240 x 180 rectangle. This button stays as the door, because My media is where people
+            looked for it, and a control that moves without a signpost is a control that was deleted.
+          */}
           <button
             type="button"
-            onClick={onAddPlaceholder}
+            onClick={onOpenVisuals}
             className="flex h-8 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-chip border border-line bg-surface text-2xs font-medium text-ink-body transition hover:bg-surface-sunken hover:text-accent-ink"
-            title="Add a picture frame to fill later"
+            title="Picture placeholders — empty slots, in nine proportions"
           >
             <ImageIcon size={13} className="text-accent" />
-            <span>Frame</span>
+            <span>Empty slot</span>
           </button>
           <button
             type="button"

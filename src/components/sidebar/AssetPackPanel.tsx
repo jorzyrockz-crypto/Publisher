@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Box, Download, Layers, Loader2, Package, Search, Trash2 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
+import { ART_SOURCES, kitOriginLabel } from '../../constants/artSources';
+import { piecePlacement } from '../../utils/kitPlacement';
 import {
   AssetPackError,
   FEATURED_PACK_ZIP,
@@ -116,92 +118,14 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
           setNotice({ kind: 'error', text: `“${asset.label}” could not be read from the pack.` });
           return;
         }
-        const pageW = activePage.width;
-        const pageH = activePage.height;
-        const ratio = asset.width / Math.max(1, asset.height);
-        const centred = { x: 0, y: 0 };
-        // A piece of kit arrives as itself: no crop, no zoom, no rounded plate inherited from the
-        // picture placeholder, nothing to "reset" before it can be used.
-        const pristine = {
-          borderRadius: 0,
-          imageScale: 1,
-          imageRotation: 0 as const,
-          panX: 0,
-          panY: 0,
-          maskShape: 'none' as const,
-          borderWidth: 0,
-          isPlaceholder: false,
-        };
-
-        if (asset.layer === 'backdrop') {
-          addImage(src, {
-            ...pristine,
-            name: asset.label,
-            ...centred,
-            width: pageW,
-            height: pageH,
-            objectFit: 'cover',
-            aspectRatioLocked: false,
-            zIndex: 0,
-            locked: true,
-          });
-          return;
-        }
-
-        if (asset.layer === 'frame' && asset.fit === 'page') {
-          // Drawn as a page: corner clusters belong on the page's corners, so the piece is
-          // stretched to the paper rather than fitted to its width. A little stretch is invisible
-          // in leaves; a frame inset from the edge is not a frame.
-          addImage(src, {
-            ...pristine,
-            name: asset.label,
-            ...centred,
-            width: pageW,
-            height: pageH,
-            objectFit: 'fill',
-            aspectRatioLocked: false,
-            zIndex: 20,
-          });
-          return;
-        }
-
-        if (asset.layer === 'frame') {
-          // A side border is drawn tall and thin, so it spans the height instead of the width.
-          const vertical = asset.slot === 'left' || asset.slot === 'right';
-          const width = vertical ? Math.round(pageH * ratio) : pageW;
-          const height = vertical ? pageH : Math.round(pageW / ratio);
-          const x = asset.slot === 'right' ? Math.max(0, pageW - width) : 0;
-          const y = asset.slot === 'bottom' ? Math.max(0, pageH - height) : 0;
-          addImage(src, {
-            ...pristine,
-            name: asset.label,
-            x,
-            y,
-            width,
-            height,
-            objectFit: 'contain',
-            aspectRatioLocked: false,
-            zIndex: 20,
-          });
-          return;
-        }
-
-        // Stickers and badges: a size that reads without dominating, square-ish pieces pinned to
-        // the middle of the page so they are found immediately.
-        const max = asset.layer === 'badge' ? 180 : 260;
-        const width = Math.round(ratio >= 1 ? max : max * ratio);
-        const height = Math.round(ratio >= 1 ? max / ratio : max);
-        addImage(src, {
-          ...pristine,
-          name: asset.label,
-          x: Math.round((pageW - width) / 2),
-          y: Math.round((pageH - height) / 2),
-          width,
-          height,
-          objectFit: 'contain',
-          aspectRatioLocked: false,
-          zIndex: 20,
-        });
+        /*
+         * Where it lands is `utils/kitPlacement`, not this component.
+         *
+         * It used to be thirty lines here, and that was fine while this drawer was the only way to reach a kit piece.
+         * Stock's search can now surface one too, and two placement paths is how a frame ends up page-wide when picked
+         * by layer and a 220 px chip when found by typing — the same drawing, two results.
+         */
+        addImage(src, piecePlacement(asset, activePage));
       } catch (err) {
         setNotice({
           kind: 'error',
@@ -239,7 +163,7 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
         setLayer('all');
         setNotice({
           kind: 'info',
-          text: `Installed “${pack.name}” — ${pack.assets.length} pieces, works offline.`,
+          text: `Imported “${pack.name}” — ${pack.assets.length} pieces, on this device.`,
         });
       } catch (err) {
         setNotice({
@@ -285,10 +209,14 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
               <Box size={14} className="text-accent" />
               <span className="truncate">{activePack?.name ?? 'Asset packs'}</span>
             </div>
+            {/*
+              The kit's own line stays a count — it is about *this* pack. What is new is the sentence under the empty
+              state, which is where a reader who expected Stock lands: a kit is matched, a searched piece is not.
+            */}
             <div className="text-[11px] text-ink-muted">
               {activePack
-                ? `${total} pieces · v${activePack.version}${activePack.source === 'installed' ? ' · offline' : ' · included'}`
-                : 'Nothing installed yet'}
+                ? `${total} pieces · v${activePack.version} · ${kitOriginLabel(activePack.source)}`
+                : `Nothing installed — ${ART_SOURCES.kit.hint.toLowerCase()}, browsed by layer`}
             </div>
           </div>
           {activePack?.source === 'installed' && (
@@ -465,9 +393,14 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
           <Package size={11} />
           <span>Sample pack to copy from (.zip)</span>
         </a>
+        {/*
+          The format, stated once. "Keep working offline" was an assertion nobody had tested as written: an imported
+          pack lives in IndexedDB, so it survives a reload and a lost connection, but it does not survive the browser
+          clearing site data — which is the thing a reader actually needs to know before removing a pack to save space.
+        */}
         <p className="px-1 text-[10px] leading-snug text-ink-faint">
-          A pack is a folder with a manifest.json plus thumbs and full-size artwork. Imported packs
-          are stored on this device and keep working offline.
+          A pack is a folder with a manifest.json plus thumbs and full-size artwork. Imported packs live
+          on this device — they keep working without a connection, and clearing site data removes them.
         </p>
       </div>
     </Wrapper>

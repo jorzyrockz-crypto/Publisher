@@ -15,11 +15,14 @@ import {
   Trash2,
   Upload,
   X,
+  HelpCircle,
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { notify } from '../common/NotifyProvider';
 import type { Page, TextElement } from '../../types/publisher';
 import { fitTextToBox } from '../../utils/designBlueprints';
+import { GuideGate } from '../common/ToolGuide';
+import { TOOL_GUIDES } from '../../constants/toolGuides';
 import { renderPageModelToCanvas } from '../../utils/canvasRenderer';
 import { resolveMasterElementsForPdf } from '../../utils/pdfExport';
 import {
@@ -337,6 +340,9 @@ export interface MergeAndPrintModalProps {
 }
 
 export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initialStep = 1 }) => {
+  /** The first-run guide, and the "?" in the header that brings it back. */
+  const [guideRequest, setGuideRequest] = useState(0);
+
   const { project, activePage, setProject } = usePublisher();
 
   const [open, setOpen] = useState(false);
@@ -1077,7 +1083,7 @@ export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initia
         // Height is capped by the offset inset above rather than by `90vh`: nested inside a zoomed root, `vh`
         // measured the window while the card was laid out in the smaller CSS viewport, so the two disagreed by
         // exactly the scale factor and the footer fell off the bottom. `max-w` shrinks with the shell too.
-        className="flex h-full max-h-[860px] w-full max-w-[1180px] flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-2xl"
+        className="relative flex h-full max-h-[860px] w-full max-w-[1180px] flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         {/* ── header ─────────────────────────────────────────────────────────────────── */}
@@ -1143,6 +1149,15 @@ export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initia
           </div>
           <button
             type="button"
+            onClick={() => setGuideRequest((n) => n + 1)}
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#8a94a0] hover:bg-[#f4f6f9]"
+            aria-label="Show the guide"
+            title="How this tool works"
+          >
+            <HelpCircle size={15} />
+          </button>
+          <button
+            type="button"
             onClick={() => {
               void requestClose();
             }}
@@ -1152,6 +1167,8 @@ export const BulkCertificateModal: React.FC<MergeAndPrintModalProps> = ({ initia
             <X size={16} />
           </button>
         </div>
+
+        <GuideGate guide={TOOL_GUIDES['merge-print']} open={open} reopenSignal={guideRequest} />
 
         {/* ── body ───────────────────────────────────────────────────────────────────── */}
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">

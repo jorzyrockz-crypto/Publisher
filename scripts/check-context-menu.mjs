@@ -210,6 +210,12 @@ globalThis.__ctx = {
   selectElements: record('selectElements'),
   clearSelection: () => { selection = []; },
   closeWorkspacePanels: record('closeWorkspacePanels'),
+  /*
+   * The Backdrop Studio draft, as a stub must have it: `PageCanvas` reads `liveBackdropPreview.scope` when deciding
+   * which pages a draft appears on, so a context without the key crashes the page rather than showing no draft — and
+   * every assertion in this file is about a page that renders.
+   */
+  liveBackdropPreview: null,
   updateElement: record('updateElement'),
   updateElementsBatch: record('updateElementsBatch'),
   beginInteraction: record('beginInteraction'),
@@ -382,6 +388,50 @@ check(
     return p.side === 'left' && Math.abs(p.left + M.width - (point.x - 6)) <= 1;
   })()
 );
+/*
+ * ── the shell's zoom ─────────────────────────────────────────────────────────────────
+ *
+ * `html { zoom: var(--sp-ui-scale) }` is 1.1 on a 1600 px window and 1.25 on a 1920 px one, and it splits this
+ * rule across two coordinate spaces: `clientX`, `getBoundingClientRect()` and `window.innerWidth` are **visual**
+ * pixels, while the inline `left`/`top` on the menu — which lives inside the zoomed subtree — are **layout**
+ * pixels. Every check above runs at a scale of 1, where the two spaces coincide, which is why the menu could open
+ * 25 % of the way down the screen from the pointer and this file still reported 22 passes.
+ *
+ * The assertion is that the menu's near corner lands a gap from the press *once the result is read in the same
+ * space the pointer was measured in*: multiply the layout result by the scale and compare with the visual point.
+ */
+for (const scale of [1.1, 1.25]) {
+  const visualViewport = { width: 1440, height: 900 };
+  const layoutViewport = { width: visualViewport.width / scale, height: visualViewport.height / scale };
+  const point = { x: 430, y: 245 };
+
+  const p = placePopover(point, M, layoutViewport, {}, scale);
+  const backToVisual = { left: p.left * scale, top: p.top * scale };
+  check(
+    `placement @ ${scale}× · the menu's corner is a gap from the pointer, not scale × the pointer`,
+    Math.abs(backToVisual.left - (point.x + 6 * scale)) <= 2 && Math.abs(backToVisual.top - (point.y + 6 * scale)) <= 2,
+    `pointer ${point.x},${point.y} → menu corner ${backToVisual.left.toFixed(1)},${backToVisual.top.toFixed(1)}`
+  );
+  check(
+    `placement @ ${scale}× · and it stays on screen`,
+    p.left >= 0 &&
+      p.top >= 0 &&
+      p.left + M.width <= layoutViewport.width + 1 &&
+      p.top + Math.min(M.height, p.maxHeight) <= layoutViewport.height + 1,
+    `${p.left.toFixed(1)},${p.top.toFixed(1)} in ${layoutViewport.width.toFixed(0)}×${layoutViewport.height.toFixed(0)}`
+  );
+
+  // The failure this replaces: feeding the visual point straight through unscaled. Stated as a number so the
+  // regression is recognisable if the conversion is ever removed again.
+  const unscaled = placePopover(point, M, layoutViewport);
+  const drift = Math.hypot(unscaled.left * scale - point.x, unscaled.top * scale - point.y);
+  check(
+    `placement @ ${scale}× · the conversion is load-bearing (an unscaled menu is ${drift.toFixed(0)} px off)`,
+    drift > 20,
+    `${drift.toFixed(1)} px`
+  );
+}
+
 check(
   'placement · flips above when there is no room below',
   (() => {

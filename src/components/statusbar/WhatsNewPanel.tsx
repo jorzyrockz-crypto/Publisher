@@ -17,6 +17,7 @@ import type { WhatsNewItem } from '../../constants/whatsNew';
 import { CURRENT_RELEASE } from '../../constants/whatsNewRelease';
 import { POPOVER_HEADING, POPOVER_PANEL } from '../common/popoverTokens';
 import { liveUiScale, toLayoutPx } from '../../utils/uiScale';
+import { markPanelRoot } from '../../utils/whatsNew';
 
 /** The card's width in layout pixels; the positioner needs it to clamp against the window's right edge. */
 const PANEL_WIDTH = 320;
@@ -136,9 +137,24 @@ export const WhatsNewPanel: React.FC<{
      * The height is read rather than assumed: the card sizes itself from the release ('Got it' row, dots, and
      * a scrolling list capped at 216 px), so there is no constant to hard-code.
      */
+    // Declared inside the effect, so a new slide gets a fresh memo without a reset statement that can drift out of
+    // the try/finally of the control flow — which is exactly how the first version of this ended up unreachable.
+    let lastKey = '';
     const place = () => {
       const rect = anchor.getBoundingClientRect();
       const scale = liveUiScale();
+      /*
+       * Nothing that can move the card has changed, so do not re-place it.
+       *
+       * Keyed on the anchor's rect in visual pixels plus the card's own height — the only two inputs. A scroll of
+       * the notes list leaves both identical, and returning here is what stops the per-event creep. Rounded to a
+       * pixel because sub-pixel jitter from a transform is not a move.
+       */
+      const key = `${Math.round(rect.top)},${Math.round(rect.bottom)},${Math.round(rect.right)},${
+        cardRef.current?.offsetHeight ?? 0
+      },${Math.round(window.innerWidth)}`;
+      if (key === lastKey) return;
+      lastKey = key;
       const margin = 8 * scale;
       const height = cardRef.current?.offsetHeight ?? 0;
       // Clamp in visual pixels, then convert: the rect is visual and the card is laid out in layout pixels.
@@ -156,14 +172,31 @@ export const WhatsNewPanel: React.FC<{
     // A second pass once the card has laid out: the first read happens before its height is known.
     const frame = window.requestAnimationFrame(place);
     window.addEventListener('resize', place);
-    // Capture, because the scroll happens on an inner container rather than the window.
-    window.addEventListener('scroll', place, true);
+    /*
+     * Capture, because the Home banner's anchor sits inside a scrolling container rather than on the window
+     * (`check:home` holds that). The capture phase sees every scroll in the document — including the notes list's
+     * own — so `place()` runs far more often than the anchor moves, which is why it has to be cheap and, more to
+     * the point, why it must not round.
+     *
+     * The guard lives inside `place`: if the anchor has not moved in visual pixels, it returns without setting
+     * state. Without it, a scroll over the notes re-rendered the card with a freshly rounded `top` on every
+     * event, and the card crept a pixel at a time — "the panel floats as we go to next" on screen.
+     */
+    window.addEventListener('scroll', place, { capture: true, passive: true });
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('scroll', place, { capture: true });
     };
-  }, [drop, anchorRef]);
+    /*
+     * `index` is in the deps on purpose, and the memo below has to be reset by it.
+     *
+     * The first pass runs before the slide's content has laid out, so the height read on mount belongs to an
+     * empty list; re-running per slide is what keeps an upward card pinned by its bottom edge. `lastKey` starts
+     * empty on every run, because the key includes the card's height and comparing across slides would either
+     * skip a real move or re-place for a difference that is entirely expected.
+     */
+  }, [drop, anchorRef, index]);
 
   const groups = CURRENT_RELEASE.groups;
   const total = groups.length;
@@ -204,7 +237,12 @@ export const WhatsNewPanel: React.FC<{
 
   return createPortal(
     <div
-      ref={cardRef}
+      ref={(node) => {
+        cardRef.current = node;
+        // The chip has to be able to tell a click on this card from a click outside it, and the card lives at
+        // the end of `document.body`, not in the chip's subtree. See `markPanelRoot`.
+        markPanelRoot(node);
+      }}
       role="dialog"
       aria-label={`What's new in ${CURRENT_RELEASE.label}`}
       style={coords ? { top: coords.top, left: coords.left } : { visibility: 'hidden' }}
@@ -226,19 +264,28 @@ export const WhatsNewPanel: React.FC<{
 
       {/* One group per slide. The image is only where one is applicable; the chevrons are always there. */}
       <div key={current.id} className="sp-whatsnew-slide flex min-h-0 flex-col" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        {current.image && (
-          <div
-            className="relative overflow-hidden rounded-[8px] bg-[#f4f2ff]"
-          >
+        {/*
+          The band is always drawn, picture or not.
+          
+          Only one group carries an image in the release before this one, and paging to a group without one
+          dropped 108 px of card height in a single frame — the panel jumped under the pointer and looked like a
+          different card. Reserving the band keeps the card one size from slide to slide, and a gap at the top of
+          a panel whose every sibling has a picture reads as a rendering fault, so the empty case gets the quiet
+          accent field instead.
+        */}
+        <div className="relative overflow-hidden rounded-[8px] bg-[#f4f2ff]">
+          {current.image ? (
             <img
               src={current.image}
               alt={current.imageAlt ?? current.title}
               className="h-[108px] w-full object-cover"
               loading="lazy"
             />
-            <Chevrons over="image" show={hasMultiple} onPrev={goPrev} onNext={goNext} />
-          </div>
-        )}
+          ) : (
+            <div className="h-[108px] w-full" aria-hidden="true" />
+          )}
+          <Chevrons over="image" show={hasMultiple} onPrev={goPrev} onNext={goNext} />
+        </div>
 
         <div className="flex items-center justify-between gap-2 px-1 pb-1 pt-2">
           <p className="min-w-0 truncate text-[12.5px] font-bold leading-snug text-[#161a22]" aria-live="polite">
@@ -247,7 +294,15 @@ export const WhatsNewPanel: React.FC<{
           {!current.image && <Chevrons over="heading" show={hasMultiple} onPrev={goPrev} onNext={goNext} />}
         </div>
 
-        <ul className="min-h-0 max-h-[216px] flex-1 space-y-2.5 overflow-y-auto px-1 pb-1 pr-1.5">
+        {/*
+          A fixed height, not a max.
+          
+          With `max-h` the card measured differently for every group: a group with one item was ~120 px shorter
+          than a group with five, so each Next resized the panel and re-flowed everything below it — the "floats
+          as we go to next" the reader sees. Three items fit without scrolling; five scroll inside the band. The
+          card is now exactly one size for the whole release.
+        */}
+        <ul className="h-[216px] min-h-0 flex-shrink-0 space-y-2.5 overflow-y-auto px-1 pb-1 pr-1.5">
           {current.items.map((item) => (
             <li key={item.title} className="flex gap-1.5">
               <span className="mt-[3px] flex-shrink-0 text-[#6e56cf]">{ICONS[item.icon]}</span>

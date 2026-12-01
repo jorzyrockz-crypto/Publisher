@@ -485,7 +485,9 @@ const ok = (cond, msg, extra = '') => {
   ok(/className=\{`fixed /.test(panel), 'the notes are not positioned out of the layout flow');
   ok(/anchorRef: React\.RefObject<HTMLElement \| null>/.test(panel), 'the portalled card cannot know its anchor');
   ok(
-    /addEventListener\('scroll', place, true\)/.test(panel),
+    // The same listener, now with options — the assertion is about the capture *phase*, not the argument form,
+    // and it broke when the listener gained `{ capture: true, passive: true }` to stop re-placing on every event.
+    /addEventListener\('scroll', place, (true|\{ capture: true[^}]*\})\)/.test(panel),
     'the card must follow an inner scroll container, not only the window'
   );
   ok(

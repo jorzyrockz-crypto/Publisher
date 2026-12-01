@@ -3,6 +3,7 @@ import { usePublisher } from '../../context/PublisherContext';
 import { snapPaperPosition } from '../../utils/artboardSnapping';
 import { ARTBOARD_GAP, MAX_ZOOM, MIN_ZOOM } from '../../constants/artboard';
 import {
+  dockInsets,
   edgeInsets,
   fitZoomFor,
   insetRect,
@@ -12,7 +13,7 @@ import {
   type Insets,
   type ViewportRect,
 } from '../../utils/canvasInsets';
-import { useCanvasOcclusions } from '../../hooks/useCanvasOcclusions';
+import { useCanvasOcclusions, useCanvasReserved } from '../../hooks/useCanvasOcclusions';
 import { useUiScale } from '../../hooks/useUiScale';
 import { liveUiScale } from '../../utils/uiScale';
 import { pxPerInchFor } from '../../utils/printSize';
@@ -68,6 +69,7 @@ export const CanvasArea: React.FC = () => {
     closeWorkspacePanels,
     canAddPage,
     pageLimitReason,
+    theme,
   } = usePublisher();
 
   const [isPanning, setIsPanning] = useState(false);
@@ -361,9 +363,32 @@ export const CanvasArea: React.FC = () => {
   /** Design units → layout pixels. The painted scale, which the shell's own zoom divides down. */
   const unitScale = zoom / uiScale;
   const occlusions = useCanvasOcclusions();
-  const occlusionKey = occlusions
+  /**
+   * The edges a dock has taken — Backdrop Studio, and anything else that stops floating and starts reserving.
+   *
+   * Kept apart from `occlusions` rather than merged into it, because the two trigger differently: a floating panel
+   * makes room only when it happens to cover the paper (`paperIsCovered`), a dock always does. Merging them would
+   * make the dock's strip arrive only if the paper was under it — which at fit zoom it is not, and the page would
+   * end up centred under the panel with half of it out of sight, which is the bug this replaces.
+   */
+  const reserved = useCanvasReserved();
+  const occlusionKey = [
+    ...occlusions,
+    ...reserved.map((reservation) => reservation.rect),
+  ]
     .map((rect) => `${Math.round(rect.left)}:${Math.round(rect.top)}:${Math.round(rect.right)}:${Math.round(rect.bottom)}`)
     .join('|');
+  /** What the canvas has to keep clear, in the same shape the fit's geometry wants. */
+  const allInsets = (viewport: ViewportRect): Insets => {
+    const floating = edgeInsets(viewport, occlusions);
+    const docked = dockInsets(viewport, reserved);
+    return {
+      left: Math.max(floating.left, docked.left),
+      top: Math.max(floating.top, docked.top),
+      right: Math.max(floating.right, docked.right),
+      bottom: Math.max(floating.bottom, docked.bottom),
+    };
+  };
 
   /**
    * The room an open panel takes in **single** view.
@@ -399,8 +424,18 @@ export const CanvasArea: React.FC = () => {
   /** The part of the canvas the floating panels are not covering. */
   const usableRectNow = (): ViewportRect | null => {
     const viewport = viewportBox();
-    return viewport ? insetRect(viewport, edgeInsets(viewport, occlusions)) : null;
+    return viewport ? insetRect(viewport, allInsets(viewport)) : null;
   };
+
+  /**
+   * Should the canvas move? Always while a dock is on screen, and otherwise only if a panel covers the paper.
+   *
+   * A dock is a decision, not an accident: the reader opened a surface that eats a third of the right edge, so the
+   * paper is re-framed whether or not it happened to be underneath. A floating panel is the opposite — it is often
+   * open for minutes while the paper sits well clear of it, and re-fitting on every open is the jerk that rule 1 of
+   * `docs/layers-canvas-fit-plan.md` exists to prevent.
+   */
+  const wantsRoom = (): boolean => reserved.length > 0 || paperIsCovered();
 
   const paperIsCovered = (): boolean => {
     const container = containerRef.current;
@@ -851,7 +886,9 @@ export const CanvasArea: React.FC = () => {
     // Single view: one centred page. The room comes from the layout, and the zoom is the whole
     // animation — there is no scroll to travel across.
     if (viewMode !== 'artboard') {
-      setPanelRoom(edgeInsets({ left: box.left, top: box.top, right: box.right, bottom: box.bottom }, occlusions));
+      setPanelRoom(
+        allInsets({ left: box.left, top: box.top, right: box.right, bottom: box.bottom })
+      );
       const container = containerRef.current;
       fitLastAtRef.current = performance.now();
       animateViewTo(
@@ -911,12 +948,12 @@ export const CanvasArea: React.FC = () => {
     // The spread layouts frame two pages of their own, so they are left alone.
     if (viewMode !== 'artboard' && viewMode !== 'single') return;
     const container = containerRef.current;
-    const open = occlusions.length > 0;
+    const open = occlusions.length > 0 || reserved.length > 0;
     const wasOpen = fitPanelKeyRef.current !== '';
 
     if (open && wasOpen && fitViewModeRef.current !== viewMode) {
       // Changing how the canvas frames pages while the panel is open: ask the new layout for room.
-      if (paperIsCovered()) fitBesidePanel(true);
+      if (wantsRoom()) fitBesidePanel(true);
     } else if (open && !wasOpen) {
       const box = viewportBox();
       fitInterruptedRef.current = false;
@@ -930,7 +967,7 @@ export const CanvasArea: React.FC = () => {
               viewport: `${Math.round(box.right - box.left)}x${Math.round(box.bottom - box.top)}`,
             }
           : null;
-      if (paperIsCovered()) fitBesidePanel();
+      if (wantsRoom()) fitBesidePanel();
     } else if (!open && wasOpen) {
       const session = fitSessionRef.current;
       fitSessionRef.current = null;
@@ -973,10 +1010,10 @@ export const CanvasArea: React.FC = () => {
   useEffect(() => {
     if (isEditingMaster) return;
     if (viewMode !== 'artboard' && viewMode !== 'single') return;
-    if (occlusions.length === 0 || !fitSessionRef.current) return;
+    if ((occlusions.length === 0 && reserved.length === 0) || !fitSessionRef.current) return;
     const timer = window.setTimeout(() => {
       if (performance.now() - fitLastAtRef.current < PANEL_FIT_SETTLE_MS) return;
-      if (paperIsCovered()) fitBesidePanel(true);
+      if (wantsRoom()) fitBesidePanel(true);
     }, PANEL_FIT_SETTLE_MS);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1054,6 +1091,7 @@ export const CanvasArea: React.FC = () => {
               `measureRulers` — a fixed strip offset is what put zero 2.56 inches left of the paper.
             */}
             <HorizontalRuler
+              theme={theme}
               trackLength={rulerTrack.w}
               pageLength={activePage.width}
               zoom={zoom}
@@ -1083,6 +1121,7 @@ export const CanvasArea: React.FC = () => {
         {rulerVisible && (
           <div ref={leftStripRef} data-ruler-strip="vertical" className="w-5 bg-white/90 border-r border-slate-200 z-10 flex-shrink-0 overflow-hidden relative shadow-2xs">
             <VerticalRuler
+              theme={theme}
               trackLength={rulerTrack.h}
               pageLength={activePage.height}
               zoom={zoom}

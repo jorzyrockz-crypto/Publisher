@@ -17,7 +17,7 @@ import { FontSelector } from '../common/FontSelector';
 import { FloatingDropdown } from '../common/FloatingDropdown';
 import { ShapePreviewIcon } from '../common/ShapePreviewIcon';
 import { SHAPE_CATALOG } from '../../utils/shapePaths';
-import { imageFit, panRoom } from '../../utils/imageFrame';
+import { IMAGE_MASK_SHAPES, imageFit, MASK_SHAPE_LABELS, panRoom } from '../../utils/imageFrame';
 import { wordArtPaint, wordArtPickerOptions } from '../../utils/wordArt';
 import { resolveTextCurve } from '../../utils/textLayout';
 import { wordArtFacePatch } from '../../constants/wordArtFonts';
@@ -4494,9 +4494,11 @@ export const PropertiesPanel: React.FC = () => {
                 Crop to Shape
               </label>
               <div className="grid grid-cols-4 gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60">
-                {(
-                  ['none', 'rounded', 'circle', 'star', 'diamond', 'hexagon', 'triangle', 'heart'] as const
-                ).map((mask) => (
+                {/*
+                  The catalogue, not a local copy: a shape the Inspector offers but the renderers have no
+                  branch for is a shape that prints as a rectangle.
+                */}
+                {IMAGE_MASK_SHAPES.map((mask) => (
                   <button
                     key={mask}
                     onClick={() =>
@@ -4513,6 +4515,7 @@ export const PropertiesPanel: React.FC = () => {
                         ? 'bg-white text-[#5c4bb8] shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
+                    title={MASK_SHAPE_LABELS[mask].hint}
                   >
                     {mask}
                   </button>

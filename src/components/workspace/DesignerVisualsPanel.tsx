@@ -3,6 +3,7 @@ import { usePublisher } from '../../context/PublisherContext';
 import { SHAPE_CATALOG } from '../../utils/shapePaths';
 import { ShapePreviewIcon } from '../common/ShapePreviewIcon';
 import { DesignerPhotoSection } from './DesignerPhotoSection';
+import { PlaceholderPicker } from './PlaceholderPicker';
 import { StickerLibrary } from '../common/StickerLibrary';
 import { SAMPLE_GRAPHICS } from '../../constants/sampleGraphics';
 import type { ShapeType } from '../../types/publisher';
@@ -157,6 +158,9 @@ export const DesignerVisualsPanel: React.FC<{
             setToolMode('select');
           }}
         />
+
+        {/* 0b. Empty picture slots — before the things that fill them, because this is the design pass. */}
+        {!normalizedQuery && <PlaceholderPicker />}
 
         {/* 1. Generate your own */}
         {!normalizedQuery && (

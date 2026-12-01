@@ -6,31 +6,162 @@ import { elementClipPath } from './shapeClip';
  * canvas exporter — asks here so they can never disagree.
  */
 
+/**
+ * The opening shapes a picture — or an empty frame — can be cut to.
+ *
+ * One list, because the same eight words have to mean the same thing in four places that cannot see
+ * each other: the CSS clip on screen, the `Path2D` in the PDF exporter, the chip row in the Inspector,
+ * and the placeholder catalogue in Visuals. A shape that exists in only one of those is a shape that
+ * silently prints as a rectangle.
+ */
+export const IMAGE_MASK_SHAPES = [
+  'none',
+  'rounded',
+  'circle',
+  'arch',
+  'star',
+  'diamond',
+  'hexagon',
+  'triangle',
+  'heart',
+] as const;
+
+export type ImageMaskShape = (typeof IMAGE_MASK_SHAPES)[number];
+
+/**
+ * The polygon openings, as fractions of the frame: `[x, y]` in 0–1.
+ *
+ * Every consumer reads this table — the CSS `polygon()` percentages below, the SVG outline the empty
+ * frame traces, and the canvas exporter's clip. The three used to carry their own copies of the same
+ * numbers, which is survivable until one of them is edited.
+ */
+export const IMAGE_MASK_POINTS: Record<
+  Exclude<ImageMaskShape, 'none' | 'circle' | 'rounded' | 'arch'>,
+  [number, number][]
+> = {
+  star: [
+    [0.5, 0], [0.61, 0.35], [0.98, 0.35], [0.68, 0.57], [0.79, 0.91],
+    [0.5, 0.7], [0.21, 0.91], [0.32, 0.57], [0.02, 0.35], [0.39, 0.35],
+  ],
+  diamond: [
+    [0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5],
+  ],
+  hexagon: [
+    [0.25, 0], [0.75, 0], [1, 0.5], [0.75, 1], [0.25, 1], [0, 0.5],
+  ],
+  triangle: [
+    [0.5, 0], [0, 1], [1, 1],
+  ],
+  heart: [
+    [0.5, 0.88], [0.12, 0.52], [0.04, 0.28], [0.18, 0.1], [0.38, 0.1],
+    [0.5, 0.24], [0.62, 0.1], [0.82, 0.1], [0.96, 0.28], [0.88, 0.52],
+  ],
+};
+
+/** The same polygon as a CSS `polygon()` value, built from `IMAGE_MASK_POINTS`. */
+function maskPolygonCss(
+  shape: Exclude<ImageMaskShape, 'none' | 'circle' | 'rounded' | 'arch'>
+): string {
+  const points = IMAGE_MASK_POINTS[shape]
+    .map(([x, y]) => `${(x * 100).toFixed(2).replace(/\.?0+$/, '')}% ${(y * 100).toFixed(2).replace(/\.?0+$/, '')}%`)
+    .join(', ');
+  return `polygon(${points})`;
+}
+
+const MASK_POLYGONS: Record<string, string> = {
+  star: maskPolygonCss('star'),
+  diamond: maskPolygonCss('diamond'),
+  hexagon: maskPolygonCss('hexagon'),
+  triangle: maskPolygonCss('triangle'),
+  heart: maskPolygonCss('heart'),
+};
+
+/** The short name and the sentence a tile or a tooltip uses. One per shape, no exceptions. */
+export const MASK_SHAPE_LABELS: Record<ImageMaskShape, { label: string; hint: string }> = {
+  none: { label: 'Plain', hint: 'A full rectangle — the picture reaches every corner.' },
+  rounded: { label: 'Rounded', hint: 'Soft corners. The safe default for a photo on a page.' },
+  circle: { label: 'Circle', hint: 'An ellipse that fills the frame — a face, a logo, a seal.' },
+  arch: {
+    label: 'Arch',
+    hint: 'A window with a curved top — the formal opening for a portrait or a certificate.',
+  },
+  star: { label: 'Star', hint: 'A five-point star, cropped from the centre of the picture.' },
+  diamond: { label: 'Diamond', hint: 'A rotated square, corners to edge midpoints.' },
+  hexagon: { label: 'Hexagon', hint: 'Six sides, flat top — a plaque or a badge.' },
+  triangle: { label: 'Triangle', hint: 'A peak, cropped from the centre.' },
+  heart: { label: 'Heart', hint: 'A keepsake: a photo of a person, or a thank-you card.' },
+};
+
+/**
+ * The opening as an SVG path, in the element's own pixels.
+ *
+ * The empty frame needs this to *draw* its shape (a dashed rectangle inside a star clip is a small
+ * wrongness that reads as a bug), and the exporter needs it for the printed page, which used to show
+ * a dashed rectangle whatever the opening was. Both ask here, so the outline and the clip cannot
+ * disagree.
+ */
+export function maskOutlinePath(
+  shape: ImageMaskShape | undefined,
+  width: number,
+  height: number,
+  inset = 0
+): string {
+  const w = Math.max(1, width);
+  const h = Math.max(1, height);
+  const pad = Math.max(0, inset);
+  const x0 = pad;
+  const y0 = pad;
+  const x1 = Math.max(pad + 1, w - pad);
+  const y1 = Math.max(pad + 1, h - pad);
+  const iw = x1 - x0;
+  const ih = y1 - y0;
+
+  switch (shape) {
+    case 'arch': {
+      /*
+       * A rectangle whose top is a semicircle of radius w/2. Written once, here: the CSS clip, the SVG
+       * outline the empty slot draws, and the canvas clip all read it, so an arch cannot be arched on
+       * screen and square in the PDF.
+       */
+      const r = iw / 2;
+      const springline = y0 + Math.min(r, ih);
+      return `M ${x0} ${y1} L ${x0} ${springline} A ${r} ${r} 0 0 1 ${x1} ${springline} L ${x1} ${y1} Z`;
+    }
+    case 'circle': {
+      // Two half-arcs: an ellipse by the same radii the CSS mask uses.
+      const rx = iw / 2;
+      const ry = ih / 2;
+      const cx = x0 + rx;
+      const cy = y0 + ry;
+      return `M ${cx - rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`;
+    }
+    case 'rounded': {
+      const r = Math.min(24, iw / 2, ih / 2);
+      return `M ${x0 + r} ${y0} L ${x1 - r} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y0 + r} L ${x1} ${y1 - r} A ${r} ${r} 0 0 1 ${x1 - r} ${y1} L ${x0 + r} ${y1} A ${r} ${r} 0 0 1 ${x0} ${y1 - r} L ${x0} ${y0 + r} A ${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`;
+    }
+    case 'star':
+    case 'diamond':
+    case 'hexagon':
+    case 'triangle':
+    case 'heart': {
+      const points = IMAGE_MASK_POINTS[shape];
+      return `${points
+        .map(([px, py], i) => `${i === 0 ? 'M' : 'L'} ${(x0 + px * iw).toFixed(2)} ${(y0 + py * ih).toFixed(2)}`)
+        .join(' ')} Z`;
+    }
+    default:
+      return `M ${x0} ${y0} L ${x1} ${y0} L ${x1} ${y1} L ${x0} ${y1} Z`;
+  }
+}
+
 export interface FramedImage {
   width: number;
   height: number;
-  maskShape?:
-    | 'none'
-    | 'circle'
-    | 'star'
-    | 'rounded'
-    | 'diamond'
-    | 'hexagon'
-    | 'triangle'
-    | 'heart';
+  maskShape?: ImageMaskShape;
   clipPathD?: string;
   clipBaseWidth?: number;
   clipBaseHeight?: number;
 }
-
-const MASK_POLYGONS: Record<string, string> = {
-  star: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)',
-  diamond: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',
-  hexagon: 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)',
-  triangle: 'polygon(50% 0%, 0% 100%, 100% 100%)',
-  heart:
-    'polygon(50% 88%, 12% 52%, 4% 28%, 18% 10%, 38% 10%, 50% 24%, 62% 10%, 82% 10%, 96% 28%, 88% 52%)',
-};
 
 /** True when this image is showing through a frame of some kind. */
 export function imageHasFrame(el: FramedImage): boolean {
@@ -49,6 +180,13 @@ export function imageMaskClip(el: FramedImage): string | undefined {
       return 'ellipse(50% 50% at 50% 50%)';
     case 'rounded':
       return 'inset(0 round 24px)';
+    case 'arch':
+      /*
+       * CSS cannot express "a rectangle with a semicircular top" as a border radius on an arbitrary
+       * box, so the arch is the outline path above rather than a rule here. It is a `path()`, which is
+       * what every other shape in `IMAGE_MASK_POINTS` compiles to anyway.
+       */
+      return `path("${maskOutlinePath('arch', el.width, el.height)}")`;
     case 'star':
     case 'diamond':
     case 'hexagon':

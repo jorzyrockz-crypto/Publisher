@@ -54,7 +54,16 @@ check(
 const canvas = read('src/components/canvas/PageCanvas.tsx');
 const renderer = read('src/components/canvas/ElementRenderer.tsx');
 
-check('handlers come from the cache', canvas.includes('handlerCacheRef.current.get(element, () =>'));
+/*
+ * The cache is a `useState` initialiser, not a `useRef`, and the assertion follows the code: a mutable ref whose value
+ * is only ever read inside JSX is the ref React cannot prove is stable, which is why this moved. What must not change
+ * is the point of it — one handler object per element, built once, spread into the renderer unchanged.
+ */
+check(
+  'handlers come from the cache',
+  canvas.includes('const [handlerCache] = useState(() => createHandlerCache<') &&
+    canvas.includes('handlerCache.get(element, () =>')
+);
 check('the renderer is not handed fresh arrows', canvas.includes('{...handlers}') && !canvas.includes('onTextChange={(newText) => updateElement'));
 check('the pressed element is named before the drag', canvas.includes('setPressedElementId(element.id)'));
 check('pressing promotes the layer', canvas.includes("pressedElementId === element.id"));

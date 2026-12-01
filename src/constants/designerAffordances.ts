@@ -141,6 +141,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'Inspector section. The Inspector starts collapsed, which is why the Edit drawer carries an “Open Full Inspector” button.',
   },
   {
+    id: 'picture-placeholders',
+    label: 'Picture placeholders — nine empty slots, shaped and sized before a photo exists',
+    surface: 'Visuals drawer',
+    designer: { file: 'src/components/workspace/PlaceholderPicker.tsx', symbol: 'PLACEHOLDER_PRESETS.map' },
+    origin: 'InsertTab · addPicturePlaceholder',
+    note: 'Was one 240 x 180 rectangle behind the upload button in My media. It is an invitation rather than media you own, so it lives with the shapes now, and its outline is the shape it will cut.',
+  },
+  {
     id: 'shapes',
     label: 'Shapes (filled and outlined)',
     surface: 'Visuals drawer',
@@ -317,6 +325,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     designer: { file: 'src/components/canvas/CanvasArea.tsx', symbol: 'fitBesidePanel' },
     origin: 'Layers pinned panel',
     note: 'Opening Layers over the paper animates it into the part of the view the panel is not covering (160 ms, alongside the panel), and closing puts the view back — unless it has been zoomed or panned since. A panel that covers nothing moves nothing. Artboard view scrolls the pasteboard aside; single-page view, which has no pasteboard, is given the room as animated padding instead.',
+  },
+  {
+    id: 'backdrop-studio-dock',
+    label: 'Backdrop Studio reserves its edge, and the page re-frames beside it',
+    surface: 'Backdrop Studio · dock',
+    designer: { file: 'src/components/modals/BackdropStudioModal.tsx', symbol: 'reserveCanvasEdge' },
+    origin: 'Tools · Backdrop Studio',
+    note: 'The dock publishes the strip it occupies to the reserved store (`utils/canvasOcclusion`), and the canvas re-frames the paper into what is left — always, not only when the dock happens to cover it, because a dock is a decision rather than an accident. The edge is declared (`edge: \'right\'`) rather than inferred: a fixed dock is taller than the canvas viewport, so nearest-edge arithmetic would read it as a top inset. The fit button and zoom menu honour the same reservation. Opening the studio also folds the drawer and the Inspector through `closeWorkspacePanels`, so the page is not squeezed between two columns.',
   },
   {
     id: 'artboard-card-chrome',

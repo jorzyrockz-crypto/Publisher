@@ -2,6 +2,7 @@ import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { GAP, placePopover } from './placePopover';
 import { ChevronRight } from 'lucide-react';
+import { liveUiScale } from '../../utils/uiScale';
 
 /**
  * The canvas right-click menu.
@@ -117,14 +118,22 @@ const SubmenuPanel: React.FC<{
       if (!node || !owner) return;
       const row = owner.getBoundingClientRect();
       const box = node.getBoundingClientRect();
+      // Same two spaces as the root menu: the rect is visual, the `left`/`top` written below are layout.
+      const scale = liveUiScale();
+      // Visual-space gap: `GAP` is a CSS length, so its visual size is `scale × GAP`.
+      const gap = GAP * scale;
       // Prefer the right of the row; flip left when a 210 px panel would fall off the window. The top is the
       // row's own top, nudged up by the panel's padding so the first row lines up with the row it came from.
-      const width = Math.max(box.width, 210);
-      const height = Math.max(box.height, 40);
-      const right = row.right + GAP + 2;
-      const left = right + width <= window.innerWidth - GAP ? right : row.left - GAP - 2 - width;
-      const top = Math.max(GAP, Math.min(row.top - 6, window.innerHeight - Math.min(height, window.innerHeight - GAP * 2) - GAP));
-      setPos({ left: Math.max(GAP, left), top });
+      const width = Math.max(box.width, 210 * scale);
+      const height = Math.max(box.height, 40 * scale);
+      const right = row.right + gap + 2 * scale;
+      const left = right + width <= window.innerWidth - gap ? right : row.left - gap - 2 * scale - width;
+      const top = Math.max(
+        gap,
+        Math.min(row.top - 6 * scale, window.innerHeight - Math.min(height, window.innerHeight - gap * 2) - gap)
+      );
+      // Visual → layout, once.
+      setPos({ left: Math.max(gap, left) / scale, top: top / scale });
     };
     place();
     window.addEventListener('resize', place);
@@ -141,7 +150,9 @@ const SubmenuPanel: React.FC<{
       style={{
         left: pos?.left ?? -9999,
         top: pos?.top ?? -9999,
-        maxHeight: Math.max(120, window.innerHeight - GAP * 2),
+        // `window.innerHeight` is visual and this is a layout length too — the one the root menu already got
+        // wrong by a factor of the scale.
+        maxHeight: Math.max(120, (window.innerHeight - GAP * 2) / liveUiScale()),
         overflowY: 'auto',
         visibility: pos ? 'visible' : 'hidden',
       }}
@@ -279,10 +290,18 @@ export const ContextMenu: React.FC<{
     const node = ref.current;
     if (!node) return;
     const box = node.getBoundingClientRect();
+    /*
+     * The pointer, the menu's measured box and the window are all **visual** pixels; the `left`/`top` this
+     * returns are **layout** pixels, because the menu sits inside `html { zoom: … }`. One scale converts the
+     * result, and `placePopover` clamps in the space it measured — see its `scale` parameter.
+     */
+    const scale = liveUiScale();
     const next = placePopover(
       { x: state.x, y: state.y },
       { width: Math.max(box.width, WIDTH), height: box.height },
-      { width: window.innerWidth, height: window.innerHeight }
+      { width: window.innerWidth / scale, height: window.innerHeight / scale },
+      {},
+      scale
     );
     setPlaced({ left: next.left, top: next.top, maxHeight: next.maxHeight });
   }, [state]);

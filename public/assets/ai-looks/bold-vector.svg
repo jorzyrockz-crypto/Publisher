@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Flat vector shapes: an open book and a star">
+  <rect width="240" height="120" fill="#eef4ff"/>
+  <g>
+    <rect x="26" y="20" width="52" height="80" rx="4" fill="#2f6fd0"/>
+    <rect x="94" y="12" width="52" height="88" rx="4" fill="#f2a33c"/>
+    <rect x="162" y="26" width="52" height="74" rx="4" fill="#3aa981"/>
+  </g>
+  <g fill="#ffffff">
+    <path d="M52 42c-6-4-14-4-18-2v40c4-2 12-2 18 2z"/>
+    <path d="M52 42c6-4 14-4 18-2v40c-4-2-12-2-18 2z"/>
+    <rect x="51" y="42" width="2" height="42" fill="#2f6fd0"/>
+  </g>
+  <path d="M120 30l6.4 13.4 14.6 2-10.8 10 2.7 14.6L120 63l-12.9 7 2.7-14.6-10.8-10 14.6-2z" fill="#12304f"/>
+  <path d="M188 44l5 10.4 11.4 1.6-8.4 7.8 2.1 11.4L188 70l-10.1 5.2 2.1-11.4-8.4-7.8 11.4-1.6z" fill="#ffffff"/>
+  <rect x="20" y="104" width="200" height="4" rx="2" fill="#1d3f6b"/>
+</svg>

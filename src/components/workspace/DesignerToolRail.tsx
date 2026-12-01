@@ -53,7 +53,6 @@ export const DesignerToolRail: React.FC = () => {
     selectedElementIds,
     addTextBox,
     updateElement,
-    addPicturePlaceholder,
     addImage,
     setIsWordArtModalOpen,
     setIsAIImageModalOpen,
@@ -376,7 +375,7 @@ export const DesignerToolRail: React.FC = () => {
                   onPlace={handlePlaceUpload}
                   onDelete={handleDeleteUpload}
                   onClear={handleClearUploads}
-                  onAddPlaceholder={() => addPicturePlaceholder()}
+                  onOpenVisuals={() => setActiveDrawer('visuals')}
                   onOpenAI={() => setIsAIImageModalOpen(true)}
                   onOpenStock={() => setActiveDrawer('stock')}
                   notice={uploadNotice}

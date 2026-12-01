@@ -2,6 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { SAMPLE_GRAPHICS } from '../../constants/sampleGraphics';
 import { useResizablePanel, useWindowWidth } from '../../hooks/useResizablePanel';
+import { ART_SOURCES } from '../../constants/artSources';
+import {
+  getAssetDataUrl,
+  getAssetUrl,
+  listAssetPacks,
+  matchesPieceQuery,
+  type KitPiece,
+} from '../../utils/assetStore';
+import { LAYER_NOUN, piecePlacement } from '../../utils/kitPlacement';
 import {
   ClipartFreeItem,
   fetchClipartAsDataUrl,
@@ -84,7 +93,8 @@ type StockSourceFilter =
   | 'unsplash'
   | 'openart'
   | 'pexels'
-  | 'oclipart';
+  | 'oclipart'
+  | 'kits';
 
 interface UnifiedStockItem {
   uid: string;
@@ -98,7 +108,8 @@ interface UnifiedStockItem {
     | 'unsplash'
     | 'openart'
     | 'pexels'
-    | 'oclipart';
+    | 'oclipart'
+    | 'kits';
   sourceLabel: string;
   title: string;
   thumbUrl: string;
@@ -117,6 +128,14 @@ interface UnifiedStockItem {
   rawOpenAccess?: OpenAccessItem;
   rawPexels?: PexelsItem;
   rawOpenclipart?: OpenclipartItem;
+  /**
+   * A piece of a kit — the whole piece, not a URL.
+   *
+   * A search result has to be able to *place* itself, and placing a kit piece means knowing its layer (a ground is the
+   * page, a border goes to its edge) and which pack it belongs to (the full-size artwork is read from the pack, not
+   * hotlinked). So the piece travels with the pack rather than being reduced to a thumbnail and a title.
+   */
+  rawKitPiece?: KitPiece;
   /** Photographer credit — required wherever Pixabay results are shown. */
   credit?: string;
 }
@@ -340,6 +359,16 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   // Openclipart: the only true-vector source. Keyless, CC0, and the reason the
   // panel can offer clip art that stays sharp at poster size.
   const [ocItems, setOcItems] = useState<UnifiedStockItem[]>([]);
+  /*
+   * Kits, flattened into pieces.
+   *
+   * "Zipped" is an origin, not a hiding place: a kit installed from a `.zip` lives in IndexedDB, an included one lives
+   * in the build, and `listAssetPacks` reads both through one path — so both are searchable here, and a piece found by
+   * typing "sea" arrives the same way as one picked by layer in the Kit drawer. The kits themselves stay browsable by
+   * layer there; this is the search, not a second picker.
+   */
+  const [kitPieces, setKitPieces] = useState<KitPiece[]>([]);
+  const [kitTiles, setKitTiles] = useState<Record<string, string>>({});
   const [ocPage, setOcPage] = useState(1);
   const [ocTotal, setOcTotal] = useState(0);
   const [ocLoadingMore, setOcLoadingMore] = useState(false);
@@ -724,7 +753,7 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         SAMPLE_GRAPHICS.map((g) => ({
           uid: `builtin-${g.id}`,
           source: 'builtin',
-          sourceLabel: 'Built-in',
+          sourceLabel: ART_SOURCES.studio.label,
           title: g.name,
           // The tile paints ~96 px; `thumbSrc` is the ≤400 px rendition, `src` stays for placement.
           thumbUrl: g.thumbSrc ?? g.src,
@@ -794,6 +823,33 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       oclipart: true,
     });
 
+    /*
+     * 0. Kit pieces — the fastest source of all, and the one that was missing.
+     *
+     * No network, no key, no paging: the manifests are already in memory, so this is a filter over a few dozen entries
+     * rather than a request. It runs *first* because a kit's backdrop is usually a better answer to "under the sea"
+     * than a stock photo of one — it was drawn to sit behind text at exactly this page size.
+     *
+     * Thumbnails resolve through the pack (an object URL for an imported kit, a relative path for an included one), so
+     * the tiles cost nothing until they are on screen.
+     */
+    void listAssetPacks()
+      .then((packs) => {
+        if (controller.signal.aborted) return;
+        const pieces = packs.flatMap((pack) => pack.assets.map((asset) => ({ pack, asset })));
+        const matched = pieces.filter(({ asset }) => matchesPieceQuery(asset, q));
+        setKitPieces(matched);
+        matched.forEach(({ pack, asset }) => {
+          void getAssetUrl(pack, asset, 'thumb')
+            .then((url) => {
+              if (!url || controller.signal.aborted) return;
+              setKitTiles((prev) => (prev[`kit-${pack.packId}-${asset.id}`] ? prev : { ...prev, [`kit-${pack.packId}-${asset.id}`]: url }));
+            })
+            .catch(() => undefined);
+        });
+      })
+      .catch(() => undefined);
+
     // 1. Built-in (instant local filter)
     const lowerQ = q.toLowerCase();
     const matchedBuiltin = SAMPLE_GRAPHICS.filter(
@@ -801,7 +857,7 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     ).map((g) => ({
       uid: `builtin-${g.id}`,
       source: 'builtin' as const,
-      sourceLabel: 'Built-in',
+      sourceLabel: ART_SOURCES.studio.label,
       title: g.name,
       thumbUrl: g.thumbSrc ?? g.src,
       isSvg: g.src.startsWith('data:image/svg+xml'),
@@ -1005,11 +1061,37 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive, query]);
 
+  /*
+   * Kit pieces as results.
+   *
+   * The tile is the pack's own thumbnail; the *title* carries the two facts a mixed grid cannot show — that this is a
+   * piece of a kit, and which kit — because the same drawing can be a sticker on one page and a border on another and
+   * the picture does not say which.
+   */
+  const kitItems = useMemo<UnifiedStockItem[]>(
+    () =>
+      kitPieces.map(({ pack, asset }) => ({
+        uid: `kit-${pack.packId}-${asset.id}`,
+        source: 'kits',
+        sourceLabel: pack.name,
+        title: `${asset.label} · ${LAYER_NOUN[asset.layer]}`,
+        thumbUrl: kitTiles[`kit-${pack.packId}-${asset.id}`] ?? '',
+        isSvg: false,
+        width: asset.width,
+        height: asset.height,
+        rawKitPiece: { pack, asset },
+      })),
+    [kitPieces, kitTiles]
+  );
+
   // Interleave results when viewing "All Sources" so users see diverse results from every source right away
   const combinedResults = useMemo(() => {
     let list: UnifiedStockItem[] = [];
     if (sourceFilter === 'all') {
       const buckets = [
+        /* Kits join the mixed view only for a *search*. Browsing everything is Story Kit's job, and 57 extra tiles in the
+           empty-query grid would bury the studio catalogue behind art that already has a drawer of its own. */
+        ...(query.trim() ? [kitItems] : []),
         builtinItems,
         cfItems,
         iconifyItems,
@@ -1027,6 +1109,8 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           if (bucket[i]) list.push(bucket[i]);
         }
       }
+    } else if (sourceFilter === 'kits') {
+      list = kitItems;
     } else if (sourceFilter === 'builtin') {
       list = builtinItems;
     } else if (sourceFilter === 'clipartfree') {
@@ -1066,6 +1150,10 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     oaItems,
     pxItems,
     ocItems,
+    kitItems,
+    /* Only gates whether kits join the mixed view; the pieces themselves are already filtered by the query that
+       produced them, so this is a truthiness check rather than a dependency on the string. */
+    query,
   ]);
 
   const isAnyLoading =
@@ -1125,6 +1213,21 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
     setInsertingUid(item.uid);
     try {
       let dataUrl = '';
+      if (item.source === 'kits' && item.rawKitPiece) {
+        /*
+         * A kit piece is placed by its *layer*, not by a size guessed from its pixels.
+         *
+         * This is the whole reason it goes through `piecePlacement`: a ground has to become the page at `zIndex 0`, a
+         * page-drawn frame has to stretch to the paper, a sticker has to land centred. The same function the Kit
+         * drawer uses, so a frame found by searching "border" is not a 220 px chip while the same frame picked by
+         * layer is page-wide.
+         */
+        const { pack, asset } = item.rawKitPiece;
+        dataUrl = (await getAssetDataUrl(pack, asset, 'full')) ?? '';
+        if (!dataUrl) return;
+        addImage(dataUrl, piecePlacement(asset, activePage));
+        return;
+      }
       if (item.source === 'builtin' && item.rawBuiltinSrc) {
         dataUrl = item.rawBuiltinSrc;
       } else if (item.source === 'clipartfree' && item.rawClipartFree) {
@@ -1228,6 +1331,7 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   if (!isActive) return null;
 
   const totalAllCount =
+    kitItems.length +
     builtinItems.length +
     cfItems.length +
     iconifyItems.length +
@@ -1243,7 +1347,21 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   // unless you are looking at one — a row of eight "(0)" chips tells the user nothing.
   const sourceTabs: Array<{ id: StockSourceFilter; label: string; title: string; count: number }> = [
     { id: 'all', label: 'All', title: 'Every source', count: totalAllCount },
-    { id: 'builtin', label: 'Built-in', title: 'StudioPress graphics', count: builtinItems.length },
+    /*
+      The one tab whose name is a distinction rather than a library.
+      Shipped art sits in Stock so a search for "border" does not send anyone to another drawer — but it is not a
+      library among libraries, so the tab says whose it is instead of saying "Built-in", which describes how it is
+      bundled rather than what it is.
+    */
+    /*
+      Kits, in the source row.
+
+      They are not a library and not a search engine — they are art from this app, drawn to match — which is why the
+      tab sits beside Studio rather than among the nine, and why it is not called "Asset packs": a reader looking for a
+      sea backdrop should not have to know that the drawer calls it a pack.
+    */
+    { id: 'kits', label: 'Kits', title: 'Pieces from the Story Kits on this device — type to search them', count: kitItems.length },
+    { id: 'builtin', label: 'Studio', title: ART_SOURCES.studio.blurb, count: builtinItems.length },
     {
       id: 'clipartfree',
       label: 'Clipart',
@@ -1319,10 +1437,18 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           </div>
           <div>
             <h3 className="text-lead font-semibold text-ink leading-tight">
-              Stock Art & Clipart
+              {ART_SOURCES.stock.label}
             </h3>
+            {/*
+              The subtitle used to count sources — "Unified search across 9 sources" — which says how the drawer works
+              and not what it is for. It now carries the distinction that sends a reader here rather than to Story Kit:
+              one piece at a time, no set to keep. The source count moved into the tab row, where the tabs *are* the
+              sources and already carry their own counts.
+            */}
             <p className="text-2xs text-ink-muted leading-tight">
-              Unified search across {pexelsConfigured === true ? 10 : 9} sources
+              {embedded
+                ? ART_SOURCES.stock.hint
+                : `${ART_SOURCES.stock.hint} · ${pexelsConfigured === true ? 10 : 9} libraries`}
             </p>
           </div>
         </div>
@@ -1864,8 +1990,8 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     )}
                   </button>
 
-                  {/* Hover Quick Sticker Action */}
-                  {!isInserting && (
+                  {/* Hover Quick Sticker Action — never for a kit piece, whose layer decides how it lands. */}
+                  {!isInserting && item.source !== 'kits' && (
                     <button
                       type="button"
                       onClick={(e) => {

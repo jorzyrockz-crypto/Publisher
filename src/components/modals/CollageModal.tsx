@@ -38,9 +38,12 @@ import {
   BackgroundPatternType,
 } from '../../types/publisher';
 import { PATTERN_CATALOG } from '../../utils/patternGenerator';
+import { GuideGate } from '../common/ToolGuide';
+import { TOOL_GUIDES } from '../../constants/toolGuides';
 import {
   LayoutGrid,
   X,
+  HelpCircle,
   Upload,
   ImagePlus,
   Trash2,
@@ -95,6 +98,9 @@ const createDefaultMeta = (): CollageMeta => ({
 });
 
 export const CollageModal: React.FC<CollageModalProps> = ({ initialMeta }) => {
+  /** The first-run guide, and the "?" in the header that brings it back. */
+  const [guideRequest, setGuideRequest] = useState(0);
+
   const {
     isCollageModalOpen,
     setIsCollageModalOpen,
@@ -672,7 +678,7 @@ export const CollageModal: React.FC<CollageModalProps> = ({ initialMeta }) => {
           `#root` is `100vw / 1.25`, but `vh` still measures the window — so a `max-h-[90vh]` card
           overhung the bottom by the scale factor and took its footer buttons with it. */}
       <div
-        className="bg-white rounded-[15px] shadow-[0_20px_70px_rgba(21,35,45,0.22)] border border-[#e5e9ee] max-w-full w-[1360px] max-h-full flex flex-col overflow-hidden"
+        className="relative bg-white rounded-[15px] shadow-[0_20px_70px_rgba(21,35,45,0.22)] border border-[#e5e9ee] max-w-full w-[1360px] max-h-full flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -717,6 +723,15 @@ export const CollageModal: React.FC<CollageModalProps> = ({ initialMeta }) => {
             </button>
             <button
               type="button"
+              onClick={() => setGuideRequest((n) => n + 1)}
+              className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition"
+              aria-label="Show the guide"
+              title="How this tool works"
+            >
+              <HelpCircle size={16} />
+            </button>
+            <button
+              type="button"
               onClick={() => setIsCollageModalOpen(false)}
               className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition"
             >
@@ -724,6 +739,12 @@ export const CollageModal: React.FC<CollageModalProps> = ({ initialMeta }) => {
             </button>
           </div>
         </div>
+
+        <GuideGate
+          guide={TOOL_GUIDES.collage}
+          open={isCollageModalOpen}
+          reopenSignal={guideRequest}
+        />
 
         <input
           ref={multiFileRef}

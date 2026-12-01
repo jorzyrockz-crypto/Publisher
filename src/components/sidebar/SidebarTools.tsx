@@ -3,14 +3,20 @@ import { ArrowLeft } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { AssetPackPanel } from './AssetPackPanel';
 import { SchoolClipartPanel } from './SchoolClipartPanel';
+import { ART_SOURCES } from '../../constants/artSources';
 
 /**
  * Tools — the jobs that begin with material, not with a blank page.
  *
- * Collage Maker and Tarpaulin Printer open as modals: they are self-contained jobs with their own
+ * Collage Maker and Tarpapel Printer open as modals: they are self-contained jobs with their own
  * preview and their own exit. Story Kit is different — it is a library you pick from while the page
  * stays visible — so it opens *in place*, as a panel inside this sidebar with a way back to Tools.
  * One list, two destinations, chosen by what the job needs rather than by taste.
+ *
+ * Seven cards now, and the split is five modal jobs (AI Image Generator, Backdrop Studio, Collage Maker, Tarpapel
+ * Printer, Merge & Print) to two in-place libraries (Story Kit, School Clipart). The generator joined the modal half rather than the library
+ * half because it is a job with its own preview and its own exit — and because it already *was* a modal, reached from
+ * a tile strip in Visuals. Nothing about the dialog changed to put it here; it only gained a door.
  */
 
 type Tone = 'violet' | 'amber' | 'teal' | 'rose';
@@ -129,7 +135,13 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
   showLabel = true,
   onImmersiveChange,
 }) => {
-  const { setIsCollageModalOpen, setIsTarpapelModalOpen, theme } = usePublisher();
+  const {
+    setIsCollageModalOpen,
+    setIsTarpapelModalOpen,
+    setIsAIImageModalOpen,
+    setIsBackdropStudioOpen,
+    theme,
+  } = usePublisher();
   const [view, setView] = useState<'tools' | 'storykit' | 'clipart'>('tools');
 
   useEffect(() => {
@@ -169,7 +181,22 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
   }
 
   return (
-    <div className="px-3 pt-2.5 pb-2.5 border-b border-[#eef1f5] shrink-0">
+    <div className={`px-3 pt-2.5 pb-2.5 shrink-0 ${showLabel ? 'border-b border-[#eef1f5]' : ''}`}>
+      {/*
+        The list's own intro, in the drawer, when the drawer is the only thing on screen.
+
+        The cards below are jobs; two of them are libraries, and a reader who has just come from Stock has no way to
+        tell which is which from a picture and a two-word hint. One sentence, and the order of the list stops being a
+        puzzle: "Art packs are a *set*. For one piece at a time, Stock searches nine libraries." The compact card still
+        carries the short form, because it has no room for a paragraph.
+      */}
+      {!compact && (
+        <p className="mb-2 text-[10px] leading-snug text-[#8a94a0]">
+          <span className="font-bold text-[#6a7682]">{ART_SOURCES.kit.label}</span> means a set that matches:
+          backdrops, frames and the stickers cut for them. For one piece at a time,{' '}
+          <span className="font-bold text-[#6a7682]">{ART_SOURCES.stock.label}</span> searches the libraries.
+        </p>
+      )}
       {showLabel && (
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-[9px] font-bold uppercase tracking-[0.09em] text-[#9aa4b0]">
@@ -178,6 +205,36 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
         </div>
       )}
       <div className="space-y-1.5">
+        {/*
+          First, because it is the only job in this list that begins with nothing. Collage, Tarpapel and Merge & Print
+          all begin with material the teacher has already made; this one begins with a sentence. It is also the entry
+          the drawer was missing most, and a list whose broadest job sits at the bottom is a list ordered by the order
+          it was written in.
+        */}
+        <ToolBanner
+          title="AI Image Generator"
+          hint={compact ? 'Picture maker' : 'Posters, stickers, handouts'}
+          art="ai-studio"
+          theme={theme}
+          tone="rose"
+          compact={compact}
+          onClick={() => setIsAIImageModalOpen(true)}
+        />
+        {/*
+          Second, directly under the generator, because the two are the same job split by one question: does the
+          picture have a subject? A subject needs Cloud AI — a model that knows what a puppy is. A ground does not,
+          and drawing it locally is both instant and free. Putting Backdrop Studio here rather than at the bottom
+          says which one answers which.
+        */}
+        <ToolBanner
+          title="Backdrop Studio"
+          hint={compact ? 'Page grounds' : 'Grounds, paper, patterns'}
+          art="backdrop-studio"
+          theme={theme}
+          tone="amber"
+          compact={compact}
+          onClick={() => setIsBackdropStudioOpen(true)}
+        />
         <ToolBanner
           title="Collage Maker"
           hint={compact ? 'Photo grid' : 'Photos into a grid'}
@@ -188,7 +245,7 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
           onClick={() => setIsCollageModalOpen(true)}
         />
         <ToolBanner
-          title="Tarpaulin Printer"
+          title="Tarpapel Printer"
           hint={compact ? 'A4 sheets' : 'Any design, on A4 sheets'}
           art="tarpapel"
           theme={theme}
@@ -196,9 +253,18 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
           compact={compact}
           onClick={() => setIsTarpapelModalOpen(true)}
         />
+        {/*
+          A kit, and the card says so.
+
+          The hint used to list the layers — "Backdrops, frames, stickers" — which is what a kit *contains* and not what
+          makes it one: a reader comparing it with Stock read two product names and two inventories. "A set that
+          matches" is the distinction, and it is the same string Home's shelf and the drawer's own header use, from
+          `constants/artSources`. Three surfaces, one sentence, so nobody has to work out whether "art packs" and
+          "asset packs" are the same thing.
+        */}
         <ToolBanner
-          title="Story Kit"
-          hint={compact ? 'Art packs' : 'Backdrops, frames, stickers'}
+          title={ART_SOURCES.kit.label}
+          hint={compact ? 'Sets' : ART_SOURCES.kit.hint}
           art="storykit"
           theme={theme}
           tone="teal"
@@ -216,7 +282,7 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
         />
         <ToolBanner
           title="School Clipart"
-          hint={compact ? '24 pieces' : 'Corners, ribbons, seals, props'}
+          hint={compact ? '24 pieces' : 'Part of Studio graphics, not a kit'}
           art="storykit"
           theme={theme}
           tone="violet"

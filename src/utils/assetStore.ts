@@ -59,6 +59,20 @@ export interface PackSummary extends AssetPackManifest {
 
 export type AssetSize = 'thumb' | 'full';
 
+/**
+ * One piece of a kit, standing on its own — the shape a *search* needs.
+ *
+ * `filterAssets` answers "which pieces of this pack match", which is the picker's question and is scoped to one pack.
+ * A search across everything asks a different one — "which piece anywhere matches" — and needs the pack kept with the
+ * piece so the result can still be fetched (`getAssetDataUrl(pack, asset, 'full')` reads two arguments). Flattening
+ * here rather than in a component is what keeps *included* and *imported* kits equally searchable: they go through
+ * `listAssetPacks`, which is the same list the picker renders.
+ */
+export interface KitPiece {
+  pack: PackSummary;
+  asset: AssetEntry;
+}
+
 const DB_NAME = 'PublisherAssetStore';
 const DB_VERSION = 1;
 const PACKS = 'packs';
@@ -547,6 +561,38 @@ export async function importAssetPackZip(file: Blob): Promise<PackSummary> {
   const { manifest, files } = await readAssetPackZip(file);
   await installAssetPack(manifest, files);
   return { ...manifest, source: 'installed', installedAt: Date.now() };
+}
+
+/**
+ * Every piece of every kit on this device, as one list — what a search across kits iterates.
+ *
+ * Built from `listAssetPacks`, so it covers the included kits and the imported ones without caring which is which: a
+ * kit is a kit, and where it came from is a badge on its card rather than a difference in how it is read. Cheap enough
+ * to build per search — it is a list of manifests already in memory, not of files — and deliberately not cached, since
+ * installing a kit must make it searchable without a reload.
+ */
+export async function listKitPieces(packs?: PackSummary[]): Promise<KitPiece[]> {
+  const resolved = packs ?? (await listAssetPacks().catch(() => [] as PackSummary[]));
+  return resolved.flatMap((pack) => pack.assets.map((asset) => ({ pack, asset })));
+}
+
+/**
+ * Free-text matching for one piece, with the same rule the picker uses: the label, or any tag.
+ *
+ * Shared rather than re-implemented so a piece found by typing in Stock and the same piece found by typing in the Kit
+ * drawer cannot disagree about whether it matched — "sea" has to mean the same thing in both boxes.
+ */
+export function matchesPieceQuery(
+  asset: Pick<AssetEntry, 'label' | 'tags' | 'layer'>,
+  query: string
+): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  if (asset.label.toLowerCase().includes(q)) return true;
+  if (asset.tags.some((tag) => tag.includes(q))) return true;
+  /* The layer is searchable too: "frame" and "border" are how a reader asks for a border, and no manifest tags a piece
+     with the word for the thing it is. */
+  return asset.layer.includes(q) || (asset.layer === 'frame' && q.includes('border'));
 }
 
 /** Filtering for the picker: layer first, then a free-text match on label and tags. */

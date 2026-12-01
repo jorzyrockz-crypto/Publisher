@@ -12,6 +12,7 @@
  *   npm run check:fit
  */
 import {
+  dockInsets,
   edgeInsets,
   fitZoomFor,
   insetRect,
@@ -22,7 +23,7 @@ import {
   NO_INSETS,
 } from '../src/utils/canvasInsets.ts';
 import { computePinnedRect } from '../src/components/common/pinnedRect.ts';
-import { fillScaleFor, fitScaleFor, FIT_CAP } from '../src/utils/canvasFit.ts';
+import { fillScaleFor, fitScaleFor, usableInsets, FIT_CAP } from '../src/utils/canvasFit.ts';
 import { MIN_ZOOM, MAX_ZOOM, ZOOM_PRESETS } from '../src/constants/artboard.ts';
 
 let failures = 0;
@@ -155,6 +156,67 @@ const withoutRoom = centredIn(singleFit, singleViewport);
 check('with the room, the fitted page is clear of the panel', withRoom.right <= singlePanel.left + 0.5, JSON.stringify(withRoom));
 check('without it, the same page would sit under the panel', withoutRoom.right > singlePanel.left, JSON.stringify(withoutRoom));
 check('the page still fits the room it is given', withRoom.left >= 0 && withRoom.right <= singleViewport.right - singleInsets.right + 0.5, JSON.stringify(withRoom));
+
+// --- a dock reserves an edge, unconditionally -------------------------------------------
+//
+// Backdrop Studio does not float over the paper in the hope of being missed: it takes the right edge and the page is
+// re-framed into what is left, whether or not it was ever underneath. The difference from a pinned panel is *only* the
+// trigger — both are rects folded by the same geometry — so the composition has to be the maximum per side, and the
+// dock has to win even when it covers nothing.
+const dockViewport = { left: 0, top: 48, right: 1280, bottom: 760 };
+/* A `fixed` dock: pinned to the window, so taller than the canvas viewport, which begins below the toolbars. */
+const dock = { left: 928, top: 12, right: 1268, bottom: 788 };
+const dockReservation = { edge: 'right', rect: dock };
+const reservedRight = dockInsets(dockViewport, [dockReservation]);
+check('a dock fixed to the right edge is a right inset', near(reservedRight.right, 352), String(reservedRight.right));
+check(
+  'and it is *not* read as a top inset, which nearest-edge arithmetic would do',
+  reservedRight.top === 0 && reservedRight.bottom === 0,
+  JSON.stringify(reservedRight)
+);
+check(
+  'a dock that misses the viewport entirely reserves nothing',
+  JSON.stringify(dockInsets(dockViewport, [{ edge: 'right', rect: { left: 2000, top: 0, right: 2300, bottom: 100 } }])) ===
+    JSON.stringify(NO_INSETS)
+);
+const clearPaper = { left: 200, top: 200, right: 700, bottom: 500 };
+check(
+  'a dock reserves its edge even when the paper is nowhere near it',
+  !overlaps(clearPaper, dock) && usableInsets(dockViewport, [], [dockReservation]).right === 352,
+  JSON.stringify(usableInsets(dockViewport, [], [dockReservation]))
+);
+check(
+  'with nothing docked and nothing floating, nothing is reserved',
+  JSON.stringify(usableInsets(dockViewport, [], [])) === JSON.stringify(NO_INSETS)
+);
+/*
+ * Composition. A pinned panel inside the dock's strip must not add to it — the wider of the two is the truth — and a
+ * pinned panel on the *other* side must survive alongside the dock.
+ */
+const pinnedInsideDock = { left: 1000, top: 300, right: 1256, bottom: 700 };
+check(
+  'a panel sitting inside a dock strip does not double-count the same edge',
+  near(usableInsets(dockViewport, [pinnedInsideDock], [dockReservation]).right, 352),
+  JSON.stringify(usableInsets(dockViewport, [pinnedInsideDock], [dockReservation]))
+);
+const pinnedLeft = { left: dockViewport.left, top: 100, right: 300, bottom: 700 };
+const both = usableInsets(dockViewport, [pinnedLeft], [dockReservation]);
+check('a panel on the other side survives alongside the dock', near(both.left, 300) && near(both.right, 352), JSON.stringify(both));
+check(
+  'and the page fitted into that composition fits between the two',
+  (() => {
+    const usable = insetRect(dockViewport, both);
+    const zoom = fitZoomFor(landscape, usable, pad, MIN_ZOOM, MAX_ZOOM, 3);
+    const box = centredIn(zoom, usable);
+    return box.right <= dock.left + 0.5 && box.left >= pinnedLeft.right - 0.5;
+  })(),
+  JSON.stringify(both)
+);
+/* A dock wider than the canvas must not produce a negative usable rect: half is the most either side may take. */
+const narrow = { left: 0, top: 0, right: 600, bottom: 800 };
+const wideDock = { edge: 'right', rect: { left: 100, top: 0, right: 600, bottom: 800 } };
+const clamped = usableInsets(narrow, [], [wideDock]);
+check('a dock wider than the canvas is clamped rather than inverting the usable rect', clamped.right <= 300, JSON.stringify(clamped));
 
 // --- scroll maths -----------------------------------------------------------------------------
 check('a point at the origin needs no scroll', JSON.stringify(scrollToCentre({ x: 0, y: 0 }, 1, { x: 0, y: 0 })) === '{"left":0,"top":0}');

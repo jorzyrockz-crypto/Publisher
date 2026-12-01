@@ -18,6 +18,14 @@ import {
 import { requestUiScaleChange } from '../../utils/uiEvents';
 import { useUiScale } from '../../hooks/useUiScale';
 import {
+  applyPerformanceProfile,
+  readDeviceHints,
+  readPerformancePreference,
+  resolvePerformanceProfile,
+  writePerformancePreference,
+  type PerformancePreference,
+} from '../../utils/deviceProfile';
+import {
   Sun,
   Moon,
   Grid,
@@ -54,6 +62,20 @@ export const DesignerSettingsPanel: React.FC = () => {
     writeUiScalePreference(preference);
     setScalePreference(preference);
     requestUiScaleChange();
+  };
+
+  /*
+   * The performance profile: what this device gets to paint. Auto is what most people want, and the
+   * number beside it is the evidence — "Auto · 4 cores, touch" answers the question a person actually
+   * has ("why did it pick that?") without making them read a doc.
+   */
+  const hints = useState(() => readDeviceHints())[0];
+  const [perfPreference, setPerfPreference] = useState<PerformancePreference>(() => readPerformancePreference());
+  const appliedProfile = resolvePerformanceProfile(perfPreference, hints);
+  const applyProfile = (preference: PerformancePreference) => {
+    writePerformancePreference(preference);
+    setPerfPreference(preference);
+    applyPerformanceProfile(resolvePerformanceProfile(preference, hints));
   };
 
   const [cfKey, setCfKey] = useState(() => getSavedClipartFreeKey());
@@ -187,6 +209,51 @@ export const DesignerSettingsPanel: React.FC = () => {
             moves this number.
           </p>
         </div>
+      </div>
+
+      {/* 1b. Performance. Three choices, and the evidence for the automatic one. */}
+      <div className="space-y-1.5">
+        <div className="flex items-baseline justify-between">
+          <p className="text-[11px] font-semibold text-[#4a5661]">Speed</p>
+          <p className="text-[10px] text-[#8a8fa3]">
+            {appliedProfile === 'lite' ? 'Lite' : 'Full'} · {[
+              hints.cores ? `${hints.cores} cores` : null,
+              hints.memoryGb ? `${hints.memoryGb} GB` : null,
+              hints.coarsePointer ? 'touch' : null,
+            ]
+              .filter(Boolean)
+              .join(', ') || 'no device hints'}
+          </p>
+        </div>
+        <div className="grid grid-cols-3 gap-1 bg-[#f3f5f7] p-1 rounded-[9px] border border-[#e5e9ee]">
+          {(['auto', 'full', 'lite'] as PerformancePreference[]).map((option) => {
+            const active = perfPreference === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                onClick={() => applyProfile(option)}
+                title={
+                  option === 'auto'
+                    ? 'Turn things down only when the device looks small: few cores, little memory, or a touch screen'
+                    : option === 'lite'
+                    ? 'Never blur behind a floating bar, never draw an off-screen page in full'
+                    : 'Everything on: blurred bars, every page drawn in full'
+                }
+                className={`py-1 rounded-[7px] text-[10.5px] font-semibold transition cursor-pointer ${
+                  active ? 'bg-white text-[#5c4bb8] shadow-2xs' : 'text-[#4a5661] hover:text-[#161a22]'
+                }`}
+              >
+                {option === 'auto' ? 'Auto' : option === 'lite' ? 'Lite' : 'Full'}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[9.5px] leading-snug text-[#8a8fa3]">
+          On a smaller tablet, Lite drops the blur behind floating bars and draws pages you are not looking
+          at as a light sketch. The page you are editing is always exact, and printing and export never
+          change.
+        </p>
       </div>
 
       {/* 2. Snapping. The overlays themselves (rulers, guides, grid, tarpaulin tiles) live in the

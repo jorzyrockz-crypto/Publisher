@@ -69,7 +69,7 @@ rail lost a home and the ceiling holds.
 | Shape / line / table / QR | Visuals | Visuals |
 | Illustration scenes | Visuals | Visuals |
 | AI generation | Visuals ("Generate your own") + My media button | Visuals |
-| Picture frame placeholder | My media | Visuals |
+| Picture placeholder (an empty slot) | My media — one 240 × 180 rectangle behind the upload button | **Visuals** — nine slots, eight openings, inserted through one shared patch; My media keeps a pointer. Scripted by `check:placeholders`, which reads both renderers and the panel. |
 | Collage | My media button + Insert ribbon | **Collage** |
 | View & display | View drawer | **Done, differently:** zoom → status bar, canvas layouts → canvas pill, overlays → status bar ▸ Display, master page → Pages footer. The drawer was removed rather than merged. |
 

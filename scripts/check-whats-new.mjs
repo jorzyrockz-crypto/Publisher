@@ -11,7 +11,8 @@
  *
  *   npm run check:whatsnew
  */
-import { existsSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { CURRENT_RELEASE, RELEASE_HISTORY } from '../src/constants/whatsNewRelease.ts';
@@ -333,6 +334,181 @@ check('and marking it seen does not throw', (() => {
     return false;
   }
 })());
+
+/* ── the paging chevrons ─────────────────────────────────────────────────────────────────── */
+
+/*
+ * The reported bug: the Next chevron in the release card did nothing.
+ *
+ * The card is portalled to `document.body`, so it is not inside the chip's DOM — and the chip closed the panel on
+ * any `mousedown` outside its own subtree, which is every click *in* the card. The chevron was live all along; the
+ * panel closed on the way to being paged.
+ *
+ * Rendered rather than grepped, because this is a wiring fault and only a click can see it: a source assertion
+ * can confirm a handler exists while the panel shuts on the pointerdown that precedes it.
+ */
+{
+  const { JSDOM } = createRequire(import.meta.url)('jsdom');
+  const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
+    url: 'http://localhost/',
+  });
+  const { window: win } = dom;
+  const saved = { window: globalThis.window, document: globalThis.document, raf: win.requestAnimationFrame };
+  globalThis.window = win;
+  globalThis.document = win.document;
+  Object.defineProperty(globalThis, 'navigator', { value: win.navigator, configurable: true });
+  globalThis.HTMLElement = win.HTMLElement;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.localStorage = win.localStorage;
+  win.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 0);
+  win.cancelAnimationFrame = (id) => clearTimeout(id);
+  globalThis.requestAnimationFrame = win.requestAnimationFrame;
+  globalThis.cancelAnimationFrame = win.cancelAnimationFrame;
+
+  const React = (await import('react')).default;
+  const { createRoot } = await import('react-dom/client');
+  const { act } = await import('react');
+  const { build } = await import('vite');
+  const outDir = join(process.cwd(), 'node_modules', '.cache', 'whats-new');
+  await build({
+    configFile: false,
+    logLevel: 'error',
+    build: {
+      lib: { entry: 'src/components/statusbar/WhatsNewChip.tsx', formats: ['es'], fileName: 'chip' },
+      outDir,
+      emptyOutDir: true,
+      rollupOptions: { external: ['react', 'react-dom', 'react/jsx-runtime', 'lucide-react'] },
+    },
+  });
+  const { WhatsNewChip } = await import(`file://${join(outDir, 'chip.js')}`);
+
+  const root = createRoot(win.document.getElementById('root'));
+  const settle = async (ms = 60) => {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+    });
+  };
+  const panel = () => win.document.body.querySelector('.sp-whatsnew-panel');
+  const title = () => panel()?.querySelector('[aria-live="polite"]')?.textContent?.trim();
+  const chip = () =>
+    [...win.document.querySelectorAll('#root button')].find((b) => /What.s new/.test(b.textContent));
+  // A real press: mousedown, mouseup, click — the order that exposed the bug.
+  const tap = async (el) => {
+    await act(async () => {
+      for (const type of ['mousedown', 'mouseup', 'click']) {
+        el.dispatchEvent(new win.MouseEvent(type, { bubbles: true }));
+      }
+    });
+    await settle();
+  };
+  const chevron = (label) => win.document.querySelector(`[aria-label="${label}"]`);
+  const groups = CURRENT_RELEASE.groups;
+
+  try {
+    await act(async () => {
+      root.render(React.createElement(WhatsNewChip));
+    });
+    await settle();
+    await tap(chip());
+    check('the card opens', Boolean(panel()));
+    check('and lands on the first group', title() === groups[0].title, String(title()));
+
+    await tap(chevron('Next group'));
+    check('the Next chevron pages the card', title() === groups[1]?.title, String(title()));
+    check('and leaves it open to be paged again', Boolean(panel()));
+
+    await tap(chevron('Previous group'));
+    check('the Previous chevron pages back', title() === groups[0].title, String(title()));
+
+    // Wrapping: the last group's Next is the first, and the first group's Previous is the last.
+    await tap(chevron('Previous group'));
+    check('Previous wraps to the last group', title() === groups[groups.length - 1].title, String(title()));
+    await tap(chevron('Next group'));
+    check('Next wraps to the first group', title() === groups[0].title, String(title()));
+
+    // The dots are the same fault waiting to happen, so they are held to the same click.
+    const dots = [...win.document.querySelectorAll('[aria-label^="Go to "]')];
+    check('there is a dot per group', dots.length === groups.length, String(dots.length));
+    await tap(dots[1]);
+    check('a dot jumps to its group', title() === groups[1]?.title, String(title()));
+
+    await tap([...win.document.querySelectorAll('button')].find((b) => /Got it/.test(b.textContent)));
+    check('"Got it" still closes the card', !panel());
+
+    // The fix must not make the panel un-closable from outside.
+    await tap(chip());
+    await act(async () => {
+      win.document.body.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true }));
+    });
+    await settle();
+    check('a click outside still closes it', !panel());
+  } catch (error) {
+    check('the card renders and pages without throwing', false, String(error?.message ?? error));
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    rmSync(outDir, { recursive: true, force: true });
+    globalThis.window = saved.window;
+    globalThis.document = saved.document;
+    win.requestAnimationFrame = saved.raf;
+  }
+}
+
+/* ── the card does not resize or drift under the pointer ───────────────────────────────────── */
+
+/*
+ * Two faults the reader reported as one: "the whats new floats as we go to next".
+ *
+ *   a) A group with no banner dropped 108 px of card height on the frame that paged to it.
+ *   b) The list was `max-h`, so a group with one item made the card shorter than one with five.
+ *
+ * Either way the panel resized between slides, everything below re-flowed, and an upward card that is positioned
+ * by its own measured height moved. Both are asserted as source shape because they are layout facts, and the
+ * paging itself is proven by the rendered checks above.
+ */
+{
+  const panel = readFileSync('src/components/statusbar/WhatsNewPanel.tsx', 'utf8');
+
+  // Every group carries a banner, so paging never adds or removes one.
+  const groupsWithoutImage = CURRENT_RELEASE.groups.filter((group) => !group.image);
+  check(
+    'every group in the release carries a banner',
+    groupsWithoutImage.length === 0,
+    groupsWithoutImage.map((g) => g.title).join(', ')
+  );
+  const missingFiles = CURRENT_RELEASE.groups
+    .filter((group) => group.image)
+    .filter((group) => !existsSync(join('public', group.image.replace('./', ''))));
+  check(
+    'every banner it names is actually shipped',
+    missingFiles.length === 0,
+    missingFiles.map((g) => g.image).join(', ')
+  );
+
+  // The list is a fixed height, not a max — otherwise the card is a different size per group.
+  check(
+    'the notes list holds one height across slides',
+    /h-\[216px\][^"]*overflow-y-auto/.test(panel) && !/max-h-\[216px\][^"]*overflow-y-auto/.test(panel),
+    'a `max-h` list resizes the card per group'
+  );
+
+  /*
+   * The listener stays in the capture phase — the Home banner's anchor is inside a scrolling container, and
+   * `check:home` requires it. What stops the creep is the guard inside `place()`: it returns without setting state
+   * when the anchor has not moved, so a scroll of the notes leaves the card exactly where it was.
+   */
+  check(
+    'scrolling the notes does not move the card',
+    /lastKey/.test(panel) && /if \(key === lastKey\) return;/.test(panel),
+    'place() re-renders on every scroll event, so the card creeps a pixel at a time'
+  );
+  check(
+    'and the anchor is still tracked through capture, for the Home banner',
+    /addEventListener\('scroll', place, \{ capture: true/.test(panel),
+    'the Home banner sits in an inner scroller; without capture the card would not follow it'
+  );
+}
 
 console.log(failures === 0 ? `All ${total} what's-new checks passed.` : `${failures} of ${total} what's-new checks failed.`);
 process.exitCode = failures === 0 ? 0 : 1;

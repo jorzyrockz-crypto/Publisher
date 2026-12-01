@@ -51,8 +51,8 @@ export const DisplayPopover: React.FC = () => {
     {
       key: 'tarpapel',
       label: tarpapelOverlayVisible
-        ? `Tarpaulin (${printSettings.tarpapelCols}×${printSettings.tarpapelRows})`
-        : 'Tarpaulin tiles',
+        ? `Tarpapel (${printSettings.tarpapelCols}×${printSettings.tarpapelRows})`
+        : 'Tarpapel tiles',
       active: tarpapelOverlayVisible,
       onSelect: () => setTarpapelOverlayVisible(!tarpapelOverlayVisible),
     },

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="240" height="120" role="img" aria-label="Black and white line art: an apple, a pencil and an open book">
+  <rect width="240" height="120" fill="#ffffff"/>
+  <g fill="none" stroke="#161a22" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- apple, left third -->
+    <path d="M48 52c-11 0-18 8-18 19s9 24 21 24c4 0 6-2 9-2s5 2 9 2c12 0 21-13 21-24s-7-19-18-19c-3 0-5 2-8 2s-5-2-8-2z"/>
+    <path d="M57 50c-1-7 2-12 8-15"/>
+    <path d="M65 42c7-6 17-5 21 0-7 6-17 6-21 0z"/>
+    <path d="M46 70c2-3 6-3 8 0"/>
+    <!-- pencil, centre, vertical -->
+    <path d="M124 22l9 7-8 62-6 10-4-11z"/>
+    <path d="M124 22l9 7"/>
+    <path d="M119 90l6-9 4 11z"/>
+    <path d="M125 80l8 6"/>
+    <!-- open book, right third -->
+    <path d="M168 46c6-4 14-4 20 0v50c-6-4-14-4-20 0z"/>
+    <path d="M208 46c-6-4-14-4-20 0v50c6-4 14-4 20 0z"/>
+    <path d="M188 46v50"/>
+    <path d="M172 60h10M194 60h10M172 70h10M194 70h10"/>
+  </g>
+  <!-- baseline rule: the sheet's edge for photocopy alignment -->
+  <path d="M28 104h184" fill="none" stroke="#161a22" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 7"/>
+</svg>
