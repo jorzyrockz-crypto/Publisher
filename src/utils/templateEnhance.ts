@@ -517,6 +517,9 @@ function enhanceImage(el: ImageElement): { masks: number; rounded: number } {
   const result = { masks: 0, rounded: 0 };
   if (el.collageMeta || el.clipPathD) return result;
   if (el.maskShape && el.maskShape !== 'none') return result;
+  // A manually authored corner radius is already a framing decision. Do not replace it
+  // with an automatic circular mask just because the asset happens to be square.
+  if ((el.borderRadius ?? 0) > 0) return result;
   const aspect = el.width / Math.max(1, el.height);
 
   // A portrait slot reads better in a circle.
