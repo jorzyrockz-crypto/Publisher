@@ -64,7 +64,6 @@ import { adoptCollageIds, freshCollageIds } from '../utils/collageIdentity';
 import type { CollageControlSection } from '../constants/collageControls';
 import type { DesignerDrawerTab } from '../constants/studioDrawers';
 import { buildMergedPartFromShape } from '../utils/shapePaths';
-import { mergeShapeGeometry } from '../utils/shapeBoolean';
 import { pageRingsToLocal, ringsToPath, shapeOutlineRings } from '../utils/shapeClip';
 import { TEMPLATES } from '../constants/templates';
 import { preloadProjectFonts } from '../constants/fonts';
@@ -3279,7 +3278,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Merge 2+ selected shapes (Union, Combine, Subtract, Intersect)
   const mergeSelectedShapes = useCallback(
-    (op: 'union' | 'combine' | 'subtract' | 'intersect') => {
+    async (op: 'union' | 'combine' | 'subtract' | 'intersect') => {
       const shapes = currentElements.filter(
         (el): el is ShapeElement =>
           selectedElementIds.includes(el.id) && el.type === 'shape'
@@ -3316,6 +3315,8 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           : [buildMergedPartFromShape(s, minX, minY)]
       );
 
+      // Load the boolean engine only when a user invokes a shape merge.
+      const { mergeShapeGeometry } = await import('../utils/shapeBoolean');
       // One real path: true union / subtract / intersect instead of a mask.
       const mergedPath = mergeShapeGeometry(mergedParts, op) ?? undefined;
 
