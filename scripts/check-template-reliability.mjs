@@ -3,6 +3,7 @@
  * Run with npm run check:template-reliability.
  */
 import { createServer } from 'vite';
+import { readFile } from 'node:fs/promises';
 
 const server = await createServer({
   server: { middlewareMode: true, hmr: false },
@@ -10,12 +11,18 @@ const server = await createServer({
   logLevel: 'error',
 });
 try {
-  const [{ TEMPLATES }, { CHAMPS_READING_TEMPLATES }] = await Promise.all([
+  const [{ TEMPLATES }, { CHAMPS_READING_TEMPLATES }, publisherContext] = await Promise.all([
     server.ssrLoadModule('/src/constants/templates.ts'),
     server.ssrLoadModule('/src/constants/champsReadingTemplates.ts'),
+    readFile(new URL('../src/context/PublisherContext.tsx', import.meta.url), 'utf8'),
   ]);
   const failures = [];
   const check = (condition, message) => { if (!condition) failures.push(message); };
+  const placeholderFill = publisherContext.match(/fillPlaceholderFromImageElement[\\s\\S]*?const detachImageFromPlaceholder/);
+  check(
+    !!placeholderFill && /isPlaceholder:\\s*false/.test(placeholderFill[0]),
+    'Picture Placeholder: filling a slot with a real image must clear its placeholder flag',
+  );
   const find = (items, id) => items.find((item) => item.id === id);
   const elements = (items, id) => items.flatMap((item) => item.project.pages.flatMap((page) => page.elements)).find((el) => el.id === id);
 
