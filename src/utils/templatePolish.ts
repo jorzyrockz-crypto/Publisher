@@ -271,9 +271,10 @@ function alignToGrid(
       return next;
     }
 
-    // Full-page backgrounds, locked furniture, and deliberately oversized decorative art may
-    // bleed. Non-text elements retain the original conservative edge snapping.
-    if (isBackgroundShape(el, page) || el.locked === true) return el;
+    // Authored image geometry is deliberate art direction. Keep photos, illustrations, and
+    // logo slots exactly where the template designer placed them; only text and ordinary
+    // unlocked furniture participate in margin/grid snapping.
+    if (el.type === "image" || isBackgroundShape(el, page) || el.locked === true) return el;
     const next = { ...el };
 
     const xTarget =
