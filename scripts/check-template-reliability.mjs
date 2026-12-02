@@ -43,6 +43,16 @@ try {
   const passport = find(CHAMPS_READING_TEMPLATES, 'champs-passport-a4');
   const passportPage = passport?.project.pages.find((page) => page.name?.includes('Sheet 2'));
   check(!!passportPage, 'Learner Reading Passport: Sheet 2 must exist');
+  if (passportPage) {
+    const labels = passportPage.elements.filter((el) => el.type === 'text');
+    const levelHeaders = labels.filter((el) => el.text === 'LEVEL');
+    const levelLetters = labels.filter((el) => ['G', 'B', 'O'].includes(el.text));
+    const splitTitles = labels.filter((el) => el.text === 'MY READING CHALLENGE LOG');
+    check(levelHeaders.length === 2 && levelLetters.length === 6, 'Learner Reading Passport: both LEVEL headers and all six G/B/O labels must exist');
+    check(levelHeaders.every((header) => levelLetters.filter((letter) => Math.abs(letter.x - header.x) < 80).every((letter) => letter.y >= header.y + header.height)), 'Learner Reading Passport: G/B/O labels must sit below LEVEL');
+    check(splitTitles.length === 2, 'Learner Reading Passport: title must be repeated on both sides of the fold');
+    check(splitTitles.every((title) => title.x + title.width <= 560 || title.x >= 560), 'Learner Reading Passport: title blocks must not cross the fold gutter');
+  }
 
   if (failures.length) {
     console.error(`Template reliability: FAIL (${failures.length})`);
