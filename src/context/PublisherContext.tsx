@@ -461,7 +461,7 @@ export interface PublisherContextType {
   addElementsToGroup: (elementIds: string[], groupId?: string) => void;
   /** Rename or recolour a folder. Creates the metadata if the group predates folders. */
   setGroupMeta: (groupId: string, patch: { name?: string; color?: string }) => void;
-  mergeSelectedShapes: (op: 'union' | 'combine' | 'subtract' | 'intersect') => void;
+  mergeSelectedShapes: (op: 'union' | 'combine' | 'subtract' | 'intersect') => Promise<void>;
   clipToShape: () => void;
   autoConnectSelectedShapes: (style?: 'straight' | 'elbow' | 'curved') => void;
   disconnectSelectedShapes: () => void;
