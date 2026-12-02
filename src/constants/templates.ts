@@ -366,7 +366,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
               type: 'text',
               x: 50,
               y: 85,
-              width: 716,
+              width: 488,
               height: 120,
               rotation: 0,
               zIndex: 2,
@@ -477,8 +477,8 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
               type: 'image',
               name: 'Keynote Speaker',
               src: SAMPLE_GRAPHICS.find((g) => g.id === 'speaker-stage')?.src || '',
-              x: 560,
-              y: 56,
+              x: 576,
+              y: 40,
               width: 196,
               height: 196,
               rotation: 0,
@@ -815,7 +815,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
           height: 192,
           orientation: 'landscape',
           backgroundColor: '#ffffff',
-          margins: { top: 16, right: 16, bottom: 16, left: 16 },
+          margins: { top: 16, right: 16, bottom: 16, left: 28 },
           guides: [],
           elements: [
             // Left color accent bar
@@ -832,6 +832,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
               fillColor: '#0f6b4e',
               strokeColor: 'transparent',
               strokeWidth: 0,
+              locked: true,
             },
             // Name
             {
@@ -2825,7 +2826,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
               zIndex: 6,
               accentColor: '#d97706',
               secondaryColor: '#fef3c7',
-              text: '“Clarity is the ultimate luxury in both architecture and print.”',
+              title: '“Clarity is the ultimate luxury in both architecture and print.”',
             },
           ],
         },
