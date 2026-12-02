@@ -3096,6 +3096,9 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 ...el,
                 src: sourceEl.src,
                 name: nextName,
+                // Once a real picture is placed, later template polishing must not treat it as
+                // an empty slot and replace the user's chosen image with stock artwork.
+                isPlaceholder: false,
               } as PublisherElement)
             : el
         );
