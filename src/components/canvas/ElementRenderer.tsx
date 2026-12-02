@@ -152,6 +152,97 @@ export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
     prev.totalPages === next.totalPages
 );
 
+/**
+ * The painted part of a WordArt preset is not text, so it must stay on the canvas while the words
+ * are being edited. View and edit mode share this renderer: putting the graphic directly in the
+ * formatted view made entering the contentEditable branch erase it until the next blur.
+ */
+const WordArtBackdrops: React.FC<{
+  element: TextElement;
+  boxes: GlyphBox[];
+}> = ({ element, boxes }) => (
+  <>
+    {boxes.map((box, index) => {
+      const backdrop = element.isWordArt
+        ? wordArtBackdropLayers(element.wordArtStyle, box)
+        : undefined;
+      if (!backdrop) return null;
+      const { box: padded, layers, fill } = backdrop;
+      return (
+        <svg
+          key={`wa-backdrop-${index}`}
+          aria-hidden
+          data-wordart-backdrop={element.id}
+          viewBox={`0 0 ${padded.width} ${padded.height}`}
+          style={{
+            position: 'absolute',
+            left: padded.x,
+            top: padded.y,
+            width: padded.width,
+            height: padded.height,
+            overflow: 'visible',
+            pointerEvents: 'none',
+          }}
+        >
+          {layers.some((layer) => layer.gradient) && (
+            <defs>
+              {layers.map((layer, layerIndex) => {
+                if (!layer.gradient) return null;
+                // Same angled vector the exporter builds with `createLinearGradient`.
+                const rad = ((layer.gradient.angle - 90) * Math.PI) / 180;
+                const dx = Math.cos(rad) / 2;
+                const dy = Math.sin(rad) / 2;
+                return (
+                  <linearGradient
+                    key={`wa-backdrop-grad-${index}-${layerIndex}`}
+                    id={`wa-backdrop-grad-${element.id}-${index}-${layerIndex}`}
+                    x1={0.5 - dx}
+                    y1={0.5 - dy}
+                    x2={0.5 + dx}
+                    y2={0.5 + dy}
+                  >
+                    {[...layer.gradient.stops]
+                      .sort((a, b) => a.offset - b.offset)
+                      .map((stop) => (
+                        <stop
+                          key={`${stop.offset}-${stop.color}`}
+                          offset={stop.offset}
+                          stopColor={stop.color}
+                        />
+                      ))}
+                  </linearGradient>
+                );
+              })}
+            </defs>
+          )}
+          {layers.map((layer, layerIndex) => (
+            <path
+              key={`wa-backdrop-${index}-${layerIndex}`}
+              d={layer.d}
+              // A stroke-only layer (wood grain, plank border) must not be filled, exactly like
+              // the exporter's `stroke()` branch.
+              fill={
+                layer.stroke
+                  ? 'none'
+                  : layer.gradient
+                    ? `url(#wa-backdrop-grad-${element.id}-${index}-${layerIndex})`
+                    : (layer.fill ?? fill)
+              }
+              fillOpacity={layer.alpha}
+              stroke={layer.stroke?.color}
+              strokeWidth={layer.stroke?.width}
+              strokeLinecap={layer.stroke ? 'round' : undefined}
+              transform={`translate(${padded.width / 2} ${padded.height / 2 + layer.dy}) rotate(${
+                (layer.tilt * 180) / Math.PI
+              })`}
+            />
+          ))}
+        </svg>
+      );
+    })}
+  </>
+);
+
 const TextRenderer: React.FC<{
   element: TextElement;
   isSelected: boolean;
@@ -262,10 +353,6 @@ const TextRenderer: React.FC<{
     () => wordArtCss(element.isWordArt ? element.wordArtStyle : undefined, waPaint),
     [element.isWordArt, element.wordArtStyle, waPaint]
   );
-  // The painted highlight: one SVG per line box, behind every glyph layer, drawn from the same
-  // path the exporter fills — so the swipe sits under the same letters in the editor and the PDF.
-  const waBackdrop = (box: GlyphBox) =>
-    element.isWordArt ? wordArtBackdropLayers(element.wordArtStyle, box) : undefined;
   // WordArt layers are a drop-shadow chain: `text-shadow` would bleed through
   // the clipped gradient fill and turn the metal muddy.
   const waFilter = waCss.filter;
@@ -277,16 +364,36 @@ const TextRenderer: React.FC<{
     (!!element.backgroundColor && element.backgroundColor !== 'transparent') ||
     (!!element.borderWidth && element.borderStyle !== 'none');
 
+  // One box per line: the gradient, the sparkles and the painted backdrop are clipped/placed by
+  // it. Before the font has been measured the list can come back empty — falling back to the whole
+  // element keeps the first paint (and any headless render) from reading an undefined box.
+  const measuredBoxes: GlyphBox[] = layout.curve
+    ? [curveGlyphBox(layout.curve, offset) ?? { x: 0, y: offset, width: element.width, height: element.height }]
+    : lineGlyphBoxes(layout, offset);
+  const boxes: GlyphBox[] = measuredBoxes.length
+    ? measuredBoxes
+    : [{ x: 0, y: 0, width: element.width, height: element.height }];
+
   if (isEditing) {
     return (
       <div
         key="text-edit"
-        ref={editorRef}
         style={{
           ...boxStyle,
           width: '100%',
           height: '100%',
+          position: 'relative',
+        }}
+      >
+        <WordArtBackdrops element={element} boxes={boxes} />
+        <div
+          ref={editorRef}
+          style={{
+          width: '100%',
+          height: '100%',
           padding: `${element.padding}px`,
+          position: 'relative',
+          zIndex: 1,
           color: waCss.color ?? element.color,
           fontFamily: cssFontFamily(element.fontFamily),
           // Paint at the fitted size so typing inside a shrunk box does not jump.
@@ -351,8 +458,9 @@ const TextRenderer: React.FC<{
             (e.currentTarget as HTMLDivElement).blur();
           }
         }}
-        onMouseDown={(e) => e.stopPropagation()}
-      />
+          onMouseDown={(e) => e.stopPropagation()}
+        />
+      </div>
     );
   }
 
@@ -414,16 +522,6 @@ const TextRenderer: React.FC<{
   // First entry in a text-shadow list sits on top — effects were painted above
   // the WordArt stack in the exporter, so they come first here too.
   const glyphShadow = paint.cssShadow || undefined;
-
-  // One box per line: the gradient, the sparkles and the painted backdrop are clipped/placed by
-  // it. Before the font has been measured the list can come back empty — falling back to the whole
-  // element keeps the first paint (and any headless render) from reading an undefined box.
-  const measuredBoxes: GlyphBox[] = layout.curve
-    ? [curveGlyphBox(layout.curve, offset) ?? { x: 0, y: offset, width: element.width, height: element.height }]
-    : lineGlyphBoxes(layout, offset);
-  const boxes: GlyphBox[] = measuredBoxes.length
-    ? measuredBoxes
-    : [{ x: 0, y: 0, width: element.width, height: element.height }];
 
   const baseColor = waCss.color ?? (paint.fillTransparent ? 'transparent' : element.color);
   // Sparkles are shared geometry: the exporter draws the same stars from the
@@ -656,81 +754,7 @@ const TextRenderer: React.FC<{
         position: 'relative',
       }}
     >
-      {boxes.map((box, index) => {
-        const backdrop = waBackdrop(box);
-        if (!backdrop) return null;
-        const { box: padded, layers, fill } = backdrop;
-        return (
-          <svg
-            key={`wa-backdrop-${index}`}
-            aria-hidden
-            viewBox={`0 0 ${padded.width} ${padded.height}`}
-            style={{
-              position: 'absolute',
-              left: padded.x,
-              top: padded.y,
-              width: padded.width,
-              height: padded.height,
-              overflow: 'visible',
-              pointerEvents: 'none',
-            }}
-          >
-            {layers.some((layer) => layer.gradient) && (
-              <defs>
-                {layers.map((layer, layerIndex) => {
-                  if (!layer.gradient) return null;
-                  // Same angled vector the exporter builds with `createLinearGradient`.
-                  const rad = ((layer.gradient.angle - 90) * Math.PI) / 180;
-                  const dx = Math.cos(rad) / 2;
-                  const dy = Math.sin(rad) / 2;
-                  return (
-                    <linearGradient
-                      key={`wa-backdrop-grad-${index}-${layerIndex}`}
-                      id={`wa-backdrop-grad-${element.id}-${index}-${layerIndex}`}
-                      x1={0.5 - dx}
-                      y1={0.5 - dy}
-                      x2={0.5 + dx}
-                      y2={0.5 + dy}
-                    >
-                      {[...layer.gradient.stops]
-                        .sort((a, b) => a.offset - b.offset)
-                        .map((stop) => (
-                          <stop
-                            key={`${stop.offset}-${stop.color}`}
-                            offset={stop.offset}
-                            stopColor={stop.color}
-                          />
-                        ))}
-                    </linearGradient>
-                  );
-                })}
-              </defs>
-            )}
-            {layers.map((layer, layerIndex) => (
-              <path
-                key={`wa-backdrop-${index}-${layerIndex}`}
-                d={layer.d}
-                // A stroke-only layer (wood grain, plank border) must not be filled, exactly like
-                // the exporter's `stroke()` branch.
-                fill={
-                  layer.stroke
-                    ? 'none'
-                    : layer.gradient
-                      ? `url(#wa-backdrop-grad-${element.id}-${index}-${layerIndex})`
-                      : (layer.fill ?? fill)
-                }
-                fillOpacity={layer.alpha}
-                stroke={layer.stroke?.color}
-                strokeWidth={layer.stroke?.width}
-                strokeLinecap={layer.stroke ? 'round' : undefined}
-                transform={`translate(${padded.width / 2} ${padded.height / 2 + layer.dy}) rotate(${
-                  (layer.tilt * 180) / Math.PI
-                })`}
-              />
-            ))}
-          </svg>
-        );
-      })}
+      <WordArtBackdrops element={element} boxes={boxes} />
 
       <div
         ref={viewRef}
