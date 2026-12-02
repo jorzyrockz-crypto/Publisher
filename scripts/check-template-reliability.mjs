@@ -18,9 +18,11 @@ try {
   ]);
   const failures = [];
   const check = (condition, message) => { if (!condition) failures.push(message); };
-  const placeholderFill = publisherContext.match(/fillPlaceholderFromImageElement[\\s\\S]*?const detachImageFromPlaceholder/);
+  const placeholderFillStart = publisherContext.indexOf('const fillPlaceholderFromImageElement');
+  const placeholderFillEnd = publisherContext.indexOf('const detachImageFromPlaceholder', placeholderFillStart);
+  const placeholderFill = publisherContext.slice(placeholderFillStart, placeholderFillEnd);
   check(
-    !!placeholderFill && /isPlaceholder:\\s*false/.test(placeholderFill[0]),
+    placeholderFillStart >= 0 && placeholderFillEnd > placeholderFillStart && placeholderFill.includes('isPlaceholder: false'),
     'Picture Placeholder: filling a slot with a real image must clear its placeholder flag',
   );
   const find = (items, id) => items.find((item) => item.id === id);
