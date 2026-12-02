@@ -359,12 +359,26 @@ await server.close();
 
 /* ── the bundle ───────────────────────────────────────────────────────────────────────── */
 
-// `npm run build` is the build that ships; pin the child to the same mode so this gate measures
-// production chunks and not a dev-mode React copy that a nested npx would otherwise hand it.
-execFileSync(process.execPath, [resolve('node_modules/vite/bin/vite.js'), 'build', '--mode', 'production'], {
-  stdio: 'pipe',
-  env: { ...process.env, NODE_ENV: 'production' },
-});
+// Standalone runs build their own production output. CI can build once up front and pass
+// --skip-build so this gate measures that exact output instead of launching a second Vite build.
+const skipBuild = process.argv.includes('--skip-build');
+if (skipBuild) {
+  const hasProductionBuild = existsSync('dist/index.html') && existsSync('dist/assets');
+  check(
+    'a production build exists for bundle measurement',
+    hasProductionBuild,
+    'run npm run build before npm run check:perf:built',
+  );
+  if (!hasProductionBuild) {
+    console.error('Performance check cannot reuse a build: dist/index.html or dist/assets is missing.');
+    process.exit(1);
+  }
+} else {
+  execFileSync(process.execPath, [resolve('node_modules/vite/bin/vite.js'), 'build', '--mode', 'production'], {
+    stdio: 'pipe',
+    env: { ...process.env, NODE_ENV: 'production' },
+  });
+}
 const assets = 'dist/assets';
 const js = readdirSync(assets).filter((f) => f.endsWith('.js'));
 const sizes = js.map((file) => {
