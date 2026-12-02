@@ -467,6 +467,40 @@ const RAW_SAMPLE_GRAPHICS: SampleGraphic[] = [
     `),
   },
   {
+    id: 'architectural-interior-editorial',
+    name: 'Daylit Architectural Interior',
+    category: 'Things',
+    src: encodeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+        <defs>
+          <linearGradient id="interior-wall" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f5f0e7"/>
+            <stop offset="100%" stop-color="#d9d2c5"/>
+          </linearGradient>
+          <linearGradient id="interior-light" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff9e8" stop-opacity=".95"/>
+            <stop offset="100%" stop-color="#e6cda2" stop-opacity=".2"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="1000" fill="url(#interior-wall)"/>
+        <path d="M0 0H800V670H0Z" fill="#eee8dc"/>
+        <rect x="82" y="82" width="390" height="500" fill="#647b80"/>
+        <rect x="101" y="101" width="352" height="462" fill="#c7d8d4"/>
+        <path d="M277 101V563M101 332H453" stroke="#f5f1e8" stroke-width="18"/>
+        <path d="M453 101L720 0V670H453Z" fill="#e3dccf"/>
+        <path d="M0 670H800V1000H0Z" fill="#b58d68"/>
+        <path d="M0 740L800 670M0 850L800 780M0 960L800 890" stroke="#9b7658" stroke-width="5" opacity=".55"/>
+        <rect x="490" y="500" width="220" height="24" rx="8" fill="#5c5146"/>
+        <rect x="512" y="524" width="176" height="150" rx="12" fill="#c9b69d"/>
+        <path d="M530 674L520 860M670 674L684 860" stroke="#5c5146" stroke-width="18"/>
+        <path d="M570 500Q560 390 600 320Q650 390 625 500Z" fill="#55745c"/>
+        <path d="M590 500Q625 365 690 350Q690 450 620 510Z" fill="#718a69"/>
+        <path d="M585 500Q535 390 500 385Q500 470 580 520Z" fill="#849775"/>
+        <rect x="560" y="500" width="70" height="110" rx="8" fill="#b66b4e"/>
+      </svg>
+    `),
+  },
+  {
     id: 'minimal-arch',
     name: 'Terracotta Arch',
     category: 'Abstract',

@@ -64,7 +64,6 @@ import { adoptCollageIds, freshCollageIds } from '../utils/collageIdentity';
 import type { CollageControlSection } from '../constants/collageControls';
 import type { DesignerDrawerTab } from '../constants/studioDrawers';
 import { buildMergedPartFromShape } from '../utils/shapePaths';
-import { mergeShapeGeometry } from '../utils/shapeBoolean';
 import { pageRingsToLocal, ringsToPath, shapeOutlineRings } from '../utils/shapeClip';
 import { TEMPLATES } from '../constants/templates';
 import { preloadProjectFonts } from '../constants/fonts';
@@ -462,7 +461,7 @@ export interface PublisherContextType {
   addElementsToGroup: (elementIds: string[], groupId?: string) => void;
   /** Rename or recolour a folder. Creates the metadata if the group predates folders. */
   setGroupMeta: (groupId: string, patch: { name?: string; color?: string }) => void;
-  mergeSelectedShapes: (op: 'union' | 'combine' | 'subtract' | 'intersect') => void;
+  mergeSelectedShapes: (op: 'union' | 'combine' | 'subtract' | 'intersect') => Promise<void>;
   clipToShape: () => void;
   autoConnectSelectedShapes: (style?: 'straight' | 'elbow' | 'curved') => void;
   disconnectSelectedShapes: () => void;
@@ -3097,6 +3096,9 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 ...el,
                 src: sourceEl.src,
                 name: nextName,
+                // Once a real picture is placed, later template polishing must not treat it as
+                // an empty slot and replace the user's chosen image with stock artwork.
+                isPlaceholder: false,
               } as PublisherElement)
             : el
         );
@@ -3279,7 +3281,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Merge 2+ selected shapes (Union, Combine, Subtract, Intersect)
   const mergeSelectedShapes = useCallback(
-    (op: 'union' | 'combine' | 'subtract' | 'intersect') => {
+    async (op: 'union' | 'combine' | 'subtract' | 'intersect') => {
       const shapes = currentElements.filter(
         (el): el is ShapeElement =>
           selectedElementIds.includes(el.id) && el.type === 'shape'
@@ -3316,6 +3318,8 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           : [buildMergedPartFromShape(s, minX, minY)]
       );
 
+      // Load the boolean engine only when a user invokes a shape merge.
+      const { mergeShapeGeometry } = await import('../utils/shapeBoolean');
       // One real path: true union / subtract / intersect instead of a mask.
       const mergedPath = mergeShapeGeometry(mergedParts, op) ?? undefined;
 
