@@ -20,25 +20,44 @@ try {
   const elements = (items, id) => items.flatMap((item) => item.project.pages.flatMap((page) => page.elements)).find((el) => el.id === id);
 
   const flyer = find(TEMPLATES, 'event-flyer');
-  const headline = elements([flyer], 'f-headline');
-  const speaker = elements([flyer], 'f-speaker-art');
-  check(!!headline && headline.width <= 488, 'Tech Summit Flyer: headline must leave a clear right-side speaker-art lane');
-  check(!!speaker && speaker.x >= 576 && speaker.y <= 40, 'Tech Summit Flyer: speaker art must be moved clear of the headline');
+  check(!!flyer, 'Tech Summit Flyer: template must exist');
+  if (flyer) {
+    const flyerPage = flyer.project.pages[0];
+    const headline = elements([flyer], 'f-headline');
+    const speaker = elements([flyer], 'f-speaker-art');
+    check(!!headline && !!speaker, 'Tech Summit Flyer: headline and speaker artwork must both exist');
+    if (headline && speaker) {
+      check(headline.x + headline.width <= speaker.x, 'Tech Summit Flyer: headline and speaker artwork must not overlap horizontally');
+      check(headline.y + headline.height > speaker.y, 'Tech Summit Flyer: headline and speaker artwork must share a vertical band for the lane check');
+      check(typeof speaker.src === 'string' && speaker.src.length > 0, 'Tech Summit Flyer: speaker artwork must have a usable image source');
+      check(speaker.x >= 0 && speaker.y >= 0 && speaker.x + speaker.width <= flyerPage.width && speaker.y + speaker.height <= flyerPage.height, 'Tech Summit Flyer: speaker artwork must remain within page bounds');
+    }
+  }
 
   const card = find(TEMPLATES, 'business-card-exec');
-  const cardPage = card?.project.pages[0];
-  const accent = elements([card], 'bc-accent-bar');
-  check(!!accent?.locked, 'Executive Business Card: decorative accent bar must be locked');
-  check(cardPage?.margins?.left >= 28, 'Executive Business Card: left safe margin must clear the accent bar');
+  check(!!card, 'Executive Business Card: template must exist');
+  if (card) {
+    const cardPage = card.project.pages[0];
+    const accent = elements([card], 'bc-accent-bar');
+    const name = elements([card], 'bc-name');
+    check(!!accent?.locked, 'Executive Business Card: decorative accent bar must be locked');
+    check(!!accent && accent.x >= 0 && accent.y >= 0 && accent.x + accent.width <= cardPage.width && accent.y + accent.height <= cardPage.height, 'Executive Business Card: accent bar must remain within card bounds');
+    check(!!name && !!accent && name.x >= accent.x + accent.width + 8, 'Executive Business Card: name must clear the accent bar with a readable gap');
+    check(cardPage?.margins?.left >= 28, 'Executive Business Card: left safe margin must clear the accent bar');
+  }
 
   const editorial = find(TEMPLATES, 'editorial-mag-spread');
-  const quote = elements([editorial], 'em-quote');
-  const editorialPhoto = elements([editorial], 'em-photo');
-  const editorialLead = elements([editorial], 'em-lead');
-  const editorialBody = elements([editorial], 'em-body');
-  check(typeof quote?.title === 'string' && quote.title.length > 20, 'Modern Editorial Magazine: pull quote must use the renderer title field');
-  check(!!editorialPhoto && !!editorialLead && editorialPhoto.x + editorialPhoto.width <= editorialLead.x, 'Modern Editorial Magazine: illustration must sit clear of headline');
-  check(!!editorialLead && !!editorialBody && editorialLead.x === editorialBody.x && editorialLead.width === editorialBody.width, 'Modern Editorial Magazine: headline and article must share the right text column');
+  check(!!editorial, 'Modern Editorial Magazine: template must exist');
+  if (editorial) {
+    const quote = elements([editorial], 'em-quote');
+    const editorialPhoto = elements([editorial], 'em-photo');
+    const editorialLead = elements([editorial], 'em-lead');
+    const editorialBody = elements([editorial], 'em-body');
+    check(typeof quote?.title === 'string' && quote.title.length > 20, 'Modern Editorial Magazine: pull quote must use the renderer title field');
+    check(!!editorialPhoto && typeof editorialPhoto.src === 'string' && editorialPhoto.src.length > 0, 'Modern Editorial Magazine: illustration must have a usable image source');
+    check(!!editorialPhoto && !!editorialLead && editorialPhoto.x + editorialPhoto.width <= editorialLead.x, 'Modern Editorial Magazine: illustration must sit clear of headline');
+    check(!!editorialLead && !!editorialBody && editorialLead.x === editorialBody.x && editorialLead.width === editorialBody.width, 'Modern Editorial Magazine: headline and article must share the right text column');
+  }
 
   const passport = find(CHAMPS_READING_TEMPLATES, 'champs-passport-a4');
   const passportPage = passport?.project.pages.find((page) => page.name?.includes('Sheet 2'));
