@@ -565,6 +565,10 @@ export function balancePage(page: Page, stats: EnhanceStats): void {
   const pageArea = page.width * page.height;
   const visible = page.elements.filter((el) => el.visible !== false);
   const isStructural = (el: PublisherElement) => {
+    // Image placement is authored art direction, not spare content to be vertically balanced.
+    // Pin every image as an anchor so balancing cannot shift a photo, illustration, logo, or
+    // manually composed image slot (and blocks intentionally layered against it).
+    if (el.type === 'image') return true;
     const area = (el.width * el.height) / pageArea;
     return area > 0.3 || el.width > page.width * 0.85 || el.height > page.height * 0.85;
   };
