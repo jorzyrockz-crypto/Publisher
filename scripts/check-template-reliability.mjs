@@ -35,7 +35,7 @@ try {
   const quote = elements([editorial], 'em-quote');
   check(typeof quote?.title === 'string' && quote.title.length > 20, 'Modern Editorial Magazine: pull quote must use the renderer title field');
 
-  const passport = find(CHAMPS_READING_TEMPLATES, 'champs-reading-passport');
+  const passport = find(CHAMPS_READING_TEMPLATES, 'champs-passport-a4');
   const passportPage = passport?.project.pages.find((page) => page.name?.includes('Sheet 2'));
   check(!!passportPage, 'Learner Reading Passport: Sheet 2 must exist');
 
