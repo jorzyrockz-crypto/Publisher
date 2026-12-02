@@ -9,6 +9,7 @@ import { computeTarpapelMetrics, computeTarpapelSheetGeometry } from '../../util
 import { pxPerInchFor, PAPER_PX_PER_INCH } from '../../utils/printSize';
 import { resizeTextBox } from '../../utils/textResize';
 import { unionBounds } from '../../utils/selectionBounds';
+import { collectDragStartPositions } from '../../utils/dragSelection';
 import { isPageBackdropElement } from '../../utils/pageBackdrop';
 import { createHandlerCache } from '../../utils/handlerCache';
 import { useInView } from '../../hooks/useInView';
@@ -467,14 +468,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     const startClientX = e.clientX;
     const startClientY = e.clientY;
     const pool = isEditingMaster ? project.masterPage?.elements || [] : targetPage.elements;
-    const initialElementsPos = pool
-      .filter(
-        (el) =>
-          selectedElementIds.includes(el.id) ||
-          el.id === element.id ||
-          (element.groupId && el.groupId === element.groupId)
-      )
-      .map((el) => ({ id: el.id, startX: el.x, startY: el.y, width: el.width, height: el.height }));
+    const initialElementsPos = collectDragStartPositions(pool, selectedElementIds, element);
 
     let rafId: number | null = null;
     let latestMoveEvent: MouseEvent | null = null;
