@@ -143,8 +143,10 @@ export function placeArtwork(
     // the crest of the school that is handing the certificate out. Stock art there is the one thing
     // every user would have to undo first.
     if (image.slotKind === "logo") return el;
-    const looksPlaceholder =
-      !image.src || image.src.startsWith("data:image/svg");
+    // Inline SVG is a valid, fully authored image source (many built-in illustrations use it).
+    // Replace only genuinely empty or explicitly tagged placeholder slots; never mistake an SVG
+    // illustration for a blank frame and silently swap the template designer's artwork.
+    const looksPlaceholder = !image.src || image.isPlaceholder === true;
     if (!looksPlaceholder) return el;
     const art = artworkFor(
       category,
