@@ -33,7 +33,12 @@ try {
 
   const editorial = find(TEMPLATES, 'editorial-mag-spread');
   const quote = elements([editorial], 'em-quote');
+  const editorialPhoto = elements([editorial], 'em-photo');
+  const editorialLead = elements([editorial], 'em-lead');
+  const editorialBody = elements([editorial], 'em-body');
   check(typeof quote?.title === 'string' && quote.title.length > 20, 'Modern Editorial Magazine: pull quote must use the renderer title field');
+  check(!!editorialPhoto && !!editorialLead && editorialPhoto.x + editorialPhoto.width <= editorialLead.x, 'Modern Editorial Magazine: illustration must sit clear of headline');
+  check(!!editorialLead && !!editorialBody && editorialLead.x === editorialBody.x && editorialLead.width === editorialBody.width, 'Modern Editorial Magazine: headline and article must share the right text column');
 
   const passport = find(CHAMPS_READING_TEMPLATES, 'champs-passport-a4');
   const passportPage = passport?.project.pages.find((page) => page.name?.includes('Sheet 2'));
