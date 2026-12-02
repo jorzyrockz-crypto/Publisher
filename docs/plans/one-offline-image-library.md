@@ -19,9 +19,24 @@ The previous plan ([`story-kit-and-school-clipart.md`](story-kit-and-school-clip
 |---|---|---|---|---|---|
 | 1 | **Kits** (`assetStore.ts`) | fetched **manifest JSON** + files, or a `.zip` in IndexedDB | 39 + 9 + 9 = **57** | only once a piece has been viewed | imported kits, yes |
 | 2 | **Stickers** (`stickerLibrary.ts`) | TypeScript array, inline SVG **data URIs** + rasters | ~530 | always | no |
-| 3 | **School Clipart** (`schoolClipart.ts`) | TypeScript array of **paths** → `public/assets/cliparts/school/*.png` | 24 | always | no |
-| 4 | **Studio graphics** (`sampleGraphics.ts`) | TypeScript array, mostly **inline SVG** + some rasters | 77 | always | no |
+| 3 | **School Clipart** (`schoolClipart.ts`) | TypeScript array of **paths** → `public/assets/cliparts/school/*.png` (5.6 MB) | 24 | **only after first view** | no |
+| 4 | **Studio graphics** (`sampleGraphics.ts`) | TypeScript array; 59 inline **SVG**, 18 paths | 77 | mixed: SVG always, the 18 paths only after first view | no |
 | 5 | **Vibe Pack stickers** | `vibePackIds` inside #2 | ⊆ #2 | always | no |
+
+Corrected after checking `public/sw.js` — see §1a. A TypeScript array makes an entry *addressable*; it does not make its bytes offline. Only data-URI entries are truly offline at first paint.
+
+### 1a. "Offline" has two meanings here, and the difference matters
+
+The service worker (`public/sw.js`) is stale-while-revalidate for everything same-origin that is not code, and network-first for code. So:
+
+- **In the browser, everything works offline after the first visit** — including every kit file and every clipart PNG. That is what the user experiences, and it is genuinely offline.
+- **But nothing is offline on a cold first load** unless it is *inside the bundle*. A `TypeScript array` of paths (`./assets/cliparts/school/x.png`) is a URL, not bytes: those 5.6 MB of clipart are **not** in any `jsGzip` number, because they are not JavaScript. Same for the 18 path-backed studio graphics and every kit file (≈11.8 MB in `public/asset-packs/`).
+
+That has one sharp consequence, and it is the thing to get right before adding anything:
+
+> **Inline SVG/data-URI art costs bundle budget (780/170 KiB). File-backed art costs the service worker's cache and nothing else.**
+
+So the two routes are not two flavours of the same decision — they spend from different budgets.
 
 Three facts that decide the whole plan:
 
@@ -170,6 +185,63 @@ The 59 empty-`src` elements are placeholders **by design** — no `src`, and no 
 ### 5c. 59 of the 77 studio graphics are inline SVG
 
 `sampleGraphics.ts` is 1247 lines; **59** of its 77 graphics are `encodeSvg` strings and 18 are file paths. That is why `thumbSrc` is `undefined` for most of them (`RAW_SAMPLE_GRAPHICS.map` only derives a thumb for `./assets/` paths), and why the Studio tab passes `width: 200, height: 200` for them. Relevant to consolidation: **SVG pieces have no natural size and no thumb**, so a unified index has to carry "unknown size" as a first-class case rather than defaulting to a square.
+
+---
+
+## 5d. How to *add* offline assets — three routes, ranked
+
+"How do I add offline assets" has three answers, and they are not close in risk. The deciding question is
+**"must every user have it?"** — not "is it a kit".
+
+| | Route | Bundle cost | Cold-load offline | Cost to build | Use for |
+|---|---|---|---|---|---|
+| **1** | **`public/` file + one catalogue entry** (what School Clipart does) | **0 KiB** | after first view | a line of TypeScript | art that ships with the app |
+| **2** | **A built-in pack** (`BUILTIN_PACKS` + manifest + files) | **0 KiB** | after first view | a pack build + a manifest | a *set* with layer structure — backgrounds that pair with frames |
+| **3** | **Inline SVG / data URI** (what `stickerLibrary` and 59 studio graphics do) | **counts against 780/170** | **yes, always** | a line of TypeScript | small vector marks that must paint instantly |
+
+**Ranked by safety: 1, then 2, then 3.** That is the opposite of what "through kits?" implies, so:
+
+### Route 1 is safest — and it is the one to use by default
+
+A file in `public/` plus an entry in the catalogue is the least dangerous way to add offline art to this codebase:
+
+- **No budget impact.** The 780 KiB `jsGzip` and 170 KiB `catalogueChunkGzip` ceilings are untouched, because PNGs are not JavaScript. This is the *only* route that cannot reopen the one qualification still open on the release checklist.
+- **No new runtime path.** The service worker already caches it (stale-while-revalidate), the catalogue already points at it, and `makeRasterSticker` already exists.
+- **No data model.** Nothing to install, nothing to uninstall, no IndexedDB version, no manifest schema, no import UI.
+- **It scales further than people expect.** School Clipart is 24 pieces at **5.6 MB** — about 230 kB each — and none of it touches the bundle.
+
+The honest limitation: **not available on a cold first load.** If that ever matters, it is a service-worker precache list question, not a catalogue question.
+
+### Route 2 (kits) is safest for a *set*, and overkill for anything else
+
+A built-in pack is the right shape when the art is **structured**: Story Kit is 9 backdrops, 9 frames, 18 stickers and 3 badges, and `AssetPackPanel` browses it by layer, with `kitPlacement` giving each layer its geometry. You cannot express "this backdrop is the frame's safe area" with a flat catalogue.
+
+But for adding art, a pack costs meaningfully more than Route 1:
+
+- a `manifest.json` with validated fields (`parseManifest` throws on a bad one), a `thumbs/` + `full/` split, and a rebuild step (`npm run pack:storybook`);
+- an entry in `BUILTIN_PACKS`, which is a **hardcoded array** — there is no discovery;
+- a line in `check:art-sources`, which asserts every built-in manifest exists;
+- ~55 pieces of the shipped 57 are in `public/asset-packs/` at **11.8 MB**.
+
+That is worth it for a set you will *sell as a set*. It is not worth it for twelve dividers.
+
+### Route 3 (inline SVG) is the only route that actually costs budget
+
+Worth saying plainly, because it is the one people reach for: **this is the route that can fail the release.** Every data-URI byte is JavaScript. If a batch of art has to be genuinely present before any network round-trip, this is how — but it must be measured against 780/170, and the ceiling is already the open item on the checklist.
+
+**So the answer to "through kits?": no — through `public/` files and a catalogue entry, unless the art is a structured set, in which case a built-in pack.** Kits are the right *shape*, not the cheapest *transport*.
+
+### The gap that matters more than the route
+
+Whichever route you pick, **there is no gate for the route itself**:
+
+- `check:art-sources` proves each `BUILTIN_PACKS` entry has a `manifest.json`. **Nothing proves the manifest's files exist** — I checked all three by hand: 114 references, 0 missing. That is a correct answer that nothing is checking.
+- The same gap produced the `sg-waves` defect (§5a): a catalogue id that has never existed, in a template, rendering a fallback nobody notices.
+- A third shape of the same gap: the **exact inverse of Route 1** already exists. `stickerLibrary.ts:658` registers each of the 24 clipart pieces as a raster sticker via `makeRasterSticker`. So the same file can arrive **inline in the bundle** or **as a path**, depending on which door you came through, and no gate knows there is one file with two identities.
+
+I suspected that last one was inflating `jsGzip`, and checked: **it is not.** `makeRasterSticker` puts the *path* in `dataUri` (`dataUri: src`, where `src` is `./assets/cliparts/school/x.png`) and wraps it in a ~200-byte `<svg><image href=…>`, so the 24 pieces contribute kilobytes, not megabytes. The bundle is clean here.
+
+It does leave a naming lie worth fixing cheaply: **`dataUri` frequently is not a data URI.** For every raster sticker it is a URL. Any unified index has to answer "are these bytes or a pointer?" — and today the field name answers it wrongly.
 
 ---
 
