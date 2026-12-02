@@ -450,15 +450,15 @@ function readingLogHalf(x: number, w: number, top: number, rowsHeight: number): 
     el.push(
       text({
         x: cuts[i] + 2,
-        y: top,
+        y: label === 'LEVEL' ? top + 2 : top,
         w: cuts[i + 1] - cuts[i] - 4,
-        h: headerH,
+        h: label === 'LEVEL' ? 11 : headerH,
         text: label,
         size: 7.5,
         weight: '600',
         ls: 0.4,
         align: 'center',
-        valign: 'middle',
+        valign: label === 'LEVEL' ? 'top' : 'middle',
       })
     );
   });
@@ -468,7 +468,7 @@ function readingLogHalf(x: number, w: number, top: number, rowsHeight: number): 
     el.push(
       text({
         x: dotsStartX + i * (dotD + dotGap) - 4,
-        y: top + headerH - 14,
+        y: top + headerH - 13,
         w: dotD + 8,
         h: 10,
         text: letter,
@@ -532,7 +532,7 @@ function passportLogPage(): Page {
     text({
       x: L.x,
       y: 52,
-      w: A4_LAND_W - M_LAND * 2,
+      w: L.w,
       h: 28,
       text: 'MY READING CHALLENGE LOG',
       size: 19,
@@ -546,11 +546,38 @@ function passportLogPage(): Page {
     text({
       x: L.x,
       y: 82,
-      w: A4_LAND_W - M_LAND * 2,
+      w: L.w,
       h: 15,
-      text: 'TWENTY BOOKS · TEN IN EACH COLUMN · COLOUR ONE LEVEL DOT AND THE STARS YOU EARN',
+      text: 'TWENTY BOOKS · TEN IN EACH COLUMN',
       size: 7.5,
+      ls: 1.0,
+      color: MUTED,
+      align: 'center',
+    })
+  );
+  el.push(
+    text({
+      x: R.x,
+      y: 52,
+      w: R.w,
+      h: 28,
+      text: 'MY READING CHALLENGE LOG',
+      size: 19,
+      weight: '800',
       ls: 1.2,
+      align: 'center',
+      name: 'Sheet 2 title — right',
+    })
+  );
+  el.push(
+    text({
+      x: R.x,
+      y: 82,
+      w: R.w,
+      h: 15,
+      text: 'COLOUR ONE LEVEL DOT AND THE STARS YOU EARN',
+      size: 7.5,
+      ls: 0.8,
       color: MUTED,
       align: 'center',
     })
