@@ -138,7 +138,8 @@ export function placeArtwork(
   const isPortrait = page.height >= page.width;
   const elements = page.elements.map((el) => {
     if (el.type !== "image") return el;
-    const image = el as PublisherElement & { src?: string; name?: string; slotKind?: string };
+    // Narrow to ImageElement so image-only metadata stays correctly typed.
+    const image = el;
     // A logo slot is deliberately empty (see ImageElement.slotKind): it is filled by a person, with
     // the crest of the school that is handing the certificate out. Stock art there is the one thing
     // every user would have to undo first.
