@@ -30,6 +30,9 @@ try {
       check(headline.x + headline.width <= speaker.x, 'Tech Summit Flyer: headline and speaker artwork must not overlap horizontally');
       check(headline.y + headline.height > speaker.y, 'Tech Summit Flyer: headline and speaker artwork must share a vertical band for the lane check');
       check(typeof speaker.src === 'string' && speaker.src.length > 0, 'Tech Summit Flyer: speaker artwork must have a usable image source');
+      check(speaker.name === 'Keynote Speaker', 'Tech Summit Flyer: authored speaker artwork must not be replaced by stock art');
+      check(speaker.maskShape !== 'circle', 'Tech Summit Flyer: authored rounded-corner framing must not become a circular mask');
+      check(speaker.x === 576 && speaker.y === 40 && speaker.width === 196 && speaker.height === 196, 'Tech Summit Flyer: authored speaker artwork geometry must be preserved');
       check(speaker.x >= 0 && speaker.y >= 0 && speaker.x + speaker.width <= flyerPage.width && speaker.y + speaker.height <= flyerPage.height, 'Tech Summit Flyer: speaker artwork must remain within page bounds');
     }
   }
@@ -55,6 +58,8 @@ try {
     const editorialBody = elements([editorial], 'em-body');
     check(typeof quote?.title === 'string' && quote.title.length > 20, 'Modern Editorial Magazine: pull quote must use the renderer title field');
     check(!!editorialPhoto && typeof editorialPhoto.src === 'string' && editorialPhoto.src.length > 0, 'Modern Editorial Magazine: illustration must have a usable image source');
+    check(editorialPhoto?.name === 'Daylit Architectural Interior', 'Modern Editorial Magazine: authored illustration must not be replaced by stock art');
+    check(editorialPhoto?.x === 48 && editorialPhoto?.y === 230 && editorialPhoto?.width === 248 && editorialPhoto?.height === 410, 'Modern Editorial Magazine: authored illustration geometry must be preserved');
     check(!!editorialPhoto && !!editorialLead && editorialPhoto.x + editorialPhoto.width <= editorialLead.x, 'Modern Editorial Magazine: illustration must sit clear of headline');
     check(!!editorialLead && !!editorialBody && editorialLead.x === editorialBody.x && editorialLead.width === editorialBody.width, 'Modern Editorial Magazine: headline and article must share the right text column');
   }
