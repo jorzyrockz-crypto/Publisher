@@ -74,6 +74,18 @@ export const GOOGLE_FONTS_CATALOG: FontDefinition[] = [
   { family: 'UnifrakturMaguntia', category: 'Display', source: 'google' },
 ];
 
+export const SELF_HOSTED_FONTS = new Set<string>([
+  'Baloo 2',
+  'Fredoka',
+  'Inter',
+  'Kaushan Script',
+  'Montserrat',
+  'Nunito',
+  'Playfair Display',
+  'Plus Jakarta Sans',
+  'UnifrakturMaguntia',
+]);
+
 const DOWNLOADED_FONTS_KEY = 'ms_publisher_downloaded_fonts_v1';
 
 export function getDownloadedGoogleFonts(): string[] {
@@ -81,12 +93,14 @@ export function getDownloadedGoogleFonts(): string[] {
     const raw = localStorage.getItem(DOWNLOADED_FONTS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) {
+        return Array.from(new Set([...SELF_HOSTED_FONTS, ...parsed]));
+      }
     }
   } catch {
     // ignore storage errors
   }
-  return ['Inter', 'Playfair Display', 'Montserrat'];
+  return [...SELF_HOSTED_FONTS];
 }
 
 export function saveDownloadedGoogleFonts(fonts: string[]): void {
@@ -101,8 +115,9 @@ function stylesheetId(family: string): string {
   return `gfont-${family.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
 }
 
-/** True when this family's stylesheet is already on the page (or downloading). */
+/** True when this family's stylesheet is already on the page (or self-hosted). */
 export function hasFontStylesheet(family: string): boolean {
+  if (SELF_HOSTED_FONTS.has(family)) return true;
   try {
     return Boolean(document.getElementById(stylesheetId(family)));
   } catch {
@@ -111,6 +126,9 @@ export function hasFontStylesheet(family: string): boolean {
 }
 
 export function loadGoogleFontStylesheet(family: string): Promise<void> {
+  if (SELF_HOSTED_FONTS.has(family)) {
+    return Promise.resolve();
+  }
   const safeId = stylesheetId(family);
   if (document.getElementById(safeId)) {
     return Promise.resolve();

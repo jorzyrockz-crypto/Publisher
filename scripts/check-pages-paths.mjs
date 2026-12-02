@@ -46,6 +46,7 @@ const SHIPPED = [
   'packs',
   'asset-packs',
   'tarpapel',
+  'fonts',
   'icons.svg',
 ];
 
