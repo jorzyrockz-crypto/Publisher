@@ -245,6 +245,88 @@ It does leave a naming lie worth fixing cheaply: **`dataUri` frequently is not a
 
 ---
 
+## 5e. Can we safely add more images to Story Kits?
+
+**Yes — and it is the safest place in the app to add art.** But there are three traps, and one of them I walked into
+three times while writing this section. All three are avoidable by *hand*, which is exactly why they should be gates.
+
+### Why it is safe by construction
+
+- **Zero bundle budget.** Kit art lives in `public/asset-packs/` and is fetched, so it cannot move `jsGzip` or
+  `catalogueChunkGzip`. This is the one kind of art that cannot reopen the 780/170 qualification.
+- **No gate counts the pieces.** `check:art-sources` asserts each built-in manifest *exists* and that pieces exist per
+  *layer*; `check:ai-studio` asserts *idea thumbnails* exist and are ≥400 px. Nothing asserts "39 assets" or "+1 is bad".
+  Adding is additive by measurement, not by permission.
+- **The picker is built for growth.** `AssetPackPanel` derives its layer chips from `present`, filters through
+  `filterAssets`, renders **all** matching tiles with `loading="lazy"`, and prefetches `full/` on hover/focus.
+  **No cap, no virtualization** — which is fine to roughly 100, then worth revisiting.
+- **The home shelf is bounded.** `StoryKitsSection` slices 3 picks per pack and its row scrolls, so more assets do not
+  lengthen the page. **But it skips a pack that yields fewer than 3 resolvable URLs — so never remove pieces.**
+- **Runtime cost is the manifest only:** 13,985 bytes today, ~17.6 kB for 49 pieces. Fetched on the Story Kits view,
+  not at first paint. ~172 kB per asset, so +10 pieces ≈ **+1.7 MB** of static files that no budget measures.
+
+### Trap 1 — the build silently drops what it cannot find, then rewrites the manifest
+
+`build-asset-pack.mjs` `continue`s past any asset whose source PNG is absent, writes a manifest containing only the
+pieces it found, and prints `still to generate: <ids>` at the end. So a typo, or a run on a machine that is missing one
+source file, **deletes that piece from the pack** — and if a template still points at it, that is a broken image.
+Never run `npm run pack:all` to add art; run `npm run pack:storybook`.
+
+### Trap 2 — the builder's version is already behind the shipped pack
+
+| pack | committed manifest | `build-asset-pack.mjs` |
+|---|---|---|
+| storybook-reading-v1 | **1.4.0** | **1.3.0** ← drift |
+| champs-underwater-v1 | 1.0.0 | 1.0.0 |
+| champs-cultural-v1 | 1.0.0 | 1.0.0 |
+
+Rebuilding Story Kit as-is would write **1.3.0 over 1.4.0**. Harmless for the cache (the manifest is `no-cache`, and
+imported packs key blobs by path), but it makes the version number useless as a record of what shipped. Fix the table to
+1.5.0 *as part of* the add.
+
+### Trap 3 — the source art is not in the repo
+
+`.pack-src/` and `.pack-src-eco/` are **gitignored and absent from this checkout**. The published images exist; the
+images they were generated from do not. So "add more images" is a two-step job — get the source PNGs onto the machine,
+then `npm run pack:storybook` — and the build is not reproducible from a clean clone. That is the real risk to growth,
+not the add itself.
+
+### What I got wrong three times, and why it matters
+
+Cheap greps told me three alarming things. All three were false:
+
+| The alarm | Why it was false |
+|---|---|
+| "12 dead kit ids in the templates" | Most were **element** ids (`bg-wash`, `bg-main`), not asset ids. |
+| "3 dead `assetId`s: `sticker-cartoon-boy`, `tree-of-knowledge`…" | `ASSET_ALIASES` and `LOCAL_ART` map them (boy → `sticker-cartoon-boy-reading`). |
+| "the template pack ids don't match the manifest ids" | `bg-cozy-reading-nook` looks like a manifest id and is one; `bg-champs-nook` looks the same and is an element id. |
+
+Three false positives in one sitting is the strongest argument in this document for a gate: resolve ids **through the
+alias table and the manifest**, not through a regex.
+
+### The 24 pieces that must never be removed
+
+Adding is free; *removing* is what breaks things. 24 of the 39 Story Kit assets are referenced by id from `src/`:
+`champsReadingTemplates` (8, via `art:`), `champsTarpapel` (via `assetId`), and **15 from `promptLibraryArt`**, which
+`check:ai-studio` reads to assert all 28 AI ideas have a real thumbnail on disk. Change a storybook id and that gate
+goes red, which is the good failure. But `champsReadingTemplates.packUri()` builds
+`./asset-packs/storybook-reading-v1/full/<id>.webp` **literally** — no catalogue, no null check — so a missing id is a
+blank image with no error anywhere.
+
+### The safe procedure
+
+1. Drop `<id>.png` into `.pack-src/`; add the row to `STORYBOOK_ASSETS` (`id`, `label`, `layer`, `tags`, `cutout`).
+2. Bump `version` in the **builder table** to `1.5.0` (Trap 2), then `npm run pack:storybook`.
+3. Read the output: **no `still to generate:` line**, and the asset count went **up** by exactly what you added.
+4. `npm run check` — `check:art-sources` (every idea thumbnail still ships) and `check:ai-studio` (thumbs ≥400 px).
+5. Eyeball the picker's new tiles and the `all` chip count.
+
+**The one new gate this needs:** *every `<id>.webp` referenced by `src/` resolves in some manifest's `assets`, through
+`ASSET_ALIASES`.* That single assertion would have caught all three false alarms for me — and, unlike the `sg-waves`
+defect, it is the difference between "I think this is fine" and "this cannot ship broken".
+
+---
+
 ## 6. What is safest — ranked
 
 Ordered by *risk*, not by tidiness. Each row is independently shippable and independently revertable.
