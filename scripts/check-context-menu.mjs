@@ -250,8 +250,9 @@ const settle = async (ms = 60) => { await act(async () => { await new Promise((r
 await act(async () => { root.render(React.createElement(PageCanvas, { page, pageIndex: 0 })); });
 await settle(200);
 
-const menu = () => host.querySelector('[data-context-menu="true"]');
+const menu = () => win.document.querySelector('[data-context-menu="true"]');
 const menuItems = () => [...(menu()?.querySelectorAll('[role="menuitem"]') ?? [])].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
+check('the root menu is portalled to the document body, outside transformed canvas ancestors', menu()?.parentElement === win.document.body, menu()?.parentElement?.tagName.toLowerCase() ?? 'not mounted');
 const rerender = () => act(async () => { root.render(React.createElement(PageCanvas, { page, pageIndex: 0 })); });
 const openOn = async (selector) => {
   const target = host.querySelector(selector);
