@@ -174,7 +174,7 @@ export const TopBar: React.FC = () => {
             aria-label="Search commands and tools"
             aria-expanded={isSearchOpen}
             aria-controls="publisher-command-results"
-            aria-activedescendant={isSearchOpen && displayedCommands[activeIndex] ? `publisher-command-${displayedCommands[activeIndex].id}` : undefined}
+            aria-haspopup="dialog"
             aria-autocomplete="list"
             placeholder="Search tools…"
             value={searchQuery}
@@ -204,48 +204,35 @@ export const TopBar: React.FC = () => {
         </div>
 
         {isSearchOpen && (
-          <div id="publisher-command-results" role="listbox" aria-label="Command results" className="absolute top-full left-0 right-0 sm:left-auto sm:w-[min(420px,calc(100vw-24px))] mt-1.5 bg-white border border-[#e5e9ee] rounded-[12px] shadow-[0_12px_36px_rgba(28,44,58,0.16)] p-1.5 z-50 text-[#161a22] max-h-[min(70vh,560px)] overflow-y-auto">
+          <div id="publisher-command-results" role="dialog" aria-label="Command results" className="absolute top-full left-0 right-0 sm:left-auto sm:w-[min(420px,calc(100vw-24px))] mt-1.5 bg-white border border-[#e5e9ee] rounded-[12px] shadow-[0_12px_36px_rgba(28,44,58,0.16)] p-1.5 z-50 text-[#161a22] max-h-[min(70vh,560px)] overflow-y-auto">
             <div className="flex items-center justify-between px-2 py-1.5">
               <span className="text-[9px] font-bold text-[#6a7682] uppercase tracking-[0.09em]">{searchQuery.trim() ? 'Search results' : validFavoriteIds.length ? 'Pinned first · All commands' : 'All commands'}</span>
               <span className="text-[9px] text-[#9aa4af]">{filteredCommands.length} available</span>
             </div>
             {displayedCommands.length ? displayedCommands.map((item, index) => (
-              <div
-                key={item.id}
-                id={`publisher-command-${item.id}`}
-                role="option"
-                aria-selected={activeIndex === index}
-                onMouseEnter={() => setActiveIndex(index)}
-                onClick={() => runCommand(item)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') runCommand(item);
-                }}
-                className={`w-full text-left px-2.5 py-2 rounded-[8px] flex items-center gap-2.5 transition cursor-pointer ${activeIndex === index ? 'bg-[#f4f2ff] text-[#5c4bb8]' : 'hover:bg-[#f8fafb]'}`}
-              >
-                <span className="w-7 h-7 flex-shrink-0 rounded-[8px] bg-[#f3f5f7] flex items-center justify-center"><Search size={13} /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2"><span className="block text-[11px] font-semibold truncate">{item.label}</span><span className="text-[8px] text-[#929ba6] uppercase tracking-wide flex-shrink-0">{item.category}</span></span>
-                  <span className="block text-[9.5px] text-[#8a94a0] truncate">{item.description}</span>
-                </span>
-                <span className="flex items-center gap-1 flex-shrink-0">
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    aria-label={favoriteIds.includes(item.id) ? `Unpin ${item.label}` : `Pin ${item.label}`}
-                    title={favoriteIds.includes(item.id) ? 'Remove from pinned commands' : 'Pin command for quick access'}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={(event) => { event.stopPropagation(); toggleFavorite(item.id); }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        toggleFavorite(item.id);
-                      }
-                    }}
-                    className="p-1 rounded hover:bg-white/80 text-[#8a94a0] hover:text-[#6e56cf] cursor-pointer"
-                  ><Star size={13} fill={favoriteIds.includes(item.id) ? 'currentColor' : 'none'} /></span>
-                  <ArrowRight size={13} className="text-[#a0a8b2]" />
-                </span>
+              <div key={item.id} role="group" aria-label={`${item.label} command`} className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onFocus={() => setActiveIndex(index)}
+                  onClick={() => runCommand(item)}
+                  aria-current={activeIndex === index ? 'true' : undefined}
+                  className={`min-w-0 flex-1 text-left px-2.5 py-2 rounded-[8px] flex items-center gap-2.5 transition cursor-pointer ${activeIndex === index ? 'bg-[#f4f2ff] text-[#5c4bb8]' : 'hover:bg-[#f8fafb]'}`}
+                >
+                  <span className="w-7 h-7 flex-shrink-0 rounded-[8px] bg-[#f3f5f7] flex items-center justify-center"><Search size={13} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2"><span className="block text-[11px] font-semibold truncate">{item.label}</span><span className="text-[8px] text-[#929ba6] uppercase tracking-wide flex-shrink-0">{item.category}</span></span>
+                    <span className="block text-[9.5px] text-[#8a94a0] truncate">{item.description}</span>
+                  </span>
+                  <ArrowRight size={13} className="text-[#a0a8b2] flex-shrink-0" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={favoriteIds.includes(item.id) ? `Unpin ${item.label}` : `Pin ${item.label}`}
+                  title={favoriteIds.includes(item.id) ? 'Remove from pinned commands' : 'Pin command for quick access'}
+                  onClick={() => toggleFavorite(item.id)}
+                  className="p-2 rounded hover:bg-[#f4f2ff] text-[#8a94a0] hover:text-[#6e56cf] cursor-pointer flex-shrink-0"
+                ><Star size={13} fill={favoriteIds.includes(item.id) ? 'currentColor' : 'none'} /></button>
               </div>
             )) : (
               <div className="px-3 py-6 text-center"><p className="text-[11px] font-semibold text-[#4a5661]">No matching commands</p><p className="text-[10px] text-[#8a94a0] mt-1">Try a tool name or action such as “background”, “QR” or “print”.</p></div>
