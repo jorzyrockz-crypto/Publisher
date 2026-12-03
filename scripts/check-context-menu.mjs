@@ -250,7 +250,7 @@ const settle = async (ms = 60) => { await act(async () => { await new Promise((r
 await act(async () => { root.render(React.createElement(PageCanvas, { page, pageIndex: 0 })); });
 await settle(200);
 
-const menu = () => host.querySelector('[data-context-menu="true"]');
+const menu = () => win.document.querySelector('[data-context-menu="true"]');
 const menuItems = () => [...(menu()?.querySelectorAll('[role="menuitem"]') ?? [])].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
 const rerender = () => act(async () => { root.render(React.createElement(PageCanvas, { page, pageIndex: 0 })); });
 const openOn = async (selector) => {
@@ -488,6 +488,7 @@ const opensAtPointer = async (select, label, point) => {
 };
 
 await opensAtPointer('#element-text-1', 'a text box', { x: 520, y: 300 });
+check('the root menu is portalled to the document body, outside transformed canvas ancestors', menu()?.parentElement === win.document.body, menu()?.parentElement?.tagName.toLowerCase() ?? 'not mounted');
 await opensAtPointer('#element-shape-1', 'a shape', { x: 940, y: 260 });
 await opensAtPointer('[data-selection-box="true"] [data-handle]', "a selected box's handle", { x: 700, y: 410 });
 await opensAtPointer('[data-paper-canvas="true"]', 'the blank canvas', { x: 220, y: 640 });
