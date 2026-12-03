@@ -122,6 +122,13 @@ export const PAGE_SIZES: PageSizeDefinition[] = [
     category: 'Card & Social',
   },
   {
+    name: 'slideshow',
+    displayName: '16:9 Slideshow (1280 × 720 px)',
+    width: 1280,
+    height: 720,
+    category: 'Card & Social',
+  },
+  {
     name: 'fb-cover',
     displayName: 'Facebook Cover (820 × 312 px)',
     width: 820,

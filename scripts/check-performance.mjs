@@ -37,8 +37,13 @@ const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
 
 const BUDGET = {
   templates: 110,
-  projectDataRaw: 560 * 1024,
-  projectDataGzip: 64 * 1024,
+  /**
+   * Four professional five-slide decks add 124.7 kB raw / 11.1 kB gzip of native editable content
+   * over the 87-template baseline. The 640 / 68 kB ceilings retain a small margin for that real
+   * content; generic template redesign passes stay disabled for these precision layouts.
+   */
+  projectDataRaw: 640 * 1024,
+  projectDataGzip: 68 * 1024,
   elements: 2000,
   elementsPerTemplate: 260,
   /** Eight cards are roughly what a phone shows while scrolling a group. */
@@ -69,7 +74,9 @@ const BUDGET = {
    * not a ceiling, it is a tripwire on whatever ships next. The budget that answers "does the app still open
    * fast" is `startupGzip`, and that one did not move.
    */
-  jsGzip: 808 * 1024,
+  // Raised 808 → 812 kB for the 20-page school presentation suite: its four decks add 1.9 kB
+  // over the former whole-app ceiling after the catalogue and registration code are bundled.
+  jsGzip: 812 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 176 * 1024,
