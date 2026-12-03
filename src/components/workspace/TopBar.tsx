@@ -174,6 +174,7 @@ export const TopBar: React.FC = () => {
             aria-label="Search commands and tools"
             aria-expanded={isSearchOpen}
             aria-controls="publisher-command-results"
+            aria-activedescendant={isSearchOpen && displayedCommands[activeIndex] ? `publisher-command-${displayedCommands[activeIndex].id}` : undefined}
             aria-autocomplete="list"
             placeholder="Search tools…"
             value={searchQuery}
@@ -211,6 +212,7 @@ export const TopBar: React.FC = () => {
             {displayedCommands.length ? displayedCommands.map((item, index) => (
               <div
                 key={item.id}
+                id={`publisher-command-${item.id}`}
                 role="option"
                 aria-selected={activeIndex === index}
                 onMouseEnter={() => setActiveIndex(index)}
