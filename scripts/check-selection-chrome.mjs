@@ -140,6 +140,9 @@ try {
   check('the halo is screen-sized as well', atFit.includes('box-shadow:0 0 0 2.5px'));
   check('eight dots are rendered regardless of zoom', (atFit.match(/data-handle=/g) || []).length === 8);
   check('four grab bands are rendered', (atFit.match(/title="Drag to move"/g) || []).length === 4);
+  // The edit layer is explicitly z-index 1. Without the higher selection layer its drag bands and
+  // handles are visible but unclickable, which made a just-edited WordArt feel frozen.
+  check('selection controls stay above the z-index 1 text editor', atFit.includes('z-index:2'));
 } finally {
   await server.close();
 }

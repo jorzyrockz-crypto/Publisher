@@ -29,8 +29,9 @@ export const SchoolClipartPanel: React.FC<{ embedded?: boolean }> = () => {
   const { addImage } = usePublisher();
   const [group, setGroup] = useState<SchoolClipartGroup | 'all'>('all');
   const [query, setQuery] = useState('');
-  // A piece whose PNG has not been cut yet hides itself rather than drawing a broken tile. The
-  // catalogue can then be written ahead of the art without the panel looking damaged.
+  // A piece whose original PNG has not been cut yet hides itself rather than drawing a broken tile.
+  // A failed thumbnail first falls back to that original: a preview-rendition problem must not make
+  // an otherwise complete catalogue look empty.
   const [missing, setMissing] = useState<string[]>([]);
   // An external pack is optional: without a URL this panel is exactly what it was before. With one,
   // the pieces arrive from IndexedDB (or the network, once) as same-origin object URLs, so they can
@@ -98,9 +99,15 @@ export const SchoolClipartPanel: React.FC<{ embedded?: boolean }> = () => {
                 <img
                   src={thumbSrc(schoolClipartSrc(item))}
                   alt={item.name}
-                  onError={() =>
-                    setMissing((current) => (current.includes(item.id) ? current : [...current, item.id]))
-                  }
+                  onError={(event) => {
+                    const image = event.currentTarget;
+                    if (image.dataset.originalFallback !== 'true') {
+                      image.dataset.originalFallback = 'true';
+                      image.src = schoolClipartSrc(item);
+                      return;
+                    }
+                    setMissing((current) => (current.includes(item.id) ? current : [...current, item.id]));
+                  }}
                   loading="lazy"
                   decoding="async"
                   className="max-h-14 max-w-full object-contain"

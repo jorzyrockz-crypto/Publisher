@@ -188,7 +188,17 @@ export const StickerLibrary: React.FC<StickerLibraryProps> = ({
               alt={stk.name}
               onError={
                 stk.category === 'school-kit'
-                  ? () => setMissing((current) => (current.includes(stk.id) ? current : [...current, stk.id]))
+                  ? (event) => {
+                      const image = event.currentTarget;
+                      // A missing preview file is not missing art. Try the original once; only a
+                      // failure of that original should remove the School Kit tile.
+                      if (image.dataset.originalFallback !== 'true') {
+                        image.dataset.originalFallback = 'true';
+                        image.src = stk.dataUri;
+                        return;
+                      }
+                      setMissing((current) => (current.includes(stk.id) ? current : [...current, stk.id]));
+                    }
                   : undefined
               }
               loading="lazy"

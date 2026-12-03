@@ -18,18 +18,22 @@
  */
 const THUMB_DIR = 'thumbs';
 
-/** `./assets/x/foo.png` → `/assets/x/thumbs/foo.webp`. Anything that is not a project asset
- *  (data URIs, blob URLs, remote photos a user dropped in) comes back untouched. */
+/** `./assets/x/foo.png` → `./assets/x/thumbs/foo.webp`. Anything that is not a project asset
+ *  (data URIs, blob URLs, remote photos a user dropped in) comes back untouched. Preserve the
+ *  leading `./`: turning it into `/assets/...` works on the dev root but 404s on GitHub Pages,
+ *  where the app lives under a project path. */
 export function thumbSrc(src: string): string {
   if (!src) return src;
-  const clean = src.startsWith('./') ? src.slice(1) : src;
+  const projectRelative = src.startsWith('./');
+  const clean = projectRelative ? src.slice(1) : src;
   if (!clean.startsWith('/assets/')) return src;
   const slash = clean.lastIndexOf('/');
   if (slash < 0) return src;
   const file = clean.slice(slash + 1);
   const dot = file.lastIndexOf('.');
   if (dot <= 0) return src;
-  return `${clean.slice(0, slash)}/${THUMB_DIR}/${file.slice(0, dot)}.webp`;
+  const thumb = `${clean.slice(0, slash)}/${THUMB_DIR}/${file.slice(0, dot)}.webp`;
+  return projectRelative ? `.${thumb}` : thumb;
 }
 
 /** The `src` an image element should paint in a renderer of the given fidelity. */
