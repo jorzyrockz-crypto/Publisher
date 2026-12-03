@@ -11,7 +11,6 @@ import {
   Search,
   Wand2,
   Sticker,
-  Sparkles,
   Minus,
   Table as TableIcon,
   QrCode,
