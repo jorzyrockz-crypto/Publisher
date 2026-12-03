@@ -132,7 +132,7 @@ export const DesignerVisualsPanel: React.FC<{
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search photos, graphics…"
+            placeholder="Search photos, shapes, lines, tables…"
             className="w-full h-8 pl-8 pr-7 rounded-[9px] bg-[#f3f5f7] border border-transparent focus:border-[#6e56cf] focus:bg-white text-xs text-[#161a22] placeholder-[#6a7682] outline-none transition"
           />
           {query && (
@@ -283,81 +283,71 @@ export const DesignerVisualsPanel: React.FC<{
           </section>
         )}
 
-        {/* 3. Lines, Tables & QR */}
-        {!normalizedQuery && (
-          <section className="space-y-2">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-[#161a22]">Lines &amp; utilities</h3>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  addLine();
-                  setToolMode('select');
-                }}
-                className="h-14 rounded-[10px] bg-[#f6f7f9] hover:bg-[#efeafd] flex flex-col items-center justify-center gap-1 text-[#4a5661] hover:text-[#5c4bb8] transition cursor-pointer"
-              >
-                <Minus size={16} className="-rotate-45" />
-                <span className="text-[10.5px] font-medium">Line</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  addTable(3, 3);
-                  setToolMode('select');
-                }}
-                className="h-14 rounded-[10px] bg-[#f6f7f9] hover:bg-[#efeafd] flex flex-col items-center justify-center gap-1 text-[#4a5661] hover:text-[#5c4bb8] transition cursor-pointer"
-              >
-                <TableIcon size={16} />
-                <span className="text-[10.5px] font-medium">Table</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  addQRCode();
-                  setToolMode('select');
-                }}
-                className="h-14 rounded-[10px] bg-[#f6f7f9] hover:bg-[#efeafd] flex flex-col items-center justify-center gap-1 text-[#4a5661] hover:text-[#5c4bb8] transition cursor-pointer"
-              >
-                <QrCode size={16} />
-                <span className="text-[10.5px] font-medium">QR Code</span>
-              </button>
-            </div>
-          </section>
-        )}
-
-        {/* 3b. Editorial blocks — the ribbon's three “accent” presets, same calls, same results */}
-        {!normalizedQuery && (
-          <section className="space-y-2">
-            <div className="flex items-center gap-1.5">
-              <h3 className="text-xs font-semibold text-[#161a22]">Editorial blocks</h3>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { id: 'coupon' as const, label: 'Coupon', hint: 'A tear-off coupon with a dashed perforation', icon: <Tag size={16} /> },
-                  { id: 'pull-quote' as const, label: 'Pull quote', hint: 'A large quotation with an oversized mark', icon: <Quote size={16} /> },
-                  { id: 'masthead' as const, label: 'Masthead', hint: 'A newspaper-style nameplate for the top of the sheet', icon: <Newspaper size={16} /> },
-                ]
-              ).map((block) => (
-                <button
-                  key={block.id}
-                  type="button"
-                  onClick={() => {
-                    addAccent(block.id);
-                    setToolMode('select');
-                  }}
-                  title={block.hint}
-                  className="h-14 rounded-[10px] bg-[#f6f7f9] hover:bg-[#efeafd] flex flex-col items-center justify-center gap-1 text-[#4a5661] hover:text-[#5c4bb8] transition cursor-pointer"
-                >
-                  {block.icon}
-                  <span className="text-[10.5px] font-medium">{block.label}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
+        {/* 3. Quick inserts — included in the same search as shapes and graphics. */}
+        {(() => {
+          const utilities = [
+            { id: 'line', label: 'Line', terms: 'line divider rule', icon: <Minus size={16} />, insert: () => addLine() },
+            { id: 'table', label: 'Table', terms: 'table grid rows columns', icon: <TableIcon size={16} />, insert: () => addTable(3, 3) },
+            { id: 'qr', label: 'QR Code', terms: 'qr code barcode scan', icon: <QrCode size={16} />, insert: () => addQRCode() },
+          ];
+          const editorial = [
+            { id: 'coupon' as const, label: 'Coupon', hint: 'A tear-off coupon with a dashed perforation', terms: 'coupon voucher discount tear off', icon: <Tag size={16} /> },
+            { id: 'pull-quote' as const, label: 'Pull quote', hint: 'A large quotation with an oversized mark', terms: 'pull quote quotation quote', icon: <Quote size={16} /> },
+            { id: 'masthead' as const, label: 'Masthead', hint: 'A newspaper-style nameplate for the top of the sheet', terms: 'masthead newspaper nameplate', icon: <Newspaper size={16} /> },
+          ];
+          const matches = (item: { label: string; terms: string }) =>
+            !normalizedQuery || `${item.label} ${item.terms}`.toLowerCase().includes(normalizedQuery);
+          const visibleUtilities = utilities.filter(matches);
+          const visibleEditorial = editorial.filter(matches);
+          if (visibleUtilities.length === 0 && visibleEditorial.length === 0) return null;
+          return (
+            <>
+              {visibleUtilities.length > 0 && (
+                <section className="space-y-2">
+                  <h3 className="text-xs font-semibold text-[#161a22]">Lines &amp; utilities</h3>
+                  <div className="grid grid-cols-3 gap-2">
+                    {visibleUtilities.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          item.insert();
+                          setToolMode('select');
+                        }}
+                        className="h-14 rounded-[10px] bg-[#f6f7f9] hover:bg-[#efeafd] flex flex-col items-center justify-center gap-1 text-[#4a5661] hover:text-[#5c4bb8] transition cursor-pointer"
+                      >
+                        {item.icon}
+                        <span className="text-[10.5px] font-medium">{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {visibleEditorial.length > 0 && (
+                <section className="space-y-2">
+                  <h3 className="text-xs font-semibold text-[#161a22]">Editorial blocks</h3>
+                  <div className="grid grid-cols-3 gap-2">
+                    {visibleEditorial.map((block) => (
+                      <button
+                        key={block.id}
+                        type="button"
+                        onClick={() => {
+                          addAccent(block.id);
+                          setToolMode('select');
+                        }}
+                        title={block.hint}
+                        className="h-14 rounded-[10px] bg-[#f6f7f9] hover:bg-[#efeafd] flex flex-col items-center justify-center gap-1 text-[#4a5661] hover:text-[#5c4bb8] transition cursor-pointer"
+                      >
+                        {block.icon}
+                        <span className="text-[10.5px] font-medium">{block.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          );
+        })()}
 
         {/* 4. Vector Illustrations & Badges */}
         {illustrationItems.length > 0 && (
