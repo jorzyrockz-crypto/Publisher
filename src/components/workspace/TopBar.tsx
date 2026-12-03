@@ -134,6 +134,14 @@ export const TopBar: React.FC = () => {
   useEffect(() => setActiveIndex(0), [searchQuery]);
 
   useEffect(() => {
+    if (!isSearchOpen || !displayedCommands[activeIndex]) return;
+    const activeCommand = searchRootRef.current?.querySelector<HTMLElement>(
+      `[data-command-id="${displayedCommands[activeIndex].id}"]`,
+    );
+    activeCommand?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex, displayedCommands, isSearchOpen]);
+
+  useEffect(() => {
     if (!isSearchOpen) return;
     const onPointerDown = (event: MouseEvent) => {
       if (!searchRootRef.current?.contains(event.target as Node)) setIsSearchOpen(false);
@@ -204,7 +212,7 @@ export const TopBar: React.FC = () => {
         </div>
 
         {isSearchOpen && (
-          <div id="publisher-command-results" role="dialog" aria-label="Command results" className="absolute top-full left-0 right-0 sm:left-auto sm:w-[min(420px,calc(100vw-24px))] mt-1.5 bg-white border border-[#e5e9ee] rounded-[12px] shadow-[0_12px_36px_rgba(28,44,58,0.16)] p-1.5 z-50 text-[#161a22] max-h-[min(70vh,560px)] overflow-y-auto">
+          <div id="publisher-command-results" role="dialog" aria-label="Command results" className="absolute top-full left-1/2 -translate-x-1/2 w-[min(420px,calc(100vw-16px))] sm:left-auto sm:translate-x-0 sm:w-[min(420px,calc(100vw-24px))] mt-1.5 bg-white border border-[#e5e9ee] rounded-[12px] shadow-[0_12px_36px_rgba(28,44,58,0.16)] p-1.5 z-50 text-[#161a22] max-h-[min(70vh,560px)] overflow-y-auto">
             <div className="flex items-center justify-between px-2 py-1.5">
               <span className="text-[9px] font-bold text-[#6a7682] uppercase tracking-[0.09em]">{searchQuery.trim() ? 'Search results' : validFavoriteIds.length ? 'Pinned first · All commands' : 'All commands'}</span>
               <span className="text-[9px] text-[#9aa4af]">{filteredCommands.length} available</span>
@@ -213,6 +221,7 @@ export const TopBar: React.FC = () => {
               <div key={item.id} role="group" aria-label={`${item.label} command`} className="flex items-center gap-1">
                 <button
                   type="button"
+                  data-command-id={item.id}
                   onMouseEnter={() => setActiveIndex(index)}
                   onFocus={() => setActiveIndex(index)}
                   onClick={() => runCommand(item)}
