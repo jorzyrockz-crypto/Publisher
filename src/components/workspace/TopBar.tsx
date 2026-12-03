@@ -5,7 +5,7 @@ import { openShortcutsModal } from '../../utils/uiEvents';
 import { exportToPdf } from '../../utils/pdfExport';
 import { StudioPressLogo } from '../common/StudioPressLogo';
 import {
-  Save, Undo2, Redo2, FileDown, Search, FileText, ArrowRight, Command,
+  Save, Undo2, Redo2, FileDown, Search, FileText, ArrowRight, Command, Star,
 } from 'lucide-react';
 
 type CommandCategory = 'Insert' | 'Design' | 'Manage' | 'Publish' | 'Help';
@@ -30,6 +30,21 @@ export const TopBar: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
+    try {
+      const stored = window.localStorage.getItem('publisher.commandCenter.favorites');
+      return stored ? JSON.parse(stored) as string[] : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('publisher.commandCenter.favorites', JSON.stringify(favoriteIds));
+    } catch {
+      // Local storage may be unavailable in private or restricted browsing modes.
+    }
+  }, [favoriteIds]);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchRootRef = useRef<HTMLDivElement>(null);
 
@@ -87,13 +102,30 @@ export const TopBar: React.FC = () => {
     setIsBackstageOpen, openBackstage, project,
   ]);
 
+  const validFavoriteIds = useMemo(
+    () => favoriteIds.filter((id) => commands.some((item) => item.id === id)),
+    [favoriteIds, commands],
+  );
   const filteredCommands = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return commands.slice(0, 9);
+    if (!query) return commands;
     return commands.filter((item) =>
       [item.label, item.description, item.category, ...item.keywords].join(' ').toLowerCase().includes(query)
     );
   }, [commands, searchQuery]);
+  const displayedCommands = useMemo(() => {
+    if (searchQuery.trim()) return filteredCommands;
+    const pinned = validFavoriteIds
+      .map((id) => commands.find((item) => item.id === id))
+      .filter((item): item is StudioCommand => Boolean(item));
+    return [...pinned, ...commands.filter((item) => !validFavoriteIds.includes(item.id))];
+  }, [commands, filteredCommands, searchQuery, validFavoriteIds]);
+
+  const toggleFavorite = (id: string) => {
+    setFavoriteIds((current) => current.includes(id)
+      ? current.filter((favoriteId) => favoriteId !== id)
+      : [...current, id]);
+  };
 
   useEffect(() => setActiveIndex(0), [searchQuery]);
 
@@ -146,11 +178,11 @@ export const TopBar: React.FC = () => {
             onKeyDown={(event) => {
               if (event.key === 'ArrowDown') {
                 event.preventDefault();
-                setActiveIndex((index) => Math.min(index + 1, Math.max(filteredCommands.length - 1, 0)));
+                setActiveIndex((index) => Math.min(index + 1, Math.max(displayedCommands.length - 1, 0)));
               } else if (event.key === 'ArrowUp') {
                 event.preventDefault();
                 setActiveIndex((index) => Math.max(index - 1, 0));
-              } else if (event.key === 'Enter' && filteredCommands[activeIndex]) {
+              } else if (event.key === 'Enter' && displayedCommands[activeIndex]) {
                 event.preventDefault();
                 runCommand(filteredCommands[activeIndex]);
               } else if (event.key === 'Escape') {
@@ -169,10 +201,10 @@ export const TopBar: React.FC = () => {
         {isSearchOpen && (
           <div id="publisher-command-results" role="listbox" aria-label="Command results" className="absolute top-full left-0 right-0 sm:left-auto sm:w-[min(420px,calc(100vw-24px))] mt-1.5 bg-white border border-[#e5e9ee] rounded-[12px] shadow-[0_12px_36px_rgba(28,44,58,0.16)] p-1.5 z-50 text-[#161a22] max-h-[min(70vh,560px)] overflow-y-auto">
             <div className="flex items-center justify-between px-2 py-1.5">
-              <span className="text-[9px] font-bold text-[#6a7682] uppercase tracking-[0.09em]">{searchQuery.trim() ? 'Search results' : 'Suggested commands'}</span>
+              <span className="text-[9px] font-bold text-[#6a7682] uppercase tracking-[0.09em]">{searchQuery.trim() ? 'Search results' : validFavoriteIds.length ? 'Pinned first · All commands' : 'All commands'}</span>
               <span className="text-[9px] text-[#9aa4af]">{filteredCommands.length} available</span>
             </div>
-            {filteredCommands.length ? filteredCommands.map((item, index) => (
+            {displayedCommands.length ? displayedCommands.map((item, index) => (
               <button
                 key={item.id}
                 type="button"
@@ -188,7 +220,25 @@ export const TopBar: React.FC = () => {
                   <span className="flex items-center gap-2"><span className="block text-[11px] font-semibold truncate">{item.label}</span><span className="text-[8px] text-[#929ba6] uppercase tracking-wide flex-shrink-0">{item.category}</span></span>
                   <span className="block text-[9.5px] text-[#7b8793] truncate">{item.description}</span>
                 </span>
-                <ArrowRight size={13} className="text-[#a0a8b2] flex-shrink-0" />
+                <span className="flex items-center gap-1 flex-shrink-0">
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    aria-label={favoriteIds.includes(item.id) ? `Unpin ${item.label}` : `Pin ${item.label}`}
+                    title={favoriteIds.includes(item.id) ? 'Remove from pinned commands' : 'Pin command for quick access'}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={(event) => { event.stopPropagation(); toggleFavorite(item.id); }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        toggleFavorite(item.id);
+                      }
+                    }}
+                    className="p-1 rounded hover:bg-white/80 text-[#8a94a0] hover:text-[#6e56cf] cursor-pointer"
+                  ><Star size={13} fill={favoriteIds.includes(item.id) ? 'currentColor' : 'none'} /></span>
+                  <ArrowRight size={13} className="text-[#a0a8b2]" />
+                </span>
               </button>
             )) : (
               <div className="px-3 py-6 text-center"><p className="text-[11px] font-semibold text-[#4a5661]">No matching commands</p><p className="text-[10px] text-[#8a94a0] mt-1">Try a tool name or action such as “background”, “QR” or “print”.</p></div>
