@@ -255,6 +255,10 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
       style={{
         left: 0,
         top: 0,
+        // The contentEditable text layer is z-index 1 so WordArt backdrops stay behind the caret.
+        // Selection chrome must sit above that layer: otherwise a post-edit rim drag hits the editor,
+        // never starts a move, and leaves the box in edit mode until a later outside click.
+        zIndex: 2,
         width: '100%',
         height: '100%',
         border: `${px(CANVAS_CHROME.selectionRing)} solid ${SELECTION_RING}`,
