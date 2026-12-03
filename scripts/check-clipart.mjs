@@ -43,6 +43,7 @@ const server = await createServer({
 const { SCHOOL_CLIPART, SCHOOL_CLIPART_GROUPS, schoolClipartInsertOptions, schoolClipartSrc } =
   await server.ssrLoadModule('/src/constants/schoolClipart.ts');
 const { STICKER_CATALOG } = await server.ssrLoadModule('/src/constants/stickerLibrary.ts');
+const { thumbSrc } = await server.ssrLoadModule('/src/utils/assetThumb.ts');
 await server.close();
 
 /* ── shape of the kit ─────────────────────────────────────────────────────────────────── */
@@ -54,6 +55,14 @@ check(
   SCHOOL_CLIPART_GROUPS.map((g) => `${g.id}:${SCHOOL_CLIPART.filter((i) => i.group === g.id).length}`).join(' '),
 );
 check('ids are unique', new Set(SCHOOL_CLIPART.map((i) => i.id)).size === SCHOOL_CLIPART.length);
+check(
+  'every School Clipart thumbnail stays relative to the project path',
+  SCHOOL_CLIPART.every((item) => thumbSrc(schoolClipartSrc(item)).startsWith('./assets/cliparts/school/thumbs/')),
+);
+for (const file of ['src/components/sidebar/SchoolClipartPanel.tsx', 'src/components/common/StickerLibrary.tsx']) {
+  const source = readFileSync(file, 'utf8');
+  check(`${file}: a failed thumbnail falls back to the original before hiding a tile`, source.includes("image.dataset.originalFallback = 'true'"));
+}
 check(
   'the six drawers the panel shows are the six the brief named',
   SCHOOL_CLIPART_GROUPS.map((g) => g.label).join('|') ===

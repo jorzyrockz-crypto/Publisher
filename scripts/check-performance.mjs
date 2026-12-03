@@ -147,9 +147,9 @@ const { assetFor, thumbSrc } = await resolverServer.ssrLoadModule('/src/utils/as
 await resolverServer.close();
 
 check(
-  'a template plate resolves to its thumb',
+  'a template plate resolves to a project-relative thumb',
   thumbSrc('./assets/certificates/cert-frame-swoosh-maroon.png') ===
-    '/assets/certificates/thumbs/cert-frame-swoosh-maroon.webp',
+    './assets/certificates/thumbs/cert-frame-swoosh-maroon.webp',
   thumbSrc('./assets/certificates/cert-frame-swoosh-maroon.png'),
 );
 check(
@@ -160,7 +160,7 @@ check(
 check(
   'the canvas keeps the original, the preview takes the thumb',
   assetFor('./assets/certificates/x.png', 'full') === './assets/certificates/x.png' &&
-    assetFor('./assets/certificates/x.png', 'thumb') === '/assets/certificates/thumbs/x.webp',
+    assetFor('./assets/certificates/x.png', 'thumb') === './assets/certificates/thumbs/x.webp',
 );
 
 /* ── the art on the wire ──────────────────────────────────────────────────────────────── */
