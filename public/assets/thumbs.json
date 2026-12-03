@@ -474,6 +474,38 @@
       "thumb": "assets/cliparts/school/thumbs/clip-side-silver-laurel.webp",
       "quality": 78,
       "thumbBytes": 31566
+    },
+    "assets/slideshow/lac-session.jpg": {
+      "bytes": 170425,
+      "width": 1280,
+      "height": 720,
+      "thumb": "assets/slideshow/thumbs/lac-session.webp",
+      "quality": 78,
+      "thumbBytes": 4388
+    },
+    "assets/slideshow/pta-meeting.jpg": {
+      "bytes": 187587,
+      "width": 1280,
+      "height": 720,
+      "thumb": "assets/slideshow/thumbs/pta-meeting.webp",
+      "quality": 78,
+      "thumbBytes": 5218
+    },
+    "assets/slideshow/recognition-day.jpg": {
+      "bytes": 139797,
+      "width": 1280,
+      "height": 720,
+      "thumb": "assets/slideshow/thumbs/recognition-day.webp",
+      "quality": 78,
+      "thumbBytes": 5038
+    },
+    "assets/slideshow/teaching-learning.jpg": {
+      "bytes": 162792,
+      "width": 1280,
+      "height": 720,
+      "thumb": "assets/slideshow/thumbs/teaching-learning.webp",
+      "quality": 78,
+      "thumbBytes": 4158
     }
   }
 }

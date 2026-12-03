@@ -10,6 +10,7 @@ import { inferFontRole } from '../utils/fontCustomization';
 import { WORDART_POSTER_TEMPLATES } from './posterWordArtTemplates';
 import { CHAMPS_READING_TEMPLATES } from './champsReadingTemplates';
 import { CHAMPS_TARPAPEL_TEMPLATES } from './champsTarpapel';
+import { SLIDESHOW_TEMPLATES } from './slideshowTemplates';
 
 export type TemplateCategory =
   | 'Brochure'
@@ -20,6 +21,7 @@ export type TemplateCategory =
   | 'Postcard'
   | 'Business Card'
   | 'Certificate'
+  | 'Presentation'
   | 'Newsletter'
   | 'Resume'
   | 'Social Media'
@@ -4990,6 +4992,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   ...WORDART_POSTER_TEMPLATES,
   ...CHAMPS_READING_TEMPLATES,
   ...CHAMPS_TARPAPEL_TEMPLATES,
+  ...SLIDESHOW_TEMPLATES,
 ];
 
 /**
@@ -4998,10 +5001,11 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
  * new templates pick the pass up automatically.
  */
 export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) => {
-  // Forms are exempt. A reading log's rules, column widths and millimetre margins *are* the
-  // design, so neither pass may re-place artwork or re-space the page — `polishPage` would
-  // happily nudge a 15-row table off its printed baseline.
-  if (tpl.category === 'Champs Reading') {
+  // Precision layouts are exempt. A reading log's rules, column widths and millimetre margins, or a
+  // presentation's protected artwork and slide lanes, *are* the design. Neither pass may re-place
+  // artwork or re-space these pages — `polishPage` would otherwise move a 15-row table off its
+  // printed baseline or resize a slide ornament beyond its explicitly composed lane.
+  if (tpl.category === 'Champs Reading' || tpl.category === 'Presentation') {
     // Keep the precise print-form geometry untouched, but still tag every editable text box
     // so universal font schemes work consistently across the entire catalogue.
     return {

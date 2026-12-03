@@ -196,6 +196,7 @@ const TYPE_ONLY: TemplateCategory[] = [
   "Resume",
   "Business Card",
   "Blank",
+  "Presentation",
 ];
 
 export function isTypeOnlyCategory(category: TemplateCategory): boolean {

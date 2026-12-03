@@ -98,8 +98,10 @@ CI runs `npm run check` on every push and pull request (`.github/workflows/check
 
 ## 4. What is *not* worth optimising
 
-Measured, so nobody has to wonder again: the 87 template projects are 472 kB raw / **53 kB
-gzipped** — eight new certificates cost ~5.4 kB. Cloning the heaviest template takes 0.5 ms and
+Measured, so nobody has to wonder again: the 87-template baseline is 495 kB raw / **55 kB
+gzipped**. The 20-page professional school presentation suite adds 124.7 kB raw / 11.1 kB gzip;
+its four photographic covers use high-quality JPEG plates (about 645 kB combined) with the same
+fresh WebP gallery renditions as every other bitmap. Cloning the heaviest template takes 0.5 ms and
 building a certificate through `enhanceProject` + `polishProject` takes 0.46 ms. The catalogue data
 is not the problem, and it does not need code-splitting. Keep the art in shape and the rest follows.
 
