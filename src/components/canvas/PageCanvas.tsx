@@ -203,6 +203,14 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
         return;
       }
 
+      // Focus can fall back to the page while the contentEditable session is still open (Escape is
+      // one example). Backspace must never become "delete the whole selection" in that state: a
+      // multi-selection or group can include the photograph behind the WordArt being edited.
+      if (editingTextId && (e.key === 'Delete' || e.key === 'Backspace')) {
+        e.preventDefault();
+        return;
+      }
+
       if (e.key === 'Delete' || e.key === 'Backspace') {
         if (selectedElementIds.length > 0) {
           e.preventDefault();
@@ -270,6 +278,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
     isActivePage,
+    editingTextId,
     selectedElementIds,
     targetPage,
     deleteSelectedElements,

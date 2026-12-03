@@ -72,6 +72,14 @@ check(
 const canvas = readFileSync('src/components/canvas/PageCanvas.tsx', 'utf8');
 check('PageCanvas uses the lock-aware drag snapshot', canvas.includes('collectDragStartPositions(pool, selectedElementIds, element)'));
 check('a direct locked press still cannot arm a drag', canvas.includes('if (element.locked) return;'));
+check(
+  'an open text-edit session blocks object deletion after focus falls back to the page',
+  canvas.includes("if (editingTextId && (e.key === 'Delete' || e.key === 'Backspace'))")
+);
+check(
+  'the text-edit deletion guard is in the keyboard effect dependencies',
+  /useEffect\(\(\) => \{[\s\S]*?editingTextId,[\s\S]*?selectedElementIds,[\s\S]*?\],?\s*\);/.test(canvas)
+);
 
 const wordArt = {
   id: 'wa-interaction-check',
