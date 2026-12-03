@@ -188,7 +188,7 @@ export const TopBar: React.FC = () => {
                 setActiveIndex((index) => Math.max(index - 1, 0));
               } else if (event.key === 'Enter' && displayedCommands[activeIndex]) {
                 event.preventDefault();
-                runCommand(filteredCommands[activeIndex]);
+                runCommand(displayedCommands[activeIndex]);
               } else if (event.key === 'Escape') {
                 setIsSearchOpen(false);
                 setSearchQuery('');
