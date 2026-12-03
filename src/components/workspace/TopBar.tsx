@@ -256,7 +256,7 @@ export const TopBar: React.FC = () => {
       <div className="flex items-center gap-1.5 flex-shrink-0">
         {selectedElementIds.length > 0 && (
           <div className="flex items-center gap-0.5 mr-0.5 pl-1.5 border-l border-[#e5e9ee]" role="toolbar" aria-label="Selected object actions">
-            <span className="hidden lg:inline text-[9px] text-[#7b8793] font-medium px-1.5 whitespace-nowrap">
+            <span className="hidden lg:inline text-[9px] text-[#8a94a0] font-medium px-1.5 whitespace-nowrap">
               {selectedElementIds.length} selected
             </span>
             <button
