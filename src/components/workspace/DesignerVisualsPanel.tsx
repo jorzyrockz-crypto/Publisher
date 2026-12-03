@@ -94,6 +94,18 @@ export const DesignerVisualsPanel: React.FC<{
     [filteredGraphics]
   );
 
+  const hasMatchingQuickInsert = useMemo(() => {
+    const searchableItems = [
+      'line divider rule',
+      'table grid rows columns',
+      'qr code barcode scan',
+      'coupon voucher discount tear off',
+      'pull quote quotation quote',
+      'masthead newspaper nameplate',
+    ];
+    return !normalizedQuery || searchableItems.some((item) => item.includes(normalizedQuery));
+  }, [normalizedQuery]);
+
   const handleInsertShape = (type: ShapeType) => {
     const palette = SHAPE_FILLS[type];
     addShape(
@@ -438,6 +450,23 @@ export const DesignerVisualsPanel: React.FC<{
             </div>
           </section>
         )}
+
+        {normalizedQuery &&
+          filteredShapes.length === 0 &&
+          filteredGraphics.length === 0 &&
+          !hasMatchingQuickInsert && (
+            <div
+              className="rounded-[10px] border border-dashed border-[#d8dee6] bg-[#f8fafb] px-3 py-4 text-center"
+              role="status"
+              aria-live="polite"
+            >
+              <Search size={18} className="mx-auto mb-2 text-[#6a7682]" />
+              <p className="text-xs font-semibold text-[#161a22]">No matching built-in visuals</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-[#6a7682]">
+                Photo results are shown above. Try a broader term, or clear the search to browse all shapes and graphics.
+              </p>
+            </div>
+          )}
       </div>
     </div>
   );
