@@ -219,7 +219,7 @@ export const TopBar: React.FC = () => {
                 <span className="w-7 h-7 flex-shrink-0 rounded-[8px] bg-[#f3f5f7] flex items-center justify-center"><Search size={13} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2"><span className="block text-[11px] font-semibold truncate">{item.label}</span><span className="text-[8px] text-[#929ba6] uppercase tracking-wide flex-shrink-0">{item.category}</span></span>
-                  <span className="block text-[9.5px] text-[#7b8793] truncate">{item.description}</span>
+                  <span className="block text-[9.5px] text-[#8a94a0] truncate">{item.description}</span>
                 </span>
                 <span className="flex items-center gap-1 flex-shrink-0">
                   <span
