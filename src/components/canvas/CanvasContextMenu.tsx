@@ -20,7 +20,9 @@ import { liveUiScale } from '../../utils/uiScale';
  *   3. **Nested choices were flat.** "Edit collage" opened a builder for a group of twenty elements with no way
  *      to say which part. Items that have somewhere to go open a submenu instead of acting immediately.
  *
- * It opens at the pointer. The first version of this file opened it at the element's own rectangle instead, on
+ * It opens at the pointer. The root menu is portalled to `document.body` so a transformed/zoomed canvas ancestor
+ * cannot become the containing block for `position: fixed`; the viewport coordinates stay viewport coordinates.
+ * The first version of this file opened it at the element's own rectangle instead, on
  * the theory that the corner of a rotated box is more predictable than the pixel under the cursor. It is — and
  * it is also nowhere near where you clicked, which is a worse failure: a menu you have to go looking for.
  */
@@ -321,7 +323,7 @@ export const ContextMenu: React.FC<{
     };
   }, [place]);
 
-  return (
+  return createPortal(
     <div
       ref={ref}
       role="menu"
@@ -349,6 +351,7 @@ export const ContextMenu: React.FC<{
           depth={0}
         />
       ))}
-    </div>
+    </div>,
+    document.body
   );
 };
