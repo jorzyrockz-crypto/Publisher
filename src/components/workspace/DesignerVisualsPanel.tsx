@@ -217,13 +217,16 @@ export const DesignerVisualsPanel: React.FC<{
                 className="group flex flex-col items-center gap-1 cursor-pointer"
               >
                 <div className="w-full aspect-square rounded-[12px] bg-gradient-to-br from-[#fde68a] to-[#f59e0b] flex items-center justify-center text-[#78350f] shadow-xs group-hover:scale-[1.03] transition-transform">
-                  <Sparkles size={24} />
+                  <Images size={24} />
                 </div>
                 <span className="text-[11px] font-medium text-[#4a5661] group-hover:text-[#5c4bb8]">
                   Icons
                 </span>
               </button>
             </div>
+            <p className="text-[10px] leading-relaxed text-[#6a7682]">
+              AI images need a configured image provider. Photos, stickers, and built-in graphics remain available without AI.
+            </p>
           </section>
         )}
 
