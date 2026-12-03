@@ -9,14 +9,7 @@ import {
 } from 'lucide-react';
 
 type CommandCategory = 'Insert' | 'Design' | 'Manage' | 'Publish' | 'Help';
-type StudioCommand = {
-  id: string;
-  label: string;
-  description: string;
-  category: CommandCategory;
-  keywords: string[];
-  run: () => void;
-};
+type StudioCommand = { id: string; label: string; category: CommandCategory; keywords: string; run: () => void };
 
 export const TopBar: React.FC = () => {
   const {
@@ -75,31 +68,48 @@ export const TopBar: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [project, openBackstage]);
 
-  const commands = useMemo<StudioCommand[]>(() => [
-    { id: 'text', label: 'Add Text Box', description: 'Insert editable text onto the page', category: 'Insert', keywords: ['text', 'title', 'heading', 'caption', 'typography'], run: () => addTextBox() },
-    { id: 'shape', label: 'Insert Shape', description: 'Add a rounded rectangle to the page; browse more in Visuals', category: 'Insert', keywords: ['shape', 'rectangle', 'circle', 'star', 'geometry'], run: () => addShape('rounded-rect') },
-    { id: 'visuals', label: 'Open Visuals', description: 'Browse shapes, lines, tables, QR codes and stickers', category: 'Insert', keywords: ['visual', 'elements', 'graphics', 'sticker', 'table', 'line', 'qr'], run: () => requestStudioPanel('visuals') },
-    { id: 'photos', label: 'Find Photos & Stock Art', description: 'Search available photo and illustration sources', category: 'Insert', keywords: ['photo', 'image', 'stock', 'picture', 'illustration'], run: () => requestStudioPanel('stock') },
-    { id: 'media', label: 'Open My Media', description: 'Browse files you have uploaded', category: 'Insert', keywords: ['upload', 'my media', 'library', 'files'], run: () => requestStudioPanel('media') },
-    { id: 'ai-image', label: 'AI Image Generator', description: 'Open the image generator; availability depends on configured provider access', category: 'Insert', keywords: ['ai', 'generate', 'generator', 'picture', 'art'], run: () => setIsAIImageModalOpen(true) },
-    { id: 'wordart', label: 'WordArt Gallery', description: 'Insert decorative display text', category: 'Insert', keywords: ['word art', 'decorative text', 'lettering'], run: () => setIsWordArtModalOpen(true) },
-    { id: 'qr', label: 'Insert QR Code', description: 'Add a scannable QR code', category: 'Insert', keywords: ['qr', 'code', 'barcode'], run: () => addQRCode() },
-    { id: 'page-number', label: 'Insert Page Number', description: 'Add a dynamic page number token', category: 'Insert', keywords: ['page', 'number', 'pagination'], run: () => addPageNumberToken() },
-    { id: 'backdrop', label: 'Backdrop Studio & Backgrounds', description: 'Open Tools to access Backdrop Studio, textures and patterns', category: 'Design', keywords: ['background', 'backdrop', 'paper', 'texture', 'pattern'], run: () => requestStudioPanel('tools') },
-    { id: 'brand', label: 'Brand Studio', description: 'Open brand colors, kits and font schemes', category: 'Design', keywords: ['brand', 'palette', 'color', 'colour', 'font scheme', 'identity'], run: () => requestStudioPanel('brand') },
-    { id: 'edit', label: 'Page Setup & Margins', description: 'Change page size, orientation, margins and guides', category: 'Design', keywords: ['page size', 'setup', 'orientation', 'margin', 'ruler', 'guide', 'grid'], run: () => requestStudioPanel('edit') },
-    { id: 'collage', label: 'Collage Maker', description: 'Arrange photos in a ready-made collage layout', category: 'Design', keywords: ['collage', 'photo grid', 'layout'], run: () => requestStudioPanel('collage') },
-    { id: 'tools', label: 'Open Tools', description: 'Access Tarpapel, Story Kits, School Clipart and other utilities', category: 'Design', keywords: ['tools', 'tarpapel', 'tarpaulin', 'story kit', 'clipart', 'certificate', 'merge'], run: () => requestStudioPanel('tools') },
-    { id: 'text-panel', label: 'Text Tools', description: 'Open text editing and typography controls', category: 'Design', keywords: ['text tools', 'fonts', 'typography', 'drop cap', 'columns'], run: () => requestStudioPanel('text') },
-    { id: 'pages', label: 'Manage Pages', description: 'Add, reorder, duplicate and manage document pages', category: 'Manage', keywords: ['pages', 'page list', 'duplicate page', 'master page', 'spread', 'booklet'], run: () => requestStudioPanel('pages') },
-    { id: 'master', label: isEditingMaster ? 'Exit Master Page' : 'Edit Master Page', description: 'Edit recurring elements shared across pages', category: 'Manage', keywords: ['master', 'template', 'recurring'], run: () => setIsEditingMaster(!isEditingMaster) },
-    { id: 'mail-merge', label: 'Mail Merge', description: 'Personalize publications from a data list', category: 'Manage', keywords: ['mail merge', 'bulk', 'personalize', 'data'], run: () => setIsMailMergeOpen(true) },
-    { id: 'file', label: 'Open File & Document Options', description: 'Save as, document information, print and export settings', category: 'Publish', keywords: ['file', 'save as', 'document', 'backstage', 'print settings'], run: () => setIsBackstageOpen(true) },
-    { id: 'print', label: 'Print Settings', description: 'Open print options, page ranges and layout settings', category: 'Publish', keywords: ['print', 'printer', 'paper', 'booklet'], run: () => openBackstage('print') },
-    { id: 'tarpapel', label: 'Print as Tarpapel', description: 'Split a large design across printable A4 sheets', category: 'Publish', keywords: ['tarpapel', 'tarpaulin', 'poster print', 'tile', 'large format'], run: () => setIsTarpapelModalOpen(true) },
-    { id: 'export', label: 'Export to PDF', description: 'Create a PDF copy of your publication', category: 'Publish', keywords: ['pdf', 'export', 'download', 'print file'], run: () => exportToPdf(project) },
-    { id: 'shortcuts', label: 'Keyboard Shortcuts', description: 'View available keyboard commands', category: 'Help', keywords: ['help', 'keyboard', 'shortcut', 'keys'], run: () => openShortcutsModal() },
-  ], [
+  const commands = useMemo<StudioCommand[]>(() => {
+    const actions: Record<string, () => void> = {
+      text: () => addTextBox(), shape: () => addShape('rounded-rect'),
+      visuals: () => requestStudioPanel('visuals'), photos: () => requestStudioPanel('stock'),
+      media: () => requestStudioPanel('media'), 'ai-image': () => setIsAIImageModalOpen(true),
+      wordart: () => setIsWordArtModalOpen(true), qr: () => addQRCode(),
+      'page-number': () => addPageNumberToken(), backdrop: () => requestStudioPanel('tools'),
+      brand: () => requestStudioPanel('brand'), edit: () => requestStudioPanel('edit'),
+      collage: () => requestStudioPanel('collage'), tools: () => requestStudioPanel('tools'),
+      'text-panel': () => requestStudioPanel('text'), pages: () => requestStudioPanel('pages'),
+      master: () => setIsEditingMaster(!isEditingMaster), 'mail-merge': () => setIsMailMergeOpen(true),
+      file: () => setIsBackstageOpen(true), print: () => openBackstage('print'),
+      tarpapel: () => setIsTarpapelModalOpen(true), export: () => exportToPdf(project),
+      shortcuts: () => openShortcutsModal(),
+    };
+    const specs: [string, string, CommandCategory, string][] = [
+      ['text', 'Add Text Box', 'Insert', 'text title heading caption typography'],
+      ['shape', 'Insert Shape', 'Insert', 'shape rectangle circle star geometry'],
+      ['visuals', 'Open Visuals', 'Insert', 'visual elements graphics sticker table line qr'],
+      ['photos', 'Find Photos & Stock Art', 'Insert', 'photo image stock picture illustration'],
+      ['media', 'Open My Media', 'Insert', 'upload my media library files'],
+      ['ai-image', 'AI Image Generator', 'Insert', 'ai generate generator picture art'],
+      ['wordart', 'WordArt Gallery', 'Insert', 'word art decorative text lettering'],
+      ['qr', 'Insert QR Code', 'Insert', 'qr code barcode'],
+      ['page-number', 'Insert Page Number', 'Insert', 'page number pagination'],
+      ['backdrop', 'Backdrop Studio & Backgrounds', 'Design', 'background backdrop paper texture pattern'],
+      ['brand', 'Brand Studio', 'Design', 'brand palette color colour font scheme identity'],
+      ['edit', 'Page Setup & Margins', 'Design', 'page size setup orientation margin ruler guide grid'],
+      ['collage', 'Collage Maker', 'Design', 'collage photo grid layout'],
+      ['tools', 'Open Tools', 'Design', 'tools tarpapel tarpaulin story kit clipart certificate merge'],
+      ['text-panel', 'Text Tools', 'Design', 'text tools fonts typography drop cap columns'],
+      ['pages', 'Manage Pages', 'Manage', 'pages page list duplicate page master page spread booklet'],
+      ['master', isEditingMaster ? 'Exit Master Page' : 'Edit Master Page', 'Manage', 'master template recurring'],
+      ['mail-merge', 'Mail Merge', 'Manage', 'mail merge bulk personalize data'],
+      ['file', 'Open File & Document Options', 'Publish', 'file save as document backstage print settings'],
+      ['print', 'Print Settings', 'Publish', 'print printer paper booklet'],
+      ['tarpapel', 'Print as Tarpapel', 'Publish', 'tarpapel tarpaulin poster print tile large format'],
+      ['export', 'Export to PDF', 'Publish', 'pdf export download print file'],
+      ['shortcuts', 'Keyboard Shortcuts', 'Help', 'help keyboard shortcut keys'],
+    ];
+    return specs.map(([id, label, category, keywords]) => ({ id, label, category, keywords, run: actions[id] }));
+  }, [
     addTextBox, addShape, addQRCode, addPageNumberToken, isEditingMaster,
     setIsEditingMaster, setIsMailMergeOpen, setIsWordArtModalOpen,
     setIsTarpapelModalOpen, setIsAIImageModalOpen, requestStudioPanel,
@@ -114,7 +124,7 @@ export const TopBar: React.FC = () => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return commands;
     return commands.filter((item) =>
-      [item.label, item.description, item.category, ...item.keywords].join(' ').toLowerCase().includes(query)
+      [item.label, item.category, item.keywords].toLowerCase().includes(query)
     );
   }, [commands, searchQuery]);
   const displayedCommands = useMemo(() => {
@@ -231,7 +241,6 @@ export const TopBar: React.FC = () => {
                   <span className="w-7 h-7 flex-shrink-0 rounded-[8px] bg-[#f3f5f7] flex items-center justify-center"><Search size={13} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2"><span className="block text-[11px] font-semibold truncate">{item.label}</span><span className="text-[8px] text-[#929ba6] uppercase tracking-wide flex-shrink-0">{item.category}</span></span>
-                    <span className="block text-[9.5px] text-[#8a94a0] truncate">{item.description}</span>
                   </span>
                   <ArrowRight size={13} className="text-[#a0a8b2] flex-shrink-0" />
                 </button>
