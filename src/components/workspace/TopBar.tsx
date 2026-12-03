@@ -5,7 +5,7 @@ import { openShortcutsModal } from '../../utils/uiEvents';
 import { exportToPdf } from '../../utils/pdfExport';
 import { StudioPressLogo } from '../common/StudioPressLogo';
 import {
-  Save, Undo2, Redo2, FileDown, Search, FileText, ArrowRight, Command, Star,
+  Save, Undo2, Redo2, FileDown, Search, FileText, ArrowRight, Command, Star, Copy, Trash2, Layers, SlidersHorizontal,
 } from 'lucide-react';
 
 type CommandCategory = 'Insert' | 'Design' | 'Manage' | 'Publish' | 'Help';
@@ -21,6 +21,8 @@ type StudioCommand = {
 export const TopBar: React.FC = () => {
   const {
     project, canUndo, canRedo, undo, redo, setIsBackstageOpen,
+    selectedElementIds, duplicateSelectedElements, deleteSelectedElements,
+    groupSelected, setIsRightPanelOpen, setRightPanelTab,
     addTextBox, addShape, addQRCode, addPageNumberToken,
     isEditingMaster, setIsEditingMaster, setIsMailMergeOpen,
     setIsWordArtModalOpen, setIsTarpapelModalOpen, setIsAIImageModalOpen,
@@ -252,6 +254,43 @@ export const TopBar: React.FC = () => {
       </div>
 
       <div className="flex items-center gap-1.5 flex-shrink-0">
+        {selectedElementIds.length > 0 && (
+          <div className="flex items-center gap-0.5 mr-0.5 pl-1.5 border-l border-[#e5e9ee]" role="toolbar" aria-label="Selected object actions">
+            <span className="hidden lg:inline text-[9px] text-[#7b8793] font-medium px-1.5 whitespace-nowrap">
+              {selectedElementIds.length} selected
+            </span>
+            <button
+              type="button"
+              onClick={duplicateSelectedElements}
+              className="p-1.5 rounded-[7px] text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8] cursor-pointer"
+              title="Duplicate selection"
+              aria-label="Duplicate selection"
+            ><Copy size={14} /></button>
+            {selectedElementIds.length > 1 && (
+              <button
+                type="button"
+                onClick={groupSelected}
+                className="p-1.5 rounded-[7px] text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8] cursor-pointer"
+                title="Group selected objects"
+                aria-label="Group selected objects"
+              ><Layers size={14} /></button>
+            )}
+            <button
+              type="button"
+              onClick={() => { setRightPanelTab('inspector'); setIsRightPanelOpen(true); }}
+              className="p-1.5 rounded-[7px] text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8] cursor-pointer"
+              title="Open selection inspector"
+              aria-label="Open selection inspector"
+            ><SlidersHorizontal size={14} /></button>
+            <button
+              type="button"
+              onClick={deleteSelectedElements}
+              className="p-1.5 rounded-[7px] text-[#a43b3b] hover:bg-[#fff0f0] cursor-pointer"
+              title="Delete selection"
+              aria-label="Delete selection"
+            ><Trash2 size={14} /></button>
+          </div>
+        )}
         <button onClick={() => exportToPdf(project)} className="flex items-center gap-1 px-2 sm:px-3 py-1.5 bg-[#6e56cf] hover:bg-[#5c4bb8] active:scale-95 text-white rounded-[8px] font-semibold text-[11px] sm:text-xs transition shadow-2xs cursor-pointer" title="Export to PDF">
           <FileDown size={14} /><span className="hidden xs:inline">Export</span>
         </button>
