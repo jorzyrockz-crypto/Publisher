@@ -205,14 +205,15 @@ export const TopBar: React.FC = () => {
               <span className="text-[9px] text-[#9aa4af]">{filteredCommands.length} available</span>
             </div>
             {displayedCommands.length ? displayedCommands.map((item, index) => (
-              <button
+              <div
                 key={item.id}
-                type="button"
                 role="option"
                 aria-selected={activeIndex === index}
                 onMouseEnter={() => setActiveIndex(index)}
-                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => runCommand(item)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') runCommand(item);
+                }}
                 className={`w-full text-left px-2.5 py-2 rounded-[8px] flex items-center gap-2.5 transition cursor-pointer ${activeIndex === index ? 'bg-[#f4f2ff] text-[#5c4bb8]' : 'hover:bg-[#f8fafb]'}`}
               >
                 <span className="w-7 h-7 flex-shrink-0 rounded-[8px] bg-[#f3f5f7] flex items-center justify-center"><Search size={13} /></span>
@@ -239,7 +240,7 @@ export const TopBar: React.FC = () => {
                   ><Star size={13} fill={favoriteIds.includes(item.id) ? 'currentColor' : 'none'} /></span>
                   <ArrowRight size={13} className="text-[#a0a8b2]" />
                 </span>
-              </button>
+              </div>
             )) : (
               <div className="px-3 py-6 text-center"><p className="text-[11px] font-semibold text-[#4a5661]">No matching commands</p><p className="text-[10px] text-[#8a94a0] mt-1">Try a tool name or action such as “background”, “QR” or “print”.</p></div>
             )}
