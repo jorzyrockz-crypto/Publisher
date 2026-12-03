@@ -285,7 +285,7 @@ export const TopBar: React.FC = () => {
             <button
               type="button"
               onClick={deleteSelectedElements}
-              className="p-1.5 rounded-[7px] text-[#a43b3b] hover:bg-[#fff0f0] cursor-pointer"
+              className="p-1.5 rounded-[7px] text-[#b42318] hover:bg-[#fff1f2] cursor-pointer"
               title="Delete selection"
               aria-label="Delete selection"
             ><Trash2 size={14} /></button>
