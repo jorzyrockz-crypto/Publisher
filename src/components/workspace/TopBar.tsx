@@ -33,7 +33,9 @@ export const TopBar: React.FC = () => {
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
     try {
       const stored = window.localStorage.getItem('publisher.commandCenter.favorites');
-      return stored ? JSON.parse(stored) as string[] : [];
+      if (!stored) return [];
+      const parsed: unknown = JSON.parse(stored);
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
     } catch {
       return [];
     }
