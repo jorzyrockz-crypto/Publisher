@@ -373,6 +373,12 @@ const sizes = js.map((file) => {
 });
 const totalGzip = sizes.reduce((n, s) => n + s.gzip, 0);
 
+// Keep the budget actionable: when a total changes, identify which production chunks
+// account for the bytes instead of reporting only an aggregate number.
+console.log(
+  `  largest JS chunks: ${[...sizes].sort((a, b) => b.gzip - a.gzip).slice(0, 8).map((s) => `${s.file} ${kb(s.gzip)}`).join(' · ')}`,
+);
+
 /**
  * What opening the app actually costs: the entry script plus every chunk the document preloads. A `React.lazy`
  * chunk that nobody has opened yet is *not* on this list — that is the point of splitting it — and counting it
