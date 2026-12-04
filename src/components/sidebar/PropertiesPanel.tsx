@@ -4564,6 +4564,12 @@ export const PropertiesPanel: React.FC = () => {
                       objectFit: 'cover' as const,
                       imageRotation: 0 as const,
                       flipH: false,
+                      flipV: false,
+                      maskShape: 'none' as const,
+                      clipPathD: undefined,
+                      clipBaseWidth: undefined,
+                      clipBaseHeight: undefined,
+                      aspectRatioLocked: true,
                     };
                     if (!imgEl.src) {
                       updateElement(selectedElement.id, baseReset);
@@ -4573,13 +4579,13 @@ export const PropertiesPanel: React.FC = () => {
                     probe.onload = () => {
                       const nw = probe.naturalWidth || imgEl.width;
                       const nh = probe.naturalHeight || imgEl.height;
-                      const maxW = Math.max(200, activePage.width - 48);
-                      const maxH = Math.max(200, activePage.height - 48);
+                      const maxW = Math.max(1, activePage.width - imgEl.x);
+                      const maxH = Math.max(1, activePage.height - imgEl.y);
                       const fitScale = Math.min(1, maxW / nw, maxH / nh);
                       updateElement(selectedElement.id, {
                         ...baseReset,
-                        width: Math.max(24, Math.round(nw * fitScale)),
-                        height: Math.max(24, Math.round(nh * fitScale)),
+                        width: Math.max(1, Math.round(nw * fitScale)),
+                        height: Math.max(1, Math.round(nh * fitScale)),
                       });
                     };
                     probe.onerror = () => updateElement(selectedElement.id, baseReset);
@@ -4592,20 +4598,37 @@ export const PropertiesPanel: React.FC = () => {
                 </button>
               </div>
               <div className="grid grid-cols-3 gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60">
-                {(['cover', 'contain', 'fill'] as const).map((fit) => (
+                {([
+                  { value: 'cover', label: 'Fill frame' },
+                  { value: 'contain', label: 'Fit image' },
+                  { value: 'fill', label: 'Stretch' },
+                ] as const).map((fit) => (
                   <button
-                    key={fit}
-                    onClick={() => updateElement(selectedElement.id, { objectFit: fit })}
-                    className={`py-1 rounded-lg text-[10px] font-semibold capitalize transition-all ${
-                      imageFit(selectedElement as ImageElement) === fit
+                    key={fit.value}
+                    onClick={() => updateElement(selectedElement.id, { objectFit: fit.value })}
+                    aria-pressed={imageFit(selectedElement as ImageElement) === fit.value}
+                    title={fit.value === 'fill' ? 'Stretch may distort the picture' : fit.label}
+                    className={`py-1 rounded-lg text-[10px] font-semibold transition-all ${
+                      imageFit(selectedElement as ImageElement) === fit.value
                         ? 'bg-white text-[#5c4bb8] shadow-xs'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    {fit}
+                    {fit.label}
                   </button>
                 ))}
               </div>
+              <label className="flex items-center gap-2 text-[10px] text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={(selectedElement as ImageElement).aspectRatioLocked !== false}
+                  onChange={(event) =>
+                    updateElement(selectedElement.id, { aspectRatioLocked: event.target.checked })
+                  }
+                  className="accent-[#6e56cf]"
+                />
+                Lock frame proportions
+              </label>
               <div>
                 <div className="flex justify-between text-[10px] text-slate-500 font-medium mb-0.5">
                   <span>Image Zoom</span>
