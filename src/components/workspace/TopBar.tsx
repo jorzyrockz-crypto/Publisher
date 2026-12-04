@@ -1,64 +1,47 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { saveProjectToFile } from '../../utils/imageExport';
 import { openShortcutsModal } from '../../utils/uiEvents';
 import { exportToPdf } from '../../utils/pdfExport';
-
 import { StudioPressLogo } from '../common/StudioPressLogo';
-import { Save, Undo2, Redo2, FileDown, Search, FileText } from 'lucide-react';
+import {
+  Save, Undo2, Redo2, FileDown, Search, FileText, Command,
+} from 'lucide-react';
 
-/**
- * The editor's top bar.
- *
- * It began life as the ribbon's quick-access strip — the one component both shells rendered while
- * the ribbon was being retired — and it outlived the ribbon. The name and the folder moved with it:
- * there is no ribbon left for it to be quick access *to*.
- */
+type CommandCategory = 'Insert' | 'Design' | 'Manage' | 'Publish' | 'Help';
+type StudioCommand = { id: string; label: string; category: CommandCategory; keywords: string; run: () => void };
+
 export const TopBar: React.FC = () => {
   const {
-    project,
-    canUndo,
-    canRedo,
-    undo,
-    redo,
-    setIsBackstageOpen,
-
-    addTextBox,
-    addShape,
-    addQRCode,
-    addPageNumberToken,
-    isEditingMaster,
-    setIsEditingMaster,
-    setIsMailMergeOpen,
-    setIsWordArtModalOpen,
-    setIsTarpapelModalOpen,
-    openBackstage,
-    openHome,
+    project, canUndo, canRedo, undo, redo, setIsBackstageOpen,
+    addTextBox, addShape, addQRCode, addPageNumberToken,
+    isEditingMaster, setIsEditingMaster, setIsMailMergeOpen,
+    setIsWordArtModalOpen, setIsTarpapelModalOpen, setIsAIImageModalOpen,
+    openBackstage, openHome, requestStudioPanel,
   } = usePublisher();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchRootRef = useRef<HTMLDivElement>(null);
 
-  // Global app shortcuts that live in the shell: Ctrl+K command search,
-  // Ctrl+S save (.spress) and Ctrl+P print — matching the cheatsheet.
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
-      const key = e.key.toLowerCase();
-
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
       if (key === 'k') {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
+        event.preventDefault();
         setIsSearchOpen(true);
+        requestAnimationFrame(() => {
+          searchInputRef.current?.focus();
+          searchInputRef.current?.select();
+        });
       } else if (key === 's') {
-        e.preventDefault();
+        event.preventDefault();
         saveProjectToFile(project);
       } else if (key === 'p') {
-        // Print publication: open the File ▸ Print tab rather than the bare
-        // browser dialog, so page ranges / booklet / bleed settings are reachable.
-        e.preventDefault();
+        event.preventDefault();
         openBackstage('print');
       }
     };
@@ -66,163 +49,172 @@ export const TopBar: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [project, openBackstage]);
 
-  const quickActions = [
-    { label: 'Add Text Box', icon: 'T', action: () => addTextBox() },
-    { label: 'Insert Shape', icon: '◻', action: () => addShape('rounded-rect') },
-    { label: 'Insert QR Code', icon: '⊞', action: () => addQRCode() },
-    { label: 'Insert Page Number', icon: '#', action: () => addPageNumberToken() },
-    { label: isEditingMaster ? 'Exit Master Page' : 'Edit Master Page', icon: '◫', action: () => setIsEditingMaster(!isEditingMaster) },
-    { label: 'Mail Merge', icon: '✉', action: () => setIsMailMergeOpen(true) },
-    { label: 'WordArt Gallery', icon: '✨', action: () => setIsWordArtModalOpen(true) },
-    { label: 'Export to PDF', icon: '📄', action: () => exportToPdf(project) },
-    {
-      label: 'Print as Tarpapel',
-      icon: '🧷',
-      action: () => setIsTarpapelModalOpen(true),
-    },
-    { label: 'Keyboard Shortcuts', icon: '?', action: () => openShortcutsModal() },
-  ];
+  const commands = useMemo<StudioCommand[]>(() => {
+    const actions: Record<string, () => void> = {
+      text: () => addTextBox(), shape: () => addShape('rounded-rect'),
+      visuals: () => requestStudioPanel('visuals'), photos: () => requestStudioPanel('stock'),
+      media: () => requestStudioPanel('media'), 'ai-image': () => setIsAIImageModalOpen(true),
+      wordart: () => setIsWordArtModalOpen(true), qr: () => addQRCode(),
+      'page-number': () => addPageNumberToken(),
+      brand: () => requestStudioPanel('brand'), edit: () => requestStudioPanel('edit'),
+      collage: () => requestStudioPanel('collage'), tools: () => requestStudioPanel('tools'),
+      'text-panel': () => requestStudioPanel('text'), pages: () => requestStudioPanel('pages'),
+      master: () => setIsEditingMaster(!isEditingMaster), 'mail-merge': () => setIsMailMergeOpen(true),
+      print: () => openBackstage('print'), tarpapel: () => setIsTarpapelModalOpen(true),
+      shortcuts: () => openShortcutsModal(),
+    };
+    const specs: [string, string, CommandCategory, string][] = [
+      ['text', 'Add Text Box', 'Insert', 'title heading caption'],
+      ['shape', 'Insert Shape', 'Insert', 'rectangle circle star'],
+      ['visuals', 'Open Visuals', 'Insert', 'graphics sticker table line qr'],
+      ['photos', 'Find Photos & Stock Art', 'Insert', 'photo stock picture illustration'],
+      ['media', 'Open My Media', 'Insert', 'upload library files'],
+      ['ai-image', 'AI Image Generator', 'Insert', 'generate picture art'],
+      ['wordart', 'WordArt Gallery', 'Insert', 'decorative lettering'],
+      ['qr', 'Insert QR Code', 'Insert', 'barcode'],
+      ['page-number', 'Insert Page Number', 'Insert', 'pagination'],
+      ['brand', 'Brand Studio', 'Design', 'palette color colour fonts identity'],
+      ['edit', 'Page Setup & Margins', 'Design', 'size orientation margin ruler guide grid'],
+      ['collage', 'Collage Maker', 'Design', 'photo grid layout'],
+      ['tools', 'Open Tools & Backgrounds', 'Design', 'background backdrop texture pattern tarpapel story kit clipart certificate merge'],
+      ['text-panel', 'Text Tools', 'Design', 'fonts typography drop cap columns'],
+      ['pages', 'Manage Pages', 'Manage', 'page list duplicate master spread booklet'],
+      ['master', isEditingMaster ? 'Exit Master Page' : 'Edit Master Page', 'Manage', 'template recurring'],
+      ['mail-merge', 'Mail Merge', 'Manage', 'bulk personalize data'],
+      ['print', 'Print Settings', 'Publish', 'printer paper booklet'],
+      ['tarpapel', 'Print as Tarpapel', 'Publish', 'tarpaulin poster tile large format'],
+      ['shortcuts', 'Keyboard Shortcuts', 'Help', 'keyboard shortcut keys'],
+    ];
+    return specs.map(([id, label, category, keywords]) => ({ id, label, category, keywords, run: actions[id] }));
+  }, [
+    addTextBox, addShape, addQRCode, addPageNumberToken, isEditingMaster,
+    setIsEditingMaster, setIsMailMergeOpen, setIsWordArtModalOpen,
+    setIsTarpapelModalOpen, setIsAIImageModalOpen, requestStudioPanel,
+    setIsBackstageOpen, openBackstage, project,
+  ]);
 
-  const filteredActions = quickActions.filter((a) =>
-    a.label.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredCommands = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return query
+      ? commands.filter((item) => `${item.label} ${item.category} ${item.keywords}`.toLowerCase().includes(query))
+      : commands;
+  }, [commands, searchQuery]);
+
+  const displayedCommands = filteredCommands;
+
+  useEffect(() => setActiveIndex(0), [searchQuery]);
+
+  useEffect(() => {
+    if (!isSearchOpen || !displayedCommands[activeIndex]) return;
+    const activeCommand = searchRootRef.current?.querySelector<HTMLElement>(
+      `[data-command-id="${displayedCommands[activeIndex].id}"]`,
+    );
+    activeCommand?.scrollIntoView({ block: 'nearest' });
+  }, [activeIndex, displayedCommands, isSearchOpen]);
+
+  useEffect(() => {
+    if (!isSearchOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!searchRootRef.current?.contains(event.target as Node)) setIsSearchOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    return () => window.removeEventListener('mousedown', onPointerDown);
+  }, [isSearchOpen]);
+
+  const runCommand = (item: StudioCommand) => {
+    item.run();
+    setIsSearchOpen(false);
+    setSearchQuery('');
+    searchInputRef.current?.blur();
+  };
 
   return (
-    <div
-      className="h-[46px] bg-white text-[#161a22] flex items-center justify-between px-3 select-none text-xs border-b border-[#e5e9ee] relative z-40"
-      data-quick-access="true"
-    >
-      {/* Left: Brand Emblem, Title, Document Name & Ghost Quick Actions */}
-      <div className="flex items-center gap-2 min-w-0">
-        {/* Brand Emblem + name — the way back to Home, the way out of a document. */}
-        <button
-          onClick={() => openHome()}
-          className="flex items-center gap-2.5 px-1.5 py-1 -ml-1.5 rounded-[8px] hover:bg-[#f4f2ff] transition-colors group cursor-pointer"
-          title="StudioPress Home — templates, kits and saved designs"
-        >
+    <div className="h-[46px] bg-white text-[#161a22] flex items-center justify-between px-2 sm:px-3 select-none text-xs border-b border-[#e5e9ee] relative z-40 gap-1.5" data-quick-access="true">
+      <div className="flex items-center gap-1.5 min-w-0 flex-shrink-0">
+        <button onClick={() => openHome()} className="flex items-center gap-2 px-1 py-1 rounded-[8px] hover:bg-[#f4f2ff] transition-colors group cursor-pointer" title="Publisher Studio Home">
           <StudioPressLogo size={26} />
-          <span className="font-semibold text-[12.5px] tracking-[-0.01em] text-[#161a22] group-hover:text-[#5c4bb8] whitespace-nowrap">
-            Publisher Studio
-          </span>
+          <span className="hidden md:inline font-semibold text-[12.5px] tracking-[-0.01em] text-[#161a22] group-hover:text-[#5c4bb8] whitespace-nowrap">Publisher Studio</span>
         </button>
-
-        {/* File — Save As, Print, Export and Info now live here and only here. */}
-        <button
-          onClick={() => setIsBackstageOpen(true)}
-          className="flex items-center gap-1 px-2 py-1 rounded-[8px] text-[11.5px] font-semibold text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8] transition-colors cursor-pointer"
-          title="File — Save As, Print, Export, Info"
-        >
-          <FileText size={14} />
-          <span>File</span>
+        <button onClick={() => setIsBackstageOpen(true)} className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-[8px] text-[11.5px] font-semibold text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8] transition-colors cursor-pointer" title="File — Save As, Print, Export, Info">
+          <FileText size={14} /><span>File</span>
         </button>
-
-        <div className="w-[1px] h-4 bg-[#e5e9ee] mx-0.5 flex-shrink-0" />
-
-        {/* No document name here: the active sheet's tab already carries it, and renaming lives
-            there. Page number, page size/orientation and save state are the status bar's nouns —
-            this bar carries the verbs. */}
-
-        <div className="hidden md:block w-[1px] h-4 bg-[#e5e9ee] mx-0.5 flex-shrink-0" />
-
-        {/* Save */}
-        <button
-          onClick={() => saveProjectToFile(project)}
-          className="p-1.5 hover:bg-[#f4f2ff] text-[#4a5661] hover:text-[#5c4bb8] active:scale-95 rounded-[8px] transition-all cursor-pointer"
-          title="Save Publication (.spress)"
-        >
-          <Save size={15} />
-        </button>
-
-        {/* Undo */}
-        <button
-          onClick={undo}
-          disabled={!canUndo}
-          className={`p-1.5 rounded-[8px] transition-all ${
-            canUndo
-              ? 'hover:bg-[#f4f2ff] text-[#4a5661] hover:text-[#5c4bb8] active:scale-95 cursor-pointer'
-              : 'text-[#6a7682]/50 cursor-not-allowed'
-          }`}
-          title="Undo (Ctrl+Z)"
-        >
-          <Undo2 size={15} />
-        </button>
-
-        {/* Redo */}
-        <button
-          onClick={redo}
-          disabled={!canRedo}
-          className={`p-1.5 rounded-[8px] transition-all ${
-            canRedo
-              ? 'hover:bg-[#f4f2ff] text-[#4a5661] hover:text-[#5c4bb8] active:scale-95 cursor-pointer'
-              : 'text-[#6a7682]/50 cursor-not-allowed'
-          }`}
-          title="Redo (Ctrl+Y)"
-        >
-          <Redo2 size={15} />
-        </button>
+        <button onClick={() => saveProjectToFile(project)} className="p-1.5 hover:bg-[#f4f2ff] text-[#4a5661] hover:text-[#5c4bb8] rounded-[8px] cursor-pointer" title="Save Publication (.spress)"><Save size={15} /></button>
+        <button onClick={undo} disabled={!canUndo} className="p-1.5 rounded-[8px] hover:bg-[#f4f2ff] text-[#4a5661] disabled:opacity-40 cursor-pointer" title="Undo (Ctrl+Z)"><Undo2 size={15} /></button>
+        <button onClick={redo} disabled={!canRedo} className="p-1.5 rounded-[8px] hover:bg-[#f4f2ff] text-[#4a5661] disabled:opacity-40 cursor-pointer" title="Redo (Ctrl+Y)"><Redo2 size={15} /></button>
       </div>
 
-      {/* Center: Calm Light Command Search Bar */}
-      <div className="hidden sm:block relative flex-1 max-w-[170px] md:max-w-[260px] lg:max-w-sm mx-2 lg:mx-4">
+      <div ref={searchRootRef} className="relative flex-1 min-w-[112px] max-w-[390px] mx-1 sm:mx-2">
         <div className="relative">
-          <Search
-            size={13}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6a7682] pointer-events-none"
-          />
+          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6a7682] pointer-events-none" />
           <input
             ref={searchInputRef}
             type="text"
-            placeholder="Search commands, tools... (Ctrl+K)"
+            role="combobox"
+            aria-label="Search commands and tools"
+            aria-expanded={isSearchOpen}
+            aria-controls="publisher-command-results"
+            aria-haspopup="dialog"
+            aria-autocomplete="list"
+            placeholder="Search tools…"
             value={searchQuery}
             onFocus={() => setIsSearchOpen(true)}
-            onBlur={() => setTimeout(() => setIsSearchOpen(false), 200)}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setIsSearchOpen(true);
+            onChange={(event) => setSearchQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                setActiveIndex((index) => Math.min(index + 1, Math.max(displayedCommands.length - 1, 0)));
+              } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                setActiveIndex((index) => Math.max(index - 1, 0));
+              } else if (event.key === 'Enter' && displayedCommands[activeIndex]) {
+                event.preventDefault();
+                runCommand(displayedCommands[activeIndex]);
+              } else if (event.key === 'Escape') {
+                setIsSearchOpen(false);
+                setSearchQuery('');
+                searchInputRef.current?.blur();
+              }
             }}
-            className="w-full bg-[#f8fafb] hover:bg-[#f3f5f7] focus:bg-white text-[#161a22] placeholder-[#6a7682] pl-8 pr-12 py-1 rounded-[8px] text-[11.5px] outline-none border border-[#e5e9ee] focus:border-[#b3a4f2] transition-all"
+            className="w-full h-8 bg-[#f8fafb] hover:bg-[#f3f5f7] focus:bg-white text-[#161a22] placeholder-[#6a7682] pl-8 pr-12 py-1 rounded-[8px] text-[11.5px] outline-none border border-[#e5e9ee] focus:border-[#b3a4f2] transition-all"
           />
-          <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 text-[9.5px] bg-[#f3f5f7] border border-[#e5e9ee] text-[#5b6673] px-1.5 py-0.5 rounded-[6px] font-mono pointer-events-none">
-            <span>Ctrl+K</span>
+          <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 text-[9px] bg-[#f3f5f7] border border-[#e5e9ee] text-[#5b6673] px-1.5 py-0.5 rounded-[6px] font-mono pointer-events-none">
+            <span className="hidden sm:inline">Ctrl+K</span><Command size={10} className="sm:hidden" />
           </div>
         </div>
 
-        {/* Search Results Dropdown */}
         {isSearchOpen && (
-          <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-[#e5e9ee] rounded-[12px] shadow-[0_8px_28px_rgba(28,44,58,0.12)] p-1.5 z-50 text-[#161a22] animate-in fade-in duration-100">
-            <div className="text-[10px] font-bold text-[#6a7682] px-2 py-1 uppercase tracking-[0.09em]">
-              Quick Commands
+          <div id="publisher-command-results" role="dialog" aria-label="Command results" className="absolute top-full left-1/2 -translate-x-1/2 w-[min(420px,calc(100vw-16px))] sm:left-auto sm:translate-x-0 sm:w-[min(420px,calc(100vw-24px))] mt-1.5 bg-white border border-[#e5e9ee] rounded-[12px] shadow-[0_12px_36px_rgba(28,44,58,0.16)] p-1.5 z-50 text-[#161a22] max-h-[min(70vh,560px)] overflow-y-auto">
+            <div className="flex items-center justify-between px-2 py-1.5">
+              <span className="text-[9px] font-bold text-[#6a7682] uppercase tracking-[0.09em]">{searchQuery.trim() ? 'Search results' : 'All commands'}</span>
             </div>
-            {filteredActions.map((item, idx) => (
-              <button
-                key={idx}
-                onMouseDown={() => {
-                  item.action();
-                  setIsSearchOpen(false);
-                  setSearchQuery('');
-                }}
-                className="w-full text-left px-2.5 py-1.5 hover:bg-[#f4f2ff] hover:text-[#5c4bb8] rounded-[8px] text-xs flex items-center gap-2 transition cursor-pointer"
-              >
-                <span className="w-5 h-5 rounded-[6px] bg-[#f3f5f7] flex items-center justify-center font-bold text-[#4a5661] text-[11px]">
-                  {item.icon}
-                </span>
-                <span className="font-medium">{item.label}</span>
-              </button>
-            ))}
+            {displayedCommands.length ? displayedCommands.map((item, index) => (
+              <div key={item.id} className="flex items-center gap-1">
+                <button
+                  type="button"
+                  data-command-id={item.id}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  onFocus={() => setActiveIndex(index)}
+                  onClick={() => runCommand(item)}
+                  aria-current={activeIndex === index ? 'true' : undefined}
+                  className={`min-w-0 flex-1 text-left px-2.5 py-2 rounded-[8px] flex items-center gap-2.5 transition cursor-pointer ${activeIndex === index ? 'bg-[#f4f2ff] text-[#5c4bb8]' : 'hover:bg-[#f8fafb]'}`}
+                >
+                  <span className="w-7 h-7 flex-shrink-0 rounded-[8px] bg-[#f3f5f7] flex items-center justify-center"><Search size={13} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2"><span className="block text-[11px] font-semibold truncate">{item.label}</span><span className="text-[8px] text-[#929ba6] uppercase tracking-wide flex-shrink-0">{item.category}</span></span>
+                  </span>
+                </button>
+
+              </div>
+            )) : (
+              <div className="px-3 py-6 text-center"><p className="text-[11px] font-semibold text-[#4a5661]">No matching commands</p></div>
+            )}
           </div>
         )}
       </div>
 
-      {/* Right: the primary action. Theme lives in Settings ▸ Appearance; Print lives in
-          File ▸ Print and on Ctrl+P; help and the install offer live in the status bar tail. */}
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => exportToPdf(project)}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-[#6e56cf] hover:bg-[#5c4bb8] active:scale-95 text-white rounded-[8px] font-semibold text-xs transition shadow-2xs cursor-pointer"
-          title="Export to PDF"
-        >
-          <FileDown size={14} />
-          <span>Export</span>
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        <button onClick={() => exportToPdf(project)} className="flex items-center gap-1 px-2 sm:px-3 py-1.5 bg-[#6e56cf] hover:bg-[#5c4bb8] active:scale-95 text-white rounded-[8px] font-semibold text-[11px] sm:text-xs transition shadow-2xs cursor-pointer" title="Export to PDF">
+          <FileDown size={14} /><span className="hidden xs:inline">Export</span>
         </button>
       </div>
     </div>
