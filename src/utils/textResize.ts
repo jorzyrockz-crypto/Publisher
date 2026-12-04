@@ -1,5 +1,5 @@
 import type { TextElement } from '../types/publisher';
-import { textBoxContentHeight } from './textBoxGrowth';
+import { growPatchToHold, textBoxContentHeight } from './textBoxGrowth';
 
 /** Drag context handed over by the selection box (structurally typed). */
 export interface TextResizeMeta {
@@ -47,5 +47,6 @@ export function resizeTextBox(
   // Measure at the chosen type size. This applies to side, corner and vertical
   // handles alike: no manual resize may leave words clipped.
   const needed = textBoxContentHeight({ ...next, height: Math.max(height, 100000) });
-  return { x, y, width, height: Math.max(height, needed), ...(isCorner ? { fontSize: next.fontSize } : {}) };
+  const grown = growPatchToHold(next, Math.max(height, needed));
+  return { ...grown, x, width, ...(isCorner ? { fontSize: next.fontSize } : {}) };
 }
