@@ -113,21 +113,7 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
         }
       }
 
-      // Images preserve their frame ratio through all eight handles by default.
-      // Shift temporarily opts into freeform resizing. An explicitly unlocked
-      // image remains freeform until the user locks it again.
-      if (element.type === 'image') {
-        const fitted = resizeImageFrame(
-          { x: nextX, y: nextY, width: nextW, height: nextH },
-          { x: startX, y: startY, width: startW, height: startH },
-          handle,
-          element.aspectRatioLocked !== false && !moveEvent.shiftKey
-        );
-        nextX = fitted.x;
-        nextY = fitted.y;
-        nextW = fitted.width;
-        nextH = fitted.height;
-      } else if (moveEvent.shiftKey && handle.length === 2) {
+      if (element.type !== 'image' && moveEvent.shiftKey && handle.length === 2) {
         // Keep the existing Shift-to-constrain behavior for non-image elements.
         const ratio = startW / Math.max(1, startH);
         if (Math.abs(nextW - startW) > Math.abs(nextH - startH) * ratio) {
@@ -159,6 +145,21 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
           nextH = bottom - top;
           nextY = top;
         }
+      }
+
+      // Apply the image ratio after grid snapping so quantised edges cannot
+      // leave the frame subtly stretched. The opposite corner/edge remains anchored.
+      if (element.type === 'image') {
+        const fitted = resizeImageFrame(
+          { x: nextX, y: nextY, width: nextW, height: nextH },
+          { x: startX, y: startY, width: startW, height: startH },
+          handle,
+          element.aspectRatioLocked !== false && !moveEvent.shiftKey
+        );
+        nextX = fitted.x;
+        nextY = fitted.y;
+        nextW = fitted.width;
+        nextH = fitted.height;
       }
 
       onResize(Math.round(nextX), Math.round(nextY), Math.round(nextW), Math.round(nextH), {
