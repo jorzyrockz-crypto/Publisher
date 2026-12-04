@@ -381,6 +381,16 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
             onEnd={endDrag}
             onChange={liveValue('extrusionDepth')}
           />
+          <SliderRow
+            label="Direction"
+            value={config.extrusionAngle}
+            min={0}
+            max={360}
+            suffix="°"
+            onStart={startDrag}
+            onEnd={endDrag}
+            onChange={liveValue('extrusionAngle')}
+          />
           <ColorRow
             label="Block colour"
             value={config.extrusionColor}
@@ -408,6 +418,15 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
             onStart={startDrag}
             onEnd={endDrag}
             onChange={liveValue('shadowBlur')}
+          />
+          <SliderRow
+            label="Offset X"
+            value={config.shadowOffsetX}
+            min={-20}
+            max={20}
+            onStart={startDrag}
+            onEnd={endDrag}
+            onChange={liveValue('shadowOffsetX')}
           />
           <SliderRow
             label="Offset Y"

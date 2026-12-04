@@ -24,8 +24,8 @@ not a snapshot of the preset.
 | `fillAngle` | gradient angle, CSS degrees (180 = top→bottom) |
 | `strokeColor` / `strokeWidth` | the rim **on** the letters; the width is the width you see |
 | `outerStrokeColor` / `outerStrokeWidth` | the keyline outside the rim (a sticker's dark edge) |
-| `extrusionDepth` / `extrusionColor` | the 3D block: depth in px, and the colour of its far end |
-| `shadowColor` / `shadowBlur` / `shadowOffsetY` | the cast shadow / glow |
+| `extrusionDepth` / `extrusionAngle` / `extrusionColor` | the 3D block: depth in px, direction in degrees (0° right, 90° down), and the colour of its far end |
+| `shadowColor` / `shadowBlur` / `shadowOffsetX` / `shadowOffsetY` | the cast shadow / glow, with independent horizontal and vertical offsets |
 | `curveType` / `curveAmount` | `none`, `arch-up`, `arch-down`, `wave`; amount on the Curve control's 0–100 scale |
 
 A box with no `wordArtConfig` paints from the preset object itself — not a copy — so every existing document
@@ -129,9 +129,9 @@ while it moves, and `endInteraction()` on release, which closes exactly one hist
 
 ## Honest limits
 
-- The three shadow controls describe **one** shadow. A style built from a stack keeps the stack and gains this one;
+- The four shadow controls describe **one** shadow. A style built from a stack keeps the stack and gains this one;
   it is not a light editor.
-- `extrusionColor` is one colour: the block's near end is derived from it (the same colour in shadow). Writing the
+- `extrusionAngle` rotates the extrusion direction without changing its depth. `extrusionColor` is one colour: the block's near end is derived from it (the same colour in shadow). Writing the
   colour therefore re-derives the ramp — writing the depth alone does not.
 - `wave` is a sine on one period per row; it is not a free-form path.
 - No browser here: the gate checks markup, arithmetic, paint objects and layout, not pixels on screen.

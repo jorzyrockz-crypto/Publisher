@@ -122,7 +122,7 @@ check(
  * config is not the pattern — and would not be faithful for the one field that is a colour *pair*: a 3D
  * block's ramp is derived from `extrusionColor`, so restating that colour re-derives the ramp.)
  */
-const geometryKeys = ['fillAngle', 'strokeWidth', 'outerStrokeWidth', 'extrusionDepth', 'shadowBlur', 'shadowOffsetY', 'curveAmount'];
+const geometryKeys = ['fillAngle', 'strokeWidth', 'outerStrokeWidth', 'extrusionDepth', 'extrusionAngle', 'shadowBlur', 'shadowOffsetX', 'shadowOffsetY', 'curveAmount'];
 for (const style of styles) {
   const base = wordArtPaint(style.id);
   const seed = resolveWordArtConfig(element({ wordArtStyle: style.id }));
@@ -193,6 +193,10 @@ check(
   JSON.stringify(deep?.extrusion)
 );
 check('the depth colour drives the block', deep?.extrusion?.endColor === '#22d3ee');
+const angled = resolveWordArtPaint({ ...element({ wordArtStyle: 'emerald-3d' }), wordArtConfig: { extrusionDepth: 10, extrusionAngle: 0 } });
+check('the extrusion direction control can point directly right', Math.abs((angled?.extrusion?.dy ?? 0)) < 0.001 && (angled?.extrusion?.dx ?? 0) > 0);
+const shadowXY = resolveWordArtPaint({ ...element({ wordArtStyle: 'rainbow' }), wordArtConfig: { shadowBlur: 8, shadowOffsetX: -7, shadowOffsetY: 5 } });
+check('shadow X and Y offsets are independently applied', shadowXY?.shadows[0]?.dx === -7 && shadowXY?.shadows[0]?.dy === 5);
 check(
   'depth 0 removes the block',
   resolveWordArtPaint({ ...element({ wordArtStyle: 'emerald-3d' }), wordArtConfig: { extrusionDepth: 0 } })?.extrusion ===
@@ -372,7 +376,9 @@ check('rim width is 0–12 px', range('Rim width', 0, 12));
 check('outer rim width is 0–8 px', range('Outer rim width', 0, 8));
 check('extrusion depth is 0–16 px', range('Depth', 0, 16));
 check('shadow blur is 0–24 px', range('Blur', 0, 24));
+check('shadow offset X is −20…20', range('Offset X', -20, 20));
 check('shadow offset Y is −10…20', range('Offset Y', -10, 20));
+check('extrusion direction is 0–360°', range('Direction', 0, 360));
 check('four curve shapes', ['none', 'arch-up', 'arch-down', 'wave'].every((t) => panel.includes(`'${t}'`)));
 check('the panel resets to the preset', panel.includes('wordArtConfig: undefined') && panel.includes('Reset to preset'));
 check('picking a preset clears the overrides', /choosePreset[\s\S]{0,260}wordArtConfig: undefined/.test(panel));
