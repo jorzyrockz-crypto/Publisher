@@ -186,7 +186,6 @@ export const TopBar: React.FC = () => {
           <div id="publisher-command-results" role="dialog" aria-label="Command results" className="absolute top-full left-1/2 -translate-x-1/2 w-[min(420px,calc(100vw-16px))] sm:left-auto sm:translate-x-0 sm:w-[min(420px,calc(100vw-24px))] mt-1.5 bg-white border border-[#e5e9ee] rounded-[12px] shadow-[0_12px_36px_rgba(28,44,58,0.16)] p-1.5 z-50 text-[#161a22] max-h-[min(70vh,560px)] overflow-y-auto">
             <div className="flex items-center justify-between px-2 py-1.5">
               <span className="text-[9px] font-bold text-[#6a7682] uppercase tracking-[0.09em]">{searchQuery.trim() ? 'Search results' : 'All commands'}</span>
-              <span className="text-[9px] text-[#9aa4af]">{filteredCommands.length} available</span>
             </div>
             {displayedCommands.length ? displayedCommands.map((item, index) => (
               <div key={item.id} className="flex items-center gap-1">
@@ -207,7 +206,7 @@ export const TopBar: React.FC = () => {
 
               </div>
             )) : (
-              <div className="px-3 py-6 text-center"><p className="text-[11px] font-semibold text-[#4a5661]">No matching commands</p><p className="text-[10px] text-[#8a94a0] mt-1">Try a tool name or action such as “background”, “QR” or “print”.</p></div>
+              <div className="px-3 py-6 text-center"><p className="text-[11px] font-semibold text-[#4a5661]">No matching commands</p></div>
             )}
           </div>
         )}
