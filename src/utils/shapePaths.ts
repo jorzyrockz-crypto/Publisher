@@ -1,4 +1,4 @@
-import { ShapeElement, ShapeType } from '../types/publisher';
+import type { ShapeElement, ShapeType } from '../types/publisher';
 
 export interface ShapeCatalogItem {
   type: ShapeType;
