@@ -16,7 +16,7 @@ colour. The page and plain objects are covered by the left drawer already.
 | **Edit drawer** | The panel beside the canvas, where page and selection controls already live. | Edit |
 | **Text drawer** | The Text pane — `TextControlsPanel` already owns the font list, and the drawer points at it. | Text |
 | **Smart Colour panel** | Per `docs/smart-colour.md`: the Inspector’s swatch popovers are on a ratchet (34 → down), never up. | Edit |
-| **A picture panel (does not exist yet)** | Nothing on the left owns a picture. This is the largest single gap, and it needs a new pane. | — |
+| **Picture panel** | Image editing belongs in the left Edit drawer, beside the selected picture. | Edit |
 | **Stays on the right** | Print, export and diagnostics: they belong beside the sheet, not in a 336 px drawer. | Inspector |
 
 ## By element
@@ -28,7 +28,7 @@ colour. The page and plain objects are covered by the left drawer already.
 | **Text**<br>`PropertiesPanel.tsx:1214–2719` | · Character / Paragraph / Effects switcher<br>· Quick styles bound to the brand kit<br>· Universal type (make every box like this one)<br>· Case & OpenType toggles, small caps, ordinals<br>· Underline / strikethrough, script position<br>· Text fill as gradient<br>· Vertical frame alignment<br>· Tab stops with leaders<br>· Drop cap<br>· Canva-style text effects<br>· Curved / circular text<br>· WordArt style picker<br>· Text drop shadow<br>· Frame inset, fill & border | · Font family (Text pane)<br>· Text colour, highlight, stroke (Smart Colour panel)<br>· Font weight & size<br>· Leading, tracking, word spacing, baseline shift<br>· Paragraph alignment (also on the text bar)<br>· Lists (bullets, numbers)<br>· First-line indent<br>· Columns & gap<br>· Hyphenation, shrink to fit |
 | **Shape**<br>`PropertiesPanel.tsx:2720–3538` | · Diagram next step<br>· Drop shadow<br>· Outer glow<br>· Stroke cap | · Fill and frame colour (Smart Colour panel)<br>· X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Geometry picker (swap the shape)<br>· Wavy side edge<br>· PowerPoint quick shape styles<br>· Fill mode: solid · gradient · pattern<br>· Pattern background mode, ink and ground<br>· Corner radius<br>· Stroke width and dash<br>· Shape label |
 | **Sticker**<br>`PropertiesPanel.tsx:3539–3938` | · Die-cut contour border<br>· Double contour ring<br>· Sticker finish<br>· Peel / tilt & flip<br>· Recolour the SVG artwork<br>· Background removal for sticker art | · Fill colour (Smart Colour panel)<br>· Geometry, rotation, opacity, arrange |
-| **Picture**<br>`PropertiesPanel.tsx:3939–4728` | · Print resolution at the placed size<br>· Replace / detach / clear a placeholder<br>· Smart recolour (follows the brand and the surface)<br>· Outline (0 px = none)<br>· BorderArt frames<br>· Frame fit, zoom & pan | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Lock / hide<br>· Aspect-ratio crop<br>· Crop to shape (mask)<br>· Rotate inside the frame<br>· Background removal<br>· Filter & effect presets<br>· Colour & tone adjustments<br>· Image drop shadow |
+| **Picture**<br>`PropertiesPanel.tsx:3939–4110` | · Print resolution at the placed size<br>· Smart recolour (follows the brand and the surface) | · Replace / detach / clear a placeholder<br>· Outline<br>· BorderArt frames<br>· Frame fit, zoom & pan<br>· X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Lock / hide<br>· Aspect-ratio crop<br>· Crop to shape (mask)<br>· Rotate inside the frame<br>· Background removal<br>· Filter & effect presets<br>· Colour & tone adjustments<br>· Image drop shadow |
 | **Table**<br>`card retired` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Table themes<br>· Header row & banded rows<br>· Add / remove rows<br>· Add / remove columns<br>· Header, alt-row and border colours<br>· Border width |
 | **QR code**<br>`card retired` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Format presets (URL · Wi-Fi · email · phone)<br>· Content<br>· Ink and paper colour |
 | **Any selection**<br>`PropertiesPanel.tsx:4729–4882` | · Blend mode | · Opacity slider<br>· Rotation & flip<br>· Lock<br>· Clip to shape<br>· Layer order |
@@ -40,7 +40,7 @@ colour. The page and plain objects are covered by the left drawer already.
 | Page | yes, for setup | gradients, patterns, brand kit card, per-side margins |
 | Text | half — typography is here | case/OpenType, script, drop cap, text effects, curved text, WordArt presets, frame |
 | Shape | geometry, paint, outline, label | shadow, glow, stroke cap, diagram steps |
-| Picture | crop, mask, style, tone, shadow | print resolution, BorderArt frames, fit/zoom/pan, placeholder swap |
+| Picture | source, crop, mask, fit/zoom/pan, outline, BorderArt, style, tone, shadow | print resolution, Smart Recolour |
 | Table | yes | nothing — the Inspector card is retired |
 | QR | yes | nothing — the Inspector card is retired, size and position are the drawer’s too |
 | Sticker | colour only | contour border, finish, tilt, recolour, background removal |
@@ -48,10 +48,10 @@ colour. The page and plain objects are covered by the left drawer already.
 
 ## A move order that does not leave holes
 
-1. ~~**Picture panel**~~ — **done** (`src/components/workspace/PicturePanel.tsx`): crop to a ratio,
-   crop to a shape, rotate, remove the background, filter presets, the seven tone sliders and the
-   drop shadow now sit in the drawer, under the picture. The Inspector keeps print resolution,
-   BorderArt frames, fit/zoom/pan and the placeholder swap.
+1. **Picture panel — first migration slice** (`src/components/workspace/PicturePanel.tsx`): source
+   replacement, placeholder detach/clear, outline, BorderArt, fit, zoom and pan now join crop, masks,
+   rotation, background removal, filters, tone and shadow in the Edit drawer. Print resolution and
+   Smart Recolour remain in the Inspector pending the dedicated Smart Colour integration.
 2. ~~**Table & QR**~~ — **done** (`TablePanel.tsx`, `QrPanel.tsx`): themes, header/banding, rows and
    columns, border width; and for a QR its content, the four presets and the ink/paper pair. Both
    colour them through the Smart Colour panel rather than a popover, which is what `check:colour-panel`
@@ -82,6 +82,7 @@ colour. The page and plain objects are covered by the left drawer already.
 
 · **Print resolution and the CMYK pre-flight** — they are about the sheet, and the sheet is what the
   right side is beside.
+· **Smart Recolour** — it remains in the Inspector until it is wired into the shared Smart Colour panel.
 · **Design ideas** — a suggestion surface, not a property one.
 · **The Inspector itself** — it stays as the long tail. The goal is that a beginner never *needs* it,
   not that it disappears: `check:colour-panel` already ratchets its swatch popovers downward, and this
