@@ -367,7 +367,7 @@ for (const [label, pattern] of DRAWER_COVERAGE) {
 /* ── the picture panel really is the picture's home ───────────────────────────────────── */
 
 const PICTURE_COVERAGE = [
-  ['crop to a ratio', /CROP_RATIO_PRESETS/],
+  ['crop to a ratio', /Common[\s\S]*?Custom ratio[\s\S]*?applyCustomRatio[\s\S]*?cropTo\(/],
   ['crop to a shape', /MASK_SHAPES/],
   ['rotate inside the frame', /imageRotation/],
   ['filters and presets', /FILTER_EFFECT_PRESETS/],
