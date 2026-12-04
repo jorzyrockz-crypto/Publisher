@@ -72,7 +72,8 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
   const [notice, setNotice] = React.useState<string | null>(null);
   const [customWidth, setCustomWidth] = React.useState('4');
   const [customHeight, setCustomHeight] = React.useState('5');
-  const [customOpen, setCustomOpen] = React.useState(false);\n  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [customOpen, setCustomOpen] = React.useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const patch = (values: Partial<ImageElement>) => updateElement(image.id, values);
 
