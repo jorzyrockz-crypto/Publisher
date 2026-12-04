@@ -511,8 +511,6 @@ function enhanceText(el: TextElement, page: Page, category: TemplateCategory, ta
   return result;
 }
 
-const PORTRAIT_NAME = /portrait|headshot|speaker|avatar|profile|principal|mayor|student|host|faculty|employee/i;
-
 function enhanceImage(_el: ImageElement): { masks: number; rounded: number } {
   // Image masks are art direction, not a safe inference from aspect ratio or a
   // filename. Keep masks authored in the source template, but never invent a
