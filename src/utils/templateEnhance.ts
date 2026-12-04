@@ -511,30 +511,12 @@ function enhanceText(el: TextElement, page: Page, category: TemplateCategory, ta
   return result;
 }
 
-const PORTRAIT_NAME = /portrait|headshot|speaker|avatar|profile|principal|mayor|student|host|faculty|employee/i;
-
-function enhanceImage(el: ImageElement): { masks: number; rounded: number } {
-  const result = { masks: 0, rounded: 0 };
-  if (el.collageMeta || el.clipPathD) return result;
-  if (el.maskShape && el.maskShape !== 'none') return result;
-  // A manually authored corner radius is already a framing decision. Do not replace it
-  // with an automatic circular mask just because the asset happens to be square.
-  if ((el.borderRadius ?? 0) > 0) return result;
-  const aspect = el.width / Math.max(1, el.height);
-
-  // A portrait slot reads better in a circle.
-  if (PORTRAIT_NAME.test(el.name || '') && aspect >= 0.8 && aspect <= 1.25) {
-    el.maskShape = 'circle';
-    result.masks = 1;
-    return result;
-  }
-
-  // Wide photos get the soft-corner treatment the masks exist for.
-  if (!el.borderArt && aspect > 1.3 && el.width >= 160) {
-    el.maskShape = 'rounded';
-    result.rounded = 1;
-  }
-  return result;
+function enhanceImage(_el: ImageElement): { masks: number; rounded: number } {
+  // Image masks are art direction, not a safe inference from aspect ratio or a
+  // filename. Keep masks authored in the source template, but never invent a
+  // circle/rounded crop during enhancement: the frame-fit normalizer handles
+  // only fit metadata and deliberately preserves explicit masks.
+  return { masks: 0, rounded: 0 };
 }
 
 function enhanceTable(el: TableElement, accent: string): number {
