@@ -2,7 +2,8 @@ import React from 'react';
 import { Crop, Eraser, ImageIcon, Loader2, RotateCw, Upload, Unlink } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { BORDER_ART_OPTIONS, FILTER_EFFECT_PRESETS, computeAspectCropUpdates } from '../../utils/pictureEffects';
-import { IMAGE_MASK_SHAPES, imageFit } from '../../utils/imageFrame';
+import { IMAGE_MASK_SHAPES, imageFit, panRoom } from '../../utils/imageFrame';
+import { useImageAspect } from '../../hooks/useImageAspect';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import { DrawerCard as Card } from './DrawerCard';
 import { drawerChip as CHIP } from '../../constants/drawerStyles';
@@ -30,6 +31,30 @@ import type { BorderArtStyle, ImageElement } from '../../types/publisher';
  *
  * `docs/inspector-map.md`, step 1.
  */
+
+
+const PanControls: React.FC<{ image: ImageElement; onChange: (patch: Partial<ImageElement>) => void }> = ({ image, onChange }) => {
+  const aspect = useImageAspect(image.src);
+  const room = panRoom({ width: image.width, height: image.height }, aspect, { fit: imageFit(image), scale: image.imageScale || 1 });
+  return (
+    <div className="space-y-2">
+      {([
+        { key: 'panX', label: 'Horizontal', room: room.x },
+        { key: 'panY', label: 'Vertical', room: room.y },
+      ] as const).map((axis) => (
+        <label key={axis.key} className="block space-y-0.5">
+          <span className="flex justify-between text-[9.5px] text-[#7b8794]">
+            <span>{axis.label} position</span><span>{image[axis.key] ?? 0}%</span>
+          </span>
+          <input type="range" min={-50} max={50} disabled={aspect !== null && axis.room === 0}
+            value={image[axis.key] ?? 0} onChange={(event) => onChange({ [axis.key]: Number(event.target.value) })}
+            className="w-full accent-[#6e56cf] disabled:opacity-40" />
+        </label>
+      ))}
+      <p className="text-[9px] leading-snug text-[#9aa4af]">Pan is available only when the image extends beyond its frame.</p>
+    </div>
+  );
+};
 
 const TONES = [
   { label: 'Brightness', key: 'brightness', min: 30, max: 180, def: 100, unit: '%' },
@@ -235,6 +260,7 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
             aria-label="Image zoom"
           />
         </div>
+        <PanControls image={image} onChange={patch} />
       </Card>
 
       <Card title="Style">
