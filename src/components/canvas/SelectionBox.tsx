@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { PublisherElement, ShapeElement } from '../../types/publisher';
 import { RotateCw } from 'lucide-react';
 import { CANVAS_CHROME, chrome } from '../../constants/canvasChrome';
+import { resizeImageFrame } from '../../utils/imageFrame';
 
 /** Selected = emerald. It is the one colour in the app that does not mean "brand". */
 export const SELECTION_RING = '#059669';
@@ -112,8 +113,22 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
         }
       }
 
-      // Shift-key locks aspect ratio (1:1 or original ratio) on corner handles
-      if (moveEvent.shiftKey && handle.length === 2) {
+      // Images preserve their frame ratio through all eight handles by default.
+      // Shift temporarily opts into freeform resizing. An explicitly unlocked
+      // image remains freeform until the user locks it again.
+      if (element.type === 'image') {
+        const fitted = resizeImageFrame(
+          { x: nextX, y: nextY, width: nextW, height: nextH },
+          { x: startX, y: startY, width: startW, height: startH },
+          handle,
+          element.aspectRatioLocked !== false && !moveEvent.shiftKey
+        );
+        nextX = fitted.x;
+        nextY = fitted.y;
+        nextW = fitted.width;
+        nextH = fitted.height;
+      } else if (moveEvent.shiftKey && handle.length === 2) {
+        // Keep the existing Shift-to-constrain behavior for non-image elements.
         const ratio = startW / Math.max(1, startH);
         if (Math.abs(nextW - startW) > Math.abs(nextH - startH) * ratio) {
           const lockedH = Math.max(20, nextW / ratio);
