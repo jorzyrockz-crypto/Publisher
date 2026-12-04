@@ -6,6 +6,7 @@ import { SAMPLE_GRAPHICS } from './sampleGraphics';
 import { getStickerById } from './stickerLibrary';
 import { enhanceProject } from '../utils/templateEnhance';
 import { polishProject } from '../utils/templatePolish';
+import { normalizeTemplateImageFrames } from '../utils/templateImageFrames';
 import { inferFontRole } from '../utils/fontCustomization';
 import { WORDART_POSTER_TEMPLATES } from './posterWordArtTemplates';
 import { CHAMPS_READING_TEMPLATES } from './champsReadingTemplates';
@@ -5001,34 +5002,24 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
  * new templates pick the pass up automatically.
  */
 export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) => {
-  // Precision layouts are exempt. A reading log's rules, column widths and millimetre margins, or a
-  // presentation's protected artwork and slide lanes, *are* the design. Neither pass may re-place
-  // artwork or re-space these pages — `polishPage` would otherwise move a 15-row table off its
-  // printed baseline or resize a slide ornament beyond its explicitly composed lane.
+  // Precision layouts keep their authored geometry; image-frame metadata can
+  // still be normalized safely because it does not move or resize any element.
+  let project: DocumentProject;
   if (tpl.category === 'Champs Reading' || tpl.category === 'Presentation') {
-    // Keep the precise print-form geometry untouched, but still tag every editable text box
-    // so universal font schemes work consistently across the entire catalogue.
-    return {
-      ...tpl,
-      project: {
-        ...tpl.project,
-        pages: tpl.project.pages.map((page) => ({
-          ...page,
-          elements: page.elements.map((el) =>
-            el.type === 'text' ? { ...el, fontRole: el.fontRole ?? inferFontRole(el) } : el,
-          ),
-        })),
-      },
+    project = {
+      ...tpl.project,
+      pages: tpl.project.pages.map((page) => ({
+        ...page,
+        elements: page.elements.map((el) =>
+          el.type === 'text' ? { ...el, fontRole: el.fontRole ?? inferFontRole(el) } : el,
+        ),
+      })),
     };
-  }
-  const { project } = enhanceProject(tpl.project, tpl.category, tpl.thumbnailColor);
-  // Then the design pass: artwork, margins, rhythm and contrast (see utils/templatePolish).
-  // Editorial composition may introduce fresh native text boxes, so stamp roles once more
-  // on the final page tree — the exact tree used by the gallery and opened in the editor.
-  const polished = polishProject(project, tpl.category);
-  return {
-    ...tpl,
-    project: {
+  } else {
+    const enhanced = enhanceProject(tpl.project, tpl.category, tpl.thumbnailColor);
+    // Then the design pass: artwork, margins, rhythm and contrast.
+    const polished = polishProject(enhanced.project, tpl.category);
+    project = {
       ...polished,
       pages: polished.pages.map((page) => ({
         ...page,
@@ -5036,6 +5027,11 @@ export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) =>
           el.type === 'text' ? { ...el, fontRole: el.fontRole ?? inferFontRole(el) } : el,
         ),
       })),
-    },
-  };
+    };
+  }
+
+  // Final pass shared by every template category. It repairs missing/invalid
+  // image-fit metadata without changing intentional shape masks or geometry.
+  const normalized = normalizeTemplateImageFrames(project);
+  return { ...tpl, project: normalized.project };
 });
