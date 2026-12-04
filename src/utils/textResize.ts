@@ -47,6 +47,7 @@ export function resizeTextBox(
   // Measure at the chosen type size. This applies to side, corner and vertical
   // handles alike: no manual resize may leave words clipped.
   const needed = textBoxContentHeight({ ...next, height: Math.max(height, 100000) });
-  const grown = growPatchToHold(next, Math.max(height, needed));
-  return { ...grown, x, width, ...(isCorner ? { fontSize: next.fontSize } : {}) };
+  const finalHeight = Math.max(height, needed);
+  const grown = growPatchToHold(next, finalHeight);
+  return { ...grown, x, width, height: finalHeight, ...(isCorner ? { fontSize: next.fontSize } : {}) };
 }
