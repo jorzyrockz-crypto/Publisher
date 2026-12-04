@@ -751,9 +751,8 @@ const render = () => {
 
   lines.push('## Deliberately not moving');
   lines.push('');
-  lines.push('· **Print resolution and the CMYK pre-flight** — they are about the sheet, and the sheet is what the');
+  lines.push('· **Print resolution and the CMYK pre-flight** — they are about the sheet, and the sheet is what the right side is beside.');
   lines.push('· **Smart Recolour** — it remains in the Inspector until it is wired into the shared Smart Colour panel.');
-  lines.push('  right side is beside.');
   lines.push('· **Design ideas** — a suggestion surface, not a property one.');
   lines.push('· **The Inspector itself** — it stays as the long tail. The goal is that a beginner never *needs* it,');
   lines.push('  not that it disappears: `check:colour-panel` already ratchets its swatch popovers downward, and this');
