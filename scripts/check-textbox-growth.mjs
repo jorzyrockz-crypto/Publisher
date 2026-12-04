@@ -90,6 +90,18 @@ check(
   growTextBoxToFitContent(grown({ text: long, autoSizeText: false })) === null
 );
 
+const shrinkFrame = grown({ autoFit: 'shrink' });
+check('explicit shrink-to-fit prevents automatic frame growth', growTextBoxToFitContent({
+  ...shrinkFrame,
+  text: long,
+}) === null);
+const shrinkTyped = projectTextGeometry(
+  [{ ...shrinkFrame, text: long }],
+  [shrinkFrame]
+);
+check('typing in shrink-to-fit keeps the frame height fixed', shrinkTyped[0].height === shrinkFrame.height);
+
+
 // 5. A narrower measure needs more height, a wider one less — the same function decides both.
 const narrow = textBoxContentHeight(grown({ text: long, width: 180 }));
 const wide = textBoxContentHeight(grown({ text: long, width: 640 }));
