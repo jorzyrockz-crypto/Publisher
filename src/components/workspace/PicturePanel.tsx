@@ -1,7 +1,7 @@
 import React from 'react';
 import { Crop, Eraser, ImageIcon, Loader2, RotateCw } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { CROP_RATIO_PRESETS, FILTER_EFFECT_PRESETS, computeAspectCropUpdates } from '../../utils/pictureEffects';
+import { FILTER_EFFECT_PRESETS, computeAspectCropUpdates } from '../../utils/pictureEffects';
 import { IMAGE_MASK_SHAPES, imageFit } from '../../utils/imageFrame';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import { DrawerCard as Card } from './DrawerCard';
@@ -45,11 +45,27 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
   const { updateElement, activePage } = usePublisher();
   const [cleaning, setCleaning] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const [customWidth, setCustomWidth] = React.useState('4');
+  const [customHeight, setCustomHeight] = React.useState('5');
+  const [customOpen, setCustomOpen] = React.useState(false);
 
   const patch = (values: Partial<ImageElement>) => updateElement(image.id, values);
 
   const cropTo = (ratio: number) =>
     patch(computeAspectCropUpdates(image, ratio, activePage.width, activePage.height));
+
+  const applyCustomRatio = () => {
+    const width = Number(customWidth);
+    const height = Number(customHeight);
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+      setNotice('Enter a width and height greater than zero.');
+      return;
+    }
+    setNotice(null);
+    cropTo(width / height);
+  };
+
+  const unlockCropRatio = () => patch({ aspectRatioLocked: false });
 
   /**
    * Background removal re-reads the element on every render (`image` is the live one), so a second press
@@ -89,36 +105,62 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
         </p>
       )}
 
-      <Card title="Crop" hint="Crops the frame to the ratio; the picture fills it.">
+      <Card title="Crop ratio" hint="Changes the frame proportions. The original image stays intact; reposition and zoom it afterward.">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10.5px] font-semibold text-[#4a5661]">Common</span>
+          <button type="button" onClick={unlockCropRatio} aria-pressed={image.aspectRatioLocked === false} className={CHIP(image.aspectRatioLocked === false)}>
+            Freeform
+          </button>
+        </div>
         <div className="grid grid-cols-3 gap-1">
-          {CROP_RATIO_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => cropTo(preset.ratio)}
-              className={CHIP(false)}
-              title={`Crop to ${preset.label}`}
-            >
-              {preset.label}
-            </button>
+          {[
+            { id: '1:1', label: '1:1', ratio: 1 },
+            { id: '4:5', label: '4:5', ratio: 4 / 5 },
+            { id: '5:7', label: '5:7', ratio: 5 / 7 },
+            { id: '3:2', label: '3:2', ratio: 3 / 2 },
+            { id: '4:3', label: '4:3', ratio: 4 / 3 },
+            { id: '2:3', label: '2:3', ratio: 2 / 3 },
+            { id: '16:9', label: '16:9', ratio: 16 / 9 },
+            { id: '9:16', label: '9:16', ratio: 9 / 16 },
+            { id: '3:1', label: '3:1', ratio: 3 },
+          ].map((preset) => (
+            <button key={preset.id} type="button" onClick={() => cropTo(preset.ratio)}
+              className={CHIP(image.aspectRatioLocked !== false && Math.abs(image.width / Math.max(1, image.height) - preset.ratio) < 0.015)}
+              title={`Set frame ratio to ${preset.label}`}>{preset.label}</button>
           ))}
         </div>
-        <div className="grid grid-cols-2 gap-1">
-          <button
-            type="button"
+        <div className="space-y-1.5 border-t border-[#e5e9ee] pt-2">
+          <button type="button" onClick={() => setCustomOpen((open) => !open)}
+            aria-expanded={customOpen} className="flex w-full items-center justify-between text-[10.5px] font-semibold text-[#4a5661]">
+            <span>Custom ratio</span><span>{customOpen ? '−' : '+'}</span>
+          </button>
+          {customOpen && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+                <label className="space-y-0.5 text-[9.5px] text-[#7b8794]">Width
+                  <input type="number" min="0.1" step="any" value={customWidth} onChange={(event) => setCustomWidth(event.target.value)}
+                    className="h-7 w-full rounded-[6px] border border-[#e5e9ee] bg-white px-2 text-[11px] text-[#161a22]" />
+                </label>
+                <span className="pt-4 text-[10px] text-[#9aa4af]">:</span>
+                <label className="space-y-0.5 text-[9.5px] text-[#7b8794]">Height
+                  <input type="number" min="0.1" step="any" value={customHeight} onChange={(event) => setCustomHeight(event.target.value)}
+                    className="h-7 w-full rounded-[6px] border border-[#e5e9ee] bg-white px-2 text-[11px] text-[#161a22]" />
+                </label>
+              </div>
+              <button type="button" onClick={applyCustomRatio} className={`${CHIP(true)} w-full`}>Apply custom ratio</button>
+              <p className="text-[9.5px] leading-snug text-[#9aa4af]">Use any positive numbers, such as 210 × 297 for A-series portrait proportions.</p>
+            </div>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-1 border-t border-[#e5e9ee] pt-2">
+          <button type="button"
             onClick={() => patch({ imageRotation: (((image.imageRotation ?? 0) + 90) % 360) as 0 | 90 | 180 | 270 })}
-            className={`${CHIP(false)} flex items-center justify-center gap-1`}
-            title="Rotate the picture inside its frame"
-          >
+            className={`${CHIP(false)} flex items-center justify-center gap-1`} title="Rotate the picture inside its frame">
             <RotateCw size={11} /> Rotate
           </button>
-          <button
-            type="button"
-            onClick={removeBackground}
-            disabled={cleaning || !image.src}
+          <button type="button" onClick={removeBackground} disabled={cleaning || !image.src}
             className={`${CHIP(false)} flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed`}
-            title="Remove the picture's background"
-          >
+            title="Remove the picture's background">
             {cleaning ? <Loader2 size={11} className="animate-spin" /> : <Eraser size={11} />}
             {cleaning ? 'Cleaning…' : 'Remove bg'}
           </button>

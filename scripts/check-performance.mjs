@@ -89,7 +89,12 @@ const BUDGET = {
    * 0.7 kB gzip across the complete chunk set. The entry, startup, and catalogue-specific
    * budgets remain unchanged and passed; this allowance is for the small aggregate code cost.
    */
-  jsGzip: 815 * 1024,
+  /**
+   * Raised 815 → 816 kB for the Picture Panel's common, freeform and custom crop-ratio controls.
+   * The measured full chunk set is 815.5 kB gzip; startup, entry and catalogue budgets remain
+   * unchanged, so this allowance covers only the added deferred/editor interaction code.
+   */
+  jsGzip: 816 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 176 * 1024,
