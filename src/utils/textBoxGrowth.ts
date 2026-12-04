@@ -29,6 +29,7 @@ export const TEXT_BOX_MIN_HEIGHT = 24;
  */
 export const TEXT_GROWTH_KEYS = [
   'text',
+  'autoFit',
   'fontFamily',
   'fontSize',
   'fontWeight',
