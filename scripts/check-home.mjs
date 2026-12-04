@@ -378,11 +378,11 @@ const ok = (cond, msg, extra = '') => {
   // The art is the release's own group banner. A second hand-made illustration is exactly the thing that goes
   // stale the first time the notes are rewritten, and it would be new bytes on the wire for no new meaning.
   ok(
-    /src=["'{]?[^>]*whats-new\/look-clay\.webp/.test(banner),
+    /src=["'{]?[^>]*whats-new\/features-clay\.webp/.test(banner),
     'the banner must use the release art that already ships'
   );
   ok(
-    !/whats-new\/(?!look-clay)/.test(banner.replace(/src=\{[^}]*\}/g, '')),
+    !/whats-new\/(?!features-clay)/.test(banner.replace(/src=\{[^}]*\}/g, '')),
     'the banner references a second image asset'
   );
   ok(

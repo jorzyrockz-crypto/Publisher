@@ -8,7 +8,8 @@
  *
  * Bumping the id is what makes the dot appear. The id doubles as the `localStorage` key written when
  * somebody presses `Got it`, so a release that keeps the old id is a release everyone who has already read
- * the notes will never be shown.
+ * the notes will never be shown. A same-month patch gets a numeric suffix (`2026.12.1`) rather than taking
+ * December's original id and silently hiding its notes from people who read them.
  */
-export const CURRENT_RELEASE_ID = '2026.12';
-export const CURRENT_RELEASE_LABEL = 'December 2026';
+export const CURRENT_RELEASE_ID = '2026.12.1';
+export const CURRENT_RELEASE_LABEL = 'December 2026 · Editor fixes';
