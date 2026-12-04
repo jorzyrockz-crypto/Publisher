@@ -37,7 +37,11 @@ const check = (name, condition, detail = '') => {
 
 /* ── the release ─────────────────────────────────────────────────────────────────────────── */
 
-check('the release has an id', /^\d{4}\.\d{2}$/.test(CURRENT_RELEASE.id), CURRENT_RELEASE.id);
+check(
+  'the release has a monthly id, with an optional same-month patch suffix',
+  /^\d{4}\.\d{2}(?:\.\d+)?$/.test(CURRENT_RELEASE.id),
+  CURRENT_RELEASE.id
+);
 check('and a label somebody can read', CURRENT_RELEASE.label.trim().length > 3, CURRENT_RELEASE.label);
 // Seven is the ceiling: a panel longer than a screen stops being a summary and becomes a changelog.
 check(
@@ -215,6 +219,32 @@ const RELEASE_TOPICS = [
         topic: 'templates that fit',
         pattern: /\btemplates?\b/i,
         why: 'twenty-seven boxes moving is visible on every template page',
+      },
+    ],
+  },
+  {
+    release: '2026.12.1',
+    topics: [
+      {
+        topic: 'WordArt movement after editing',
+        pattern:
+          /\b(?:move|drag|resize|rotate)\b[\s\S]{0,100}\bWordArt\b|\bWordArt\b[\s\S]{0,100}\b(?:move|drag|resize|rotate)\b/i,
+        why: 'selection controls must work immediately after the text editor has been used',
+      },
+      {
+        topic: 'photo-safe Backspace and Delete',
+        pattern: /\bBackspace\b[\s\S]{0,100}\bDelete\b[\s\S]{0,140}\b(?:photo|photograph|picture)/i,
+        why: 'editing text must not delete the photograph or other selected objects behind it',
+      },
+      {
+        topic: 'all 24 School Clipart pictures',
+        pattern: /\b24\b[\s\S]{0,60}\bSchool Clipart\b/i,
+        why: 'the repaired panel and shared School Kit grid show the complete catalogue',
+      },
+      {
+        topic: 'clipart thumbnail recovery',
+        pattern: /\bthumbnail/i,
+        why: 'project-relative thumbnails and original-image fallback are the visible repair',
       },
     ],
   },

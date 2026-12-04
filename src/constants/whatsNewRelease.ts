@@ -206,16 +206,62 @@ const GROUPS_2026_12_CERTIFICATES: WhatsNewGroup = {
   ],
 };
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
-  // Templates first: the redesign is what a teacher opens the app to see. Ideas next, because it is the
-  // way to reach those layouts, and certificates last as the one place the fitting work is easiest to spot.
+/** December's template release, kept intact when the editor fixes became their own patch release. */
+const RELEASE_2026_12: WhatsNewRelease = {
+  id: '2026.12',
+  label: 'December 2026',
   groups: [GROUPS_2026_12_TEMPLATES, GROUPS_2026_12_IDEAS, GROUPS_2026_12_CERTIFICATES],
   items: [GROUPS_2026_12_TEMPLATES, GROUPS_2026_12_IDEAS, GROUPS_2026_12_CERTIFICATES].flatMap(
     (group) => group.items,
   ),
 };
 
+const GROUPS_2026_12_1_WORDART: WhatsNewGroup = {
+  id: 'wordart-editing',
+  title: 'WordArt editing',
+  // The easel, coloured layers and pencil are the studio's existing artwork for editing a design.
+  image: './whats-new/features-clay.webp',
+  imageAlt: 'A clay easel holding a rainbow poster beside coloured layers and a pencil',
+  items: [
+    {
+      icon: 'fit',
+      title: 'Move WordArt as soon as you finish editing',
+      detail:
+        'The text editor no longer covers the selection controls. Drag the rim, resize or rotate your WordArt immediately — even while its text editor is open — and the words you edited stay exactly as you left them.',
+    },
+    {
+      icon: 'type',
+      title: 'Backspace changes text, not your pictures',
+      detail:
+        'While you are editing WordArt, Backspace and Delete no longer remove the photograph or other selected objects behind it. Your picture stays on the page as you type, move the design, save and export.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_1_CLIPART: WhatsNewGroup = {
+  id: 'school-clipart',
+  title: 'School Clipart',
+  // A monitor and magnifying glass suit a clipart library that can be browsed and searched again.
+  image: './whats-new/improvements-clay.webp',
+  imageAlt: 'A clay monitor and magnifying glass for browsing the School Clipart library',
+  items: [
+    {
+      icon: 'layers',
+      title: 'All 24 School Clipart pictures now appear',
+      detail:
+        'Open Tools › School Clipart or Visuals › Stickers › School Kit to browse, filter, search and insert the complete set. Thumbnails now load on project sites, and a missing preview falls back to the original picture instead of hiding it.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_1 = [GROUPS_2026_12_1_WORDART, GROUPS_2026_12_1_CLIPART];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_1,
+  items: GROUPS_2026_12_1.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_11];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12, RELEASE_2026_11];

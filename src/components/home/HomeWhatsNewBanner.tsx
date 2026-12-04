@@ -69,10 +69,10 @@ export const HomeWhatsNewBanner: React.FC = () => {
       className="home-release relative isolate rounded-[var(--radius-feature)] border"
     >
       {/* The banner fills its own frame. `object-cover` crops the clay render to a shorter hero rather than
-          letterboxing it — the hummingbird leans left, so the words take the calmer left of the frame and the
-          palette buttons stay visible on the right. */}
+          letterboxing it. This is the current release's easel-and-layers artwork, also used by its WordArt
+          slide, so the Home banner adds no second illustration. */}
       <img
-        src="./whats-new/look-clay.webp"
+        src="./whats-new/features-clay.webp"
         alt=""
         aria-hidden="true"
         loading="lazy"
@@ -97,11 +97,11 @@ export const HomeWhatsNewBanner: React.FC = () => {
             </span>
           </p>
           <h2 className="mt-1 text-lead font-bold leading-snug tracking-[-0.01em] text-ink sm:text-[15px]">
-            The studio has a face, and the page measures itself
+            WordArt behaves, and School Clipart is back
           </h2>
           <p className="mt-0.5 text-meta leading-snug text-ink-body">
-            A clay hummingbird for the icon, a ruler that points at the paper, and Merge &amp; Print for a
-            whole class set.
+            Move WordArt after editing, keep background photos safe while you type, and browse all 24 school
+            illustrations.
           </p>
         </div>
 
