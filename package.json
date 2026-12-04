@@ -52,6 +52,7 @@
     "check:pages": "node scripts/check-pages-paths.mjs",
     "check:artboard": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-artboard-layout.mjs",
     "check:textbox": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-textbox-growth.mjs",
+    "check:image-frame": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-image-frame.mjs",
     "check:wordart-curve": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-wordart-curve.mjs",
     "wordart:css": "node --experimental-strip-types --no-warnings scripts/wordart-css.ts",
     "preview": "vite preview",
