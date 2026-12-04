@@ -152,6 +152,16 @@ check(
   `${verticalResized.height} vs ${longNeeded}`
 );
 check('vertical resize does not silently enable shrink-to-fit', verticalResized.autoFit === undefined);
+check('vertical resize always returns its requested frame height', verticalResized.height >= 40);
+
+const centredResize = resizeTextBox(grown({ text: long, verticalAlign: 'middle' }), {
+  x: 100, y: 100, width: 320, height: 40,
+}, { handle: 's', startWidth: 320, startHeight: 60 });
+check('middle-aligned resize grows the frame when required', centredResize.height >= longNeeded);
+check(
+  'middle-aligned resize keeps its centre anchored',
+  Math.abs((centredResize.y ?? 0) + centredResize.height / 2 - (100 + 60 / 2)) < 0.51
+);
 
 const explicitlyShrunk = resizeTextBox(grown({ text: long, autoFit: 'shrink' }), {
   x: 100, y: 100, width: 320, height: 60,
