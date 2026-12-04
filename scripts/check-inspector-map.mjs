@@ -274,7 +274,7 @@ const CASES = [
   {
     id: 'common',
     element: 'Any selection',
-    range: [4729, 4882],
+    range: [4111, 4272],
     probe: 'Blend Mode',
     // Step 5: opacity and layer order are here now; blend mode and rotation stay.
     owns: ['Blend mode'],
@@ -375,10 +375,10 @@ const PICTURE_COVERAGE = [
   ['background removal', /removeImageBackground/],
   ['drop shadow', /shadow: !shadowOn/],
   ['image source replacement', /Replace picture/],
-  ['placeholder detach and clear', /detachImageFromPlaceholder[\\s\\S]*isPlaceholder/],
+  ['placeholder detach and clear', /detachImageFromPlaceholder[\s\S]*isPlaceholder/],
   ['outline styling', /title=\"Outline width\"/],
-  ['BorderArt frames', /BORDER_ART_OPTIONS\\.map/],
-  ['fit, zoom and pan', /PanControls[\\s\\S]*Image zoom/],
+  ['BorderArt frames', /BORDER_ART_OPTIONS\.map/],
+  ['fit, zoom and pan', /PanControls[\s\S]*Image zoom/],
 ];
 for (const [label, pattern] of PICTURE_COVERAGE) {
   check(`the picture panel covers ${label}`, pattern.test(PICTURE_PANEL), label);
