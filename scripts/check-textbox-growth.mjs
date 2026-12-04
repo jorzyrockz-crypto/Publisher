@@ -100,6 +100,15 @@ const shrinkTyped = projectTextGeometry(
   [shrinkFrame]
 );
 check('typing in shrink-to-fit keeps the frame height fixed', shrinkTyped[0].height === shrinkFrame.height);
+const shrinkDisabled = projectTextGeometry(
+  [{ ...shrinkFrame, text: long, autoFit: 'none' }],
+  [{ ...shrinkFrame, text: long, autoFit: 'shrink' }]
+);
+check(
+  'turning shrink-to-fit off grows the frame to hold the chosen type size',
+  shrinkDisabled[0].height === longNeeded,
+  `${shrinkDisabled[0].height} vs ${longNeeded}`
+);
 
 
 // 5. A narrower measure needs more height, a wider one less — the same function decides both.
