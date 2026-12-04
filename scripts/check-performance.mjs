@@ -76,7 +76,14 @@ const BUDGET = {
    */
   // Raised 808 → 812 kB for the 20-page school presentation suite: its four decks add 1.9 kB
   // over the former whole-app ceiling after the catalogue and registration code are bundled.
-  jsGzip: 812 * 1024,
+  /**
+   * Raised 812 → 814 kB for the deferred Visuals panel boundary. The panel now ships as an
+   * on-demand chunk: the entry bundle drops 5.8 kB gzip (134.5 → 128.7 kB), while the added
+   * lazy-loader/chunk boundary increases the sum of all chunks by 1.4 kB. The startup ceiling
+   * remains 520 kB and is the user-facing load budget; this small allowance accounts only for
+   * the separately fetched panel, not extra startup work.
+   */
+  jsGzip: 814 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 176 * 1024,
