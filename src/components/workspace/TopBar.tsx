@@ -5,7 +5,7 @@ import { openShortcutsModal } from '../../utils/uiEvents';
 import { exportToPdf } from '../../utils/pdfExport';
 import { StudioPressLogo } from '../common/StudioPressLogo';
 import {
-  Save, Undo2, Redo2, FileDown, Search, FileText, ArrowRight, Command,
+  Save, Undo2, Redo2, FileDown, Search, FileText, Command,
 } from 'lucide-react';
 
 type CommandCategory = 'Insert' | 'Design' | 'Manage' | 'Publish' | 'Help';
@@ -189,7 +189,7 @@ export const TopBar: React.FC = () => {
               <span className="text-[9px] text-[#9aa4af]">{filteredCommands.length} available</span>
             </div>
             {displayedCommands.length ? displayedCommands.map((item, index) => (
-              <div key={item.id} role="group" aria-label={`${item.label} command`} className="flex items-center gap-1">
+              <div key={item.id} className="flex items-center gap-1">
                 <button
                   type="button"
                   data-command-id={item.id}
@@ -203,14 +203,12 @@ export const TopBar: React.FC = () => {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2"><span className="block text-[11px] font-semibold truncate">{item.label}</span><span className="text-[8px] text-[#929ba6] uppercase tracking-wide flex-shrink-0">{item.category}</span></span>
                   </span>
-                  <ArrowRight size={13} className="text-[#a0a8b2] flex-shrink-0" />
                 </button>
 
               </div>
             )) : (
               <div className="px-3 py-6 text-center"><p className="text-[11px] font-semibold text-[#4a5661]">No matching commands</p><p className="text-[10px] text-[#8a94a0] mt-1">Try a tool name or action such as “background”, “QR” or “print”.</p></div>
             )}
-            <div className="border-t border-[#eef1f5] mt-1.5 pt-1.5 px-2 flex items-center justify-between text-[9px] text-[#9aa4af]"><span>↑ ↓ to navigate · Enter to open</span><span>Esc to close</span></div>
           </div>
         )}
       </div>
