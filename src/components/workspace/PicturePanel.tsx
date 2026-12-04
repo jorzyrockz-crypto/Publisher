@@ -2,6 +2,7 @@ import React from 'react';
 import { Crop, Eraser, ImageIcon, Loader2, RotateCw } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { CROP_RATIO_PRESETS, FILTER_EFFECT_PRESETS, computeAspectCropUpdates } from '../../utils/pictureEffects';
+import { IMAGE_MASK_SHAPES, imageFit } from '../../utils/imageFrame';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import { DrawerCard as Card } from './DrawerCard';
 import { drawerChip as CHIP } from '../../constants/drawerStyles';
@@ -29,8 +30,6 @@ import type { ImageElement } from '../../types/publisher';
  *
  * `docs/inspector-map.md`, step 1.
  */
-
-const MASK_SHAPES = ['none', 'rounded', 'circle', 'star', 'diamond', 'hexagon', 'triangle', 'heart'] as const;
 
 const TONES = [
   { label: 'Brightness', key: 'brightness', min: 30, max: 180, def: 100, unit: '%' },
@@ -128,7 +127,7 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
 
       <Card title="Crop to shape">
         <div className="grid grid-cols-4 gap-1">
-          {MASK_SHAPES.map((mask) => (
+          {IMAGE_MASK_SHAPES.map((mask) => (
             <button
               key={mask}
               type="button"
@@ -148,6 +147,51 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
               {mask}
             </button>
           ))}
+        </div>
+      </Card>
+
+      <Card title="Crop & frame fit" hint="Fit the picture inside its frame without changing the frame itself.">
+        <div className="grid grid-cols-3 gap-1">
+          {([
+            { value: 'cover', label: 'Fill frame' },
+            { value: 'contain', label: 'Fit image' },
+            { value: 'fill', label: 'Stretch' },
+          ] as const).map((fit) => (
+            <button
+              key={fit.value}
+              type="button"
+              onClick={() => patch({ objectFit: fit.value })}
+              aria-pressed={imageFit(image) === fit.value}
+              className={CHIP(imageFit(image) === fit.value)}
+              title={fit.value === 'fill' ? 'Stretch may distort the picture' : fit.label}
+            >
+              {fit.label}
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-[10.5px] text-slate-600">
+          <input
+            type="checkbox"
+            checked={image.aspectRatioLocked !== false}
+            onChange={(event) => patch({ aspectRatioLocked: event.target.checked })}
+            className="accent-[#6e56cf]"
+          />
+          Lock frame proportions
+        </label>
+        <div>
+          <div className="mb-0.5 flex justify-between text-[10px] text-slate-500">
+            <span>Image zoom</span>
+            <span>{(image.imageScale ?? 1).toFixed(2)}×</span>
+          </div>
+          <input
+            type="range"
+            min={100}
+            max={250}
+            value={Math.round((image.imageScale ?? 1) * 100)}
+            onChange={(event) => patch({ imageScale: Number(event.target.value) / 100 })}
+            className="w-full accent-[#6e56cf]"
+            aria-label="Image zoom"
+          />
         </div>
       </Card>
 

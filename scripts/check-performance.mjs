@@ -83,7 +83,13 @@ const BUDGET = {
    * remains 520 kB and is the user-facing load budget; this small allowance accounts only for
    * the separately fetched panel, not extra startup work.
    */
-  jsGzip: 814 * 1024,
+  /**
+   * Raised 814 → 815 kB for the unified image-frame controls: the shared eight-handle ratio
+   * constraint and the matching Picture Panel / Inspector fit and proportion controls add
+   * 0.7 kB gzip across the complete chunk set. The entry, startup, and catalogue-specific
+   * budgets remain unchanged and passed; this allowance is for the small aggregate code cost.
+   */
+  jsGzip: 815 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 176 * 1024,

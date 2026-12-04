@@ -1,5 +1,5 @@
 import type { TextElement } from '../types/publisher';
-import { textBoxContentHeight } from './textBoxGrowth';
+import { growPatchToHold, textBoxContentHeight } from './textBoxGrowth';
 
 /** Drag context handed over by the selection box (structurally typed). */
 export interface TextResizeMeta {
@@ -10,17 +10,16 @@ export interface TextResizeMeta {
 }
 
 /**
- * Text boxes behave like type, not like picture frames. Resizing one should
- * never leave the words clipped:
+ * One resize rule for every handle:
  *
- * - corner handles scale the *type* with the box (Canva behaviour), so the
- *   block keeps its proportions at any size;
- * - side handles change the measure, so the text rewraps and the frame grows
- *   downwards if the new measure needs more lines;
- * - either way the box ends up in "shrink to fit", so later typing can't
- *   overflow it either.
+ * - corner handles scale the type proportionally with the frame;
+ * - side handles change the measure and reflow the words;
+ * - vertical handles change the requested frame height, but cannot cut off
+ *   content at the chosen type size;
+ * - the frame never silently enables shrink-to-fit. That remains an explicit
+ *   user setting in the Text panel.
  *
- * `autoSizeText === false` opts an element back into plain frame resizing.
+ * autoSizeText === false opts an element back into plain frame resizing.
  */
 export function resizeTextBox(
   el: TextElement,
@@ -32,25 +31,23 @@ export function resizeTextBox(
 
   const handle = meta?.handle ?? '';
   const isCorner = handle.length === 2;
+  let next: TextElement = { ...el, x, y, width, height };
 
   if (isCorner && meta && meta.startWidth > 0 && meta.startHeight > 0) {
     const scale = Math.min(width / meta.startWidth, height / meta.startHeight);
     const startSize = meta.startFontSize ?? el.fontSize;
     const fontSize = Math.min(400, Math.max(6, Math.round(startSize * scale * 10) / 10));
-    return { x, y, width, height, fontSize, autoFit: 'shrink' };
+    next = { ...next, fontSize };
   }
 
-  // Side handles change the measure only: rewrap, then let the frame grow if
-  // the new measure needs more lines. It never collapses a deliberately tall
-  // box, so vertical centring and fixed layouts survive. The height is the same
-  // one `utils/textBoxGrowth` uses, so dragging a handle and typing into the box
-  // cannot disagree about how tall the words are.
-  if (handle === '' || handle === 'e' || handle === 'w') {
-    // Height is handed over as a large number so the *measure* decides the wrap; only the
-    // width is being dragged.
-    const needed = textBoxContentHeight({ ...el, width, height: 100000 });
-    return { x, y, width, height: Math.max(height, needed), autoFit: 'shrink' };
-  }
+  // Shrink-to-fit is an explicit user choice. Resizing must not turn it on
+  // behind the user's back, but it should continue to work when already on.
+  if (el.autoFit === 'shrink') return next;
 
-  return { x, y, width, height, autoFit: 'shrink' };
+  // Measure at the chosen type size. This applies to side, corner and vertical
+  // handles alike: no manual resize may leave words clipped.
+  const needed = textBoxContentHeight({ ...next, height: Math.max(height, 100000) });
+  const finalHeight = Math.max(height, needed);
+  const grown = growPatchToHold(next, finalHeight);
+  return { ...grown, x, width, height: finalHeight, ...(isCorner ? { fontSize: next.fontSize } : {}) };
 }
