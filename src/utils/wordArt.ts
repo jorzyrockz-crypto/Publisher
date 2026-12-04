@@ -213,8 +213,8 @@ export function wordArtClassName(style?: WordArtStyle): string {
 export function wordArtPickerOptions(): WordArtOption[] {
   // New styles first, then the catalogue order. "Standard Text" stays at the very top: it is the
   // way out of a style, not a style.
-  const fresh = WORD_ART_STYLES.filter((style) => style.isNew);
-  const rest = WORD_ART_STYLES.filter((style) => !style.isNew);
+  const fresh = WORD_ART_GALLERY_STYLES.filter((style) => style.isNew);
+  const rest = WORD_ART_GALLERY_STYLES.filter((style) => !style.isNew);
   return [{ id: 'none', label: 'Standard Text', className: 'text-slate-700' }, ...fresh, ...rest];
 }
 
