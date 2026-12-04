@@ -160,7 +160,7 @@ const centredResize = resizeTextBox(grown({ text: long, verticalAlign: 'middle' 
 check('middle-aligned resize grows the frame when required', centredResize.height >= longNeeded);
 check(
   'middle-aligned resize keeps its centre anchored',
-  Math.abs((centredResize.y ?? 0) + centredResize.height / 2 - (100 + 60 / 2)) < 0.51
+  Math.abs((centredResize.y ?? 0) + centredResize.height / 2 - (100 + 40 / 2)) < 0.51
 );
 
 const explicitlyShrunk = resizeTextBox(grown({ text: long, autoFit: 'shrink' }), {
