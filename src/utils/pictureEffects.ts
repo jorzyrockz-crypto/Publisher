@@ -21,16 +21,17 @@ export function computeAspectCropUpdates(
   maxPageWidth: number,
   maxPageHeight: number
 ): Partial<ImageElement> {
-  const newW = Math.min(el.width, maxPageWidth - el.x);
-  let newH = Math.max(32, Math.round(newW / targetRatio));
-  let finalW = newW;
-  if (el.y + newH > maxPageHeight) {
-    newH = Math.max(32, maxPageHeight - el.y);
-    finalW = Math.max(32, Math.round(newH * targetRatio));
-  }
+  if (!Number.isFinite(targetRatio) || targetRatio <= 0) return {};
+  const availableWidth = Math.max(1, maxPageWidth - el.x);
+  const availableHeight = Math.max(1, maxPageHeight - el.y);
+  const desiredWidth = Math.min(el.width, availableWidth);
+  const desiredHeight = desiredWidth / targetRatio;
+  const fitScale = Math.min(1, availableHeight / Math.max(1, desiredHeight));
+  const width = Math.max(1, Math.round(desiredWidth * fitScale));
+  const height = Math.max(1, Math.round(width / targetRatio));
   return {
-    width: finalW,
-    height: newH,
+    width,
+    height,
     objectFit: 'cover',
     aspectRatioLocked: true,
   };
