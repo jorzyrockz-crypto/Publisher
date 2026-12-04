@@ -2,7 +2,7 @@
  * Image frame and resize rules: one frame ratio across all eight handles,
  * with Shift/freeform as an explicit override.
  */
-import { resizeImageFrame, fittedSize, imageContentRect, panRoom } from '../src/utils/imageFrame.ts';
+import { resizeImageFrame, fittedSize, imageContentRect, panRoom, imageMaskClip, IMAGE_MASK_SHAPES } from '../src/utils/imageFrame.ts';
 import { computeAspectCropUpdates } from '../src/utils/pictureEffects.ts';
 
 let failures = 0;
@@ -35,6 +35,23 @@ check('south handle anchors top edge', south.y === start.y);
 check('south handle centres width change', close(south.x + south.width / 2, start.x + start.width / 2));
 const free = resizeImageFrame({ x: 100, y: 80, width: 300, height: 170 }, start, 'se', false);
 check('freeform override preserves requested rectangle', free.width === 300 && free.height === 170);
+
+for (const unusual of [
+  { x: 0, y: 0, width: 300, height: 20 },
+  { x: 0, y: 0, width: 20, height: 300 },
+]) {
+  const resized = resizeImageFrame(
+    { ...unusual, width: unusual.width * 0.1, height: unusual.height * 0.1 },
+    unusual,
+    'e',
+    true
+  );
+  check('minimum size keeps extreme image ratio', close(resized.width / resized.height, unusual.width / unusual.height));
+}
+for (const maskShape of IMAGE_MASK_SHAPES) {
+  const clip = imageMaskClip({ width: 160, height: 120, maskShape });
+  check(`mask ${maskShape} has a matching frame clip`, maskShape === 'none' ? clip === undefined : Boolean(clip));
+}
 
 const crop = computeAspectCropUpdates(
   { ...start, type: 'image', id: 'img', src: 'photo.jpg' },
