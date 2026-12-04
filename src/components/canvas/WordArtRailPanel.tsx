@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlignCenter,
   RotateCcw,
@@ -9,7 +9,7 @@ import {
   Waves,
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { WORD_ART_STYLES, resolveWordArtConfig, wordArtHasOverrides } from '../../utils/wordArt';
+import { WORD_ART_GALLERY_STYLES, resolveWordArtConfig, wordArtHasOverrides } from '../../utils/wordArt';
 import { wordArtFacePatch } from '../../constants/wordArtFonts';
 import { wordArtConfigPatch } from '../../utils/wordArtConfigWrite';
 import type { TextElement, WordArtCustomConfig, WordArtCurveType } from '../../types/publisher';
@@ -130,6 +130,7 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
 
   // One drag, one undo step: the flag keeps a keyboard nudge and a pointer drag from opening two.
   const dragging = useRef(false);
+  const [presetQuery, setPresetQuery] = useState('');
   const startDrag = () => {
     if (dragging.current) return;
     dragging.current = true;
@@ -159,6 +160,9 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
   const config = resolveWordArtConfig(selected);
   const preset = WORD_ART_STYLES.find((style) => style.id === selected.wordArtStyle);
   const customised = wordArtHasOverrides(selected.wordArtConfig);
+  const visiblePresets = WORD_ART_GALLERY_STYLES.filter((style) =>
+    style.label.toLowerCase().includes(presetQuery.trim().toLowerCase())
+  );
   const section = textControlSection;
 
   /**
@@ -210,7 +214,7 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
       {section === 'wordart-presets' && (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <span className={SECTION_LABEL}>Presets · {WORD_ART_STYLES.length}</span>
+            <span className={SECTION_LABEL}>Presets · {WORD_ART_GALLERY_STYLES.length}</span>
             {customised && (
               <span className="text-[10px] font-semibold text-[#6e56cf]">customised</span>
             )}
@@ -218,8 +222,16 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
           <p className="text-[11px] leading-snug text-[#6a7682]">
             A preset is a starting point. Picking one applies its typeface and clears your overrides.
           </p>
+          <input
+            type="search"
+            value={presetQuery}
+            onChange={(event) => setPresetQuery(event.target.value)}
+            placeholder="Find a style…"
+            aria-label="Search WordArt styles"
+            className="h-8 w-full rounded-[8px] border border-[#e5e9ee] bg-white px-2.5 text-[11px] outline-none focus:border-[#b3a4f2] focus:ring-2 focus:ring-[#6e56cf]/10"
+          />
           <div className="grid grid-cols-2 gap-2">
-            {[...WORD_ART_STYLES]
+            {[...visiblePresets]
               .sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew))
               .map((style) => {
                 const active = style.id === selected.wordArtStyle;
@@ -255,6 +267,9 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
                 );
               })}
           </div>
+          {visiblePresets.length === 0 && (
+            <p className="py-3 text-center text-[11px] text-[#89939e]">No styles match “{presetQuery}”.</p>
+          )}
         </div>
       )}
 
