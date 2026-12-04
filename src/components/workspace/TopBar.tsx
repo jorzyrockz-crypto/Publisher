@@ -5,7 +5,7 @@ import { openShortcutsModal } from '../../utils/uiEvents';
 import { exportToPdf } from '../../utils/pdfExport';
 import { StudioPressLogo } from '../common/StudioPressLogo';
 import {
-  Save, Undo2, Redo2, FileDown, Search, FileText, ArrowRight, Command, Star, Copy, Trash2, Layers, SlidersHorizontal,
+  Save, Undo2, Redo2, FileDown, Search, FileText, ArrowRight, Command,
 } from 'lucide-react';
 
 type CommandCategory = 'Insert' | 'Design' | 'Manage' | 'Publish' | 'Help';
@@ -14,8 +14,6 @@ type StudioCommand = { id: string; label: string; category: CommandCategory; key
 export const TopBar: React.FC = () => {
   const {
     project, canUndo, canRedo, undo, redo, setIsBackstageOpen,
-    selectedElementIds, duplicateSelectedElements, deleteSelectedElements,
-    groupSelected, setIsRightPanelOpen, setRightPanelTab,
     addTextBox, addShape, addQRCode, addPageNumberToken,
     isEditingMaster, setIsEditingMaster, setIsMailMergeOpen,
     setIsWordArtModalOpen, setIsTarpapelModalOpen, setIsAIImageModalOpen,
@@ -25,23 +23,6 @@ export const TopBar: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
-    try {
-      const stored = window.localStorage.getItem('publisher.commandCenter.favorites');
-      if (!stored) return [];
-      const parsed: unknown = JSON.parse(stored);
-      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
-    } catch {
-      return [];
-    }
-  });
-  useEffect(() => {
-    try {
-      window.localStorage.setItem('publisher.commandCenter.favorites', JSON.stringify(favoriteIds));
-    } catch {
-      // Local storage may be unavailable in private or restricted browsing modes.
-    }
-  }, [favoriteIds]);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchRootRef = useRef<HTMLDivElement>(null);
 
@@ -116,30 +97,7 @@ export const TopBar: React.FC = () => {
     setIsBackstageOpen, openBackstage, project,
   ]);
 
-  const validFavoriteIds = useMemo(
-    () => favoriteIds.filter((id) => commands.some((item) => item.id === id)),
-    [favoriteIds, commands],
-  );
-  const filteredCommands = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return commands;
-    return commands.filter((item) =>
-      [item.label, item.category, item.keywords].toLowerCase().includes(query)
-    );
-  }, [commands, searchQuery]);
-  const displayedCommands = useMemo(() => {
-    if (searchQuery.trim()) return filteredCommands;
-    const pinned = validFavoriteIds
-      .map((id) => commands.find((item) => item.id === id))
-      .filter((item): item is StudioCommand => Boolean(item));
-    return [...pinned, ...commands.filter((item) => !validFavoriteIds.includes(item.id))];
-  }, [commands, filteredCommands, searchQuery, validFavoriteIds]);
-
-  const toggleFavorite = (id: string) => {
-    setFavoriteIds((current) => current.includes(id)
-      ? current.filter((favoriteId) => favoriteId !== id)
-      : [...current, id]);
-  };
+  const displayedCommands = filteredCommands;
 
   useEffect(() => setActiveIndex(0), [searchQuery]);
 
@@ -224,7 +182,7 @@ export const TopBar: React.FC = () => {
         {isSearchOpen && (
           <div id="publisher-command-results" role="dialog" aria-label="Command results" className="absolute top-full left-1/2 -translate-x-1/2 w-[min(420px,calc(100vw-16px))] sm:left-auto sm:translate-x-0 sm:w-[min(420px,calc(100vw-24px))] mt-1.5 bg-white border border-[#e5e9ee] rounded-[12px] shadow-[0_12px_36px_rgba(28,44,58,0.16)] p-1.5 z-50 text-[#161a22] max-h-[min(70vh,560px)] overflow-y-auto">
             <div className="flex items-center justify-between px-2 py-1.5">
-              <span className="text-[9px] font-bold text-[#6a7682] uppercase tracking-[0.09em]">{searchQuery.trim() ? 'Search results' : validFavoriteIds.length ? 'Pinned first · All commands' : 'All commands'}</span>
+              <span className="text-[9px] font-bold text-[#6a7682] uppercase tracking-[0.09em]">{searchQuery.trim() ? 'Search results' : 'All commands'}</span>
               <span className="text-[9px] text-[#9aa4af]">{filteredCommands.length} available</span>
             </div>
             {displayedCommands.length ? displayedCommands.map((item, index) => (
@@ -244,13 +202,7 @@ export const TopBar: React.FC = () => {
                   </span>
                   <ArrowRight size={13} className="text-[#a0a8b2] flex-shrink-0" />
                 </button>
-                <button
-                  type="button"
-                  aria-label={favoriteIds.includes(item.id) ? `Unpin ${item.label}` : `Pin ${item.label}`}
-                  title={favoriteIds.includes(item.id) ? 'Remove from pinned commands' : 'Pin command for quick access'}
-                  onClick={() => toggleFavorite(item.id)}
-                  className="p-2 rounded hover:bg-[#f4f2ff] text-[#8a94a0] hover:text-[#6e56cf] cursor-pointer flex-shrink-0"
-                ><Star size={13} fill={favoriteIds.includes(item.id) ? 'currentColor' : 'none'} /></button>
+
               </div>
             )) : (
               <div className="px-3 py-6 text-center"><p className="text-[11px] font-semibold text-[#4a5661]">No matching commands</p><p className="text-[10px] text-[#8a94a0] mt-1">Try a tool name or action such as “background”, “QR” or “print”.</p></div>
@@ -261,43 +213,6 @@ export const TopBar: React.FC = () => {
       </div>
 
       <div className="flex items-center gap-1.5 flex-shrink-0">
-        {selectedElementIds.length > 0 && (
-          <div className="flex items-center gap-0.5 mr-0.5 pl-1.5 border-l border-[#e5e9ee]" role="toolbar" aria-label="Selected object actions">
-            <span className="hidden lg:inline text-[9px] text-[#8a94a0] font-medium px-1.5 whitespace-nowrap">
-              {selectedElementIds.length} selected
-            </span>
-            <button
-              type="button"
-              onClick={duplicateSelectedElements}
-              className="p-1.5 rounded-[7px] text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8] cursor-pointer"
-              title="Duplicate selection"
-              aria-label="Duplicate selection"
-            ><Copy size={14} /></button>
-            {selectedElementIds.length > 1 && (
-              <button
-                type="button"
-                onClick={groupSelected}
-                className="p-1.5 rounded-[7px] text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8] cursor-pointer"
-                title="Group selected objects"
-                aria-label="Group selected objects"
-              ><Layers size={14} /></button>
-            )}
-            <button
-              type="button"
-              onClick={() => { setRightPanelTab('inspector'); setIsRightPanelOpen(true); }}
-              className="p-1.5 rounded-[7px] text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8] cursor-pointer"
-              title="Open selection inspector"
-              aria-label="Open selection inspector"
-            ><SlidersHorizontal size={14} /></button>
-            <button
-              type="button"
-              onClick={deleteSelectedElements}
-              className="p-1.5 rounded-[7px] text-[#b42318] hover:bg-[#fff1f2] cursor-pointer"
-              title="Delete selection"
-              aria-label="Delete selection"
-            ><Trash2 size={14} /></button>
-          </div>
-        )}
         <button onClick={() => exportToPdf(project)} className="flex items-center gap-1 px-2 sm:px-3 py-1.5 bg-[#6e56cf] hover:bg-[#5c4bb8] active:scale-95 text-white rounded-[8px] font-semibold text-[11px] sm:text-xs transition shadow-2xs cursor-pointer" title="Export to PDF">
           <FileDown size={14} /><span className="hidden xs:inline">Export</span>
         </button>
