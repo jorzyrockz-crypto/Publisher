@@ -376,7 +376,7 @@ const PICTURE_COVERAGE = [
   ['drop shadow', /shadow: !shadowOn/],
   ['image source replacement', /Replace picture/],
   ['placeholder detach and clear', /detachImageFromPlaceholder[\s\S]*isPlaceholder/],
-  ['outline styling', /title=\"Outline width\"/],
+  ['outline styling', /aria-label=\"Outline width\"/],
   ['BorderArt frames', /BORDER_ART_OPTIONS\.map/],
   ['fit, zoom and pan', /PanControls[\s\S]*Image zoom/],
 ];
