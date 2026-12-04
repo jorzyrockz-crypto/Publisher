@@ -31,7 +31,7 @@ colour. The page and plain objects are covered by the left drawer already.
 | **Picture**<br>`PropertiesPanel.tsx:3939–4110` | · Print resolution at the placed size<br>· Smart recolour (follows the brand and the surface) | · Replace / detach / clear a placeholder<br>· Outline<br>· BorderArt frames<br>· Frame fit, zoom & pan<br>· X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Lock / hide<br>· Aspect-ratio crop<br>· Crop to shape (mask)<br>· Rotate inside the frame<br>· Background removal<br>· Filter & effect presets<br>· Colour & tone adjustments<br>· Image drop shadow |
 | **Table**<br>`card retired` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Table themes<br>· Header row & banded rows<br>· Add / remove rows<br>· Add / remove columns<br>· Header, alt-row and border colours<br>· Border width |
 | **QR code**<br>`card retired` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Format presets (URL · Wi-Fi · email · phone)<br>· Content<br>· Ink and paper colour |
-| **Any selection**<br>`PropertiesPanel.tsx:4729–4882` | · Blend mode | · Opacity slider<br>· Rotation & flip<br>· Lock<br>· Clip to shape<br>· Layer order |
+| **Any selection**<br>`PropertiesPanel.tsx:4111–4272` | · Blend mode | · Opacity slider<br>· Rotation & flip<br>· Lock<br>· Clip to shape<br>· Layer order |
 
 ## The reach matrix
 
