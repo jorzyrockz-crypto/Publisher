@@ -9,7 +9,7 @@ import {
   Waves,
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { WORD_ART_GALLERY_STYLES, resolveWordArtConfig, wordArtHasOverrides } from '../../utils/wordArt';
+import { WORD_ART_GALLERY_STYLES, WORD_ART_STYLES, resolveWordArtConfig, wordArtHasOverrides } from '../../utils/wordArt';
 import { wordArtFacePatch } from '../../constants/wordArtFonts';
 import { wordArtConfigPatch } from '../../utils/wordArtConfigWrite';
 import type { TextElement, WordArtCustomConfig, WordArtCurveType } from '../../types/publisher';
