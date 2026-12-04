@@ -2139,10 +2139,12 @@ export const WORD_ART_CONFIG_KEYS = [
   'outerStrokeColor',
   'outerStrokeWidth',
   'extrusionDepth',
+  'extrusionAngle',
   'extrusionColor',
   'shadowColor',
   'shadowBlur',
   'shadowOffsetY',
+  'shadowOffsetX',
   'curveType',
   'curveAmount',
 ] as const satisfies readonly (keyof WordArtCustomConfig)[];
@@ -2222,10 +2224,14 @@ export function resolveWordArtConfig(el: TextElement): ResolvedWordArtConfig {
     outerStrokeColor: paint?.outline?.color ?? '#0f172a',
     outerStrokeWidth: paint?.outline?.width ?? 0,
     extrusionDepth: extrusionDepthOf(paint),
+    extrusionAngle: paint?.extrusion
+      ? (Math.round((Math.atan2(paint.extrusion.dy, paint.extrusion.dx) * 180) / Math.PI) + 360) % 360
+      : 45,
     extrusionColor: paint?.extrusion?.endColor ?? '#475569',
     shadowColor: shadow.color,
     shadowBlur: shadow.blur,
     shadowOffsetY: shadow.dy,
+    shadowOffsetX: shadow.dx,
     curveType:
       legacyCurve !== 0
         ? legacyCurve > 0
@@ -2306,15 +2312,18 @@ export function resolveWordArtPaint(el: TextElement): WordArtPaint | undefined {
   }
 
   // ── 3D block ─────────────────────────────────────────────────────────────────────────────────
-  if (cfg.extrusionDepth !== undefined || cfg.extrusionColor !== undefined) {
+  if (cfg.extrusionDepth !== undefined || cfg.extrusionAngle !== undefined || cfg.extrusionColor !== undefined) {
     const depth = Math.max(0, Math.min(16, cfg.extrusionDepth ?? resolved.extrusionDepth));
     if (depth <= 0) {
       next.extrusion = undefined;
     } else {
       const steps = Math.max(1, Math.round(depth));
-      const [dirX, dirY] = base.extrusion
-        ? ([base.extrusion.dx, base.extrusion.dy] as [number, number])
-        : DEFAULT_EXTRUSION_DIR;
+      const angle = cfg.extrusionAngle ?? resolved.extrusionAngle;
+      const [dirX, dirY] = cfg.extrusionAngle !== undefined
+        ? [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)]
+        : base.extrusion
+          ? ([base.extrusion.dx, base.extrusion.dy] as [number, number])
+          : DEFAULT_EXTRUSION_DIR;
       const len = Math.hypot(dirX, dirY) || 1;
       const per = depth / steps;
       const end = cfg.extrusionColor ?? base.extrusion?.endColor ?? resolved.extrusionColor;
@@ -2337,13 +2346,14 @@ export function resolveWordArtPaint(el: TextElement): WordArtPaint | undefined {
   if (
     cfg.shadowColor !== undefined ||
     cfg.shadowBlur !== undefined ||
-    cfg.shadowOffsetY !== undefined
+    cfg.shadowOffsetY !== undefined ||
+    cfg.shadowOffsetX !== undefined
   ) {
     const source = seedShadowSource(base);
     const shadow: WordArtShadow = {
       // The horizontal offset is the preset's own: the control owns blur, vertical offset and colour, and
       // silently flattening a 4 px sideways shadow to 0 would be a change nobody asked for.
-      dx: source.dx,
+      dx: cfg.shadowOffsetX ?? resolved.shadowOffsetX,
       dy: cfg.shadowOffsetY ?? resolved.shadowOffsetY,
       blur: Math.max(0, Math.min(24, cfg.shadowBlur ?? resolved.shadowBlur)),
       color: cfg.shadowColor ?? resolved.shadowColor,
