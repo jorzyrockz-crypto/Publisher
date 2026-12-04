@@ -1,0 +1,139 @@
+name: Draft What's New after merge
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [master]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: whats-new-draft-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  draft-release-note:
+    if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Draft a reviewable What's New entry
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const pr = context.payload.pull_request;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const number = pr.number;
+            const branch = `automation/whats-new-pr-${number}`;
+            const path = `docs/whats-new-drafts/pr-${number}.md`;
+
+            // Skip changes that cannot reasonably be described as a user-facing release note.
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner, repo, pull_number: number, per_page: 100
+            });
+            const userFacing = files.filter(({ filename }) =>
+              !/^(\.github\/|docs\/|scripts\/|.*\.(test|spec)\.[^.]+$)/.test(filename) &&
+              !/(^|\/)(tests?|__tests__|fixtures?)(\/|$)/i.test(filename)
+            );
+
+            if (userFacing.length === 0) {
+              core.notice('No user-facing application files changed; no What's New draft was opened.');
+              return;
+            }
+
+            const safe = (value) => (value || '').trim();
+            const title = safe(pr.title) || 'Merged Publisher Studio update';
+            const summary = safe(pr.body)
+              .replace(/<!--([\s\S]*?)-->/g, '')
+              .replace(/^#+\s.*$/gm, '')
+              .replace(/^\s*[-*]\s+/gm, '')
+              .replace(/\r/g, '')
+              .trim()
+              .slice(0, 3500);
+
+            const fileList = userFacing.map(f => `- \`${f.filename}\` (+${f.additions}/-${f.deletions})`).join('\n');
+            const draft = [
+              `# What's New draft — PR #${number}`,
+              '',
+              '> **Review required.** This is a starting draft generated from the merged pull request. Confirm the user-visible behaviour, rewrite the copy in plain language, and only then promote it into `src/constants/whatsNewRelease.ts` and update `src/constants/currentRelease.ts`.',
+              '',
+              `## Suggested title`,
+              title.replace(/^\s*\[[^\]]+\]\s*/, ''),
+              '',
+              '## Suggested description',
+              summary || 'Describe what a Publisher Studio user can now do, what changed in the workflow, and any important limitation. Do not publish this placeholder.',
+              '',
+              '## Changed application files',
+              fileList,
+              '',
+              '## Release editor checklist',
+              '- [ ] Verify the behaviour in the merged implementation; do not infer features from filenames.',
+              '- [ ] Rewrite the title as a concise user benefit (no commit-message wording or trailing period).',
+              '- [ ] Explain what the user can do and where to find it in Publisher Studio.',
+              '- [ ] Remove internal implementation details and anything that is not user-visible.',
+              '- [ ] Add the item to an appropriate group in `whatsNewRelease.ts`; keep the current release at 3–7 items.',
+              '- [ ] Bump the release ID/label in `currentRelease.ts` when publishing a new release or patch.',
+              '- [ ] Run `npm run check:whatsnew`, typecheck, and production build.',
+              '',
+              '## Source',
+              `- Merged PR: ${pr.html_url}`,
+              `- Merge commit: ${pr.merge_commit_sha || 'not supplied'}`,
+              '',
+              '_Generated automatically after the merge. This draft does not change the live What's New panel._',
+              ''
+            ].join('\n');
+
+            // Idempotency: if the automation branch already exists (workflow retry), reuse its SHA.
+            let ref;
+            try {
+              ref = await github.rest.git.getRef({ owner, repo, ref: `heads/${branch}` });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              const base = await github.rest.repos.getBranch({ owner, repo, branch: 'master' });
+              await github.rest.git.createRef({
+                owner, repo, ref: `refs/heads/${branch}`, sha: base.data.commit.sha
+              });
+            }
+
+            let existing;
+            try {
+              existing = await github.rest.repos.getContent({ owner, repo, path, ref: branch });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+
+            await github.rest.repos.createOrUpdateFileContents({
+              owner, repo, path, branch,
+              message: `docs: draft What's New note for #${number}`,
+              content: Buffer.from(draft, 'utf8').toString('base64'),
+              ...(existing?.data?.sha ? { sha: existing.data.sha } : {})
+            });
+
+            const open = await github.rest.pulls.list({
+              owner, repo, state: 'open', head: `${owner}:${branch}`, base: 'master'
+            });
+            if (open.data.length) {
+              core.notice(`Updated existing draft PR #${open.data[0].number}.`);
+              return;
+            }
+
+            const created = await github.rest.pulls.create({
+              owner, repo,
+              title: `[What's New draft] ${title}`,
+              head: branch,
+              base: 'master',
+              draft: true,
+              body: [
+                `Automatic release-note draft for merged PR #${number}.`,
+                '',
+                'This PR is intentionally **draft-only**. It does not alter the live release panel until the copy is reviewed and deliberately promoted.',
+                '',
+                `Source PR: ${pr.html_url}`,
+                '',
+                'Please edit the draft file, then promote the approved note into the live release data and run the release-note checks.'
+              ].join('\n')
+            });
+            core.notice(`Opened What's New draft PR #${created.data.number}: ${created.data.html_url}`);
