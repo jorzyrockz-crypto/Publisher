@@ -55,6 +55,8 @@ interface ElementRendererProps {
   pageNumber?: number;
   totalPages?: number;
   onTextChange?: (newText: string) => void;
+  /** End the canvas edit session when the contentEditable loses focus. */
+  onTextEditEnd?: () => void;
   onTableCellChange?: (row: number, col: number, value: string) => void;
   onImageReplace?: (src: string, name?: string) => void;
   /** Which rendition of a template's artwork to paint. Previews draw pages at a few hundred
@@ -72,6 +74,7 @@ export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
     pageNumber = 1,
     totalPages = 1,
     onTextChange,
+    onTextEditEnd,
     onTableCellChange,
     onImageReplace,
     assetVariant = 'full',
@@ -87,6 +90,7 @@ export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
             pageNumber={pageNumber}
             totalPages={totalPages}
             onTextChange={onTextChange}
+            onTextEditEnd={onTextEditEnd}
           />
         );
       case 'shape':
@@ -148,6 +152,7 @@ export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
     prev.isSelected === next.isSelected &&
     prev.isEditing === next.isEditing &&
     prev.isPhotoEditing === next.isPhotoEditing &&
+    prev.onTextEditEnd === next.onTextEditEnd &&
     prev.pageNumber === next.pageNumber &&
     prev.totalPages === next.totalPages
 );
@@ -250,7 +255,8 @@ const TextRenderer: React.FC<{
   pageNumber: number;
   totalPages: number;
   onTextChange?: (t: string) => void;
-}> = ({ element, isEditing, pageNumber, totalPages, onTextChange }) => {
+  onTextEditEnd?: () => void;
+}> = ({ element, isEditing, pageNumber, totalPages, onTextChange, onTextEditEnd }) => {
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
 
@@ -449,6 +455,10 @@ const TextRenderer: React.FC<{
           const next = e.currentTarget.innerText;
           pendingTextRef.current = null;
           if (onTextChange && next !== element.text) onTextChange(next);
+          // Blurring ends the edit session as well as committing the text. Without this,
+          // Escape or a toolbar click leaves editingTextId latched and the object ignores
+          // the next click/drag as though it were still being edited.
+          onTextEditEnd?.();
         }}
         onKeyDown={(e) => {
           // Keep typing inside the box: no global shortcuts, Escape leaves edit mode.

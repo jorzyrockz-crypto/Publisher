@@ -114,6 +114,8 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
   const [activeAlignGuideH, setActiveAlignGuideH] = useState<number | undefined>();
   const [activeAlignGuideV, setActiveAlignGuideV] = useState<number | undefined>();
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
+  // A blur (including Escape) must close the contentEditable session, not merely remove focus.
+  const endTextEditing = React.useCallback(() => setEditingTextId(null), []);
   // Image whose frame is lifted so the photo can be moved inside it.
   const [editingPhotoId, setEditingPhotoId] = useState<string | null>(null);
   const [dragOverPlaceholderId, setDragOverPlaceholderId] = useState<string | null>(null);
@@ -1732,6 +1734,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
               isDropTarget={dragOverPlaceholderId === element.id}
               pageNumber={targetPageIndex + 1}
               totalPages={project.pages.length}
+              onTextEditEnd={endTextEditing}
               {...handlers}
             />
 
