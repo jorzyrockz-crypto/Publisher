@@ -65,9 +65,9 @@ const DESTINATIONS = {
     panel: 'Edit',
   },
   image: {
-    title: 'A picture panel (does not exist yet)',
-    blurb: 'Nothing on the left owns a picture. This is the largest single gap, and it needs a new pane.',
-    panel: '—',
+    title: 'Picture panel',
+    blurb: 'Image editing belongs in the left Edit drawer, beside the selected picture.',
+    panel: 'Edit',
   },
   stays: {
     title: 'Stays on the right',
@@ -208,19 +208,19 @@ const CASES = [
   {
     id: 'image',
     element: 'Picture',
-    range: [3939, 4728],
-    probe: 'Frame Fit, Zoom & Pan',
+    range: [3939, 4110],
+    probe: 'PrintResolution element',
     owns: [
       'Print resolution at the placed size',
-      'Replace / detach / clear a placeholder',
       'Smart recolour (follows the brand and the surface)',
+    ],
+    // Source management, outline, BorderArt and positioning have moved into PicturePanel. Print resolution
+    // and Smart Recolour remain here for now; the latter needs a deliberate Smart Colour integration pass.
+    moved: [
+      'Replace / detach / clear a placeholder',
       'Outline (0 px = none)',
       'BorderArt frames',
       'Frame fit, zoom & pan',
-    ],
-    // Step 1 of the move plan landed: `PicturePanel` is a picture's home on the left, and what is left in the
-    // Inspector is the sheet-scale work (print), the collage-scale work (frames) and the drag gestures.
-    moved: [
       'X/Y/W/H, rotation, opacity',
       'Arrange',
       'Align to page',
@@ -374,6 +374,11 @@ const PICTURE_COVERAGE = [
   ['colour and tone', /brightness.*contrast|TONES/s],
   ['background removal', /removeImageBackground/],
   ['drop shadow', /shadow: !shadowOn/],
+  ['image source replacement', /Replace picture/],
+  ['placeholder detach and clear', /detachImageFromPlaceholder[\\s\\S]*isPlaceholder/],
+  ['outline styling', /title=\"Outline width\"/],
+  ['BorderArt frames', /BORDER_ART_OPTIONS\\.map/],
+  ['fit, zoom and pan', /PanControls[\\s\\S]*Image zoom/],
 ];
 for (const [label, pattern] of PICTURE_COVERAGE) {
   check(`the picture panel covers ${label}`, pattern.test(PICTURE_PANEL), label);
