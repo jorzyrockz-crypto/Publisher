@@ -350,3 +350,55 @@ export function panFromDrag(
     panY: clamp(axis(current.panY, dy, box.height, fitted.height)),
   };
 }
+
+
+/**
+ * Resize an image frame while preserving its chosen frame ratio.
+ * Side handles keep the opposite side fixed and centre the secondary axis;
+ * corner handles keep the opposite corner fixed. Passing constrain=false
+ * leaves the raw rectangle untouched (the Shift-key freeform override).
+ */
+export function resizeImageFrame(
+  box: { x: number; y: number; width: number; height: number },
+  start: { x: number; y: number; width: number; height: number },
+  handle: string,
+  constrain = true
+): { x: number; y: number; width: number; height: number } {
+  if (!constrain || !handle) return box;
+  const ratio = start.width / Math.max(1, start.height);
+  if (!Number.isFinite(ratio) || ratio <= 0) return box;
+
+  const minWidth = 20;
+  const minHeight = 10;
+  let width = box.width;
+  let height = box.height;
+  let x = box.x;
+  let y = box.y;
+
+  if (handle.length === 2) {
+    const widthScale = Math.abs(width - start.width) / Math.max(1, start.width);
+    const heightScale = Math.abs(height - start.height) / Math.max(1, start.height);
+    const scale = Math.max(
+      Math.max(minWidth / Math.max(1, start.width), minHeight / Math.max(1, start.height)),
+      widthScale >= heightScale ? width / Math.max(1, start.width) : height / Math.max(1, start.height)
+    );
+    width = Math.max(minWidth, start.width * scale);
+    height = Math.max(minHeight, start.height * scale);
+    if (handle.includes('w')) x = start.x + start.width - width;
+    if (handle.includes('e')) x = start.x;
+    if (handle.includes('n')) y = start.y + start.height - height;
+    if (handle.includes('s')) y = start.y;
+  } else if (handle === 'e' || handle === 'w') {
+    width = Math.max(minWidth, width);
+    height = Math.max(minHeight, width / ratio);
+    x = handle === 'w' ? start.x + start.width - width : start.x;
+    y = start.y + (start.height - height) / 2;
+  } else if (handle === 'n' || handle === 's') {
+    height = Math.max(minHeight, height);
+    width = Math.max(minWidth, height * ratio);
+    y = handle === 'n' ? start.y + start.height - height : start.y;
+    x = start.x + (start.width - width) / 2;
+  }
+
+  return { x, y, width, height };
+}
