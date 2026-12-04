@@ -91,7 +91,9 @@ export function growPatchToHold(el: TextElement, height: number): Partial<TextEl
  * switching to a font with wider metrics and pasting a new size all end in the same arithmetic.
  */
 export function growTextBoxToFitContent(el: TextElement): Partial<TextElement> | null {
-  if (el.autoSizeText === false) return null;
+  // Shrink-to-fit is an explicit fixed-frame mode. Do not grow the frame while
+  // the renderer is scaling the type down to keep the words inside it.
+  if (el.autoSizeText === false || el.autoFit === 'shrink') return null;
   const needed = textBoxContentHeight(el);
   // Half a pixel of slack: `ceil` already over-estimates, and a box that grows by 1px on every
   // keystroke because of a rounding difference would creep down the page.
