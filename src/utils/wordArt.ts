@@ -2225,7 +2225,7 @@ export function resolveWordArtConfig(el: TextElement): ResolvedWordArtConfig {
     outerStrokeWidth: paint?.outline?.width ?? 0,
     extrusionDepth: extrusionDepthOf(paint),
     extrusionAngle: paint?.extrusion
-      ? (Math.round((Math.atan2(paint.extrusion.dy, paint.extrusion.dx) * 180) / Math.PI) + 360) % 360
+      ? ((Math.atan2(paint.extrusion.dy, paint.extrusion.dx) * 180) / Math.PI + 360) % 360
       : 45,
     extrusionColor: paint?.extrusion?.endColor ?? '#475569',
     shadowColor: shadow.color,
