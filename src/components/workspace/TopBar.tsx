@@ -97,6 +97,13 @@ export const TopBar: React.FC = () => {
     setIsBackstageOpen, openBackstage, project,
   ]);
 
+  const filteredCommands = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return query
+      ? commands.filter((item) => `${item.label} ${item.category} ${item.keywords}`.toLowerCase().includes(query))
+      : commands;
+  }, [commands, searchQuery]);
+
   const displayedCommands = filteredCommands;
 
   useEffect(() => setActiveIndex(0), [searchQuery]);
