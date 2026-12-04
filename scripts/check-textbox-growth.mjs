@@ -104,6 +104,39 @@ const resized = resizeTextBox(grown({ text: long }), { x: 100, y: 100, width: 32
   startHeight: 60,
 });
 check('side-handle resize agrees with typing', resized.height === longPatch?.height, `${resized.height} vs ${longPatch?.height}`);
+check('side-handle resize does not silently enable shrink-to-fit', resized.autoFit === undefined);
+
+const cornerResized = resizeTextBox(base, { x: 100, y: 100, width: 640, height: 120 }, {
+  handle: 'se',
+  startWidth: 320,
+  startHeight: 60,
+  startFontSize: 16,
+});
+check('corner resize scales the type proportionally', cornerResized.fontSize === 32, String(cornerResized.fontSize));
+check('corner resize does not silently enable shrink-to-fit', cornerResized.autoFit === undefined);
+check(
+  'corner resize keeps the full text inside the resized frame',
+  cornerResized.height >= textBoxContentHeight({ ...base, ...cornerResized }),
+  String(cornerResized.height)
+);
+
+const verticalResized = resizeTextBox(grown({ text: long }), { x: 100, y: 100, width: 320, height: 40 }, {
+  handle: 's',
+  startWidth: 320,
+  startHeight: 60,
+});
+check(
+  'vertical resize cannot make the text overflow its frame',
+  verticalResized.height >= longNeeded,
+  `${verticalResized.height} vs ${longNeeded}`
+);
+check('vertical resize does not silently enable shrink-to-fit', verticalResized.autoFit === undefined);
+
+const explicitlyShrunk = resizeTextBox(grown({ text: long, autoFit: 'shrink' }), {
+  x: 100, y: 100, width: 320, height: 60,
+}, { handle: 'e', startWidth: 320, startHeight: 60 });
+check('an explicit shrink-to-fit choice is preserved', explicitlyShrunk.autoFit === 'shrink');
+
 
 // 7. A box that declares itself a fixed frame (autoSizeText false) still resizes by hand.
 const fixedFrame = resizeTextBox(
