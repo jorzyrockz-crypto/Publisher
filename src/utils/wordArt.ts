@@ -183,6 +183,24 @@ export const WORD_ART_STYLES: WordArtOption[] = [
   { id: 'portfolio-indigo', label: 'Modern Indigo Ink', className: 'wordart-portfolio-indigo' },
 ];
 
+// These presets share the exact same lettering, die-cut rim and keyline. Keep their IDs and paint
+// specs registered so existing documents still render, but offer one representative in the gallery.
+// Users can recolour that representative in the Fill controls instead of choosing a near-duplicate.
+const GALLERY_COLORWAY_DUPLICATES = new Set<WordArtStyle>([
+  'cartoon-bubble-pink',
+  'cartoon-bubble-magenta',
+  'cartoon-bubble-cyan',
+  'cartoon-bubble-purple',
+  'cartoon-body-black',
+  'champs-level-beginning',
+  'champs-level-transitional',
+]);
+
+/** Curated presets shown to users; legacy colourways remain renderable for existing documents. */
+export const WORD_ART_GALLERY_STYLES: WordArtOption[] = WORD_ART_STYLES.filter(
+  (style) => !GALLERY_COLORWAY_DUPLICATES.has(style.id)
+);
+
 const BY_ID = new Map<string, WordArtOption>(WORD_ART_STYLES.map((s) => [s.id, s]));
 
 /** The CSS class that paints a style, or '' for plain text. */
