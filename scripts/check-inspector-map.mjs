@@ -707,7 +707,7 @@ const render = () => {
     ['Page', 'yes, for setup', 'gradients, patterns, brand kit card, per-side margins'],
     ['Text', 'half — typography is here', 'case/OpenType, script, drop cap, text effects, curved text, WordArt presets, frame'],
     ['Shape', 'geometry, paint, outline, label', 'shadow, glow, stroke cap, diagram steps'],
-    ['Picture', 'crop, mask, style, tone, shadow', 'print resolution, BorderArt frames, fit/zoom/pan, placeholder swap'],
+    ['Picture', 'source, crop, mask, fit/zoom/pan, outline, BorderArt, style, tone, shadow', 'print resolution, Smart Recolour'],
     ['Table', 'yes', 'nothing — the Inspector card is retired'],
     ['QR', 'yes', 'nothing — the Inspector card is retired, size and position are the drawer’s too'],
     ['Sticker', 'colour only', 'contour border, finish, tilt, recolour, background removal'],
@@ -718,10 +718,10 @@ const render = () => {
 
   lines.push('## A move order that does not leave holes');
   lines.push('');
-  lines.push('1. ~~**Picture panel**~~ — **done** (`src/components/workspace/PicturePanel.tsx`): crop to a ratio,');
-  lines.push('   crop to a shape, rotate, remove the background, filter presets, the seven tone sliders and the');
-  lines.push('   drop shadow now sit in the drawer, under the picture. The Inspector keeps print resolution,');
-  lines.push('   BorderArt frames, fit/zoom/pan and the placeholder swap.');
+  lines.push('1. **Picture panel — first migration slice** (`src/components/workspace/PicturePanel.tsx`): source');
+  lines.push('   replacement, placeholder detach/clear, outline, BorderArt, fit, zoom and pan now join crop, masks,');
+  lines.push('   rotation, background removal, filters, tone and shadow in the Edit drawer. Print resolution and');
+  lines.push('   Smart Recolour remain in the Inspector pending the dedicated Smart Colour integration.');
   lines.push('2. ~~**Table & QR**~~ — **done** (`TablePanel.tsx`, `QrPanel.tsx`): themes, header/banding, rows and');
   lines.push('   columns, border width; and for a QR its content, the four presets and the ink/paper pair. Both');
   lines.push('   colour them through the Smart Colour panel rather than a popover, which is what `check:colour-panel`');
@@ -752,6 +752,7 @@ const render = () => {
   lines.push('## Deliberately not moving');
   lines.push('');
   lines.push('· **Print resolution and the CMYK pre-flight** — they are about the sheet, and the sheet is what the');
+  lines.push('· **Smart Recolour** — it remains in the Inspector until it is wired into the shared Smart Colour panel.');
   lines.push('  right side is beside.');
   lines.push('· **Design ideas** — a suggestion surface, not a property one.');
   lines.push('· **The Inspector itself** — it stays as the long tail. The goal is that a beginner never *needs* it,');
