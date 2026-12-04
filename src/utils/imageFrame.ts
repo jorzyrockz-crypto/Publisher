@@ -389,13 +389,23 @@ export function resizeImageFrame(
     if (handle.includes('n')) y = start.y + start.height - height;
     if (handle.includes('s')) y = start.y;
   } else if (handle === 'e' || handle === 'w') {
-    width = Math.max(minWidth, width);
-    height = Math.max(minHeight, width / ratio);
+    const scale = Math.max(
+      width / Math.max(1, start.width),
+      minWidth / Math.max(1, start.width),
+      minHeight / Math.max(1, start.height)
+    );
+    width = start.width * scale;
+    height = start.height * scale;
     x = handle === 'w' ? start.x + start.width - width : start.x;
     y = start.y + (start.height - height) / 2;
   } else if (handle === 'n' || handle === 's') {
-    height = Math.max(minHeight, height);
-    width = Math.max(minWidth, height * ratio);
+    const scale = Math.max(
+      height / Math.max(1, start.height),
+      minWidth / Math.max(1, start.width),
+      minHeight / Math.max(1, start.height)
+    );
+    width = start.width * scale;
+    height = start.height * scale;
     y = handle === 'n' ? start.y + start.height - height : start.y;
     x = start.x + (start.width - width) / 2;
   }
