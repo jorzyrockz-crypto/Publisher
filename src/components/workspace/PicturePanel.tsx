@@ -1,7 +1,7 @@
 import React from 'react';
 import { Crop, Eraser, ImageIcon, Loader2, RotateCw } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { CROP_RATIO_PRESETS, FILTER_EFFECT_PRESETS, computeAspectCropUpdates } from '../../utils/pictureEffects';
+import { FILTER_EFFECT_PRESETS, computeAspectCropUpdates } from '../../utils/pictureEffects';
 import { IMAGE_MASK_SHAPES, imageFit } from '../../utils/imageFrame';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import { DrawerCard as Card } from './DrawerCard';
