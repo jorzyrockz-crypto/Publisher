@@ -32,7 +32,18 @@ export function computeAspectCropUpdates(
   return {
     width,
     height,
+    // A ratio crop is a rectangular crop. Remove any prior shape/custom path
+    // mask so an earlier diamond, circle, or freeform clip cannot survive.
+    maskShape: 'none',
+    clipPathD: undefined,
+    clipBaseWidth: undefined,
+    clipBaseHeight: undefined,
+    // Start each preset from a predictable full-frame crop. Carrying zoom/pan
+    // from a previous frame can expose empty areas after the frame changes.
     objectFit: 'cover',
+    imageScale: 1,
+    panX: 0,
+    panY: 0,
     aspectRatioLocked: true,
   };
 }

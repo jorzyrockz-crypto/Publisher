@@ -62,6 +62,10 @@ const crop = computeAspectCropUpdates(
 check('ratio crop locks proportions', crop.aspectRatioLocked === true);
 check('ratio crop sets requested frame ratio', close((crop.width ?? 0) / (crop.height ?? 1), 16 / 9));
 check('ratio crop remains inside page bounds', start.x + (crop.width ?? 0) <= 500 && start.y + (crop.height ?? 0) <= 250);
+check('ratio crop clears prior shape mask', crop.maskShape === 'none');
+check('ratio crop clears custom clip path', crop.clipPathD === undefined && crop.clipBaseWidth === undefined && crop.clipBaseHeight === undefined);
+check('ratio crop resets zoom and pan', crop.imageScale === 1 && crop.panX === 0 && crop.panY === 0);
+check('ratio crop fills the frame proportionally', crop.objectFit === 'cover');
 
 const contain = fittedSize({ width: 200, height: 100 }, { width: 100, height: 100 }, 'contain');
 check('contain preserves the whole image', contain.width === 100 && contain.height === 100);
