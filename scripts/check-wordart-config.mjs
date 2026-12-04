@@ -24,6 +24,7 @@ import {
   resolveWordArtCurve,
   resolveWordArtPaint,
   WORD_ART_CONFIG_KEYS,
+  WORD_ART_GALLERY_STYLES,
   WORD_ART_STYLES,
   wordArtCss,
   wordArtHasOverrides,
@@ -75,6 +76,25 @@ const element = (patch = {}) => ({
 });
 
 const styles = WORD_ART_STYLES.filter((style) => style.id !== 'none');
+const hiddenColorways = [
+  'cartoon-bubble-pink',
+  'cartoon-bubble-magenta',
+  'cartoon-bubble-cyan',
+  'cartoon-bubble-purple',
+  'cartoon-body-black',
+  'champs-level-beginning',
+  'champs-level-transitional',
+];
+check(
+  'gallery omits color-only duplicates while keeping the base treatments',
+  hiddenColorways.every((id) => !WORD_ART_GALLERY_STYLES.some((style) => style.id === id)) &&
+    WORD_ART_GALLERY_STYLES.some((style) => style.id === 'cartoon-bubble-blue') &&
+    WORD_ART_GALLERY_STYLES.some((style) => style.id === 'champs-level-emergent')
+);
+check(
+  'hidden legacy colorways retain their renderer paint specs',
+  hiddenColorways.every((id) => WORD_ART_STYLES.some((style) => style.id === id) && Boolean(wordArtPaint(id)))
+);
 
 // ── 1. The seed describes the preset ─────────────────────────────────────────────────────────────
 check('every style has a paint spec', styles.every((style) => Boolean(wordArtPaint(style.id))));

@@ -15,7 +15,7 @@
  */
 
 import type { WordArtStyle } from '../types/publisher';
-import { WORD_ART_STYLES } from './wordArt';
+import { WORD_ART_GALLERY_STYLES } from './wordArt';
 
 export type TypeTone = 'elegant' | 'bold' | 'playful';
 
@@ -55,8 +55,8 @@ export const TONE_OPTIONS: { id: TypeTone; label: string }[] = [
   { id: 'playful', label: 'Playful' },
 ];
 
-const VALID_STYLE_IDS = new Set<string>(WORD_ART_STYLES.map((style) => style.id));
-const STYLE_LABELS = new Map(WORD_ART_STYLES.map((style) => [style.id, style.label]));
+const VALID_STYLE_IDS = new Set<string>(WORD_ART_GALLERY_STYLES.map((style) => style.id));
+const STYLE_LABELS = new Map(WORD_ART_GALLERY_STYLES.map((style) => [style.id, style.label]));
 
 export function styleLabel(styleId: WordArtStyle): string {
   return STYLE_LABELS.get(styleId) ?? styleId;
@@ -163,7 +163,7 @@ export function buildOfflineIdeas(request: TypeIdeaRequest): TypeIdea[] {
 }
 
 function buildPrompt(request: TypeIdeaRequest, count: number): string {
-  const styleList = WORD_ART_STYLES.map((style) => `${style.id} (${style.label})`).join(', ');
+  const styleList = WORD_ART_GALLERY_STYLES.map((style) => `${style.id} (${style.label})`).join(', ');
   return [
     'You are a typographic art director for a print design app.',
     `Topic: ${request.topic}.`,
