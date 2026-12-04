@@ -1,4 +1,4 @@
-import { BorderArtStyle, ImageElement, ImageEffectPreset } from '../types/publisher';
+import type { BorderArtStyle, ImageElement, ImageEffectPreset } from '../types/publisher';
 
 export interface CropRatioPreset {
   id: string;
