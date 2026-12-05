@@ -354,9 +354,9 @@ export function panFromDrag(
 
 /**
  * Resize an image frame while preserving its chosen frame ratio.
- * Side handles keep the opposite side fixed and centre the secondary axis;
- * corner handles keep the opposite corner fixed. Passing constrain=false
- * leaves the raw rectangle untouched (the Shift-key freeform override).
+ * Corner handles keep the diagonally opposite corner fixed. Side handles
+ * keep the opposite edge fixed and centre the secondary axis. Passing
+ * constrain=false leaves the raw rectangle untouched (the Shift-key override).
  */
 export function resizeImageFrame(
   box: { x: number; y: number; width: number; height: number },
@@ -376,11 +376,18 @@ export function resizeImageFrame(
   let y = box.y;
 
   if (handle.length === 2) {
-    const widthScale = Math.abs(width - start.width) / Math.max(1, start.width);
-    const heightScale = Math.abs(height - start.height) / Math.max(1, start.height);
+    const widthChange = Math.abs(width - start.width) / Math.max(1, start.width);
+    const heightChange = Math.abs(height - start.height) / Math.max(1, start.height);
+    // Follow the axis the pointer moved most, proportionally. Using the signed size
+    // (rather than the absolute delta) lets a corner shrink as naturally as it grows.
+    const scaleFromWidth = widthChange >= heightChange;
+    const requestedScale = scaleFromWidth
+      ? width / Math.max(1, start.width)
+      : height / Math.max(1, start.height);
     const scale = Math.max(
-      Math.max(minWidth / Math.max(1, start.width), minHeight / Math.max(1, start.height)),
-      widthScale >= heightScale ? width / Math.max(1, start.width) : height / Math.max(1, start.height)
+      minWidth / Math.max(1, start.width),
+      minHeight / Math.max(1, start.height),
+      requestedScale
     );
     width = Math.max(minWidth, start.width * scale);
     height = Math.max(minHeight, start.height * scale);
