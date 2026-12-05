@@ -299,6 +299,14 @@
       "quality": 78,
       "thumbBytes": 11874
     },
+    "assets/cliparts/school/clip-corner-maroon-gold.png": {
+      "bytes": 92193,
+      "width": 768,
+      "height": 768,
+      "thumb": "assets/cliparts/school/thumbs/clip-corner-maroon-gold.webp",
+      "quality": 78,
+      "thumbBytes": 6318
+    },
     "assets/cliparts/school/clip-corner-navy-gold.png": {
       "bytes": 117021,
       "width": 768,
@@ -331,6 +339,14 @@
       "quality": 78,
       "thumbBytes": 2110
     },
+    "assets/cliparts/school/clip-prop-academic-medal.png": {
+      "bytes": 212866,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-academic-medal.webp",
+      "quality": 78,
+      "thumbBytes": 9742
+    },
     "assets/cliparts/school/clip-prop-academic-shield.png": {
       "bytes": 393323,
       "width": 640,
@@ -339,6 +355,14 @@
       "quality": 78,
       "thumbBytes": 20372
     },
+    "assets/cliparts/school/clip-prop-art-palette.png": {
+      "bytes": 222921,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-art-palette.webp",
+      "quality": 78,
+      "thumbBytes": 11320
+    },
     "assets/cliparts/school/clip-prop-books-apple.png": {
       "bytes": 271463,
       "width": 640,
@@ -346,6 +370,22 @@
       "thumb": "assets/cliparts/school/thumbs/clip-prop-books-apple.webp",
       "quality": 78,
       "thumbBytes": 10672
+    },
+    "assets/cliparts/school/clip-prop-chalkboard-easel.png": {
+      "bytes": 214443,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-chalkboard-easel.webp",
+      "quality": 78,
+      "thumbBytes": 7118
+    },
+    "assets/cliparts/school/clip-prop-classroom-globe.png": {
+      "bytes": 190502,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-classroom-globe.webp",
+      "quality": 78,
+      "thumbBytes": 10026
     },
     "assets/cliparts/school/clip-prop-fountain-pen.png": {
       "bytes": 71576,
@@ -363,6 +403,30 @@
       "quality": 78,
       "thumbBytes": 12936
     },
+    "assets/cliparts/school/clip-prop-honor-torch.png": {
+      "bytes": 142498,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-honor-torch.webp",
+      "quality": 78,
+      "thumbBytes": 8128
+    },
+    "assets/cliparts/school/clip-prop-open-storybook.png": {
+      "bytes": 175753,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-open-storybook.webp",
+      "quality": 78,
+      "thumbBytes": 10562
+    },
+    "assets/cliparts/school/clip-prop-school-backpack.png": {
+      "bytes": 277216,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-school-backpack.webp",
+      "quality": 78,
+      "thumbBytes": 12564
+    },
     "assets/cliparts/school/clip-prop-schoolhouse-ph.png": {
       "bytes": 290329,
       "width": 640,
@@ -370,6 +434,14 @@
       "thumb": "assets/cliparts/school/thumbs/clip-prop-schoolhouse-ph.webp",
       "quality": 78,
       "thumbBytes": 12686
+    },
+    "assets/cliparts/school/clip-prop-science-microscope.png": {
+      "bytes": 200661,
+      "width": 640,
+      "height": 640,
+      "thumb": "assets/cliparts/school/thumbs/clip-prop-science-microscope.webp",
+      "quality": 78,
+      "thumbBytes": 9118
     },
     "assets/cliparts/school/clip-prop-smiling-star.png": {
       "bytes": 250106,
@@ -386,6 +458,14 @@
       "thumb": "assets/cliparts/school/thumbs/clip-prop-trophy.webp",
       "quality": 78,
       "thumbBytes": 13888
+    },
+    "assets/cliparts/school/clip-ribbon-maroon-gold.png": {
+      "bytes": 155170,
+      "width": 1200,
+      "height": 300,
+      "thumb": "assets/cliparts/school/thumbs/clip-ribbon-maroon-gold.webp",
+      "quality": 78,
+      "thumbBytes": 2826
     },
     "assets/cliparts/school/clip-ribbon-navy-stitched.png": {
       "bytes": 233097,
@@ -434,6 +514,22 @@
       "thumb": "assets/cliparts/school/thumbs/clip-seal-blue-ribbon.webp",
       "quality": 78,
       "thumbBytes": 9060
+    },
+    "assets/cliparts/school/clip-seal-emerald-star.png": {
+      "bytes": 238836,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/cliparts/school/thumbs/clip-seal-emerald-star.webp",
+      "quality": 78,
+      "thumbBytes": 15810
+    },
+    "assets/cliparts/school/clip-seal-maroon-gold.png": {
+      "bytes": 221407,
+      "width": 512,
+      "height": 512,
+      "thumb": "assets/cliparts/school/thumbs/clip-seal-maroon-gold.webp",
+      "quality": 78,
+      "thumbBytes": 16016
     },
     "assets/cliparts/school/clip-seal-navy-rosette.png": {
       "bytes": 347173,

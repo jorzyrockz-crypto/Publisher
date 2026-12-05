@@ -48,7 +48,7 @@ await server.close();
 
 /* ── shape of the kit ─────────────────────────────────────────────────────────────────── */
 
-check('the kit holds 24 pieces', SCHOOL_CLIPART.length === 24, `${SCHOOL_CLIPART.length}`);
+check('the kit holds 36 pieces', SCHOOL_CLIPART.length === 36, `${SCHOOL_CLIPART.length}`);
 check(
   'every drawer of the kit has something in it',
   SCHOOL_CLIPART_GROUPS.every((group) => SCHOOL_CLIPART.some((item) => item.group === group.id)),
@@ -370,10 +370,11 @@ for (const item of SCHOOL_CLIPART) {
   check(`${label}: resolves to its file`, registered?.dataUri === schoolClipartSrc(item), registered?.dataUri);
 }
 
-// Weight, held two ways: the kit as a whole, and every single piece. The total allows for the seven
-// die-cut props — a 640px cartoon with a baked 12px rim is genuinely the heaviest kind of piece here
-// — while the per-piece budget below stops any one file from quietly ballooning.
-check('the whole kit stays inside its shelf budget', totalBytes <= 6 * 1024 * 1024, `${(totalBytes / 1048576).toFixed(2)} MB`);
+// Weight, held two ways: the kit as a whole, and every single piece. The total allows for the
+// fifteen die-cut props plus seals/ribbons/corners — a 640px cartoon with a baked 12px rim is
+// genuinely the heaviest kind of piece here — while the per-piece budget stops any one file from
+// quietly ballooning.
+check('the whole kit stays inside its shelf budget', totalBytes <= 8.5 * 1024 * 1024, `${(totalBytes / 1048576).toFixed(2)} MB`);
 
 if (failures.length > 0) {
   console.error(`\n${failures.length} clipart check(s) failed:\n`);

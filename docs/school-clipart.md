@@ -1,6 +1,6 @@
 # School & Classroom Clipart Kit
 
-Twenty-four transparent PNGs a teacher can mix, match and flip onto any sheet. Everything here is
+Thirty-six transparent PNGs a teacher can mix, match and flip onto any sheet. Everything here is
 **text-free** — no month, no "Well Done", no school name — because the type on a certificate is the
 teacher's, always.
 
@@ -9,7 +9,8 @@ public/assets/cliparts/school/
   clip-corner-navy-gold.png        768×768    ┐ authored for the TOP-LEFT corner;
   clip-corner-gold-dots.png        768×768    │ flipH / flipV covers all four
   clip-corner-leaf-gold.png        768×768    │
-  clip-corner-star-stitch.png      768×768    ┘
+  clip-corner-star-stitch.png      768×768    │
+  clip-corner-maroon-gold.png      768×768    ┘
   clip-side-silver-laurel.png      400×1000   ┐ vertical, centred in the canvas,
   clip-side-green-leaves.png       400×1000   │ flipH turns a left margin into a right one
   clip-side-gold-filigree.png      400×1000   │
@@ -17,13 +18,16 @@ public/assets/cliparts/school/
   clip-ribbon-navy-stitched.png   1200×300    ┐ wide, blank centre for the heading
   clip-ribbon-split-gold.png      1200×300    │
   clip-ribbon-split-red.png       1200×300    │
-  clip-ribbon-pastel-wave.png     1200×300    ┘
+  clip-ribbon-pastel-wave.png     1200×300    │
+  clip-ribbon-maroon-gold.png     1200×300    ┘
   clip-div-gold-scroll.png        1200×120    ┐ rules under a name
   clip-div-gold-diamond.png       1200×120    ┘
   clip-seal-navy-rosette.png       512×512    ┐ round marks
-  clip-seal-blank-wreath.png       512×512    │ (its centre is punched through: paper shows)
-  clip-seal-blue-ribbon.png        512×512    ┘
-  clip-prop-*.png                  640×640    ┘ seven cartoon props, the only die-cut pieces
+  clip-seal-blank-wreath.png       512×512    │ (punched centres let the paper show)
+  clip-seal-blue-ribbon.png        512×512    │
+  clip-seal-maroon-gold.png        512×512    │
+  clip-seal-emerald-star.png       512×512    ┘
+  clip-prop-*.png                  640×640    ┘ fifteen cartoon props, the only die-cut pieces
 ```
 
 ## The two finishing rules
@@ -67,14 +71,14 @@ then asks, per drawer:
 The near-white test only calls a rim a rim when the white is still there 8–12 px further in. That
 distinction matters: `clip-ribbon-split-gold` has a genuinely pale underside on its tail folds, which
 a boundary fraction alone would misread as a sticker edge. Weight is held two ways — the kit at
-6 MB, and each piece at 520 kB — because a 640 px cartoon with a baked 12 px rim is legitimately the
+8.5 MB, and each piece at 520 kB — because a 640 px cartoon with a baked 12 px rim is legitimately the
 heaviest thing here, and nothing may quietly balloon past that.
 
 ## The kit, as shipped
 
-24 pieces · 5.15 MB · 24 thumbs (256 px) · every one text-free. The heaviest single piece is the
-academic shield at 384 kB; the lightest is a divider at 43 kB. Their 24 thumbs total 315 kB. `npm run assets:thumbs` rebuilds the
-half of that total nobody looks at closely.
+36 pieces · 7.39 MB · 36 thumbs (256 px) · every one text-free. The heaviest single piece is the
+academic shield at 384 kB; the lightest is a divider at 43 kB. `npm run assets:thumbs` rebuilds the
+gallery renditions whenever art is added or re-cut.
 
 ## Flip: why the anchoring matters
 
@@ -105,7 +109,7 @@ side borders must be empty in the top and bottom 1%.
 
 | surface | what it shows |
 |---|---|
-| Home ▸ Insert ▸ *Stickers ▸ School Kit* | all 24, plus the six sub-filter pills (Corners, Side Borders, Ribbons, Dividers, Seals, School Props) |
+| Home ▸ Insert ▸ *Stickers ▸ School Kit* | all 36, plus the six sub-filter pills (Corners, Side Borders, Ribbons, Dividers, Seals, School Props) |
 | Sidebar ▸ *School Clipart* | the same catalogue as its own panel, grouped the same way, with the flip hint |
 
 Insertion sizes come from the piece itself (`insertWidth`, with the height derived from the art's own

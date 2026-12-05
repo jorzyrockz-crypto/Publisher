@@ -1,7 +1,7 @@
 import type { ImageElement } from '../types/publisher';
 
 /**
- * The School & Classroom Clipart Kit: 24 transparent PNGs a teacher can mix, match and flip into
+ * The School & Classroom Clipart Kit: 34+ transparent PNGs a teacher can mix, match and flip into
  * any sheet.
  *
  * Each piece is filed by what it does on a page, not by what it looks like:
@@ -79,6 +79,15 @@ export const SCHOOL_CLIPART: SchoolClipart[] = [
     insertWidth: 220,
     hint: 'Playful blue stitched wave with gold stars — for Kinder to Grade 3.',
   },
+  {
+    id: 'clip-corner-maroon-gold',
+    name: 'Maroon & Gold Ribbon Corner',
+    group: 'corners',
+    width: 768,
+    height: 768,
+    insertWidth: 220,
+    hint: 'Formal DepEd-maroon and gold silk swoosh. Reads top-left; flip for the other three corners.',
+  },
 
   // B. side borders — tall, centred, flipped for the opposite margin
   {
@@ -155,6 +164,15 @@ export const SCHOOL_CLIPART: SchoolClipart[] = [
     insertWidth: 460,
     hint: 'Softly arched sky-blue and sun-yellow banner for younger classes.',
   },
+  {
+    id: 'clip-ribbon-maroon-gold',
+    name: 'Maroon & Gold Stitched Ribbon',
+    group: 'ribbons',
+    width: 1200,
+    height: 300,
+    insertWidth: 460,
+    hint: 'Blank DepEd-maroon banner with gold piping and swallowtails — ready for your heading.',
+  },
 
   // D. dividers and seals
   {
@@ -201,6 +219,24 @@ export const SCHOOL_CLIPART: SchoolClipart[] = [
     height: 512,
     insertWidth: 150,
     hint: 'Glossy blue pleated rosette with a gold star, for class awards.',
+  },
+  {
+    id: 'clip-seal-maroon-gold',
+    name: 'Maroon & Gold Blank Seal',
+    group: 'seals',
+    width: 512,
+    height: 512,
+    insertWidth: 150,
+    hint: 'Scalloped DepEd-maroon laurel frame with a punched centre — drop text or a school logo inside.',
+  },
+  {
+    id: 'clip-seal-emerald-star',
+    name: 'Emerald & Gold Star Seal',
+    group: 'seals',
+    width: 512,
+    height: 512,
+    insertWidth: 150,
+    hint: 'Emerald rosette medallion with an embossed gold star and laurel ring.',
   },
 
   // E. cartoon props — the only die-cut pieces
@@ -273,6 +309,86 @@ export const SCHOOL_CLIPART: SchoolClipart[] = [
     insertWidth: 140,
     rimmed: true,
     hint: 'A happy gold star with sparkle rays — the reward for a good week.',
+  },
+  {
+    id: 'clip-prop-academic-medal',
+    name: 'Gold Honor Medal',
+    group: 'props',
+    width: 640,
+    height: 640,
+    insertWidth: 165,
+    rimmed: true,
+    hint: 'Gold star medallion on a maroon-and-gold neck ribbon, for academic honors.',
+  },
+  {
+    id: 'clip-prop-classroom-globe',
+    name: 'Classroom Globe',
+    group: 'props',
+    width: 640,
+    height: 640,
+    insertWidth: 175,
+    rimmed: true,
+    hint: 'Desktop world globe on a brass arm and wooden stand, turned toward Southeast Asia.',
+  },
+  {
+    id: 'clip-prop-science-microscope',
+    name: 'Science Microscope',
+    group: 'props',
+    width: 640,
+    height: 640,
+    insertWidth: 170,
+    rimmed: true,
+    hint: 'Friendly navy and brass classroom microscope for STEM and science fairs.',
+  },
+  {
+    id: 'clip-prop-art-palette',
+    name: 'Art Palette & Brushes',
+    group: 'props',
+    width: 640,
+    height: 640,
+    insertWidth: 180,
+    rimmed: true,
+    hint: 'Wooden paint palette with bright paint blobs and two brushes for art contests.',
+  },
+  {
+    id: 'clip-prop-chalkboard-easel',
+    name: 'Blank Green Chalkboard',
+    group: 'props',
+    width: 640,
+    height: 640,
+    insertWidth: 220,
+    rimmed: true,
+    hint: 'Classroom easel with a clean blank green board — type your own welcome or announcement over it.',
+  },
+  {
+    id: 'clip-prop-school-backpack',
+    name: 'School Backpack',
+    group: 'props',
+    width: 640,
+    height: 640,
+    insertWidth: 175,
+    rimmed: true,
+    hint: 'Blue and sun-yellow student backpack with notebook, pencil and ruler for Brigada and enrolment.',
+  },
+  {
+    id: 'clip-prop-open-storybook',
+    name: 'Open Book & Stars',
+    group: 'props',
+    width: 640,
+    height: 640,
+    insertWidth: 195,
+    rimmed: true,
+    hint: 'Open crimson storybook with three golden stars rising from the pages, for reading awards.',
+  },
+  {
+    id: 'clip-prop-honor-torch',
+    name: 'Torch of Knowledge',
+    group: 'props',
+    width: 640,
+    height: 640,
+    insertWidth: 160,
+    rimmed: true,
+    hint: 'Ceremonial gold torch with flame and laurel sprigs for graduation and leadership.',
   },
 ];
 
