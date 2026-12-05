@@ -188,7 +188,7 @@ function createTeachersPamphlet(): TemplateDefinition {
     id: 'gad-teachers-trifold',
     name: 'GAD Advocacy • Teachers Trifold',
     description: 'Editable, two-sided A4 landscape trifold on prevention, response, and referral for a safer, more inclusive school.',
-    category: 'GAD Pamphlet',
+    category: 'Brochure',
     thumbnailColor: P.primary,
     thumbnailGradient: 'linear-gradient(135deg, #3e285f 0%, #7446a8 58%, #f2b84b 100%)',
     project: {
