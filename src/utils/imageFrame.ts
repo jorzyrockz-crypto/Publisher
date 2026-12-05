@@ -381,8 +381,6 @@ export function resizeImageFrame(
     // axis moved furthest; it also made small inward drags jump unpredictably. The projection
     // gives both axes one signed scale factor, so dragging toward the fixed opposite corner
     // shrinks and dragging away from it grows, while the opposite corner stays put.
-    const dirX = handle.includes('e') ? 1 : -1;
-    const dirY = handle.includes('s') ? 1 : -1;
     const deltaWidth = box.width - start.width;
     const deltaHeight = box.height - start.height;
     const scaleDelta =
