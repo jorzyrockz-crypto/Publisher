@@ -12,12 +12,14 @@ type Palette = {
   primary: string;
   dark: string;
   accent: string;
+  soft: string;
 };
 
 const P: Palette = {
   primary: '#7446a8',
   dark: '#3e285f',
   accent: '#f2b84b',
+  soft: '#f1e8f8',
 };
 
 function shape(
