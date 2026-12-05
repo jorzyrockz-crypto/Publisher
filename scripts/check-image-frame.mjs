@@ -33,6 +33,44 @@ check('west handle anchors right edge', close(west.x + west.width, start.x + sta
 const south = resizeImageFrame({ x: 100, y: 80, width: 240, height: 210 }, start, 's', true);
 check('south handle anchors top edge', south.y === start.y);
 check('south handle centres width change', close(south.x + south.width / 2, start.x + start.width / 2));
+
+const cornerHandles = ['nw', 'ne', 'se', 'sw'];
+for (const handle of cornerHandles) {
+  const growsFrom = {
+    x: handle.includes('w') ? start.x - 60 : start.x,
+    y: handle.includes('n') ? start.y - 40 : start.y,
+    width: 300,
+    height: 200,
+  };
+  const grown = resizeImageFrame(growsFrom, start, handle, true);
+  check(handle + ' corner grows proportionally', close(grown.width, 300) && close(grown.height, 200));
+  const shrinksFrom = {
+    x: handle.includes('w') ? start.x + 60 : start.x,
+    y: handle.includes('n') ? start.y + 40 : start.y,
+    width: 180,
+    height: 120,
+  };
+  const shrunk = resizeImageFrame(shrinksFrom, start, handle, true);
+  check(handle + ' corner shrinks proportionally', close(shrunk.width, 180) && close(shrunk.height, 120));
+  const oppositeX = handle.includes('w') ? start.x + start.width : start.x;
+  const oppositeY = handle.includes('n') ? start.y + start.height : start.y;
+  check(handle + ' keeps opposite corner anchored while growing',
+    close(handle.includes('w') ? grown.x + grown.width : grown.x, oppositeX) &&
+    close(handle.includes('n') ? grown.y + grown.height : grown.y, oppositeY));
+  check(handle + ' keeps opposite corner anchored while shrinking',
+    close(handle.includes('w') ? shrunk.x + shrunk.width : shrunk.x, oppositeX) &&
+    close(handle.includes('n') ? shrunk.y + shrunk.height : shrunk.y, oppositeY));
+}
+const north = resizeImageFrame({ x: 100, y: 30, width: 240, height: 210 }, start, 'n', true);
+check('north handle anchors bottom edge', close(north.y + north.height, start.y + start.height));
+check('north handle centres width change', close(north.x + north.width / 2, start.x + start.width / 2));
+const westInward = resizeImageFrame({ x: 160, y: 80, width: 180, height: 160 }, start, 'w', true);
+check('west side handle shrinks proportionally when dragged inward', close(westInward.width, 180) && close(westInward.height, 120));
+check('west side handle keeps right edge anchored while shrinking', close(westInward.x + westInward.width, start.x + start.width));
+const northInward = resizeImageFrame({ x: 100, y: 120, width: 240, height: 120 }, start, 'n', true);
+check('north side handle shrinks proportionally when dragged inward', close(northInward.width, 180) && close(northInward.height, 120));
+check('north side handle keeps bottom edge anchored while shrinking', close(northInward.y + northInward.height, start.y + start.height));
+
 const free = resizeImageFrame({ x: 100, y: 80, width: 300, height: 170 }, start, 'se', false);
 check('freeform override preserves requested rectangle', free.width === 300 && free.height === 170);
 
