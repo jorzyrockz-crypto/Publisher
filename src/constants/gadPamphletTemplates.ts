@@ -74,7 +74,7 @@ function panelTitle(elements: PublisherElement[], id: string, x: number, eyebrow
   elements.push(
     text(`${id}-eyebrow`, eyebrow.toUpperCase(), x + 34, 48, PANEL - 68, 24, 11, P.primary,
       { fontWeight: '800', letterSpacing: 1.6 }),
-    text(`${id}-title`, title, x + 34, 82, PANEL - 68, 104, 29, color,
+    text(`${id}-title`, title, x + 34, 82, PANEL - 68, 104, 36, color,
       { fontFamily: 'Georgia', fontWeight: 'bold', lineHeight: 1.08 }),
   );
 }
@@ -82,8 +82,8 @@ function panelTitle(elements: PublisherElement[], id: string, x: number, eyebrow
 function bullet(elements: PublisherElement[], id: string, x: number, y: number, heading: string, body: string, color = INK) {
   elements.push(
     shape(`${id}-dot`, x, y + 4, 12, 12, P.accent, 'circle', 12),
-    text(`${id}-heading`, heading, x + 24, y, PANEL - 82, 25, 15, color, { fontWeight: '800' }),
-    text(`${id}-body`, body, x + 24, y + 29, PANEL - 82, 66, 12, MUTED, { lineHeight: 1.35 }),
+    text(`${id}-heading`, heading, x + 24, y, PANEL - 82, 30, 18, color, { fontWeight: '800' }),
+    text(`${id}-body`, body, x + 24, y + 29, PANEL - 82, 66, 15, MUTED, { lineHeight: 1.35 }),
   );
 }
 
@@ -116,15 +116,15 @@ function createTeachersPamphlet(): TemplateDefinition {
 
   panelTitle(outside, 'flap', 0, 'A school community commitment', 'Every learner deserves respect.', P.dark);
   outside.push(
-    text('flap-copy', 'Gender equality begins with the everyday choices we make—in our classrooms, offices, homes, and communities.', 34, 220, PANEL - 68, 108, 15, MUTED),
+    text('flap-copy', 'Gender equality begins with the everyday choices we make—in our classrooms, offices, homes, and communities.', 34, 220, PANEL - 68, 108, 17, MUTED),
     shape('flap-quote-bg', 28, 374, PANEL - 56, 150, '#e8d9f5', 'rounded-rect', 4),
-    text('flap-quote', '“Respect is not optional. It is how we make every space safe for everyone.”', 52, 400, PANEL - 104, 96, 19, P.dark, { fontFamily: 'Georgia', fontStyle: 'italic', fontWeight: 'bold' }),
+    text('flap-quote', '“Respect is not optional. It is how we make every space safe for everyone.”', 52, 400, PANEL - 104, 96, 22, P.dark, { fontFamily: 'Georgia', fontStyle: 'italic', fontWeight: 'bold' }),
     text('flap-footer', 'LEARN • LISTEN • ACT', 34, 744, PANEL - 68, 24, 11, P.primary, { fontWeight: '800', letterSpacing: 1.5 }),
   );
 
   panelTitle(outside, 'back', PANEL, 'Take action', 'Where to seek help', P.dark);
   outside.push(
-    text('back-copy', 'If you experience or witness gender-based violence, bullying, or sexual harassment:', PANEL + 34, 214, PANEL - 68, 76, 13, MUTED),
+    text('back-copy', 'If you experience or witness gender-based violence, bullying, or sexual harassment:', PANEL + 34, 214, PANEL - 68, 76, 16, MUTED),
   );
   bullet(outside, 'back-step-1', PANEL + 34, 306, 'Tell a trusted adult', 'Approach a teacher, school head, guidance personnel, or designated child protection focal person.');
   bullet(outside, 'back-step-2', PANEL + 34, 426, 'Report safely', 'Share what happened without confronting the person responsible or spreading private details.');
@@ -137,9 +137,9 @@ function createTeachersPamphlet(): TemplateDefinition {
   outside.push(
     accentOrb('cover-orb-a', PANEL * 2 + 250, 34, 76, '#9b78bd', 2),
     accentOrb('cover-orb-b', PANEL * 2 + 288, 90, 28, P.accent, 3),
-    text('cover-kicker', 'GENDER AND DEVELOPMENT • SCHOOL ADVOCACY', PANEL * 2 + 34, 192, PANEL - 68, 40, 10, '#e8d9f5', { fontWeight: '800', letterSpacing: 1.3 }),
-    text('cover-title', 'SAFE\nSCHOOLS.\nEQUAL\nVOICES.', PANEL * 2 + 34, 244, PANEL - 68, 210, 42, '#ffffff', { fontFamily: 'Georgia', fontWeight: 'bold', lineHeight: 1.02 }),
-    text('cover-subtitle', 'Preventing gender-based violence, bullying, and sexual harassment', PANEL * 2 + 36, 466, PANEL - 72, 78, 15, '#f1e8fa', { fontWeight: '600' }),
+    text('cover-kicker', 'GENDER AND DEVELOPMENT • SCHOOL ADVOCACY', PANEL * 2 + 34, 192, PANEL - 68, 40, 11, '#e8d9f5', { fontWeight: '800', letterSpacing: 1.3 }),
+    text('cover-title', 'SAFE\nSCHOOLS.\nEQUAL\nVOICES.', PANEL * 2 + 34, 244, PANEL - 68, 210, 48, '#ffffff', { fontFamily: 'Georgia', fontWeight: 'bold', lineHeight: 1.02 }),
+    text('cover-subtitle', 'Preventing gender-based violence, bullying, and sexual harassment', PANEL * 2 + 36, 466, PANEL - 72, 78, 17, '#f1e8fa', { fontWeight: '600' }),
   );
   coverIllustration(outside, PANEL * 2);
 
