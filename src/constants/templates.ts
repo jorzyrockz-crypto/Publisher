@@ -12,6 +12,7 @@ import { WORDART_POSTER_TEMPLATES } from './posterWordArtTemplates';
 import { CHAMPS_READING_TEMPLATES } from './champsReadingTemplates';
 import { CHAMPS_TARPAPEL_TEMPLATES } from './champsTarpapel';
 import { SLIDESHOW_TEMPLATES } from './slideshowTemplates';
+import { GAD_PAMPHLET_TEMPLATES } from './gadPamphletTemplates';
 
 export type TemplateCategory =
   | 'Brochure'
@@ -5005,7 +5006,7 @@ export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) =>
   // Precision layouts keep their authored geometry; image-frame metadata can
   // still be normalized safely because it does not move or resize any element.
   let project: DocumentProject;
-  if (tpl.category === 'Champs Reading' || tpl.category === 'Presentation') {
+  if (tpl.category === 'Champs Reading' || tpl.category === 'Presentation' || tpl.category === 'GAD Pamphlet') {
     project = {
       ...tpl.project,
       pages: tpl.project.pages.map((page) => ({
