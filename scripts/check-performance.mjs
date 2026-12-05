@@ -101,7 +101,17 @@ const BUDGET = {
    * three-panel brochure with editable text and vector shapes; startup-specific budgets remain
    * unchanged, so this allowance does not increase the startup ceiling.
    */
-  jsGzip: 818 * 1024,
+  /**
+   * Raised 818 → 819 kB total gzip for the shape drawer's last controls: drop shadow, outer glow (colour and
+   * size), no fill, the gradient's end colour, the connected diagram step, two more Smart Colour roles, and the
+   * role tabs that only show the colours a shape is wearing. The measured addition is 1.0 kB gzip across the
+   * chunk set: +0.9 kB in the edit-panels chunk and +0.2 kB in the entry, less 0.1 kB of chunk-boundary
+   * movement elsewhere. edit-panels is preloaded by the document, so startup also rose, 415.0 → 416.1 kB,
+   * against its own 520 kB ceiling. All of it lands while the Inspector's duplicate Shape Formatting card is
+   * still in place — deleting that card is the follow-up that gives this allowance back. The startup, entry
+   * and catalogue budgets are unchanged and passed.
+   */
+  jsGzip: 819 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 176 * 1024,

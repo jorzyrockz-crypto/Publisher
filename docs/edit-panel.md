@@ -73,14 +73,16 @@ Inspector once its replacement is in and used:
    underline and the size stepper stay on the contextual bar (visible at the same time, so a second control
    would be two things to reconcile); a WordArt headline keeps the five WordArt sections; and any change that
    moves the measure — columns, gap, indent, size — goes through `resizeTextBox`, so the frame is re-measured
-   with the handles' own arithmetic rather than grown by a guess. **Next:** text effects → the text panel; then
-   shape geometry, fill mode, corner radius and stroke.
-6. **Done:** shapes → `ShapePanel`: the eighteen catalogue glyphs in one grid, the six quick styles, solid /
-   gradient / pattern paint, outline width and dash, corner radius, the wavy edge for rectangles and the centre
-   label. Five of its colour buttons needed five colour *roles* — `patternInk`, `patternGround`, `patternGround2`
-   and `label` are now real `ShapeColourRole`s, because the panel writes one named field per role and pointing
-   "pattern ink" at `fill` would have written `fillColor` and changed nothing visible. Shadow, glow and the
-   diagram tools stay where they are.
+   with the handles' own arithmetic rather than grown by a guess. **Next:** text effects → the text panel.
+6. **Done:** shapes → `ShapePanel`: the eighteen catalogue glyphs in one grid, the six quick styles, solid (or no
+   fill) / gradient / pattern paint, outline width and dash, drop shadow, outer glow (colour and size), corner
+   radius, the wavy edge for rectangles, the centre label, and `Add connected step` for diagrams. Its colour
+   buttons need eight colour *roles* — `gradientEnd`, `patternInk`, `patternGround`, `patternGround2`, `label` and
+   `glow` joined `fill` and `stroke` as real `ShapeColourRole`s, because the panel writes one named field per role
+   and pointing "pattern ink" at `fill` would have written `fillColor` and changed nothing visible. The colour
+   panel only tabs the colours a shape is wearing, so a solid shows three tabs rather than eight. The Inspector's
+   "Shape Formatting" card is untouched and is now a duplicate: `check:inspector-map` holds the drawer to writing
+   every field that card writes, which is what makes deleting it the next, separate step.
 7. **Done — retired:** the Inspector's table and QR cards are deleted, not disabled. `TablePanel` and `QrPanel`
    cover every control those cards had, and two live copies of "Banded Rows" was the exact problem the
    migration exists to fix. `check:inspector-map` now asserts the headings are *gone* rather than merely
@@ -92,7 +94,7 @@ Inspector once its replacement is in and used:
    the entry chunk past its budget, so `PropertiesPanel` is now lazy — 5.1k lines that render nothing while the
    panel is closed. Entry went from 690 kB raw / 174 gzipped to 505 / 135, and the Inspector arrives when it is
    opened.
-5. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
+9. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 `docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`
 fails if a claim in it stops being true.
@@ -105,7 +107,13 @@ the registry and the code cannot drift apart silently.
 - The drawer is 296 px wide: it fits two numeric fields across, not four. A per-side margin editor lands here when
   there is room for it.
 - The Inspector still duplicates page margins and view; both write the same state, so they cannot disagree, but
-  two homes for one control is exactly what step 2 above is for.
+  two homes for one control is exactly what step 2 above is for. The same goes for the whole shape card now.
+- Drop shadow and outer glow stack on screen, but the exporter (`canvasRenderer.ts`) draws the shadow *or* the
+  glow — the shadow wins — so a shape with both switched on loses its glow in a PNG or PDF. The Inspector's
+  switches already behaved that way; the drawer exposes the same state and does not change the renderer.
+- The canvas bar's **Effects** button still opens the Inspector for a shape, because the shape card is still
+  there. Deleting the card means re-pointing that button at the drawer first, the way the bar already hands
+  pictures to the Picture panel — otherwise it opens an Inspector with no shape card in it.
 - No browser here: the mode split, the wiring and the arithmetic are checked; how the panel *looks* with a
   long layer name in it is not.
 - The picture panel is 296 px wide, so its seven tone sliders are stacked, and five cards is a long scroll in a

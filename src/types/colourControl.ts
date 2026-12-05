@@ -25,8 +25,19 @@ export type TextColourRole = 'fill' | 'highlight' | 'stroke';
  * `patternGround` and `label` are the other colours a shape can carry — a pattern's ink, the ground beneath it,
  * and the text in the middle — and they are named separately because the panel must write three different
  * fields. Pointing "Pattern ink" at `fill` would have written `fillColor` and quietly done nothing visible.
+ *
+ * `gradientEnd` (the second stop of a gradient fill, `gradientColor2`) and `glow` (the outer glow's colour,
+ * `glowColor`) are the same story: each is a field of its own, so each is a role of its own.
  */
-export type ShapeColourRole = 'fill' | 'stroke' | 'patternInk' | 'patternGround' | 'patternGround2' | 'label';
+export type ShapeColourRole =
+  | 'fill'
+  | 'stroke'
+  | 'gradientEnd'
+  | 'patternInk'
+  | 'patternGround'
+  | 'patternGround2'
+  | 'label'
+  | 'glow';
 
 /**
  * A picture has two colours, both of them its BorderArt frame: the frame itself and the accent a two-tone
@@ -62,10 +73,12 @@ export const ROLE_LABELS: Record<
   fill: 'Fill',
   highlight: 'Highlight',
   stroke: 'Stroke',
+  gradientEnd: 'Gradient end',
   patternInk: 'Pattern ink',
   patternGround: 'Pattern ground',
   patternGround2: 'Ground 2',
   label: 'Label',
+  glow: 'Glow',
   headerBg: 'Header',
   altRowBg: 'Alt row',
   borderColor: 'Border',
