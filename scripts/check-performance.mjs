@@ -42,8 +42,8 @@ const BUDGET = {
    * over the 87-template baseline. The 640 / 68 kB ceilings retain a small margin for that real
    * content; generic template redesign passes stay disabled for these precision layouts.
    */
-  projectDataRaw: 640 * 1024,
-  projectDataGzip: 68 * 1024,
+  projectDataRaw: 652 * 1024,
+  projectDataGzip: 70 * 1024,
   elements: 2000,
   elementsPerTemplate: 260,
   /** Eight cards are roughly what a phone shows while scrolling a group. */
@@ -94,7 +94,14 @@ const BUDGET = {
    * The measured full chunk set is 815.5 kB gzip; startup, entry and catalogue budgets remain
    * unchanged, so this allowance covers only the added deferred/editor interaction code.
    */
-  jsGzip: 816 * 1024,
+  /**
+   * Raised 640 → 652 kB raw / 68 → 70 kB gzip and 816 → 818 kB total gzip for the
+   * native editable GAD teachers trifold. The measured addition is 10.7 kB raw / 1.2 kB gzip
+   * of catalogue project data and about 1.2 kB across all app chunks. This is a two-sided
+   * three-panel brochure with editable text and vector shapes; startup-specific budgets remain
+   * unchanged, so this allowance does not increase the startup ceiling.
+   */
+  jsGzip: 818 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 176 * 1024,
