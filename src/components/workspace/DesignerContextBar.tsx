@@ -195,6 +195,32 @@ export const DesignerContextBar: React.FC = () => {
           >
             <ImagePlus size={15} />
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              const modes: NonNullable<ImageElement['objectFit']>[] = ['cover', 'contain', 'fill'];
+              const current = (primary as ImageElement).objectFit || 'cover';
+              updateElement(primary.id, { objectFit: modes[(modes.indexOf(current) + 1) % modes.length] });
+            }}
+            className={labeledBtn()}
+            title={`Image fit: ${(primary as ImageElement).objectFit || 'cover'} — click to cycle`}
+          >
+            <span>Fit: {(primary as ImageElement).objectFit || 'cover'}</span>
+          </button>
+          <label className="flex items-center gap-1.5 px-2 text-[10px] text-[#667085] whitespace-nowrap" title="Image opacity">
+            <span>Opacity</span>
+            <input
+              type="range"
+              min="20"
+              max="100"
+              step="5"
+              value={Math.round((primary.opacity ?? 1) * 100)}
+              onChange={(event) => updateElement(primary.id, { opacity: Number(event.target.value) / 100 })}
+              className="w-16 accent-[#6e56cf]"
+              aria-label="Image opacity"
+            />
+            <span className="w-7 tabular-nums">{Math.round((primary.opacity ?? 1) * 100)}%</span>
+          </label>
           <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
         </>
       )}
@@ -232,6 +258,22 @@ export const DesignerContextBar: React.FC = () => {
             title="Shape frame — smart colours"
             aria-label="Shape frame colour"
           />
+          <button
+            type="button"
+            onClick={() => updateElement(primary.id, { strokeWidth: Math.min(12, (primary as ShapeElement).strokeWidth + 1) })}
+            className={labeledBtn()}
+            title={`Increase outline width (current: ${(primary as ShapeElement).strokeWidth}px)`}
+          >
+            Outline +
+          </button>
+          <button
+            type="button"
+            onClick={() => updateElement(primary.id, { cornerRadius: Math.min(40, ((primary as ShapeElement).cornerRadius || 0) + 4) })}
+            className={labeledBtn()}
+            title={`Round corners (current: ${(primary as ShapeElement).cornerRadius || 0})`}
+          >
+            Round +
+          </button>
           <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
         </>
       )}
