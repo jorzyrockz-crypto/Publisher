@@ -17,6 +17,7 @@ export interface TemplateGroup {
 }
 
 export const TEMPLATE_GROUPS: TemplateGroup[] = [
+  { label: 'GAD Advocacy', categories: ['GAD Pamphlet'] },
   { label: 'Reading Corner', categories: ['Champs Reading'] },
   { label: 'Tarpapel Posters', categories: ['Tarpapel'] },
   { label: 'Posters & Flyers', categories: ['Poster', 'Flyer'] },
