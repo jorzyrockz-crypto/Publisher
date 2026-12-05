@@ -5,7 +5,8 @@ import { TextActionBar } from '../canvas/TextActionBar';
 import { WordArtActionBar } from '../canvas/WordArtActionBar';
 import { useCollageSelection } from '../../hooks/useCollageSelection';
 import { removeImageBackground } from '../../utils/bgRemoval';
-import type { ImageElement, ShapeElement } from '../../types/publisher';
+import type { ImageElement, ShapeElement, TableElement, QRElement } from '../../types/publisher';
+import { TABLE_THEMES } from '../../constants/tableThemes';
 import {
   ArrowUp,
   ArrowDown,
@@ -28,6 +29,11 @@ import {
   ImagePlus,
   Images,
   Loader2,
+  Plus,
+  Minus,
+  Rows3,
+  Columns3,
+  QrCode,
 } from 'lucide-react';
 
 
@@ -55,6 +61,7 @@ export const DesignerContextBar: React.FC = () => {
 
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const [removingBg, setRemovingBg] = useState(false);
+  const [showQrEditor, setShowQrEditor] = useState(false);
 
   const selectedElements = activePage.elements.filter((el) =>
     selectedElementIds.includes(el.id)
@@ -82,6 +89,8 @@ export const DesignerContextBar: React.FC = () => {
 
   const isSingleShape = selectedElements.length === 1 && primary?.type === 'shape';
   const isSingleImage = selectedElements.length === 1 && primary?.type === 'image';
+  const isSingleTable = selectedElements.length === 1 && primary?.type === 'table';
+  const isSingleQr = selectedElements.length === 1 && primary?.type === 'qr';
   const isPicturePanelImage = isSingleImage && !(primary as ImageElement).isSticker;
   const isImageBatch = selectedElements.length >= 2 && selectedElements.every((el) => el.type === 'image');
   const openPicturePanel = () => requestStudioPanel('edit');
@@ -277,6 +286,41 @@ export const DesignerContextBar: React.FC = () => {
           <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
         </>
       )}
+
+      {/* Table essentials: row/column structure and visual theme are frequent edits, so keep them on-canvas. */}
+      {isSingleTable && (() => {
+        const table = primary as TableElement;
+        const patchTable = (values: Partial<TableElement>) => updateElement(table.id, values);
+        const addRow = () => patchTable({ rows: table.rows + 1, data: [...table.data, Array.from({ length: table.cols }, () => '')], height: table.height + 36 });
+        const removeRow = () => { if (table.rows > 1) patchTable({ rows: table.rows - 1, data: table.data.slice(0, -1), height: Math.max(36, table.height - 36) }); };
+        const addColumn = () => patchTable({ cols: table.cols + 1, data: table.data.map((row) => [...row, '']) });
+        const removeColumn = () => { if (table.cols > 1) patchTable({ cols: table.cols - 1, data: table.data.map((row) => row.slice(0, -1)) }); };
+        const currentTheme = TABLE_THEMES.findIndex((theme) => theme.id === table.themeId);
+        const nextTheme = TABLE_THEMES[(currentTheme + 1) % TABLE_THEMES.length];
+        return <>
+          <span className="px-1 text-[10px] font-semibold text-[#9aa4af] whitespace-nowrap">{table.rows}×{table.cols}</span>
+          <button type="button" onClick={addRow} className={iconBtn()} title="Add row"><Rows3 size={15}/><Plus size={10}/></button>
+          <button type="button" onClick={removeRow} disabled={table.rows <= 1} className={iconBtn()} title="Remove last row"><Rows3 size={15}/><Minus size={10}/></button>
+          <button type="button" onClick={addColumn} className={iconBtn()} title="Add column"><Columns3 size={15}/><Plus size={10}/></button>
+          <button type="button" onClick={removeColumn} disabled={table.cols <= 1} className={iconBtn()} title="Remove last column"><Columns3 size={15}/><Minus size={10}/></button>
+          <button type="button" onClick={() => patchTable({ themeId: nextTheme.id, headerBg: nextTheme.headerBg, headerColor: nextTheme.headerColor, cellBg: nextTheme.cellBg, altRowBg: nextTheme.altRowBg, cellColor: nextTheme.cellColor, borderColor: nextTheme.borderColor, borderWidth: nextTheme.borderWidth, bandedRows: true, showHeaderRow: true })} className={labeledBtn()} title="Cycle table theme">Theme: {nextTheme.name}</button>
+          <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
+        </>;
+      })()}
+
+      {/* QR essentials: edit content in a compact inline field and route colour choices through Smart Colour. */}
+      {isSingleQr && (() => {
+        const qr = primary as QRElement;
+        return <>
+          <button type="button" onClick={() => setShowQrEditor((value) => !value)} className={labeledBtn(showQrEditor)} title="Edit QR content"><QrCode size={14}/><span>{showQrEditor ? 'Close content' : 'Edit content'}</span></button>
+          <button type="button" onClick={() => openColourControl({ kind: 'qr', elementId: qr.id, role: 'fgColor', label: 'QR ink colour' })} className="w-7 h-7 rounded-full border border-[#e5e9ee] flex-shrink-0" style={{ backgroundColor: qr.fgColor }} title="QR ink colour" aria-label="QR ink colour"/>
+          <button type="button" onClick={() => openColourControl({ kind: 'qr', elementId: qr.id, role: 'bgColor', label: 'QR paper colour' })} className="w-7 h-7 rounded-full border border-[#e5e9ee] flex-shrink-0" style={{ backgroundColor: qr.bgColor }} title="QR paper colour" aria-label="QR paper colour"/>
+          <button type="button" onClick={() => updateElement(qr.id, { width: Math.max(48, qr.width - 16), height: Math.max(48, qr.height - 16) })} className={iconBtn()} title="Smaller QR"><Minus size={15}/></button>
+          <button type="button" onClick={() => updateElement(qr.id, { width: qr.width + 16, height: qr.height + 16 })} className={iconBtn()} title="Larger QR"><Plus size={15}/></button>
+          {showQrEditor && <input autoFocus value={qr.value ?? ''} onChange={(event) => updateElement(qr.id, { value: event.target.value })} placeholder="Enter URL or QR content" aria-label="QR content" className="w-44 h-8 px-2 rounded-lg border border-[#d3c9f9] bg-white text-xs text-[#161a22] outline-none"/>}
+          <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
+        </>;
+      })()}
 
       {/* Multi-select Align / Group / Boolean */}
       {hasMulti && (
