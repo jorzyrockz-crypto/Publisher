@@ -1,5 +1,5 @@
 import type { TemplateDefinition } from './templates';
-import type { Page, PublisherElement, ShapeElement, TextElement } from '../types/publisher';
+import type { ImageElement, Page, PublisherElement, ShapeElement, TextElement } from '../types/publisher';
 
 const W = 1056;
 const H = 816;
@@ -114,7 +114,7 @@ function createTeachersPamphlet(): TemplateDefinition {
     panelBase('gad-out-cover-bg', PANEL * 2, P.dark),
   ];
 
-  panelTitle(outside, 'flap', 0, 'A school community commitment', 'Every learner deserves respect.', P.dark);
+  outside.push(svgImage('gad-flap-landscape-art', INSIDE_ART, 0, 540, PANEL, 276, 1));\n  panelTitle(outside, 'flap', 0, 'A school community commitment', 'Every learner deserves respect.', P.dark);
   outside.push(
     text('flap-copy', 'Gender equality begins with the everyday choices we make—in our classrooms, offices, homes, and communities.', 34, 220, PANEL - 68, 108, 17, MUTED),
     shape('flap-quote-bg', 28, 374, PANEL - 56, 150, '#e8d9f5', 'rounded-rect', 4),
@@ -141,7 +141,7 @@ function createTeachersPamphlet(): TemplateDefinition {
     text('cover-title', 'SAFE\nSCHOOLS.\nEQUAL\nVOICES.', PANEL * 2 + 34, 244, PANEL - 68, 210, 48, '#ffffff', { fontFamily: 'Georgia', fontWeight: 'bold', lineHeight: 1.02 }),
     text('cover-subtitle', 'Preventing gender-based violence, bullying, and sexual harassment', PANEL * 2 + 36, 466, PANEL - 72, 78, 17, '#f1e8fa', { fontWeight: '600' }),
   );
-  coverIllustration(outside, PANEL * 2);
+  // The original geometric placeholder scene is replaced by a detailed illustrated cover asset.
 
   const inside: PublisherElement[] = [
     panelBase('gad-in-left-bg', 0, '#fffaf4'),
