@@ -6,10 +6,10 @@ that ships inside the app, and whatever the user imports.
 
 The Story Kit holds both of the registers we drew — storybook reading corners and the eco / fiesta
 campaign pieces — because a teacher choosing a frame should not have to know which drawing session it
-came from. The eco ten are *also* built as a standalone `.zip` (`sample pack`, one small link in the
-picker), which is what you hand someone who wants a pack to copy, and what the import route is tested
-against. Both come out of one table in the builder, so the built-in kit and the sample can never
-disagree.
+came from. The eco twenty-six are *also* built as a standalone `.zip` (`sample pack`, one small link
+in the picker), which is what you hand someone who wants a pack to copy, and what the import route is
+tested against. Both come out of one table in the builder, so the built-in kit and the sample can
+never disagree.
 
 ## The manifest
 
@@ -35,7 +35,7 @@ disagree.
 ```
 
 - **`thumb` and `full` are separate files.** A picker that decodes twelve 1200px images to draw a
-  grid of chips is why a tablet feels slow; the thumb is 160px on its long edge and the full size is
+  grid of chips is why a tablet feels slow; the thumb is 400px on its long edge and the full size is
   only read when a piece is placed.
 - **`layer`** is the organising idea: `backdrop` fills a page and goes to the back, `frame` spans the
   width at an edge, `sticker` and `badge` arrive as small objects in the middle.
@@ -125,7 +125,7 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 
 ## The shipped kit
 
-`public/asset-packs/storybook-reading-v1/` — **Story Kit, v1.3.0, 37 pieces, 5.4 MB**, built by
+`public/asset-packs/storybook-reading-v1/` — **Story Kit, v1.8.0, 71 pieces, 13.94 MB**, built by
 **`npm run pack:storybook`** from art in `.pack-src/` and `.pack-src-eco/` (generated, gitignored):
 
 | piece | layer | slot | size |
@@ -136,17 +136,35 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 | Underwater Light | backdrop | — | 896×1200 |
 | Snowy Village Evening | backdrop | — | 896×1200 |
 | Sunny Hilltop Meadow | backdrop | — | 896×1200 |
+| Treehouse Library Panorama | backdrop | — | 1400×788 |
+| Golden Storybook Valley (Wide) | backdrop | — | 1400×788 |
 | Hanging Canopy Leaves | frame | top | 1024×408 |
 | Grass & Wildflower Strip | frame | bottom | 1024×306 |
 | Corner Vines & Blossoms | frame | corner | 1024×561 |
 | Ivy Side Border | frame | left | 244×1024 |
 | Bunting & Star Garland | frame | top | 1024×252 |
+| Oak Leaf & Lantern Corners | frame | corner, page | 765×1024 |
+| Wildflower & Gold Scroll Corners | frame | corner, page | 774×1024 |
+| Storybook Wood & Ivy Frame (Wide) | frame | corner, page | 1024×570 |
+| Bluebird & Meadow Ribbon Frame (Wide) | frame | corner, page | 1024×574 |
 | Kids Reading Together | sticker | — | 904×643 |
+| Boy Reading on a Book Stack | sticker | — | 447×737 |
+| Girl Reading on a Book Stack | sticker | — | 427×702 |
 | Reading Owl on Books | sticker | — | 614×667 |
 | Playful Monkey | sticker | — | 712×573 |
 | Open Magic Book | sticker | — | 1024×514 |
 | Smiling Sun & Cloud | sticker | — | 894×596 |
 | Reading Corner Sign | sticker | — | 559×696 |
+| Storyteller Fox with Lantern | sticker | — | 926×1024 |
+| Cozy Reading Bunny | sticker | — | 881×1024 |
+| Teddy Bear on Quilted Cushion | sticker | — | 925×1024 |
+| Hedgehog & Acorn Book Stack | sticker | — | 1024×948 |
+| Fairytale Cloud Castle | sticker | — | 942×1024 |
+| Golden Quill & Starry Inkwell | sticker | — | 723×1024 |
+| Toadstool Little Library | sticker | — | 1024×1023 |
+| Storybook Hot-Air Balloon | sticker | — | 646×1024 |
+| Story Treasure Chest | sticker | — | 967×1024 |
+| Little Green Dragon Reading | sticker | — | 969×1024 |
 | Rosette Award | badge | — | 520×697 |
 | Star Medal | badge | — | 313×632 |
 | Reading Passport | sticker | — | 651×653 |
@@ -158,19 +176,35 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 | Book Return Bin | sticker | — | 917×697 |
 | Storybook Page Border | frame | corner, page | 584×1024 |
 
-and the eco / fiesta ten, in the same kit:
+and the eco / fiesta twenty-six, in the same kit:
 
 | piece | layer | slot | size |
 |---|---|---|---|
 | Tropical Hills & Valley | backdrop | — | 768×1376 |
 | Fiesta Night Lights | backdrop | — | 768×1376 |
-| Mangrove River | backdrop | — | 848×1264 |
+| Mangrove River | backdrop | — | 827×1239 |
+| Town Fiesta Plaza (Wide) | backdrop | — | 1400×788 |
+| School Eco-Garden Panorama | backdrop | — | 1400×788 |
 | Tropical Leaf Corners | frame | corner, page | 561×1024 |
 | Fiesta Banderitas | frame | top | 1024×387 |
 | Soil & Seedlings Strip | frame | bottom | 1024×363 |
+| Bamboo & Gumamela Corners | frame | corner, page | 776×1024 |
+| Fiesta Kiping & Rattan Corners | frame | corner, page | 795×1024 |
+| Bamboo & Hibiscus Frame (Wide) | frame | corner, page | 1024×573 |
+| Fiesta Banderitas & Laurel Frame (Wide) | frame | corner, page | 1024×575 |
 | Planting Together | sticker | — | 1024×612 |
 | Bahay Kubo | sticker | — | 947×701 |
 | Wooden Signboard | sticker | — | 1024×380 |
+| Painted Watering Can & Sprouts | sticker | — | 981×1024 |
+| Caring Hands & Green Globe | sticker | — | 746×1024 |
+| Green Energy Windmill & Solar Hill | sticker | — | 893×1024 |
+| Rattan Garden Harvest Basket | sticker | — | 1024×870 |
+| Butterflies & Red Gumamela | sticker | — | 793×1024 |
+| Festive Snare Drum & Tassels | sticker | — | 1024×945 |
+| Tropical Fruit Bilao Platter | sticker | — | 1024×793 |
+| Colorful Kiping Leaf Chandelier | sticker | — | 842×1024 |
+| Golden Bamboo & Laurel Trophy | sticker | — | 641×1024 |
+| Colorful Fiesta Mini-Jeepney | sticker | — | 1024×737 |
 | Gold Laurel Frame | badge | — | 782×713 |
 
 The last seven of those were cut for the **Champs Reading Corner** forms (`champsReadingTemplates.ts`):
@@ -179,7 +213,8 @@ puppet stage and the return bin are the icons on the genre bin cards, and the pa
 passport cover. That is the rule working as intended — a form needed art, so the art went into the kit
 rather than into a one-off file beside it.
 
-The manifest is written in layer order — nine backdrops, nine frames, sixteen stickers, three badges —
+The manifest is written in layer order — thirteen backdrops, seventeen frames, thirty-eight stickers,
+three badges —
 rather than in the order the pieces were authored, because the picker's "All" list is what a reader
 actually scrolls. An entry may name its own `src` folder, which is how one kit can be built from two
 source trees.
@@ -193,19 +228,35 @@ takes a few seconds and a full rebuild of every cutout is closer to half a minut
 
 ### The second built-in kit: Underwater Reading Reef
 
-`public/asset-packs/champs-underwater-v1/` — **Underwater Reading Reef, v1.0.0, 9 pieces, 1.1 MB**,
+`public/asset-packs/champs-underwater-v1/` — **Underwater Reading Reef, v1.4.0, 25 pieces, 4.95 MB**,
 built by **`npm run pack:underwater`** from the `CHAMPS_UNDERWATER_ASSETS` table:
 
 | piece | layer | slot | size |
 |---|---|---|---|
 | Sunlit Coral Cove | backdrop | — | 896×1200 |
 | Coral Word Wall | backdrop | — | 896×1200 |
+| Sunlit Coral Lagoon (Wide) | backdrop | — | 1400×788 |
+| Pearl & Seabed Cove (Wide) | backdrop | — | 1400×788 |
 | Bubbles & Kelp Arch | frame | top | 1024×316 |
 | Sandy Reef Strip | frame | bottom | 1024×226 |
+| Coral & Starfish Reef Corners | frame | corner, page | 774×1024 |
+| Pearl Clamshell & Kelp Corners | frame | corner, page | 774×1024 |
+| Kelp & Coral Reef Frame (Wide) | frame | corner, page | 1024×575 |
+| Nautical Rope & Seashell Frame (Wide) | frame | corner, page | 1024×568 |
 | Reading Sea Turtle | sticker | — | 556×631 |
 | Book-Balancing Baby Whale | sticker | — | 546×675 |
 | Underwater Audio Station | sticker | — | 693×645 |
 | Reading Submarine | sticker | — | 951×694 |
+| Clownfish & Anemone Book Nook | sticker | — | 1024×858 |
+| Glowing Pearl Seahorse | sticker | — | 565×1024 |
+| Leaping Dolphin & Bubbles | sticker | — | 920×1024 |
+| Hermit Crab & Sunken Book Chest | sticker | — | 1024×740 |
+| Pastel Ribbon Jellyfish Trio | sticker | — | 910×1024 |
+| Starry Reef Manta Ray | sticker | — | 1024×769 |
+| Giant Iridescent Pearl Clamshell | sticker | — | 1024×1004 |
+| Snorkeling Kid with Waterproof Book | sticker | — | 1024×875 |
+| Sand & Coral Sandcastle | sticker | — | 959×1024 |
+| Curious Pufferfish Explorer | sticker | — | 1024×846 |
 | Bubble & Shell Word Cards | sticker | — | 1024×348 |
 
 It is a **second built-in pack, not a bigger first one** — `BUILTIN_PACKS` in `assetStore.ts` is a
@@ -223,19 +274,35 @@ Two deliberate cuts in that table:
 
 ### The third built-in kit: Local Cultural Motifs
 
-`public/asset-packs/champs-cultural-v1/` — **Local Cultural Motifs, v1.0.0, 9 pieces, 1.5 MB**, built by
+`public/asset-packs/champs-cultural-v1/` — **Local Cultural Motifs, v1.4.0, 25 pieces, 5.32 MB**, built by
 **`npm run pack:cultural`**:
 
 | piece | layer | slot | size |
 |---|---|---|---|
 | Sunlit Bahay Kubo Nook | backdrop | — | 896×1200 |
 | Heritage Tree of Knowledge | backdrop | — | 896×1200 |
+| Capiz & Hablon Veranda (Wide) | backdrop | — | 1400×788 |
+| Acacia School Courtyard (Wide) | backdrop | — | 1400×788 |
 | Woven Hablon Border | frame | corner, page | 751×1024 |
 | Bamboo & Sampaguita Arch | frame | top | 1024×518 |
+| Capiz & Sampaguita Lattice Corners | frame | corner, page | 765×1024 |
+| Banig & Anahaw Harvest Corners | frame | corner, page | 770×1024 |
+| Woven Hablon & Bamboo Frame (Wide) | frame | corner, page | 1024×574 |
+| Narra & Sampaguita Heritage Frame (Wide) | frame | corner, page | 1024×569 |
 | Kids Reading on a Banig | sticker | — | 1024×508 |
 | Storytelling Carabao | sticker | — | 1024×435 |
 | Cultural Audio Station | sticker | — | 652×717 |
 | Bahay Kubo Mini-Library | sticker | — | 714×681 |
+| Heritage Bookmobile Jeepney | sticker | — | 1024×648 |
+| Barong & Filipiniana Young Readers | sticker | — | 1024×907 |
+| Carved Narra Sungka & Cowrie Shells | sticker | — | 1024×430 |
+| Rondalla Banduria & Ukulele | sticker | — | 1020×1024 |
+| Woven Anahaw Fan & Sampaguita Garland | sticker | — | 1024×1021 |
+| Terracotta Palayok & Golden Palay | sticker | — | 1024×836 |
+| Visayan Painted Paraw Sailboat | sticker | — | 1024×880 |
+| Spectacled Tarsier on Bamboo Branch | sticker | — | 1024×883 |
+| Narra & Capiz Heritage Lantern | sticker | — | 654×1024 |
+| Colorful Dirty-Ice-Cream Cart | sticker | — | 799×1024 |
 | Abaca Fan & Leaf Word Cards | sticker | — | 1024×394 |
 
 The materials are the point: hablon and piña weave, abaca and banana leaf, banig, salakot, narra —
@@ -250,14 +317,63 @@ instead of framing it. The storybook border did not need the seed because its pa
 12% fuzz walked through the gap; a pure white panel needs the seed, and the difference is invisible
 until you composite it over a dark page.
 
+### The fourth built-in kit: Christmas Motifs
+
+`public/asset-packs/champs-christmas-v1/` — **Christmas Motifs, v1.4.0, 26 pieces, 6.46 MB**, built by
+**`npm run pack:christmas`** from `CHAMPS_CHRISTMAS_ASSETS`:
+
+| piece | layer | slot | size |
+|---|---|---|---|
+| Festive Parol Reading Nook | backdrop | — | 1050×1400 |
+| Starlit Parol School Plaza | backdrop | — | 1050×1400 |
+| Festive Parol Stage & Classroom (Wide) | backdrop | — | 1400×788 |
+| Twilight Pasko Courtyard (Wide) | backdrop | — | 1400×788 |
+| Pine & Poinsettia Page Border | frame | corner, page | 760×1024 |
+| Parol & Pine Garland Arch | frame | top | 1024×371 |
+| Holiday Gifts & Pine Strip | frame | bottom | 1024×203 |
+| Candy Cane & Jingle Bell Corners | frame | corner, page | 771×1024 |
+| Parol Star & Poinsettia Corners | frame | corner, page | 772×1024 |
+| Poinsettia & Gold Ribbon Frame (Wide) | frame | corner, page | 1024×573 |
+| Parol & Red Ribbon Festoon Frame (Wide) | frame | corner, page | 1024×575 |
+| Capiz Parol Star Lantern | sticker | — | 654×1024 |
+| Caroling Students | sticker | — | 1001×1024 |
+| Storybook Christmas Tree | sticker | — | 551×1024 |
+| Holly & Candy Cane Gift Tags | sticker | — | 1024×443 |
+| Warm Bibingka & Puto Bumbong Platter | sticker | — | 1024×725 |
+| Bamboo Belen Star Shelter | sticker | — | 1024×818 |
+| Caroling Tansan Tambourine & Maracas | sticker | — | 1020×1024 |
+| Cozy Scarf Snowman Reading a Book | sticker | — | 783×1024 |
+| Cheerful Reindeer & Book Sled | sticker | — | 1024×723 |
+| Frosted Gingerbread Bahay Kubo | sticker | — | 952×1024 |
+| Knit Holiday Stocking of Storybooks | sticker | — | 596×1024 |
+| Red Poinsettia & Warm Candle | sticker | — | 1024×1021 |
+| Ribbon-Wrapped Holiday Gift Stack | sticker | — | 575×1024 |
+| Holiday Peace Dove & Star Parol | sticker | — | 1024×870 |
+| Holiday Pine & Bell Wreath | badge | — | 1017×1024 |
+
+It pairs Filipino *Pasko* classroom traditions (glowing capiz *parol* star lanterns, barong/filipiniana
+caroling students with a *tansan* bottle-cap tambourine, school courtyard arches) with storybook
+holiday print staples (poinsettia page borders, gift-tag word cards, a stacked-book Christmas tree, and
+a blank-centre wreath badge for honor seals or gift labels).
+
+Two cutout extensions introduced for holiday lighting and snow:
+
+- **Per-asset `fuzz`** (`asset.fuzz ?? 12`): glowing warm-white fairy bulbs and cream capiz shell
+  segments sit within 12% RGB distance of pure `#FFFFFF`. Tightening those pieces to `fuzz: 5–6` with
+  explicit `clearSeeds` clears every open bamboo-ring wedge and scallop gap while keeping every bulb
+  and capiz panel opaque.
+- **`topOnly: true`** (`frame-snowy-gifts-bottom`): a snowy footer strip has soft white snowdrifts
+  resting flush along the bottom edge, so Pass 2 floods only from the top sky edge rather than eating
+  upward into the snowbank from `y = height - 1`.
+
 ### The sample pack, and the zip it ships in
 
-`public/asset-packs/eco-fiesta-v1.zip` — **Eco-Campaign & Fiesta Awards, v1.0.0, 10 pieces,
-1.84 MB** — built by **`npm run pack:eco`** from the same table that puts those pieces in the built-in
+`public/asset-packs/eco-fiesta-v1.zip` — **Eco-Campaign & Fiesta Awards, v1.4.0, 26 pieces,
+5.74 MB** — built by **`npm run pack:eco`** from the same table that puts those pieces in the built-in
 kit. The unpacked build lands in `.pack-dist/eco-fiesta-v1/`, which is ignored: only the zip is
 committed, because the zip is the deliverable.
 
-It is not an "add this kit" button. All ten pieces are already in the Story Kit — verified id by id —
+It is not an "add this kit" button. All twenty-six pieces are already in the Story Kit — verified id by id —
 so asking a reader to import what they can already see would be busywork. The picker offers the file
 as *Sample pack to copy from (.zip)*, one faint underlined line beside *Import a .zip pack*, which is
 where someone who wants to author a pack is already looking. Following that link downloads the zip;
@@ -276,7 +392,7 @@ An earlier revision shipped the eco pieces only as a zip, with an **Add the Eco 
 that fetched it and installed it in place. That was the right fix for a bad button — as a plain
 `download` link it dropped a file in Downloads, changed nothing on screen, and left the reader to
 find the import control and locate the file. It was the wrong shape for the product: a kit we drew
-should simply be in the kit. The ten pieces are now part of the built-in Story Kit, the button is
+should simply be in the kit. Those pieces are now part of the built-in Story Kit, the button is
 gone, and the zip survives as the sample to copy from. Nothing is hotlinked and nothing is fetched
 from a third party.
 
@@ -302,22 +418,27 @@ white in the art at all: the jungle canopy, where hundreds of slivers are each t
 soft 8% knock-out is the only finish that does not look ragged.
 
 Sizes are capped at 1024px on the long edge, the ink gets a 4px transparent border so it never sits
-flush against the page edge, and each piece is encoded to WebP at quality 86 with a 160px thumb beside
+flush against the page edge, and each piece is encoded to WebP at quality 86 with a 400px thumb beside
 it — thumb and full are separate files so the picker never decodes a 1024px image to draw a chip.
 
 ## Verification
 
 Store, zip and picker logic are exercised in Node with `fake-indexeddb`:
 
-- the built-in kit is fetched and parsed as the app does it: **37 pieces**, layers 9 / 9 / 16 / 3,
-  and every `thumb` and `full` the manifest names exists over HTTP with the thumb smaller than its
-  full — the check that catches a manifest which has outrun the files;
+- every included kit is fetched and parsed through `listAssetPacks` as the app does it: **Story Kit 71
+  pieces, layers 13 / 17 / 38 / 3**, Underwater Reading Reef 25, Local Cultural Motifs 25, Christmas
+  Motifs 26 — and each kit's `baseUrl` and `manifest.json` must exist on disk, which is the check that
+  catches a manifest which has outrun the files;
+- every piece is then found by a word from its own art (`sea`, `parol`, `corner`, `border`), so a
+  sticker's label and tags are really indexed rather than only written down;
 - one piece from each register resolves to a `data:image/webp;base64,…` with real bytes — a storybook
   backdrop and an eco sticker through the same call, because to the store they are the same thing;
-- the sample zip (DEFLATE, 1.84 MB) imports through `importAssetPackZip` into `fake-indexeddb`,
-  installs as its own 10-piece pack, lists once, reads a thumb blob, and uninstalls back to zero;
-- `filterAssets` over the merged list: `fiesta` → three pieces, layer `frame` → eight;
-- four authoring mistakes are refused by name.
+- `npm run packs:thumbs -- --check` holds every shipped thumb to at least 400px on its long edge,
+  because a chip that small cannot be judged;
+- the sample zip (DEFLATE, 5.74 MB) is the same twenty-six pieces as the eco table, built by
+  `npm run pack:eco` from that one source of truth;
+- `filterAssets` over the merged list: `fiesta` → twelve pieces, layer `frame` → thirty-six;
+- four authoring mistakes are refused by name in the remote-pack parser.
 
 And a composed page — starlit sky, bunting at `top`, the ivy border at `left` (scaled to the page
 height rather than its width), a rosette badge, a sticker or two — is inserted through

@@ -48,7 +48,7 @@ await server.close();
 
 /* ── shape of the kit ─────────────────────────────────────────────────────────────────── */
 
-check('the kit holds 60 pieces', SCHOOL_CLIPART.length === 60, `${SCHOOL_CLIPART.length}`);
+check('the kit holds 72 pieces', SCHOOL_CLIPART.length === 72, `${SCHOOL_CLIPART.length}`);
 check(
   'every drawer of the kit has something in it',
   SCHOOL_CLIPART_GROUPS.every((group) => SCHOOL_CLIPART.some((item) => item.group === group.id)),
@@ -371,7 +371,7 @@ for (const item of SCHOOL_CLIPART) {
 }
 
 // Weight, held two ways: the kit as a whole, and every single piece. The shelf is sized for the
-// planned 120-piece catalogue; the per-piece budget below stops any one file from quietly ballooning.
+// merged 72-piece catalogue; the per-piece budget below stops any one file from quietly ballooning.
 check('the whole kit stays inside its shelf budget', totalBytes <= 30 * 1024 * 1024, `${(totalBytes / 1048576).toFixed(2)} MB`);
 
 if (failures.length > 0) {

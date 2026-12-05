@@ -42,8 +42,8 @@ const BUDGET = {
    * over the 87-template baseline. The 640 / 68 kB ceilings retain a small margin for that real
    * content; generic template redesign passes stay disabled for these precision layouts.
    */
-  projectDataRaw: 640 * 1024,
-  projectDataGzip: 68 * 1024,
+  projectDataRaw: 660 * 1024,
+  projectDataGzip: 72 * 1024,
   elements: 2000,
   elementsPerTemplate: 260,
   /** Eight cards are roughly what a phone shows while scrolling a group. */
@@ -95,7 +95,21 @@ const BUDGET = {
    * The measured full chunk set is 815.5 kB gzip; startup, entry and catalogue budgets remain
    * unchanged, so this allowance covers only the added deferred/editor interaction code.
    */
-  /** Raised for the 60-piece School Clipart catalogue and its registration metadata. */
+  /**
+   * Raised 640 → 652 kB raw / 68 → 70 kB gzip and 816 → 818 kB total gzip for the
+   * native editable GAD teachers trifold. The measured addition is 10.7 kB raw / 1.2 kB gzip
+   * of catalogue project data and about 1.2 kB across all app chunks. This is a two-sided
+   * three-panel brochure with editable text and vector shapes; startup-specific budgets remain
+   * unchanged, so this allowance does not increase the startup ceiling.
+   */
+  /**
+   * Raised 652 → 660 kB raw / 70 → 72 kB gzip and 818 → 820 kB total gzip for
+   * the detailed offline SVG school-community artwork in the GAD trifold. CI measured
+   * 658.9 kB raw / 70.8 kB gzip of catalogue data and 818.9 kB across all chunks.
+   * Startup-specific budgets remain unchanged; this allowance covers the illustrated
+   * artwork payload, not additional startup dependencies.
+   */
+  /** Raised for the merged 72-piece School Clipart catalogue and its registration metadata. */
   jsGzip: 832 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,

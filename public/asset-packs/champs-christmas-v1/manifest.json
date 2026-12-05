@@ -1,0 +1,509 @@
+{
+  "packId": "champs-christmas-v1",
+  "name": "Christmas Motifs",
+  "version": "1.4.0",
+  "assets": [
+    {
+      "id": "bg-christmas-classroom",
+      "label": "Festive Parol Reading Nook",
+      "layer": "backdrop",
+      "tags": [
+        "christmas",
+        "holiday",
+        "parol",
+        "classroom",
+        "tree",
+        "reading",
+        "december",
+        "cover"
+      ],
+      "thumb": "thumbs/bg-christmas-classroom.webp",
+      "full": "full/bg-christmas-classroom.webp",
+      "width": 1050,
+      "height": 1400
+    },
+    {
+      "id": "bg-starlit-parol-courtyard",
+      "label": "Starlit Parol School Plaza",
+      "layer": "backdrop",
+      "tags": [
+        "christmas",
+        "parol",
+        "lantern",
+        "plaza",
+        "school",
+        "night",
+        "filipino",
+        "december"
+      ],
+      "thumb": "thumbs/bg-starlit-parol-courtyard.webp",
+      "full": "full/bg-starlit-parol-courtyard.webp",
+      "width": 1050,
+      "height": 1400
+    },
+    {
+      "id": "bg-parol-classroom-wide",
+      "label": "Festive Parol Stage & Classroom (Wide)",
+      "layer": "backdrop",
+      "tags": [
+        "christmas",
+        "parol",
+        "classroom",
+        "stage",
+        "poinsettia",
+        "tree",
+        "landscape",
+        "wide"
+      ],
+      "thumb": "thumbs/bg-parol-classroom-wide.webp",
+      "full": "full/bg-parol-classroom-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "bg-pasko-courtyard-wide",
+      "label": "Twilight Pasko Courtyard (Wide)",
+      "layer": "backdrop",
+      "tags": [
+        "christmas",
+        "pasko",
+        "parol",
+        "courtyard",
+        "capiz",
+        "night",
+        "filipino",
+        "landscape",
+        "wide"
+      ],
+      "thumb": "thumbs/bg-pasko-courtyard-wide.webp",
+      "full": "full/bg-pasko-courtyard-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "frame-pine-poinsettia-border",
+      "label": "Pine & Poinsettia Page Border",
+      "layer": "frame",
+      "tags": [
+        "christmas",
+        "poinsettia",
+        "pine",
+        "holly",
+        "border",
+        "frame",
+        "holiday",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-pine-poinsettia-border.webp",
+      "full": "full/frame-pine-poinsettia-border.webp",
+      "width": 760,
+      "height": 1024
+    },
+    {
+      "id": "frame-parol-garland-top",
+      "label": "Parol & Pine Garland Arch",
+      "layer": "frame",
+      "tags": [
+        "christmas",
+        "parol",
+        "garland",
+        "pine",
+        "bows",
+        "arch",
+        "top",
+        "frame",
+        "filipino"
+      ],
+      "slot": "top",
+      "thumb": "thumbs/frame-parol-garland-top.webp",
+      "full": "full/frame-parol-garland-top.webp",
+      "width": 1024,
+      "height": 371
+    },
+    {
+      "id": "frame-snowy-gifts-bottom",
+      "label": "Holiday Gifts & Pine Strip",
+      "layer": "frame",
+      "tags": [
+        "christmas",
+        "gifts",
+        "presents",
+        "candy cane",
+        "snow",
+        "bottom",
+        "frame",
+        "holiday"
+      ],
+      "slot": "bottom",
+      "thumb": "thumbs/frame-snowy-gifts-bottom.webp",
+      "full": "full/frame-snowy-gifts-bottom.webp",
+      "width": 1024,
+      "height": 203
+    },
+    {
+      "id": "frame-corner-candy-holly",
+      "label": "Candy Cane & Jingle Bell Corners",
+      "layer": "frame",
+      "tags": [
+        "christmas",
+        "candy cane",
+        "holly",
+        "bells",
+        "corner",
+        "border",
+        "frame",
+        "holiday",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-corner-candy-holly.webp",
+      "full": "full/frame-corner-candy-holly.webp",
+      "width": 771,
+      "height": 1024
+    },
+    {
+      "id": "frame-corner-parol-spruce",
+      "label": "Parol Star & Poinsettia Corners",
+      "layer": "frame",
+      "tags": [
+        "christmas",
+        "parol",
+        "poinsettia",
+        "pine",
+        "filipino",
+        "corner",
+        "border",
+        "frame",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-corner-parol-spruce.webp",
+      "full": "full/frame-corner-parol-spruce.webp",
+      "width": 772,
+      "height": 1024
+    },
+    {
+      "id": "frame-wide-evergreen-ribbon",
+      "label": "Poinsettia & Gold Ribbon Frame (Wide)",
+      "layer": "frame",
+      "tags": [
+        "christmas",
+        "poinsettia",
+        "pine",
+        "holly",
+        "ribbon",
+        "border",
+        "frame",
+        "landscape",
+        "wide",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-wide-evergreen-ribbon.webp",
+      "full": "full/frame-wide-evergreen-ribbon.webp",
+      "width": 1024,
+      "height": 573
+    },
+    {
+      "id": "frame-wide-parol-festoon",
+      "label": "Parol & Red Ribbon Festoon Frame (Wide)",
+      "layer": "frame",
+      "tags": [
+        "christmas",
+        "parol",
+        "pasko",
+        "bells",
+        "ribbon",
+        "filipino",
+        "border",
+        "frame",
+        "landscape",
+        "wide",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-wide-parol-festoon.webp",
+      "full": "full/frame-wide-parol-festoon.webp",
+      "width": 1024,
+      "height": 575
+    },
+    {
+      "id": "sticker-parol-lantern",
+      "label": "Capiz Parol Star Lantern",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "parol",
+        "star",
+        "lantern",
+        "capiz",
+        "filipino",
+        "pasko"
+      ],
+      "thumb": "thumbs/sticker-parol-lantern.webp",
+      "full": "full/sticker-parol-lantern.webp",
+      "width": 654,
+      "height": 1024
+    },
+    {
+      "id": "sticker-caroling-kids",
+      "label": "Caroling Students",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "caroling",
+        "children",
+        "students",
+        "singing",
+        "tambourine",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-caroling-kids.webp",
+      "full": "full/sticker-caroling-kids.webp",
+      "width": 1001,
+      "height": 1024
+    },
+    {
+      "id": "sticker-christmas-tree-books",
+      "label": "Storybook Christmas Tree",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "tree",
+        "books",
+        "star",
+        "gifts",
+        "reading",
+        "classroom"
+      ],
+      "thumb": "thumbs/sticker-christmas-tree-books.webp",
+      "full": "full/sticker-christmas-tree-books.webp",
+      "width": 551,
+      "height": 1024
+    },
+    {
+      "id": "sticker-holiday-gift-tags",
+      "label": "Holly & Candy Cane Gift Tags",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "word card",
+        "gift tag",
+        "label",
+        "holly",
+        "candy cane",
+        "blank"
+      ],
+      "thumb": "thumbs/sticker-holiday-gift-tags.webp",
+      "full": "full/sticker-holiday-gift-tags.webp",
+      "width": 1024,
+      "height": 443
+    },
+    {
+      "id": "sticker-bibingka-puto-bumbong",
+      "label": "Warm Bibingka & Puto Bumbong Platter",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "bibingka",
+        "puto bumbong",
+        "food",
+        "kakanin",
+        "filipino",
+        "pasko"
+      ],
+      "thumb": "thumbs/sticker-bibingka-puto-bumbong.webp",
+      "full": "full/sticker-bibingka-puto-bumbong.webp",
+      "width": 1024,
+      "height": 725
+    },
+    {
+      "id": "sticker-belen-nativity-lantern",
+      "label": "Bamboo Belen Star Shelter",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "belen",
+        "nativity",
+        "parol",
+        "bamboo",
+        "filipino",
+        "pasko"
+      ],
+      "thumb": "thumbs/sticker-belen-nativity-lantern.webp",
+      "full": "full/sticker-belen-nativity-lantern.webp",
+      "width": 1024,
+      "height": 818
+    },
+    {
+      "id": "sticker-tansan-tambourine-maracas",
+      "label": "Caroling Tansan Tambourine & Maracas",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "tansan",
+        "tambourine",
+        "maracas",
+        "caroling",
+        "music",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-tansan-tambourine-maracas.webp",
+      "full": "full/sticker-tansan-tambourine-maracas.webp",
+      "width": 1020,
+      "height": 1024
+    },
+    {
+      "id": "sticker-snowman-reader",
+      "label": "Cozy Scarf Snowman Reading a Book",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "snowman",
+        "reading",
+        "book",
+        "scarf",
+        "winter",
+        "mascot"
+      ],
+      "thumb": "thumbs/sticker-snowman-reader.webp",
+      "full": "full/sticker-snowman-reader.webp",
+      "width": 783,
+      "height": 1024
+    },
+    {
+      "id": "sticker-reindeer-book-sled",
+      "label": "Cheerful Reindeer & Book Sled",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "reindeer",
+        "sled",
+        "sleigh",
+        "books",
+        "star",
+        "reading"
+      ],
+      "thumb": "thumbs/sticker-reindeer-book-sled.webp",
+      "full": "full/sticker-reindeer-book-sled.webp",
+      "width": 1024,
+      "height": 723
+    },
+    {
+      "id": "sticker-gingerbread-bahay-kubo",
+      "label": "Frosted Gingerbread Bahay Kubo",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "gingerbread",
+        "bahay kubo",
+        "cottage",
+        "candy cane",
+        "filipino",
+        "pasko"
+      ],
+      "thumb": "thumbs/sticker-gingerbread-bahay-kubo.webp",
+      "full": "full/sticker-gingerbread-bahay-kubo.webp",
+      "width": 952,
+      "height": 1024
+    },
+    {
+      "id": "sticker-christmas-stocking-books",
+      "label": "Knit Holiday Stocking of Storybooks",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "stocking",
+        "books",
+        "candy cane",
+        "holly",
+        "reading",
+        "gift"
+      ],
+      "thumb": "thumbs/sticker-christmas-stocking-books.webp",
+      "full": "full/sticker-christmas-stocking-books.webp",
+      "width": 596,
+      "height": 1024
+    },
+    {
+      "id": "sticker-poinsettia-candle-glow",
+      "label": "Red Poinsettia & Warm Candle",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "poinsettia",
+        "candle",
+        "holly",
+        "centerpiece",
+        "glow",
+        "holiday"
+      ],
+      "thumb": "thumbs/sticker-poinsettia-candle-glow.webp",
+      "full": "full/sticker-poinsettia-candle-glow.webp",
+      "width": 1024,
+      "height": 1021
+    },
+    {
+      "id": "sticker-festive-gift-stack",
+      "label": "Ribbon-Wrapped Holiday Gift Stack",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "gifts",
+        "presents",
+        "ribbon",
+        "bells",
+        "boxes",
+        "holiday"
+      ],
+      "thumb": "thumbs/sticker-festive-gift-stack.webp",
+      "full": "full/sticker-festive-gift-stack.webp",
+      "width": 575,
+      "height": 1024
+    },
+    {
+      "id": "sticker-peace-dove-parol-ribbon",
+      "label": "Holiday Peace Dove & Star Parol",
+      "layer": "sticker",
+      "tags": [
+        "christmas",
+        "dove",
+        "peace",
+        "parol",
+        "ribbon",
+        "star",
+        "filipino",
+        "pasko"
+      ],
+      "thumb": "thumbs/sticker-peace-dove-parol-ribbon.webp",
+      "full": "full/sticker-peace-dove-parol-ribbon.webp",
+      "width": 1024,
+      "height": 870
+    },
+    {
+      "id": "badge-christmas-wreath",
+      "label": "Holiday Pine & Bell Wreath",
+      "layer": "badge",
+      "tags": [
+        "christmas",
+        "wreath",
+        "award",
+        "bells",
+        "holly",
+        "bow",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/badge-christmas-wreath.webp",
+      "full": "full/badge-christmas-wreath.webp",
+      "width": 1017,
+      "height": 1024
+    }
+  ]
+}

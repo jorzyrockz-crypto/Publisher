@@ -247,7 +247,7 @@ const GROUPS_2026_12_1_CLIPART: WhatsNewGroup = {
   items: [
     {
       icon: 'layers',
-      title: 'All 60 School Clipart pictures now appear',
+      title: 'All 72 School Clipart pictures now appear',
       detail:
         'Open Tools › School Clipart or Visuals › Stickers › School Kit to browse, filter, search and insert the complete set. Thumbnails now load on project sites, and a missing preview falls back to the original picture instead of hiding it.',
     },

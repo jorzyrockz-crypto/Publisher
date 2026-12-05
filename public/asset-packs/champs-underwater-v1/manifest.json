@@ -1,7 +1,7 @@
 {
   "packId": "champs-underwater-v1",
   "name": "Underwater Reading Reef",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "assets": [
     {
       "id": "bg-underwater-cove",
@@ -33,6 +33,43 @@
       "full": "full/bg-coral-word-wall.webp",
       "width": 896,
       "height": 1200
+    },
+    {
+      "id": "bg-sunlit-lagoon-wide",
+      "label": "Sunlit Coral Lagoon (Wide)",
+      "layer": "backdrop",
+      "tags": [
+        "underwater",
+        "lagoon",
+        "coral",
+        "reef",
+        "ocean",
+        "landscape",
+        "wide"
+      ],
+      "thumb": "thumbs/bg-sunlit-lagoon-wide.webp",
+      "full": "full/bg-sunlit-lagoon-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "bg-seabed-reading-arch-wide",
+      "label": "Pearl & Seabed Cove (Wide)",
+      "layer": "backdrop",
+      "tags": [
+        "underwater",
+        "seabed",
+        "pearl",
+        "shell",
+        "kelp",
+        "cove",
+        "landscape",
+        "wide"
+      ],
+      "thumb": "thumbs/bg-seabed-reading-arch-wide.webp",
+      "full": "full/bg-seabed-reading-arch-wide.webp",
+      "width": 1400,
+      "height": 788
     },
     {
       "id": "frame-ocean-top",
@@ -69,6 +106,96 @@
       "full": "full/frame-coral-bottom.webp",
       "width": 1024,
       "height": 226
+    },
+    {
+      "id": "frame-corner-coral-shells",
+      "label": "Coral & Starfish Reef Corners",
+      "layer": "frame",
+      "tags": [
+        "coral",
+        "starfish",
+        "shell",
+        "kelp",
+        "ocean",
+        "corner",
+        "border",
+        "frame",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-corner-coral-shells.webp",
+      "full": "full/frame-corner-coral-shells.webp",
+      "width": 774,
+      "height": 1024
+    },
+    {
+      "id": "frame-corner-pearl-kelp",
+      "label": "Pearl Clamshell & Kelp Corners",
+      "layer": "frame",
+      "tags": [
+        "pearl",
+        "clamshell",
+        "kelp",
+        "sea glass",
+        "ocean",
+        "corner",
+        "border",
+        "frame",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-corner-pearl-kelp.webp",
+      "full": "full/frame-corner-pearl-kelp.webp",
+      "width": 774,
+      "height": 1024
+    },
+    {
+      "id": "frame-wide-coral-kelp",
+      "label": "Kelp & Coral Reef Frame (Wide)",
+      "layer": "frame",
+      "tags": [
+        "kelp",
+        "coral",
+        "starfish",
+        "reef",
+        "ocean",
+        "border",
+        "frame",
+        "landscape",
+        "wide",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-wide-coral-kelp.webp",
+      "full": "full/frame-wide-coral-kelp.webp",
+      "width": 1024,
+      "height": 575
+    },
+    {
+      "id": "frame-wide-nautical-shells",
+      "label": "Nautical Rope & Seashell Frame (Wide)",
+      "layer": "frame",
+      "tags": [
+        "nautical",
+        "rope",
+        "seashell",
+        "anchor",
+        "ocean",
+        "border",
+        "frame",
+        "landscape",
+        "wide",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-wide-nautical-shells.webp",
+      "full": "full/frame-wide-nautical-shells.webp",
+      "width": 1024,
+      "height": 568
     },
     {
       "id": "sticker-reading-turtle",
@@ -145,6 +272,167 @@
       "full": "full/frame-bubble-cards.webp",
       "width": 1024,
       "height": 348
+    },
+    {
+      "id": "sticker-clownfish-anemone-books",
+      "label": "Clownfish & Anemone Book Nook",
+      "layer": "sticker",
+      "tags": [
+        "clownfish",
+        "anemone",
+        "coral",
+        "books",
+        "ocean"
+      ],
+      "thumb": "thumbs/sticker-clownfish-anemone-books.webp",
+      "full": "full/sticker-clownfish-anemone-books.webp",
+      "width": 1024,
+      "height": 858
+    },
+    {
+      "id": "sticker-seahorse-lantern",
+      "label": "Glowing Pearl Seahorse",
+      "layer": "sticker",
+      "tags": [
+        "seahorse",
+        "pearl",
+        "lantern",
+        "kelp",
+        "ocean"
+      ],
+      "thumb": "thumbs/sticker-seahorse-lantern.webp",
+      "full": "full/sticker-seahorse-lantern.webp",
+      "width": 565,
+      "height": 1024
+    },
+    {
+      "id": "sticker-dolphin-star-splash",
+      "label": "Leaping Dolphin & Bubbles",
+      "layer": "sticker",
+      "tags": [
+        "dolphin",
+        "splash",
+        "bubbles",
+        "ocean",
+        "mascot"
+      ],
+      "thumb": "thumbs/sticker-dolphin-star-splash.webp",
+      "full": "full/sticker-dolphin-star-splash.webp",
+      "width": 920,
+      "height": 1024
+    },
+    {
+      "id": "sticker-crab-treasure-books",
+      "label": "Hermit Crab & Sunken Book Chest",
+      "layer": "sticker",
+      "tags": [
+        "crab",
+        "treasure",
+        "books",
+        "shells",
+        "ocean"
+      ],
+      "thumb": "thumbs/sticker-crab-treasure-books.webp",
+      "full": "full/sticker-crab-treasure-books.webp",
+      "width": 1024,
+      "height": 740
+    },
+    {
+      "id": "sticker-jellyfish-lamps",
+      "label": "Pastel Ribbon Jellyfish Trio",
+      "layer": "sticker",
+      "tags": [
+        "jellyfish",
+        "glow",
+        "bubbles",
+        "pastel",
+        "ocean"
+      ],
+      "thumb": "thumbs/sticker-jellyfish-lamps.webp",
+      "full": "full/sticker-jellyfish-lamps.webp",
+      "width": 910,
+      "height": 1024
+    },
+    {
+      "id": "sticker-manta-ray-magic",
+      "label": "Starry Reef Manta Ray",
+      "layer": "sticker",
+      "tags": [
+        "manta ray",
+        "ray",
+        "gliding",
+        "coral",
+        "ocean"
+      ],
+      "thumb": "thumbs/sticker-manta-ray-magic.webp",
+      "full": "full/sticker-manta-ray-magic.webp",
+      "width": 1024,
+      "height": 769
+    },
+    {
+      "id": "sticker-pearl-clam-cushion",
+      "label": "Giant Iridescent Pearl Clamshell",
+      "layer": "sticker",
+      "tags": [
+        "clamshell",
+        "pearl",
+        "cushion",
+        "treasure",
+        "ocean"
+      ],
+      "thumb": "thumbs/sticker-pearl-clam-cushion.webp",
+      "full": "full/sticker-pearl-clam-cushion.webp",
+      "width": 1024,
+      "height": 1004
+    },
+    {
+      "id": "sticker-scuba-kid-reader",
+      "label": "Snorkeling Kid with Waterproof Book",
+      "layer": "sticker",
+      "tags": [
+        "kid",
+        "snorkel",
+        "diver",
+        "reading",
+        "filipino",
+        "ocean"
+      ],
+      "thumb": "thumbs/sticker-scuba-kid-reader.webp",
+      "full": "full/sticker-scuba-kid-reader.webp",
+      "width": 1024,
+      "height": 875
+    },
+    {
+      "id": "sticker-coral-castle-tower",
+      "label": "Sand & Coral Sandcastle",
+      "layer": "sticker",
+      "tags": [
+        "sandcastle",
+        "coral",
+        "shells",
+        "starfish",
+        "reef"
+      ],
+      "thumb": "thumbs/sticker-coral-castle-tower.webp",
+      "full": "full/sticker-coral-castle-tower.webp",
+      "width": 959,
+      "height": 1024
+    },
+    {
+      "id": "sticker-pufferfish-magnifying",
+      "label": "Curious Pufferfish Explorer",
+      "layer": "sticker",
+      "tags": [
+        "pufferfish",
+        "magnifying glass",
+        "explorer",
+        "ocean",
+        "mascot"
+      ],
+      "thumb": "thumbs/sticker-pufferfish-magnifying.webp",
+      "full": "full/sticker-pufferfish-magnifying.webp",
+      "width": 1024,
+      "height": 846
     }
   ]
 }

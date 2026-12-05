@@ -1,7 +1,7 @@
 {
   "packId": "storybook-reading-v1",
   "name": "Story Kit",
-  "version": "1.4.0",
+  "version": "1.8.0",
   "assets": [
     {
       "id": "bg-enchanted-forest",
@@ -95,6 +95,42 @@
       "height": 1200
     },
     {
+      "id": "bg-treehouse-library-wide",
+      "label": "Treehouse Library Panorama",
+      "layer": "backdrop",
+      "tags": [
+        "treehouse",
+        "library",
+        "classroom",
+        "reading",
+        "nook",
+        "landscape",
+        "wide"
+      ],
+      "thumb": "thumbs/bg-treehouse-library-wide.webp",
+      "full": "full/bg-treehouse-library-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "bg-storybook-valley-wide",
+      "label": "Golden Storybook Valley (Wide)",
+      "layer": "backdrop",
+      "tags": [
+        "valley",
+        "meadow",
+        "hills",
+        "sunset",
+        "storybook",
+        "landscape",
+        "wide"
+      ],
+      "thumb": "thumbs/bg-storybook-valley-wide.webp",
+      "full": "full/bg-storybook-valley-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
       "id": "bg-eco-hills",
       "label": "Tropical Hills & Valley",
       "layer": "backdrop",
@@ -141,6 +177,43 @@
       "full": "full/bg-mangrove-river.webp",
       "width": 827,
       "height": 1239
+    },
+    {
+      "id": "bg-fiesta-plaza-wide",
+      "label": "Town Fiesta Plaza (Wide)",
+      "layer": "backdrop",
+      "tags": [
+        "fiesta",
+        "plaza",
+        "banderitas",
+        "twilight",
+        "filipino",
+        "landscape",
+        "wide"
+      ],
+      "thumb": "thumbs/bg-fiesta-plaza-wide.webp",
+      "full": "full/bg-fiesta-plaza-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "bg-eco-garden-wide",
+      "label": "School Eco-Garden Panorama",
+      "layer": "backdrop",
+      "tags": [
+        "eco",
+        "garden",
+        "school",
+        "plants",
+        "valley",
+        "campaign",
+        "landscape",
+        "wide"
+      ],
+      "thumb": "thumbs/bg-eco-garden-wide.webp",
+      "full": "full/bg-eco-garden-wide.webp",
+      "width": 1400,
+      "height": 788
     },
     {
       "id": "frame-top-canopy",
@@ -224,6 +297,95 @@
       "height": 252
     },
     {
+      "id": "frame-corner-oak-acorns",
+      "label": "Oak Leaf & Lantern Corners",
+      "layer": "frame",
+      "tags": [
+        "oak",
+        "acorns",
+        "lantern",
+        "leaves",
+        "corner",
+        "border",
+        "frame",
+        "storybook",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-corner-oak-acorns.webp",
+      "full": "full/frame-corner-oak-acorns.webp",
+      "width": 765,
+      "height": 1024
+    },
+    {
+      "id": "frame-corner-wildflower-scroll",
+      "label": "Wildflower & Gold Scroll Corners",
+      "layer": "frame",
+      "tags": [
+        "wildflowers",
+        "daisy",
+        "lavender",
+        "scroll",
+        "gold",
+        "corner",
+        "border",
+        "frame",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-corner-wildflower-scroll.webp",
+      "full": "full/frame-corner-wildflower-scroll.webp",
+      "width": 774,
+      "height": 1024
+    },
+    {
+      "id": "frame-wide-storybook-ivy",
+      "label": "Storybook Wood & Ivy Frame (Wide)",
+      "layer": "frame",
+      "tags": [
+        "storybook",
+        "wood",
+        "ivy",
+        "books",
+        "stars",
+        "border",
+        "frame",
+        "landscape",
+        "wide",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-wide-storybook-ivy.webp",
+      "full": "full/frame-wide-storybook-ivy.webp",
+      "width": 1024,
+      "height": 570
+    },
+    {
+      "id": "frame-wide-meadow-garland",
+      "label": "Bluebird & Meadow Ribbon Frame (Wide)",
+      "layer": "frame",
+      "tags": [
+        "meadow",
+        "wildflowers",
+        "bluebird",
+        "ribbon",
+        "border",
+        "frame",
+        "landscape",
+        "wide",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-wide-meadow-garland.webp",
+      "full": "full/frame-wide-meadow-garland.webp",
+      "width": 1024,
+      "height": 574
+    },
+    {
       "id": "frame-tropical-leaves",
       "label": "Tropical Leaf Corners",
       "layer": "frame",
@@ -276,6 +438,96 @@
       "height": 363
     },
     {
+      "id": "frame-corner-hibiscus-bamboo",
+      "label": "Bamboo & Gumamela Corners",
+      "layer": "frame",
+      "tags": [
+        "bamboo",
+        "hibiscus",
+        "gumamela",
+        "tropical",
+        "eco",
+        "corner",
+        "border",
+        "frame",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-corner-hibiscus-bamboo.webp",
+      "full": "full/frame-corner-hibiscus-bamboo.webp",
+      "width": 776,
+      "height": 1024
+    },
+    {
+      "id": "frame-corner-fiesta-kiping",
+      "label": "Fiesta Kiping & Rattan Corners",
+      "layer": "frame",
+      "tags": [
+        "fiesta",
+        "kiping",
+        "pahiyas",
+        "rattan",
+        "filipino",
+        "corner",
+        "border",
+        "frame",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-corner-fiesta-kiping.webp",
+      "full": "full/frame-corner-fiesta-kiping.webp",
+      "width": 795,
+      "height": 1024
+    },
+    {
+      "id": "frame-wide-bamboo-vines",
+      "label": "Bamboo & Hibiscus Frame (Wide)",
+      "layer": "frame",
+      "tags": [
+        "bamboo",
+        "hibiscus",
+        "gumamela",
+        "tropical",
+        "eco",
+        "border",
+        "frame",
+        "landscape",
+        "wide",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-wide-bamboo-vines.webp",
+      "full": "full/frame-wide-bamboo-vines.webp",
+      "width": 1024,
+      "height": 573
+    },
+    {
+      "id": "frame-wide-fiesta-laurel",
+      "label": "Fiesta Banderitas & Laurel Frame (Wide)",
+      "layer": "frame",
+      "tags": [
+        "fiesta",
+        "banderitas",
+        "laurel",
+        "award",
+        "rosette",
+        "border",
+        "frame",
+        "landscape",
+        "wide",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-wide-fiesta-laurel.webp",
+      "full": "full/frame-wide-fiesta-laurel.webp",
+      "width": 1024,
+      "height": 575
+    },
+    {
       "id": "frame-storybook-border",
       "label": "Storybook Page Border",
       "layer": "frame",
@@ -307,6 +559,38 @@
       "full": "full/sticker-reading-kids.webp",
       "width": 904,
       "height": 643
+    },
+    {
+      "id": "sticker-cartoon-boy-reading",
+      "label": "Boy Reading on a Book Stack",
+      "layer": "sticker",
+      "tags": [
+        "kids",
+        "reading",
+        "books",
+        "cartoon",
+        "mascot"
+      ],
+      "thumb": "thumbs/sticker-cartoon-boy-reading.webp",
+      "full": "full/sticker-cartoon-boy-reading.webp",
+      "width": 447,
+      "height": 737
+    },
+    {
+      "id": "sticker-cartoon-girl-reading",
+      "label": "Girl Reading on a Book Stack",
+      "layer": "sticker",
+      "tags": [
+        "kids",
+        "reading",
+        "books",
+        "cartoon",
+        "mascot"
+      ],
+      "thumb": "thumbs/sticker-cartoon-girl-reading.webp",
+      "full": "full/sticker-cartoon-girl-reading.webp",
+      "width": 427,
+      "height": 702
     },
     {
       "id": "sticker-reading-owl",
@@ -384,6 +668,167 @@
       "height": 696
     },
     {
+      "id": "sticker-fox-lantern",
+      "label": "Storyteller Fox with Lantern",
+      "layer": "sticker",
+      "tags": [
+        "fox",
+        "lantern",
+        "books",
+        "forest",
+        "mascot"
+      ],
+      "thumb": "thumbs/sticker-fox-lantern.webp",
+      "full": "full/sticker-fox-lantern.webp",
+      "width": 926,
+      "height": 1024
+    },
+    {
+      "id": "sticker-bunny-bookworm",
+      "label": "Cozy Reading Bunny",
+      "layer": "sticker",
+      "tags": [
+        "rabbit",
+        "bunny",
+        "glasses",
+        "book",
+        "cushion",
+        "mascot"
+      ],
+      "thumb": "thumbs/sticker-bunny-bookworm.webp",
+      "full": "full/sticker-bunny-bookworm.webp",
+      "width": 881,
+      "height": 1024
+    },
+    {
+      "id": "sticker-bear-storytime",
+      "label": "Teddy Bear on Quilted Cushion",
+      "layer": "sticker",
+      "tags": [
+        "bear",
+        "storybook",
+        "cushion",
+        "cozy",
+        "mascot"
+      ],
+      "thumb": "thumbs/sticker-bear-storytime.webp",
+      "full": "full/sticker-bear-storytime.webp",
+      "width": 925,
+      "height": 1024
+    },
+    {
+      "id": "sticker-hedgehog-teacup",
+      "label": "Hedgehog & Acorn Book Stack",
+      "layer": "sticker",
+      "tags": [
+        "hedgehog",
+        "acorn",
+        "teacup",
+        "books",
+        "mascot"
+      ],
+      "thumb": "thumbs/sticker-hedgehog-teacup.webp",
+      "full": "full/sticker-hedgehog-teacup.webp",
+      "width": 1024,
+      "height": 948
+    },
+    {
+      "id": "sticker-castle-cloud",
+      "label": "Fairytale Cloud Castle",
+      "layer": "sticker",
+      "tags": [
+        "castle",
+        "cloud",
+        "rainbow",
+        "stars",
+        "fantasy"
+      ],
+      "thumb": "thumbs/sticker-castle-cloud.webp",
+      "full": "full/sticker-castle-cloud.webp",
+      "width": 942,
+      "height": 1024
+    },
+    {
+      "id": "sticker-feather-quill-ink",
+      "label": "Golden Quill & Starry Inkwell",
+      "layer": "sticker",
+      "tags": [
+        "quill",
+        "inkwell",
+        "scroll",
+        "writing",
+        "author"
+      ],
+      "thumb": "thumbs/sticker-feather-quill-ink.webp",
+      "full": "full/sticker-feather-quill-ink.webp",
+      "width": 723,
+      "height": 1024
+    },
+    {
+      "id": "sticker-mushroom-bookshop",
+      "label": "Toadstool Little Library",
+      "layer": "sticker",
+      "tags": [
+        "mushroom",
+        "toadstool",
+        "library",
+        "books",
+        "fairy"
+      ],
+      "thumb": "thumbs/sticker-mushroom-bookshop.webp",
+      "full": "full/sticker-mushroom-bookshop.webp",
+      "width": 1024,
+      "height": 1023
+    },
+    {
+      "id": "sticker-hot-air-book-balloon",
+      "label": "Storybook Hot-Air Balloon",
+      "layer": "sticker",
+      "tags": [
+        "balloon",
+        "sky",
+        "adventure",
+        "basket",
+        "reading"
+      ],
+      "thumb": "thumbs/sticker-hot-air-book-balloon.webp",
+      "full": "full/sticker-hot-air-book-balloon.webp",
+      "width": 646,
+      "height": 1024
+    },
+    {
+      "id": "sticker-treasure-chest-tales",
+      "label": "Story Treasure Chest",
+      "layer": "sticker",
+      "tags": [
+        "treasure",
+        "chest",
+        "gems",
+        "scrolls",
+        "magic"
+      ],
+      "thumb": "thumbs/sticker-treasure-chest-tales.webp",
+      "full": "full/sticker-treasure-chest-tales.webp",
+      "width": 967,
+      "height": 1024
+    },
+    {
+      "id": "sticker-friendly-dragon-reader",
+      "label": "Little Green Dragon Reading",
+      "layer": "sticker",
+      "tags": [
+        "dragon",
+        "wings",
+        "storybook",
+        "fantasy",
+        "mascot"
+      ],
+      "thumb": "thumbs/sticker-friendly-dragon-reader.webp",
+      "full": "full/sticker-friendly-dragon-reader.webp",
+      "width": 969,
+      "height": 1024
+    },
+    {
       "id": "sticker-planting-kids",
       "label": "Planting Together",
       "layer": "sticker",
@@ -430,6 +875,169 @@
       "full": "full/sticker-wood-plank.webp",
       "width": 1024,
       "height": 380
+    },
+    {
+      "id": "sticker-watering-can-sprouts",
+      "label": "Painted Watering Can & Sprouts",
+      "layer": "sticker",
+      "tags": [
+        "watering can",
+        "sprouts",
+        "flowers",
+        "garden",
+        "eco"
+      ],
+      "thumb": "thumbs/sticker-watering-can-sprouts.webp",
+      "full": "full/sticker-watering-can-sprouts.webp",
+      "width": 981,
+      "height": 1024
+    },
+    {
+      "id": "sticker-earth-hands-seedling",
+      "label": "Caring Hands & Green Globe",
+      "layer": "sticker",
+      "tags": [
+        "earth",
+        "globe",
+        "seedling",
+        "hands",
+        "eco",
+        "campaign"
+      ],
+      "thumb": "thumbs/sticker-earth-hands-seedling.webp",
+      "full": "full/sticker-earth-hands-seedling.webp",
+      "width": 746,
+      "height": 1024
+    },
+    {
+      "id": "sticker-solar-windmill-hill",
+      "label": "Green Energy Windmill & Solar Hill",
+      "layer": "sticker",
+      "tags": [
+        "windmill",
+        "solar",
+        "sun",
+        "clean energy",
+        "eco"
+      ],
+      "thumb": "thumbs/sticker-solar-windmill-hill.webp",
+      "full": "full/sticker-solar-windmill-hill.webp",
+      "width": 893,
+      "height": 1024
+    },
+    {
+      "id": "sticker-woven-recycle-basket",
+      "label": "Rattan Garden Harvest Basket",
+      "layer": "sticker",
+      "tags": [
+        "basket",
+        "rattan",
+        "vegetables",
+        "harvest",
+        "eco"
+      ],
+      "thumb": "thumbs/sticker-woven-recycle-basket.webp",
+      "full": "full/sticker-woven-recycle-basket.webp",
+      "width": 1024,
+      "height": 870
+    },
+    {
+      "id": "sticker-butterfly-gumamela",
+      "label": "Butterflies & Red Gumamela",
+      "layer": "sticker",
+      "tags": [
+        "butterfly",
+        "gumamela",
+        "hibiscus",
+        "pollinator",
+        "nature"
+      ],
+      "thumb": "thumbs/sticker-butterfly-gumamela.webp",
+      "full": "full/sticker-butterfly-gumamela.webp",
+      "width": 793,
+      "height": 1024
+    },
+    {
+      "id": "sticker-fiesta-drum-lyre",
+      "label": "Festive Snare Drum & Tassels",
+      "layer": "sticker",
+      "tags": [
+        "drum",
+        "music",
+        "parade",
+        "fiesta",
+        "celebration"
+      ],
+      "thumb": "thumbs/sticker-fiesta-drum-lyre.webp",
+      "full": "full/sticker-fiesta-drum-lyre.webp",
+      "width": 1024,
+      "height": 945
+    },
+    {
+      "id": "sticker-lechon-fruit-bilao",
+      "label": "Tropical Fruit Bilao Platter",
+      "layer": "sticker",
+      "tags": [
+        "bilao",
+        "mango",
+        "banana",
+        "pineapple",
+        "fiesta",
+        "harvest"
+      ],
+      "thumb": "thumbs/sticker-lechon-fruit-bilao.webp",
+      "full": "full/sticker-lechon-fruit-bilao.webp",
+      "width": 1024,
+      "height": 793
+    },
+    {
+      "id": "sticker-pahiyas-kiping-chandelier",
+      "label": "Colorful Kiping Leaf Chandelier",
+      "layer": "sticker",
+      "tags": [
+        "kiping",
+        "pahiyas",
+        "chandelier",
+        "fiesta",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-pahiyas-kiping-chandelier.webp",
+      "full": "full/sticker-pahiyas-kiping-chandelier.webp",
+      "width": 842,
+      "height": 1024
+    },
+    {
+      "id": "sticker-bamboo-trophy-cup",
+      "label": "Golden Bamboo & Laurel Trophy",
+      "layer": "sticker",
+      "tags": [
+        "trophy",
+        "cup",
+        "bamboo",
+        "laurel",
+        "award",
+        "fiesta"
+      ],
+      "thumb": "thumbs/sticker-bamboo-trophy-cup.webp",
+      "full": "full/sticker-bamboo-trophy-cup.webp",
+      "width": 641,
+      "height": 1024
+    },
+    {
+      "id": "sticker-jeepney-festive",
+      "label": "Colorful Fiesta Mini-Jeepney",
+      "layer": "sticker",
+      "tags": [
+        "jeepney",
+        "transport",
+        "colorful",
+        "fiesta",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-jeepney-festive.webp",
+      "full": "full/sticker-jeepney-festive.webp",
+      "width": 1024,
+      "height": 737
     },
     {
       "id": "sticker-reading-passport",
@@ -584,38 +1192,6 @@
       "full": "full/sticker-gold-laurel.webp",
       "width": 782,
       "height": 713
-    },
-    {
-      "id": "sticker-cartoon-boy-reading",
-      "label": "Boy Reading on a Book Stack",
-      "layer": "sticker",
-      "tags": [
-        "kids",
-        "reading",
-        "books",
-        "cartoon",
-        "mascot"
-      ],
-      "thumb": "thumbs/sticker-cartoon-boy-reading.webp",
-      "full": "full/sticker-cartoon-boy-reading.webp",
-      "width": 447,
-      "height": 737
-    },
-    {
-      "id": "sticker-cartoon-girl-reading",
-      "label": "Girl Reading on a Book Stack",
-      "layer": "sticker",
-      "tags": [
-        "kids",
-        "reading",
-        "books",
-        "cartoon",
-        "mascot"
-      ],
-      "thumb": "thumbs/sticker-cartoon-girl-reading.webp",
-      "full": "full/sticker-cartoon-girl-reading.webp",
-      "width": 427,
-      "height": 702
     }
   ]
 }

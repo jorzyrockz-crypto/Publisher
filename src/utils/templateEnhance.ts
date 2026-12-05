@@ -10,6 +10,7 @@ import type { TemplateCategory } from '../constants/templates';
 import { WORD_ART_STYLES, wordArtCarriesContrast, wordArtPaint } from './wordArt';
 import type { WordArtStyle } from '../types/publisher';
 import { inferFontRole } from './fontCustomization';
+import { growTextToUseAvailableSpace } from './typographyIntelligence';
 
 /**
  * Template design pass.
@@ -386,6 +387,13 @@ function enhanceText(el: TextElement, page: Page, category: TemplateCategory, ta
   const result = { wordArt: 0, list: 0, dropCap: 0, styleTag: 0, recolored: 0 };
   const headline = findHeadline(page.elements);
   const isHeadline = headline?.id === el.id;
+
+  // Opt-in template text can grow into genuinely unused box space. The helper
+  // estimates wrapping and vertical capacity, and never shrinks or moves a block.
+  if (el.autoSizeText === true && !el.isWordArt) {
+    const fittedSize = growTextToUseAvailableSpace(el, isHeadline);
+    if (fittedSize > el.fontSize) el.fontSize = fittedSize;
+  }
 
   // Tag the block with a quick style so one click can restyle every block of
   // the same role in the document.

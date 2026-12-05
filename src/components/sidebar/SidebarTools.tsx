@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { AssetPackPanel } from './AssetPackPanel';
 import { SchoolClipartPanel } from './SchoolClipartPanel';
+import { SCHOOL_CLIPART } from '../../constants/schoolClipart';
 import { ART_SOURCES } from '../../constants/artSources';
 
 /**
@@ -282,7 +283,7 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
         />
         <ToolBanner
           title="School Clipart"
-          hint={compact ? '60 pieces' : 'Part of Studio graphics, not a kit'}
+          hint={compact ? `${SCHOOL_CLIPART.length} pieces` : 'Part of Studio graphics, not a kit'}
           art="storykit"
           theme={theme}
           tone="violet"

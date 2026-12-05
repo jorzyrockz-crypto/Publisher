@@ -12,6 +12,7 @@ import { WORDART_POSTER_TEMPLATES } from './posterWordArtTemplates';
 import { CHAMPS_READING_TEMPLATES } from './champsReadingTemplates';
 import { CHAMPS_TARPAPEL_TEMPLATES } from './champsTarpapel';
 import { SLIDESHOW_TEMPLATES } from './slideshowTemplates';
+import { GAD_PAMPHLET_TEMPLATES } from './gadPamphletTemplates';
 
 export type TemplateCategory =
   | 'Brochure'
@@ -4994,6 +4995,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   ...CHAMPS_READING_TEMPLATES,
   ...CHAMPS_TARPAPEL_TEMPLATES,
   ...SLIDESHOW_TEMPLATES,
+  ...GAD_PAMPHLET_TEMPLATES,
 ];
 
 /**
