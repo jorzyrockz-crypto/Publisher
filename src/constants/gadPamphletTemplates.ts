@@ -12,14 +12,12 @@ type Palette = {
   primary: string;
   dark: string;
   accent: string;
-  soft: string;
 };
 
 const P: Palette = {
   primary: '#7446a8',
   dark: '#3e285f',
   accent: '#f2b84b',
-  soft: '#f1e8f8',
 };
 
 function shape(
@@ -132,7 +130,7 @@ function createTeachersPamphlet(): TemplateDefinition {
   bullet(outside, 'back-step-2', PANEL + 34, 426, 'Report safely', 'Share what happened without confronting the person responsible or spreading private details.');
   bullet(outside, 'back-step-3', PANEL + 34, 546, 'Ask for support', 'The school should listen, document appropriately, protect privacy, and refer when needed.');
   outside.push(
-    shape('back-contact-bg', PANEL + 26, 682, PANEL - 52, 90, P.soft, 'rounded-rect', 5),
+    shape('back-contact-bg', PANEL + 26, 682, PANEL - 52, 90, '#f1e8f8', 'rounded-rect', 5),
     text('back-contact', 'SCHOOL CONTACT / REFERRAL DESK\n[Insert school contact details]', PANEL + 44, 700, PANEL - 88, 58, 12, P.dark, { fontWeight: 'bold' }),
   );
 
@@ -178,7 +176,7 @@ function createTeachersPamphlet(): TemplateDefinition {
   const page = (id: string, name: string, elements: PublisherElement[]): Page => ({
     id, name, width: W, height: H, orientation: 'landscape',
     backgroundColor: PAPER,
-    margins: { top: 36, right: 36, bottom: 36, left: 36 },
+    margins: { top: 0, right: 0, bottom: 0, left: 0 },
     guides: [
       { id: `${id}-fold-a`, orientation: 'vertical', position: PANEL },
       { id: `${id}-fold-b`, orientation: 'vertical', position: PANEL * 2 },
@@ -190,7 +188,7 @@ function createTeachersPamphlet(): TemplateDefinition {
     id: 'gad-teachers-trifold',
     name: 'GAD Advocacy • Teachers Trifold',
     description: 'Editable, two-sided A4 landscape trifold on prevention, response, and referral for a safer, more inclusive school.',
-    category: 'GAD Pamphlet',
+    category: 'Brochure',
     thumbnailColor: P.primary,
     thumbnailGradient: 'linear-gradient(135deg, #3e285f 0%, #7446a8 58%, #f2b84b 100%)',
     project: {
