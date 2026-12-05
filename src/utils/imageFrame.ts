@@ -376,18 +376,26 @@ export function resizeImageFrame(
   let y = box.y;
 
   if (handle.length === 2) {
-    const widthScale = Math.abs(width - start.width) / Math.max(1, start.width);
-    const heightScale = Math.abs(height - start.height) / Math.max(1, start.height);
+    // Project the pointer movement onto the image's aspect-ratio diagonal. Choosing the
+    // largest absolute axis delta made a corner feel as if it could only grow along whichever
+    // axis moved furthest; it also made small inward drags jump unpredictably. The projection
+    // gives both axes one signed scale factor, so dragging toward the fixed opposite corner
+    // shrinks and dragging away from it grows, while the opposite corner stays put.
+    const deltaWidth = box.width - start.width;
+    const deltaHeight = box.height - start.height;
+    const scaleDelta =
+      (start.width * deltaWidth + start.height * deltaHeight) /
+      Math.max(1, start.width * start.width + start.height * start.height);
     const scale = Math.max(
-      Math.max(minWidth / Math.max(1, start.width), minHeight / Math.max(1, start.height)),
-      widthScale >= heightScale ? width / Math.max(1, start.width) : height / Math.max(1, start.height)
+      minWidth / Math.max(1, start.width),
+      minHeight / Math.max(1, start.height),
+      1 + scaleDelta
     );
-    width = Math.max(minWidth, start.width * scale);
-    height = Math.max(minHeight, start.height * scale);
-    if (handle.includes('w')) x = start.x + start.width - width;
-    if (handle.includes('e')) x = start.x;
-    if (handle.includes('n')) y = start.y + start.height - height;
-    if (handle.includes('s')) y = start.y;
+    width = start.width * scale;
+    height = start.height * scale;
+    // Anchor the diagonally opposite corner; never recenter the frame.
+    x = handle.includes('w') ? start.x + start.width - width : start.x;
+    y = handle.includes('n') ? start.y + start.height - height : start.y;
   } else if (handle === 'e' || handle === 'w') {
     const scale = Math.max(
       width / Math.max(1, start.width),
