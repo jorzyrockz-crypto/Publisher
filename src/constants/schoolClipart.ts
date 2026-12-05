@@ -1,7 +1,7 @@
 import type { ImageElement } from '../types/publisher';
 
 /**
- * The School & Classroom Clipart Kit: 34+ transparent PNGs a teacher can mix, match and flip into
+ * The School & Classroom Clipart Kit: 36 transparent PNGs a teacher can mix, match and flip into
  * any sheet.
  *
  * Each piece is filed by what it does on a page, not by what it looks like:

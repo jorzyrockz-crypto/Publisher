@@ -36,10 +36,11 @@ public/assets/cliparts/school/
 the boundary is the artwork's own colour — no white band, no halo, nothing that shows when the piece
 lands on ivory or tinted paper. They insert as `isSticker: false` with `objectFit: 'contain'`.
 
-**Cartoon props get the die-cut rim.** The seven props are the only pieces drawn to be peeled off: a
-dilated foreground mask is painted white around the subject and baked into the PNG. They insert as
-stickers (`isSticker: true`) with `stickerOutlineWidth: 0`, because a filter outline on top of a
-baked rim traces a second rim around the first.
+**Cartoon props get the die-cut rim.** The fifteen props are the only pieces drawn to be peeled off:
+a dilated foreground mask is painted white around the subject and baked into the PNG. They still
+insert as `isSticker: false` — the rim is already in the pixels, and the renderer's `drop-shadow`
+contour stack would trace a second rim around the first. Nothing at insert time adds an outline;
+`rimmed: true` describes the artwork, it is not a rendering instruction.
 
 **A blank centre is punched, not painted.** A seal drawn with a white face is not neutral — on ivory
 it is a white disc, which reads as a mistake and hides the paper. So the cutter finds every near-white
