@@ -1,12 +1,13 @@
 import React from 'react';
-import { Crop, Eraser, ImageIcon, Loader2, RotateCw } from 'lucide-react';
+import { Crop, Eraser, ImageIcon, Loader2, RotateCw, Upload, Unlink } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { FILTER_EFFECT_PRESETS, computeAspectCropUpdates } from '../../utils/pictureEffects';
-import { IMAGE_MASK_SHAPES, imageFit } from '../../utils/imageFrame';
+import { BORDER_ART_OPTIONS, FILTER_EFFECT_PRESETS, computeAspectCropUpdates } from '../../utils/pictureEffects';
+import { IMAGE_MASK_SHAPES, imageFit, panRoom } from '../../utils/imageFrame';
+import { useImageAspect } from '../../hooks/useImageAspect';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import { DrawerCard as Card } from './DrawerCard';
 import { drawerChip as CHIP } from '../../constants/drawerStyles';
-import type { ImageElement } from '../../types/publisher';
+import type { BorderArtStyle, ImageElement } from '../../types/publisher';
 
 /**
  * A picture, in the drawer.
@@ -31,6 +32,30 @@ import type { ImageElement } from '../../types/publisher';
  * `docs/inspector-map.md`, step 1.
  */
 
+
+const PanControls: React.FC<{ image: ImageElement; onChange: (patch: Partial<ImageElement>) => void }> = ({ image, onChange }) => {
+  const aspect = useImageAspect(image.src);
+  const room = panRoom({ width: image.width, height: image.height }, aspect, { fit: imageFit(image), scale: image.imageScale || 1 });
+  return (
+    <div className="space-y-2">
+      {([
+        { key: 'panX', label: 'Horizontal', room: room.x },
+        { key: 'panY', label: 'Vertical', room: room.y },
+      ] as const).map((axis) => (
+        <label key={axis.key} className="block space-y-0.5">
+          <span className="flex justify-between text-[9.5px] text-[#7b8794]">
+            <span>{axis.label} position</span><span>{image[axis.key] ?? 0}%</span>
+          </span>
+          <input type="range" min={-50} max={50} disabled={aspect !== null && axis.room === 0}
+            value={image[axis.key] ?? 0} onChange={(event) => onChange({ [axis.key]: Number(event.target.value) })}
+            className="w-full accent-[#6e56cf] disabled:opacity-40" />
+        </label>
+      ))}
+      <p className="text-[9px] leading-snug text-[#9aa4af]">Pan is available only when the image extends beyond its frame.</p>
+    </div>
+  );
+};
+
 const TONES = [
   { label: 'Brightness', key: 'brightness', min: 30, max: 180, def: 100, unit: '%' },
   { label: 'Contrast', key: 'contrast', min: 30, max: 180, def: 100, unit: '%' },
@@ -42,12 +67,13 @@ const TONES = [
 ] as const;
 
 export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
-  const { updateElement, activePage } = usePublisher();
+  const { updateElement, activePage, detachImageFromPlaceholder } = usePublisher();
   const [cleaning, setCleaning] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [customWidth, setCustomWidth] = React.useState('4');
   const [customHeight, setCustomHeight] = React.useState('5');
   const [customOpen, setCustomOpen] = React.useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const patch = (values: Partial<ImageElement>) => updateElement(image.id, values);
 
@@ -235,6 +261,7 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
             aria-label="Image zoom"
           />
         </div>
+        <PanControls image={image} onChange={patch} />
       </Card>
 
       <Card title="Style">
@@ -287,7 +314,73 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
         })}
       </Card>
 
-      <Card title="Finish">
+
+      <Card title="Image source">
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) {
+              const reader = new FileReader();
+              reader.onload = (loadEvent) => patch({
+                src: loadEvent.target?.result as string,
+                originalSrc: undefined,
+                bgRemoved: false,
+                name: file.name.replace(/\\.[^.]+$/, '') || image.name,
+              });
+              reader.readAsDataURL(file);
+            }
+            event.target.value = '';
+          }}
+        />
+        <button type="button" onClick={() => fileInputRef.current?.click()} className={`${CHIP(true)} w-full flex items-center justify-center gap-1.5`}>
+          <Upload size={11} /> {image.src ? 'Replace picture' : 'Load photo'}
+        </button>
+        {image.isPlaceholder && image.src && (
+          <div className="grid grid-cols-2 gap-1">
+            <button type="button" onClick={() => detachImageFromPlaceholder(image.id)} className={CHIP(false)}>
+              <Unlink size={11} /> Detach
+            </button>
+            <button type="button" onClick={() => patch({ src: '', originalSrc: undefined, bgRemoved: false, name: 'Picture Placeholder', isPlaceholder: true })} className={CHIP(false)}>
+              Clear
+            </button>
+          </div>
+        )}
+        {image.src && <button type="button" onClick={() => patch({ isSticker: true, effectPreset: 'sticker', stickerOutlineColor: '#ffffff', stickerOutlineWidth: 5, stickerFinish: 'matte', borderWidth: 0, borderArt: 'none', objectFit: 'contain' })} className={`${CHIP(false)} w-full`}>Make sticker</button>}
+      </Card>
+
+      <Card title="Outline" hint="Add a simple border around the picture.">
+        <div className="flex items-center gap-2">
+          <input type="color" aria-label="Outline colour" value={image.borderColor || '#cbd5e1'} onChange={(event) => patch({ borderColor: event.target.value, borderWidth: image.borderWidth || 1 })} className="h-7 w-8 rounded border border-[#e5e9ee] bg-white" />
+          <input type="range" min={0} max={12} step={1} value={image.borderWidth ?? 0} onChange={(event) => patch({ borderWidth: Number(event.target.value) })} className="min-w-0 flex-1 accent-[#6e56cf]" aria-label="Outline width" />
+          <span className="w-8 text-right text-[10px] tabular-nums">{image.borderWidth ?? 0}px</span>
+        </div>
+      </Card>
+
+      <Card title="BorderArt" hint="Decorative frames with adjustable colours, thickness and mat spacing.">
+        <select value={image.borderArt || 'none'} onChange={(event) => {
+          const style = event.target.value as BorderArtStyle;
+          const preset = BORDER_ART_OPTIONS.find((item) => item.id === style);
+          patch({ borderArt: style, borderArtColor: preset?.defaultColor || image.borderArtColor, borderArtColor2: preset?.defaultColor2 || image.borderArtColor2, borderArtPadding: preset?.defaultPadding ?? 6 });
+        }} className="h-8 w-full rounded-[7px] border border-[#e5e9ee] bg-white px-2 text-[11px]">
+          {BORDER_ART_OPTIONS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
+        {image.borderArt && image.borderArt !== 'none' && (
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              <label className="space-y-1 text-[9.5px] text-[#7b8794]">Frame colour<input type="color" value={image.borderArtColor || '#ffffff'} onChange={(event) => patch({ borderArtColor: event.target.value })} className="h-7 w-full rounded border border-[#e5e9ee]" /></label>
+              <label className="space-y-1 text-[9.5px] text-[#7b8794]">Accent colour<input type="color" value={image.borderArtColor2 || '#4f46e5'} onChange={(event) => patch({ borderArtColor2: event.target.value })} className="h-7 w-full rounded border border-[#e5e9ee]" /></label>
+            </div>
+            <label className="block text-[9.5px] text-[#7b8794]">Thickness · {image.borderArtWidth ?? 4}px<input type="range" min={1} max={16} value={image.borderArtWidth ?? 4} onChange={(event) => patch({ borderArtWidth: Number(event.target.value) })} className="w-full accent-[#6e56cf]" /></label>
+            <label className="block text-[9.5px] text-[#7b8794]">Mat padding · {image.borderArtPadding ?? 6}px<input type="range" min={0} max={28} value={image.borderArtPadding ?? 6} onChange={(event) => patch({ borderArtPadding: Number(event.target.value) })} className="w-full accent-[#6e56cf]" /></label>
+            {image.borderArt === 'polaroid' && <input type="text" value={image.borderArtCaption || ''} onChange={(event) => patch({ borderArtCaption: event.target.value })} placeholder="Polaroid caption" className="h-8 w-full rounded border border-[#e5e9ee] bg-white px-2 text-[11px]" />}
+          </div>
+        )}
+      </Card>
+\n      <Card title="Finish">
         <label className="flex cursor-pointer items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#161a22]">
             <ImageIcon size={11} className="text-[#6e56cf]" />
@@ -302,7 +395,7 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
           />
         </label>
         <p className="flex items-center gap-1 text-[10px] leading-snug text-[#9aa4af]">
-          <Crop size={10} /> Frames, BorderArt and print resolution stay in the Inspector.
+          <Crop size={10} /> Print resolution stays in the Inspector.
         </p>
       </Card>
     </div>

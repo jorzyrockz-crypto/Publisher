@@ -369,10 +369,16 @@ check(
 /* ── 6. the mask chips are the same list everywhere ────────────────────────────────── */
 
 const inspectorSrc = stripComments(read('src/components/sidebar/PropertiesPanel.tsx'));
+const picturePanelSrc = stripComments(read('src/components/workspace/PicturePanel.tsx'));
 check(
-  'the Inspector offers the shared shape list',
-  /IMAGE_MASK_SHAPES\.map/.test(inspectorSrc),
-  'PropertiesPanel still has its own eight-shape array'
+  'the Picture Panel offers the shared shape list',
+  /IMAGE_MASK_SHAPES\.map/.test(picturePanelSrc),
+  'PicturePanel must render the shared image mask catalogue'
+);
+check(
+  'the Inspector no longer duplicates picture mask controls',
+  !/IMAGE_MASK_SHAPES\.map/.test(inspectorSrc),
+  'picture mask controls belong in PicturePanel'
 );
 
 /* ── report ────────────────────────────────────────────────────────────────────────── */
