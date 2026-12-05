@@ -38,6 +38,7 @@ export type TemplateCategory =
   | 'Email'
   | 'Narrative Report'
   | 'Champs Reading'
+  | 'GAD Pamphlet'
   | 'Blank';
 
 export interface TemplateDefinition {
