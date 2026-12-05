@@ -176,7 +176,7 @@ function createTeachersPamphlet(): TemplateDefinition {
   const page = (id: string, name: string, elements: PublisherElement[]): Page => ({
     id, name, width: W, height: H, orientation: 'landscape',
     backgroundColor: PAPER,
-    margins: { top: 36, right: 36, bottom: 36, left: 36 },
+    margins: { top: 0, right: 0, bottom: 0, left: 0 },
     guides: [
       { id: `${id}-fold-a`, orientation: 'vertical', position: PANEL },
       { id: `${id}-fold-b`, orientation: 'vertical', position: PANEL * 2 },
