@@ -183,6 +183,24 @@ export const WORD_ART_STYLES: WordArtOption[] = [
   { id: 'portfolio-indigo', label: 'Modern Indigo Ink', className: 'wordart-portfolio-indigo' },
 ];
 
+// These presets share the exact same lettering, die-cut rim and keyline. Keep their IDs and paint
+// specs registered so existing documents still render, but offer one representative in the gallery.
+// Users can recolour that representative in the Fill controls instead of choosing a near-duplicate.
+const GALLERY_COLORWAY_DUPLICATES = new Set<WordArtStyle>([
+  'cartoon-bubble-pink',
+  'cartoon-bubble-magenta',
+  'cartoon-bubble-cyan',
+  'cartoon-bubble-purple',
+  'cartoon-body-black',
+  'champs-level-beginning',
+  'champs-level-transitional',
+]);
+
+/** Curated presets shown to users; legacy colourways remain renderable for existing documents. */
+export const WORD_ART_GALLERY_STYLES: WordArtOption[] = WORD_ART_STYLES.filter(
+  (style) => !GALLERY_COLORWAY_DUPLICATES.has(style.id)
+);
+
 const BY_ID = new Map<string, WordArtOption>(WORD_ART_STYLES.map((s) => [s.id, s]));
 
 /** The CSS class that paints a style, or '' for plain text. */
@@ -195,8 +213,8 @@ export function wordArtClassName(style?: WordArtStyle): string {
 export function wordArtPickerOptions(): WordArtOption[] {
   // New styles first, then the catalogue order. "Standard Text" stays at the very top: it is the
   // way out of a style, not a style.
-  const fresh = WORD_ART_STYLES.filter((style) => style.isNew);
-  const rest = WORD_ART_STYLES.filter((style) => !style.isNew);
+  const fresh = WORD_ART_GALLERY_STYLES.filter((style) => style.isNew);
+  const rest = WORD_ART_GALLERY_STYLES.filter((style) => !style.isNew);
   return [{ id: 'none', label: 'Standard Text', className: 'text-slate-700' }, ...fresh, ...rest];
 }
 
@@ -2121,10 +2139,12 @@ export const WORD_ART_CONFIG_KEYS = [
   'outerStrokeColor',
   'outerStrokeWidth',
   'extrusionDepth',
+  'extrusionAngle',
   'extrusionColor',
   'shadowColor',
   'shadowBlur',
   'shadowOffsetY',
+  'shadowOffsetX',
   'curveType',
   'curveAmount',
 ] as const satisfies readonly (keyof WordArtCustomConfig)[];
@@ -2204,10 +2224,14 @@ export function resolveWordArtConfig(el: TextElement): ResolvedWordArtConfig {
     outerStrokeColor: paint?.outline?.color ?? '#0f172a',
     outerStrokeWidth: paint?.outline?.width ?? 0,
     extrusionDepth: extrusionDepthOf(paint),
+    extrusionAngle: paint?.extrusion
+      ? ((Math.atan2(paint.extrusion.dy, paint.extrusion.dx) * 180) / Math.PI + 360) % 360
+      : 45,
     extrusionColor: paint?.extrusion?.endColor ?? '#475569',
     shadowColor: shadow.color,
     shadowBlur: shadow.blur,
     shadowOffsetY: shadow.dy,
+    shadowOffsetX: shadow.dx,
     curveType:
       legacyCurve !== 0
         ? legacyCurve > 0
@@ -2288,15 +2312,18 @@ export function resolveWordArtPaint(el: TextElement): WordArtPaint | undefined {
   }
 
   // ── 3D block ─────────────────────────────────────────────────────────────────────────────────
-  if (cfg.extrusionDepth !== undefined || cfg.extrusionColor !== undefined) {
+  if (cfg.extrusionDepth !== undefined || cfg.extrusionAngle !== undefined || cfg.extrusionColor !== undefined) {
     const depth = Math.max(0, Math.min(16, cfg.extrusionDepth ?? resolved.extrusionDepth));
     if (depth <= 0) {
       next.extrusion = undefined;
     } else {
       const steps = Math.max(1, Math.round(depth));
-      const [dirX, dirY] = base.extrusion
-        ? ([base.extrusion.dx, base.extrusion.dy] as [number, number])
-        : DEFAULT_EXTRUSION_DIR;
+      const angle = cfg.extrusionAngle ?? resolved.extrusionAngle;
+      const [dirX, dirY] = cfg.extrusionAngle !== undefined
+        ? [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)]
+        : base.extrusion
+          ? ([base.extrusion.dx, base.extrusion.dy] as [number, number])
+          : DEFAULT_EXTRUSION_DIR;
       const len = Math.hypot(dirX, dirY) || 1;
       const per = depth / steps;
       const end = cfg.extrusionColor ?? base.extrusion?.endColor ?? resolved.extrusionColor;
@@ -2319,13 +2346,14 @@ export function resolveWordArtPaint(el: TextElement): WordArtPaint | undefined {
   if (
     cfg.shadowColor !== undefined ||
     cfg.shadowBlur !== undefined ||
-    cfg.shadowOffsetY !== undefined
+    cfg.shadowOffsetY !== undefined ||
+    cfg.shadowOffsetX !== undefined
   ) {
     const source = seedShadowSource(base);
     const shadow: WordArtShadow = {
       // The horizontal offset is the preset's own: the control owns blur, vertical offset and colour, and
       // silently flattening a 4 px sideways shadow to 0 would be a change nobody asked for.
-      dx: source.dx,
+      dx: cfg.shadowOffsetX ?? resolved.shadowOffsetX,
       dy: cfg.shadowOffsetY ?? resolved.shadowOffsetY,
       blur: Math.max(0, Math.min(24, cfg.shadowBlur ?? resolved.shadowBlur)),
       color: cfg.shadowColor ?? resolved.shadowColor,

@@ -5,13 +5,18 @@ import { TextActionBar } from '../canvas/TextActionBar';
 import { WordArtActionBar } from '../canvas/WordArtActionBar';
 import { useCollageSelection } from '../../hooks/useCollageSelection';
 import { removeImageBackground } from '../../utils/bgRemoval';
-import type { ImageElement, ShapeElement } from '../../types/publisher';
+import type { ImageElement, ShapeElement, TableElement, QRElement } from '../../types/publisher';
+import { TABLE_THEMES } from '../../constants/tableThemes';
 import {
   ArrowUp,
   ArrowDown,
   AlignLeft,
   AlignCenter,
   AlignRight,
+  AlignHorizontalDistributeCenter,
+  AlignVerticalDistributeCenter,
+  BringToFront,
+  SendToBack,
   Copy,
   Trash2,
   Lock,
@@ -26,7 +31,13 @@ import {
   SlidersHorizontal,
   Eraser,
   ImagePlus,
+  Images,
   Loader2,
+  Plus,
+  Minus,
+  Rows3,
+  Columns3,
+  QrCode,
 } from 'lucide-react';
 
 
@@ -38,9 +49,13 @@ export const DesignerContextBar: React.FC = () => {
     setIsRightPanelOpen,
     openColourControl,
     setRightPanelTab,
+    requestStudioPanel,
     updateElement,
     updateSelectedElements,
     alignSelected,
+    distributeSelected,
+    bringToFront,
+    sendToBack,
     bringForward,
     sendBackward,
     groupSelected,
@@ -53,6 +68,7 @@ export const DesignerContextBar: React.FC = () => {
 
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const [removingBg, setRemovingBg] = useState(false);
+  const [showQrEditor, setShowQrEditor] = useState(false);
 
   const selectedElements = activePage.elements.filter((el) =>
     selectedElementIds.includes(el.id)
@@ -80,6 +96,11 @@ export const DesignerContextBar: React.FC = () => {
 
   const isSingleShape = selectedElements.length === 1 && primary?.type === 'shape';
   const isSingleImage = selectedElements.length === 1 && primary?.type === 'image';
+  const isSingleTable = selectedElements.length === 1 && primary?.type === 'table';
+  const isSingleQr = selectedElements.length === 1 && primary?.type === 'qr';
+  const isPicturePanelImage = isSingleImage && !(primary as ImageElement).isSticker;
+  const isImageBatch = selectedElements.length >= 2 && selectedElements.every((el) => el.type === 'image');
+  const openPicturePanel = () => requestStudioPanel('edit');
   const hasMulti = selectedElements.length >= 2;
   const allShapes = hasMulti && selectedElements.every((el) => el.type === 'shape');
   const hasGroup = selectedElements.some((el) => Boolean(el.groupId));
@@ -158,12 +179,12 @@ export const DesignerContextBar: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={openInspector}
-            className={labeledBtn(isRightPanelOpen)}
-            title="Image Adjustments & Filters"
+            onClick={isPicturePanelImage ? openPicturePanel : openInspector}
+            className={labeledBtn(isPicturePanelImage ? false : isRightPanelOpen)}
+            title={isPicturePanelImage ? 'Open Picture Panel' : 'Image Adjustments & Filters'}
           >
-            <SlidersHorizontal size={14} />
-            <span>Adjustments</span>
+            {isPicturePanelImage ? <Images size={14} /> : <SlidersHorizontal size={14} />}
+            <span>{isPicturePanelImage ? 'Picture' : 'Adjustments'}</span>
           </button>
           <button
             type="button"
@@ -190,6 +211,32 @@ export const DesignerContextBar: React.FC = () => {
           >
             <ImagePlus size={15} />
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              const modes: NonNullable<ImageElement['objectFit']>[] = ['cover', 'contain', 'fill'];
+              const current = (primary as ImageElement).objectFit || 'cover';
+              updateElement(primary.id, { objectFit: modes[(modes.indexOf(current) + 1) % modes.length] });
+            }}
+            className={labeledBtn()}
+            title={`Image fit: ${(primary as ImageElement).objectFit || 'cover'} — click to cycle`}
+          >
+            <span>Fit: {(primary as ImageElement).objectFit || 'cover'}</span>
+          </button>
+          <label className="flex items-center gap-1.5 px-2 text-[10px] text-[#9aa4af] whitespace-nowrap" title="Image opacity">
+            <span>Opacity</span>
+            <input
+              type="range"
+              min="20"
+              max="100"
+              step="5"
+              value={Math.round((primary.opacity ?? 1) * 100)}
+              onChange={(event) => updateElement(primary.id, { opacity: Number(event.target.value) / 100 })}
+              className="w-16 accent-[#6e56cf]"
+              aria-label="Image opacity"
+            />
+            <span className="w-7 tabular-nums">{Math.round((primary.opacity ?? 1) * 100)}%</span>
+          </label>
           <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
         </>
       )}
@@ -227,9 +274,60 @@ export const DesignerContextBar: React.FC = () => {
             title="Shape frame — smart colours"
             aria-label="Shape frame colour"
           />
+          <button
+            type="button"
+            onClick={() => updateElement(primary.id, { strokeWidth: Math.min(12, (primary as ShapeElement).strokeWidth + 1) })}
+            className={labeledBtn()}
+            title={`Increase outline width (current: ${(primary as ShapeElement).strokeWidth}px)`}
+          >
+            Outline +
+          </button>
+          <button
+            type="button"
+            onClick={() => updateElement(primary.id, { cornerRadius: Math.min(40, ((primary as ShapeElement).cornerRadius || 0) + 4) })}
+            className={labeledBtn()}
+            title={`Round corners (current: ${(primary as ShapeElement).cornerRadius || 0})`}
+          >
+            Round +
+          </button>
           <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
         </>
       )}
+
+      {/* Table essentials: row/column structure and visual theme are frequent edits, so keep them on-canvas. */}
+      {isSingleTable && (() => {
+        const table = primary as TableElement;
+        const patchTable = (values: Partial<TableElement>) => updateElement(table.id, values);
+        const addRow = () => patchTable({ rows: table.rows + 1, data: [...table.data, Array.from({ length: table.cols }, () => '')], height: table.height + 36 });
+        const removeRow = () => { if (table.rows > 1) patchTable({ rows: table.rows - 1, data: table.data.slice(0, -1), height: Math.max(36, table.height - 36) }); };
+        const addColumn = () => patchTable({ cols: table.cols + 1, data: table.data.map((row) => [...row, '']) });
+        const removeColumn = () => { if (table.cols > 1) patchTable({ cols: table.cols - 1, data: table.data.map((row) => row.slice(0, -1)) }); };
+        const currentTheme = TABLE_THEMES.findIndex((theme) => theme.id === table.themeId);
+        const nextTheme = TABLE_THEMES[(currentTheme + 1) % TABLE_THEMES.length];
+        return <>
+          <span className="px-1 text-[10px] font-semibold text-[#9aa4af] whitespace-nowrap">{table.rows}×{table.cols}</span>
+          <button type="button" onClick={addRow} className={iconBtn()} title="Add row"><Rows3 size={15}/><Plus size={10}/></button>
+          <button type="button" onClick={removeRow} disabled={table.rows <= 1} className={iconBtn()} title="Remove last row"><Rows3 size={15}/><Minus size={10}/></button>
+          <button type="button" onClick={addColumn} className={iconBtn()} title="Add column"><Columns3 size={15}/><Plus size={10}/></button>
+          <button type="button" onClick={removeColumn} disabled={table.cols <= 1} className={iconBtn()} title="Remove last column"><Columns3 size={15}/><Minus size={10}/></button>
+          <button type="button" onClick={() => patchTable({ themeId: nextTheme.id, headerBg: nextTheme.headerBg, headerColor: nextTheme.headerColor, cellBg: nextTheme.cellBg, altRowBg: nextTheme.altRowBg, cellColor: nextTheme.cellColor, borderColor: nextTheme.borderColor, borderWidth: nextTheme.borderWidth, bandedRows: true, showHeaderRow: true })} className={labeledBtn()} title="Cycle table theme">Theme: {nextTheme.name}</button>
+          <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
+        </>;
+      })()}
+
+      {/* QR essentials: edit content in a compact inline field and route colour choices through Smart Colour. */}
+      {isSingleQr && (() => {
+        const qr = primary as QRElement;
+        return <>
+          <button type="button" onClick={() => setShowQrEditor((value) => !value)} className={labeledBtn(showQrEditor)} title="Edit QR content"><QrCode size={14}/><span>{showQrEditor ? 'Close content' : 'Edit content'}</span></button>
+          <button type="button" onClick={() => openColourControl({ kind: 'qr', elementId: qr.id, role: 'fgColor', label: 'QR ink colour' })} className="w-7 h-7 rounded-full border border-[#e5e9ee] flex-shrink-0" style={{ backgroundColor: qr.fgColor }} title="QR ink colour" aria-label="QR ink colour"/>
+          <button type="button" onClick={() => openColourControl({ kind: 'qr', elementId: qr.id, role: 'bgColor', label: 'QR paper colour' })} className="w-7 h-7 rounded-full border border-[#e5e9ee] flex-shrink-0" style={{ backgroundColor: qr.bgColor }} title="QR paper colour" aria-label="QR paper colour"/>
+          <button type="button" onClick={() => updateElement(qr.id, { width: Math.max(48, qr.width - 16), height: Math.max(48, qr.height - 16) })} className={iconBtn()} title="Smaller QR"><Minus size={15}/></button>
+          <button type="button" onClick={() => updateElement(qr.id, { width: qr.width + 16, height: qr.height + 16 })} className={iconBtn()} title="Larger QR"><Plus size={15}/></button>
+          {showQrEditor && <input autoFocus value={qr.value ?? ''} onChange={(event) => updateElement(qr.id, { value: event.target.value })} placeholder="Enter URL or QR content" aria-label="QR content" className="w-44 h-8 px-2 rounded-lg border border-[#d3c9f9] bg-white text-xs text-[#161a22] outline-none"/>}
+          <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
+        </>;
+      })()}
 
       {/* Multi-select Align / Group / Boolean */}
       {hasMulti && (
@@ -242,6 +340,18 @@ export const DesignerContextBar: React.FC = () => {
           </button>
           <button type="button" onClick={() => alignSelected('right')} className={iconBtn()} title="Align Right">
             <AlignRight size={15} />
+          </button>
+          <button type="button" onClick={() => distributeSelected('horizontal')} disabled={selectedElements.length < 3} className={iconBtn()} title="Distribute horizontally (3 or more)">
+            <AlignHorizontalDistributeCenter size={15} />
+          </button>
+          <button type="button" onClick={() => distributeSelected('vertical')} disabled={selectedElements.length < 3} className={iconBtn()} title="Distribute vertically (3 or more)">
+            <AlignVerticalDistributeCenter size={15} />
+          </button>
+          <button type="button" onClick={bringToFront} className={iconBtn()} title="Bring to front">
+            <BringToFront size={15} />
+          </button>
+          <button type="button" onClick={sendToBack} className={iconBtn()} title="Send to back">
+            <SendToBack size={15} />
           </button>
           <button type="button" onClick={groupSelected} className={iconBtn()} title="Group">
             <Group size={15} />
@@ -265,20 +375,33 @@ export const DesignerContextBar: React.FC = () => {
         </>
       )}
 
-      {/* Effects / Inspector Pill */}
-      <button
-        type="button"
-        onClick={toggleEffectsInspector}
-        className={`flex items-center gap-1.5 px-3 min-h-[36px] rounded-[10px] border text-xs font-semibold transition cursor-pointer whitespace-nowrap touch-manipulation ${
-          isRightPanelOpen
-            ? 'border-[#6e56cf] bg-[#efeafd] text-[#5c4bb8]'
-            : 'border-[#6e56cf]/70 bg-white hover:bg-[#f4f2ff] text-[#5c4bb8]'
-        }`}
-        title="Toggle Effects & Full Inspector"
-      >
-        <Sparkles size={14} />
-        <span>Effects</span>
-      </button>
+      {/* Keep the existing Effects entry for non-picture selections. For an image batch, this same
+          toolbar position opens the batch Picture Panel instead of sending users to the old Inspector. */}
+      {isImageBatch ? (
+        <button
+          type="button"
+          onClick={openPicturePanel}
+          className={labeledBtn(false)}
+          title="Open batch Picture Panel"
+        >
+          <Images size={14} />
+          <span>Pictures</span>
+        </button>
+      ) : !isPicturePanelImage && (
+        <button
+          type="button"
+          onClick={toggleEffectsInspector}
+          className={`flex items-center gap-1.5 px-3 min-h-[36px] rounded-[10px] border text-xs font-semibold transition cursor-pointer whitespace-nowrap touch-manipulation ${
+            isRightPanelOpen
+              ? 'border-[#6e56cf] bg-[#efeafd] text-[#5c4bb8]'
+              : 'border-[#6e56cf]/70 bg-white hover:bg-[#f4f2ff] text-[#5c4bb8]'
+          }`}
+          title="Toggle Effects & Full Inspector"
+        >
+          <Sparkles size={14} />
+          <span>Effects</span>
+        </button>
+      )}
 
       <button type="button" onClick={bringForward} className={iconBtn()} title="Bring Forward">
         <ArrowUp size={15} />

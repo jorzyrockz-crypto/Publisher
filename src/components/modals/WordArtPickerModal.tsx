@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { WordArtStyle } from '../../types/publisher';
-import { WORD_ART_STYLES } from '../../utils/wordArt';
+import { WORD_ART_GALLERY_STYLES } from '../../utils/wordArt';
 import { wordArtFacePatch } from '../../constants/wordArtFonts';
 import {
   TONE_OPTIONS,
@@ -29,6 +29,7 @@ export const WordArtPickerModal: React.FC = () => {
   const { isWordArtModalOpen, setIsWordArtModalOpen, addTextBox, project, activePage } = usePublisher();
   const [wordArtText, setWordArtText] = useState('HEADLINE TITLE');
   const [selectedStyle, setSelectedStyle] = useState<WordArtStyle>('gold3d');
+  const [styleQuery, setStyleQuery] = useState('');
 
   // AI Type Studio: free keyless model writes the words and picks the style.
   const [topic, setTopic] = useState('');
@@ -74,7 +75,8 @@ export const WordArtPickerModal: React.FC = () => {
     setSelectedStyle(idea.styleId);
   };
 
-  const styles = [...WORD_ART_STYLES]
+  const styles = [...WORD_ART_GALLERY_STYLES]
+    .filter((style) => style.label.toLowerCase().includes(styleQuery.trim().toLowerCase()))
     .sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew))
     .map((s) => ({
       id: s.id,
@@ -222,6 +224,14 @@ export const WordArtPickerModal: React.FC = () => {
             <label className="block text-xs font-semibold text-slate-600 mb-2">
               Select Style Preset
             </label>
+            <input
+              type="search"
+              value={styleQuery}
+              onChange={(event) => setStyleQuery(event.target.value)}
+              placeholder="Search styles…"
+              aria-label="Search WordArt presets"
+              className="mb-3 h-9 w-full rounded-xl border border-[#e5e9ee] bg-white px-3 text-xs outline-none focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100"
+            />
             <div className="grid grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-1">
               {styles.map((s) => (
                 <div
@@ -256,6 +266,9 @@ export const WordArtPickerModal: React.FC = () => {
                   </span>
                 </div>
               ))}
+              {styles.length === 0 && (
+                <p className="col-span-2 py-6 text-center text-xs text-slate-400">No matching styles. Try another word.</p>
+              )}
             </div>
           </div>
         </div>

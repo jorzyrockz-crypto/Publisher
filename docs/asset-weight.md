@@ -99,8 +99,8 @@ CI runs `npm run check` on every push and pull request (`.github/workflows/check
 ## 4. What is *not* worth optimising
 
 Measured, so nobody has to wonder again: the 87-template baseline is 495 kB raw / **55 kB
-gzipped** — the 92-template catalogue today is 625.8 kB raw / **67.3 kB gzipped**, against a 640 kB /
-68 kB ceiling. The 20-page professional school presentation suite adds 124.7 kB raw / 11.1 kB gzip;
+gzipped** — the 93-template catalogue today is 664.2 kB raw / **71.8 kB gzipped**, against a 686 kB /
+74 kB ceiling. The 20-page professional school presentation suite adds 124.7 kB raw / 11.1 kB gzip;
 its four photographic covers use high-quality JPEG plates (about 645 kB combined) with the same
 fresh WebP gallery renditions as every other bitmap. Cloning the heaviest template takes 0.5 ms and
 building a certificate through `enhanceProject` + `polishProject` takes 0.46 ms. The catalogue data

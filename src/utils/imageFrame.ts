@@ -350,3 +350,73 @@ export function panFromDrag(
     panY: clamp(axis(current.panY, dy, box.height, fitted.height)),
   };
 }
+
+
+/**
+ * Resize an image frame while preserving its chosen frame ratio.
+ * Side handles keep the opposite side fixed and centre the secondary axis;
+ * corner handles keep the opposite corner fixed. Passing constrain=false
+ * leaves the raw rectangle untouched (the Shift-key freeform override).
+ */
+export function resizeImageFrame(
+  box: { x: number; y: number; width: number; height: number },
+  start: { x: number; y: number; width: number; height: number },
+  handle: string,
+  constrain = true
+): { x: number; y: number; width: number; height: number } {
+  if (!constrain || !handle) return box;
+  const ratio = start.width / Math.max(1, start.height);
+  if (!Number.isFinite(ratio) || ratio <= 0) return box;
+
+  const minWidth = 20;
+  const minHeight = 10;
+  let width = box.width;
+  let height = box.height;
+  let x = box.x;
+  let y = box.y;
+
+  if (handle.length === 2) {
+    // Project the pointer movement onto the image's aspect-ratio diagonal. Choosing the
+    // largest absolute axis delta made a corner feel as if it could only grow along whichever
+    // axis moved furthest; it also made small inward drags jump unpredictably. The projection
+    // gives both axes one signed scale factor, so dragging toward the fixed opposite corner
+    // shrinks and dragging away from it grows, while the opposite corner stays put.
+    const deltaWidth = box.width - start.width;
+    const deltaHeight = box.height - start.height;
+    const scaleDelta =
+      (start.width * deltaWidth + start.height * deltaHeight) /
+      Math.max(1, start.width * start.width + start.height * start.height);
+    const scale = Math.max(
+      minWidth / Math.max(1, start.width),
+      minHeight / Math.max(1, start.height),
+      1 + scaleDelta
+    );
+    width = start.width * scale;
+    height = start.height * scale;
+    // Anchor the diagonally opposite corner; never recenter the frame.
+    x = handle.includes('w') ? start.x + start.width - width : start.x;
+    y = handle.includes('n') ? start.y + start.height - height : start.y;
+  } else if (handle === 'e' || handle === 'w') {
+    const scale = Math.max(
+      width / Math.max(1, start.width),
+      minWidth / Math.max(1, start.width),
+      minHeight / Math.max(1, start.height)
+    );
+    width = start.width * scale;
+    height = start.height * scale;
+    x = handle === 'w' ? start.x + start.width - width : start.x;
+    y = start.y + (start.height - height) / 2;
+  } else if (handle === 'n' || handle === 's') {
+    const scale = Math.max(
+      height / Math.max(1, start.height),
+      minWidth / Math.max(1, start.width),
+      minHeight / Math.max(1, start.height)
+    );
+    width = start.width * scale;
+    height = start.height * scale;
+    y = handle === 'n' ? start.y + start.height - height : start.y;
+    x = start.x + (start.width - width) / 2;
+  }
+
+  return { x, y, width, height };
+}

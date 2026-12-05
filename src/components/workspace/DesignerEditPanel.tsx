@@ -521,7 +521,7 @@ export const DesignerEditPanel: React.FC = () => {
 
   const selectionSection = primary && (
     <>
-      <Group title="Selection">
+      <Group title={primary.type === 'image' ? 'Picture selected' : primary.type === 'text' ? 'Text selected' : `${primary.type.charAt(0).toUpperCase() + primary.type.slice(1)} selected`}>
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-[11.5px] font-semibold text-[#161a22] truncate">
             {primary.type === 'text'

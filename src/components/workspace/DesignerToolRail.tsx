@@ -9,7 +9,9 @@ import { CLOSE_DRAWER_EVENT } from '../../utils/uiEvents';
 import { DesignerBrandPanel } from './DesignerBrandPanel';
 import { DesignerEditPanel } from './DesignerEditPanel';
 import { DesignerSettingsPanel } from './DesignerSettingsPanel';
-import { DesignerVisualsPanel } from './DesignerVisualsPanel';
+const DesignerVisualsPanel = React.lazy(() =>
+  import('./DesignerVisualsPanel').then((m) => ({ default: m.DesignerVisualsPanel }))
+);
 import { DesignerMediaPanel } from './DesignerMediaPanel';
 import { TextControlsPanel } from '../canvas/TextControlsPanel';
 import { ColourControlPanel } from './ColourControlPanel';
@@ -350,7 +352,11 @@ export const DesignerToolRail: React.FC = () => {
               ) : pane === 'settings' ? (
                 <DesignerSettingsPanel />
               ) : pane === 'visuals' ? (
-                <DesignerVisualsPanel onOpenMyMedia={() => setActiveDrawer('media')} />
+                <React.Suspense
+                  fallback={<div className="p-3 text-meta text-ink-muted">Loading visuals…</div>}
+                >
+                  <DesignerVisualsPanel onOpenMyMedia={() => setActiveDrawer('media')} />
+                </React.Suspense>
               ) : pane === 'collage' ? (
                 <React.Suspense
                   fallback={<div className="p-3 text-meta text-ink-muted">Loading collage…</div>}

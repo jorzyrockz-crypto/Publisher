@@ -1,4 +1,4 @@
-import { BorderArtStyle, ImageElement, ImageEffectPreset } from '../types/publisher';
+import type { BorderArtStyle, ImageElement, ImageEffectPreset } from '../types/publisher';
 
 export interface CropRatioPreset {
   id: string;
@@ -21,17 +21,29 @@ export function computeAspectCropUpdates(
   maxPageWidth: number,
   maxPageHeight: number
 ): Partial<ImageElement> {
-  const newW = Math.min(el.width, maxPageWidth - el.x);
-  let newH = Math.max(32, Math.round(newW / targetRatio));
-  let finalW = newW;
-  if (el.y + newH > maxPageHeight) {
-    newH = Math.max(32, maxPageHeight - el.y);
-    finalW = Math.max(32, Math.round(newH * targetRatio));
-  }
+  if (!Number.isFinite(targetRatio) || targetRatio <= 0) return {};
+  const availableWidth = Math.max(1, maxPageWidth - el.x);
+  const availableHeight = Math.max(1, maxPageHeight - el.y);
+  const desiredWidth = Math.min(el.width, availableWidth);
+  const desiredHeight = desiredWidth / targetRatio;
+  const fitScale = Math.min(1, availableHeight / Math.max(1, desiredHeight));
+  const width = Math.max(1, Math.round(desiredWidth * fitScale));
+  const height = Math.max(1, Math.round(width / targetRatio));
   return {
-    width: finalW,
-    height: newH,
+    width,
+    height,
+    // A ratio crop is a rectangular crop. Remove any prior shape/custom path
+    // mask so an earlier diamond, circle, or freeform clip cannot survive.
+    maskShape: 'none',
+    clipPathD: undefined,
+    clipBaseWidth: undefined,
+    clipBaseHeight: undefined,
+    // Start each preset from a predictable full-frame crop. Carrying zoom/pan
+    // from a previous frame can expose empty areas after the frame changes.
     objectFit: 'cover',
+    imageScale: 1,
+    panX: 0,
+    panY: 0,
     aspectRatioLocked: true,
   };
 }

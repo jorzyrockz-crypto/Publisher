@@ -94,6 +94,7 @@ check('the point is consumed once', takeCaretPoint('el-1') === null);
 // ── The wiring ─────────────────────────────────────────────────────────────────────────────────
 const selection = read('src/components/canvas/SelectionBox.tsx');
 const canvas = read('src/components/canvas/PageCanvas.tsx');
+const renderer = read('src/components/canvas/ElementRenderer.tsx');
 const css = read('src/index.css');
 
 check('the paper exposes the chrome scalar', canvas.includes("['--sp-chrome' as string]: String(chromeScale(zoom))"));
@@ -116,7 +117,11 @@ check('a locked element still says so in amber, in screen pixels', canvas.includ
 
 check('a selected text box is dragged by its body', canvas.includes('dragOrClick(press,'));
 check('…and a click opens it for typing', canvas.includes('rememberCaretPoint(element.id, press.clientX, press.clientY)'));
-check('the editor takes the caret the click asked for', read('src/components/canvas/ElementRenderer.tsx').includes('caretRangeAt(asked.x, asked.y)'));
+check('the editor takes the caret the click asked for', renderer.includes('caretRangeAt(asked.x, asked.y)'));
+check('blur commits text and ends the edit session', renderer.includes('if (onTextChange && next !== element.text) onTextChange(next);') && renderer.includes('onTextEditEnd?.();'));
+check('Escape exits edit mode by blurring the editor', renderer.includes('(e.currentTarget as HTMLDivElement).blur()') && renderer.includes('onTextEditEnd?.();'));
+check('the canvas passes a stable edit-end callback', canvas.includes('const endTextEditing = React.useCallback(() => setEditingTextId(null), [])') && canvas.includes('onTextEditEnd={endTextEditing}'));
+check('the renderer memo comparator tracks the edit-end callback', renderer.includes('prev.onTextEditEnd === next.onTextEditEnd'));
 
 // ── Rendered: does a 2 px ring actually become 5 px at 40 %? ────────────────────────────────────
 const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'error' });

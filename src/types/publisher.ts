@@ -184,12 +184,16 @@ export interface WordArtCustomConfig {
   outerStrokeWidth?: number;
   /** Marching 3D block depth in pixels. 0 removes the extrusion. */
   extrusionDepth?: number;
+  /** Direction the extrusion travels: 0° right, 90° down, 180° left, 270° up. */
+  extrusionAngle?: number;
   /** Colour of the 3D block's far end; its near end is derived from it. */
   extrusionColor?: string;
   /** The cast shadow (or glow), added on top of the preset's own light. */
   shadowColor?: string;
   shadowBlur?: number;
   shadowOffsetY?: number;
+  /** Horizontal cast-shadow offset in pixels. */
+  shadowOffsetX?: number;
   /** Arc up, arc down, a wave, or flat. Unset means "whatever the preset wants". */
   curveType?: WordArtCurveType;
   /** Curve strength on the same 0–100 scale as the Curve control. */

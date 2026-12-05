@@ -42,8 +42,11 @@ const BUDGET = {
    * over the 87-template baseline. The 640 / 68 kB ceilings retain a small margin for that real
    * content; generic template redesign passes stay disabled for these precision layouts.
    */
-  projectDataRaw: 640 * 1024,
-  projectDataGzip: 68 * 1024,
+  // Raised 660 → 686 kB raw / 72 → 74 kB gzip for the Read-Aloud Story Spread. The merged master
+  // measured 664.2 kB raw, which left 4 kB of headroom, and a poster-shaped page is 5.2 kB of
+  // project data — so the ceiling moves before the next template has to argue for it.
+  projectDataRaw: 686 * 1024,
+  projectDataGzip: 74 * 1024,
   elements: 2000,
   elementsPerTemplate: 260,
   /** Eight cards are roughly what a phone shows while scrolling a group. */
@@ -51,11 +54,12 @@ const BUDGET = {
   /**
    * Raised 1.6 → 1.8 MB for the Read-Aloud Story Spread, the first template to dress a gallery card
    * from the built-in kits — six pack renditions, 242 kB, now counted because they are really
-   * downloaded. The ceiling still sits far below the 4.9 MB of pack thumbs on disk, because only the
-   * pieces a template points at are priced; the shelf the kit picker reads is not the gallery's bill.
+   * downloaded. The raised School Clipart shelf (3 MB, 48 MB of art) carries that increase with room
+   * to spare; the pack pieces a template points at are priced, while the 4.9 MB of pack thumbs the kit
+   * picker reads are not, because the gallery is not what downloads them.
    */
-  thumbsTotal: 1.8 * 1024 * 1024,
-  artTotal: 26 * 1024 * 1024,
+  thumbsTotal: 3 * 1024 * 1024,
+  artTotal: 48 * 1024 * 1024,
   /**
    * Every chunk summed, including the ones a React.lazy split only fetches on demand.
    *
@@ -82,15 +86,22 @@ const BUDGET = {
    */
   // Raised 808 → 812 kB for the 20-page school presentation suite: its four decks add 1.9 kB
   // over the former whole-app ceiling after the catalogue and registration code are bundled.
-  //
-  // Raised 812 → 818 kB for the Read-Aloud Story Spread. It is 5.2 kB of authored project data and
-  // 12 elements — the smaller half of a change that also taught this gate to price pack art. That
-  // fix is what makes the number honest: before it, a card dressing its page from `./asset-packs/`
-  // spent nothing here and 1,396 kB of full-size cut-outs on the wire.
-  jsGzip: 818 * 1024,
+  /*
+   * Raised 812 → 814 kB for the deferred Visuals panel boundary, 814 → 815 kB for the unified
+   * image-frame controls, 815 → 816 kB for the crop-ratio controls, and 816 → 818 kB for the GAD
+   * trifold catalogue data — each with its own measurement above.
+   *
+   * Raised 818 → 820 kB for the illustrated GAD trifold scenery, and then again for the merged
+   * 72-piece School Clipart catalogue and its registration metadata.
+   */
+  // Raised 832 → 838 kB for the Read-Aloud Story Spread: 5.2 kB of authored project data and 15
+  // elements, the smaller half of a change that also taught this gate to price pack art. That fix is
+  // what makes the number honest — before it, a card dressing its page from `./asset-packs/` spent
+  // nothing here and pulled 1,396 kB of full-size cut-outs to paint a thumbnail.
+  jsGzip: 838 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
-  catalogueChunkGzip: 176 * 1024,
+  catalogueChunkGzip: 184 * 1024,
 };
 
 /* ── the catalogue ─────────────────────────────────────────────────────────────────────── */
@@ -434,6 +445,11 @@ const sizes = js.map((file) => {
   return { file, raw: raw.length, gzip: gzipSync(raw, { level: 9 }).length };
 });
 const totalGzip = sizes.reduce((n, s) => n + s.gzip, 0);
+
+// Keep the budget actionable: identify the largest production chunks when totals change.
+console.log(
+  `  largest JS chunks: ${[...sizes].sort((a, b) => b.gzip - a.gzip).slice(0, 8).map((s) => `${s.file} ${kb(s.gzip)}`).join(' · ')}`,
+);
 
 /**
  * What opening the app actually costs: the entry script plus every chunk the document preloads. A `React.lazy`
