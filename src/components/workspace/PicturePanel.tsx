@@ -380,7 +380,8 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
           </div>
         )}
       </Card>
-\n      <Card title="Finish">
+
+      <Card title="Finish">
         <label className="flex cursor-pointer items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#161a22]">
             <ImageIcon size={11} className="text-[#6e56cf]" />
