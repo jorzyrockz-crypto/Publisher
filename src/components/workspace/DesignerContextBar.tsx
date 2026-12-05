@@ -13,6 +13,10 @@ import {
   AlignLeft,
   AlignCenter,
   AlignRight,
+  AlignHorizontalDistributeCenter,
+  AlignVerticalDistributeCenter,
+  BringToFront,
+  SendToBack,
   Copy,
   Trash2,
   Lock,
@@ -49,6 +53,9 @@ export const DesignerContextBar: React.FC = () => {
     updateElement,
     updateSelectedElements,
     alignSelected,
+    distributeSelected,
+    bringToFront,
+    sendToBack,
     bringForward,
     sendBackward,
     groupSelected,
@@ -333,6 +340,18 @@ export const DesignerContextBar: React.FC = () => {
           </button>
           <button type="button" onClick={() => alignSelected('right')} className={iconBtn()} title="Align Right">
             <AlignRight size={15} />
+          </button>
+          <button type="button" onClick={() => distributeSelected('horizontal')} disabled={selectedElements.length < 3} className={iconBtn()} title="Distribute horizontally (3 or more)">
+            <AlignHorizontalDistributeCenter size={15} />
+          </button>
+          <button type="button" onClick={() => distributeSelected('vertical')} disabled={selectedElements.length < 3} className={iconBtn()} title="Distribute vertically (3 or more)">
+            <AlignVerticalDistributeCenter size={15} />
+          </button>
+          <button type="button" onClick={bringToFront} className={iconBtn()} title="Bring to front">
+            <BringToFront size={15} />
+          </button>
+          <button type="button" onClick={sendToBack} className={iconBtn()} title="Send to back">
+            <SendToBack size={15} />
           </button>
           <button type="button" onClick={groupSelected} className={iconBtn()} title="Group">
             <Group size={15} />
