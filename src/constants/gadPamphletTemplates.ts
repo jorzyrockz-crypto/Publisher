@@ -11,17 +11,13 @@ const PAPER = '#fffaf4';
 type Palette = {
   primary: string;
   dark: string;
-  soft: string;
   accent: string;
-  pale: string;
 };
 
 const P: Palette = {
   primary: '#7446a8',
   dark: '#3e285f',
-  soft: '#eadcf7',
   accent: '#f2b84b',
-  pale: '#fbf6ff',
 };
 
 function shape(
@@ -116,9 +112,6 @@ function createTeachersPamphlet(): TemplateDefinition {
     panelBase('gad-out-flap-bg', 0, '#f5edfb'),
     panelBase('gad-out-back-bg', PANEL, '#fffaf4'),
     panelBase('gad-out-cover-bg', PANEL * 2, P.dark),
-    // Fold guides are visible as subtle dotted rules in the editor and can be hidden before printing.
-    shape('gad-out-fold-1', PANEL - 1, 0, 2, H, '#d8c9e6', 'rectangle', 90, { opacity: 0.65 }),
-    shape('gad-out-fold-2', PANEL * 2 - 1, 0, 2, H, '#d8c9e6', 'rectangle', 90, { opacity: 0.65 }),
   ];
 
   panelTitle(outside, 'flap', 0, 'A school community commitment', 'Every learner deserves respect.', P.dark);
@@ -154,8 +147,6 @@ function createTeachersPamphlet(): TemplateDefinition {
     panelBase('gad-in-left-bg', 0, '#fffaf4'),
     panelBase('gad-in-middle-bg', PANEL, '#f5effb'),
     panelBase('gad-in-right-bg', PANEL * 2, '#edf6f2'),
-    shape('gad-in-fold-1', PANEL - 1, 0, 2, H, '#d8c9e6', 'rectangle', 90, { opacity: 0.65 }),
-    shape('gad-in-fold-2', PANEL * 2 - 1, 0, 2, H, '#d8c9e6', 'rectangle', 90, { opacity: 0.65 }),
   ];
 
   panelTitle(inside, 'inside-prevent', 0, '01 • Prevention', 'Build a culture of respect');
