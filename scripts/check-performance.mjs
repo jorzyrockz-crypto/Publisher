@@ -48,7 +48,13 @@ const BUDGET = {
   elementsPerTemplate: 260,
   /** Eight cards are roughly what a phone shows while scrolling a group. */
   viewportThumbs: 1.2 * 1024 * 1024,
-  thumbsTotal: 1.6 * 1024 * 1024,
+  /**
+   * Raised 1.6 → 1.8 MB for the Read-Aloud Story Spread, the first template to dress a gallery card
+   * from the built-in kits — six pack renditions, 242 kB, now counted because they are really
+   * downloaded. The ceiling still sits far below the 4.9 MB of pack thumbs on disk, because only the
+   * pieces a template points at are priced; the shelf the kit picker reads is not the gallery's bill.
+   */
+  thumbsTotal: 1.8 * 1024 * 1024,
   artTotal: 26 * 1024 * 1024,
   /**
    * Every chunk summed, including the ones a React.lazy split only fetches on demand.
@@ -76,7 +82,12 @@ const BUDGET = {
    */
   // Raised 808 → 812 kB for the 20-page school presentation suite: its four decks add 1.9 kB
   // over the former whole-app ceiling after the catalogue and registration code are bundled.
-  jsGzip: 812 * 1024,
+  //
+  // Raised 812 → 818 kB for the Read-Aloud Story Spread. It is 5.2 kB of authored project data and
+  // 12 elements — the smaller half of a change that also taught this gate to price pack art. That
+  // fix is what makes the number honest: before it, a card dressing its page from `./asset-packs/`
+  // spent nothing here and 1,396 kB of full-size cut-outs on the wire.
+  jsGzip: 818 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 176 * 1024,
@@ -162,10 +173,36 @@ check(
   assetFor('./assets/certificates/x.png', 'full') === './assets/certificates/x.png' &&
     assetFor('./assets/certificates/x.png', 'thumb') === './assets/certificates/thumbs/x.webp',
 );
+/*
+ * A pack piece is the other shape of the same idea, and it was invisible here until a poster-shaped
+ * template started dressing its page from the built-in kits. The pack thumb is already a WebP, so the
+ * resolver swaps the folder and leaves the filename alone.
+ */
+check(
+  'a pack piece resolves to its own thumb, not the full cut-out',
+  thumbSrc('./asset-packs/storybook-reading-v1/full/sticker-fox-lantern.webp') ===
+    './asset-packs/storybook-reading-v1/thumbs/sticker-fox-lantern.webp',
+  thumbSrc('./asset-packs/storybook-reading-v1/full/sticker-fox-lantern.webp'),
+);
+check(
+  'and a pack piece with no rendition folder is left alone',
+  thumbSrc('./asset-packs/storybook-reading-v1/manifest.json') ===
+    './asset-packs/storybook-reading-v1/manifest.json',
+);
 
 /* ── the art on the wire ──────────────────────────────────────────────────────────────── */
 
 const thumbFor = (src) => src.replace(/^\.\//, '').replace(/\/([^/]+)\.[a-z0-9]+$/i, '/thumbs/$1.webp');
+/*
+ * Pack art counts too.
+ *
+ * `./assets/` was the only shelf this script walked, so a template dressed from
+ * `./asset-packs/…/full/…` spent its card budget nowhere: a poster-shaped page pulled 1,335 kB to
+ * paint a 252 px card and both thumbnail budgets read it as zero. A card only ever draws the
+ * rendition, so every source — asset or pack piece — is priced at its thumb.
+ */
+const cardThumbFor = (src) =>
+  src.startsWith('./asset-packs/') ? src.replace(/\/full\//, '/thumbs/') : thumbFor(src);
 const walk = (dir) => {
   let bytes = 0;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -191,6 +228,21 @@ const collectBitmaps = (dir) => {
 if (existsSync('public/assets')) collectBitmaps('public/assets');
 for (const src of onDisk) referenced.add(src);
 
+/*
+ * The pack shelves are *not* walked, and that is deliberate: 4.9 MB of pack renditions ship for the
+ * kit picker, and none of it belongs to the gallery's 1.6 MB thumbnail budget. What belongs here is
+ * the pack pieces a template actually points at — those are painted on cards, so they are priced.
+ */
+for (const t of TEMPLATES) {
+  for (const page of t.project.pages) {
+    for (const el of page.elements) {
+      if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./asset-packs/')) {
+        referenced.add(el.src);
+      }
+    }
+  }
+}
+
 // Freshness, not just presence: `--check` compares every plate's byte size against the manifest the
 // generator wrote, so art re-cut without re-running `npm run assets:thumbs` fails here by name.
 let thumbsFresh = true;
@@ -210,7 +262,7 @@ check('the thumbnail manifest matches the art on disk', thumbsFresh);
 let thumbsTotal = 0;
 let missingThumbs = 0;
 for (const src of referenced) {
-  const thumb = `public/${thumbFor(src)}`;
+  const thumb = `public/${cardThumbFor(src)}`;
   if (!existsSync(thumb)) {
     missingThumbs += 1;
     continue;
@@ -224,19 +276,22 @@ check(
 );
 check('the thumbnail shelf stays small', thumbsTotal <= BUDGET.thumbsTotal, kb(thumbsTotal));
 
-// The eight cards that would be on screen together, worst case.
 const perCard = TEMPLATES.map((t) => {
   const srcs = new Set();
   for (const page of t.project.pages) {
     for (const el of page.elements) {
-      if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./assets/')) {
+      if (
+        el.type === 'image' &&
+        typeof el.src === 'string' &&
+        (el.src.startsWith('./assets/') || el.src.startsWith('./asset-packs/'))
+      ) {
         srcs.add(el.src);
       }
     }
   }
   let bytes = 0;
   for (const src of srcs) {
-    const thumb = `public/${thumbFor(src)}`;
+    const thumb = `public/${cardThumbFor(src)}`;
     if (existsSync(thumb)) bytes += statSync(thumb).size;
   }
   return { id: t.id, bytes };

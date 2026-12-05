@@ -18,14 +18,34 @@
  */
 const THUMB_DIR = 'thumbs';
 
-/** `./assets/x/foo.png` → `./assets/x/thumbs/foo.webp`. Anything that is not a project asset
- *  (data URIs, blob URLs, remote photos a user dropped in) comes back untouched. Preserve the
- *  leading `./`: turning it into `/assets/...` works on the dev root but 404s on GitHub Pages,
- *  where the app lives under a project path. */
+/**
+ * Asset packs keep their renditions in a `thumbs/` folder beside `full/`, and their thumb is already
+ * a WebP — so the pack case swaps the *folder*, not the extension.
+ */
+const PACK_FULL = '/full/';
+
+/** `./assets/x/foo.png` → `./assets/x/thumbs/foo.webp`, and
+ *  `./asset-packs/p/full/foo.webp` → `./asset-packs/p/thumbs/foo.webp`. Anything that is not a
+ *  project asset (data URIs, blob URLs, remote photos a user dropped in) comes back untouched.
+ *  Preserve the leading `./`: turning it into `/assets/...` works on the dev root but 404s on
+ *  GitHub Pages, where the app lives under a project path. */
 export function thumbSrc(src: string): string {
   if (!src) return src;
   const projectRelative = src.startsWith('./');
   const clean = projectRelative ? src.slice(1) : src;
+
+  /*
+   * A pack piece, before the `./assets/` rule below: a template that dresses its page from the
+   * built-in kits would otherwise paint the full-size cut-out on a 252 px gallery card. Measured on
+   * the story spread — 258 kB of thumbs instead of 1,335 kB.
+   */
+  if (clean.startsWith('/asset-packs/')) {
+    const at = clean.lastIndexOf(PACK_FULL);
+    if (at < 0) return src;
+    const thumb = `${clean.slice(0, at)}/${THUMB_DIR}/${clean.slice(at + PACK_FULL.length)}`;
+    return projectRelative ? `.${thumb}` : thumb;
+  }
+
   if (!clean.startsWith('/assets/')) return src;
   const slash = clean.lastIndexOf('/');
   if (slash < 0) return src;

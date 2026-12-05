@@ -2,6 +2,7 @@
  * Structural audit of the real template projects, not gallery thumbnails.
  * Run with npm run check:templates.
  */
+import { existsSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const server = await createServer({
@@ -13,7 +14,7 @@ try {
   const { TEMPLATE_DEFINITIONS, TEMPLATES } = await server.ssrLoadModule('/src/constants/templates.ts');
   const byId = new Map(TEMPLATES.map((template) => [template.id, template]));
   const failures = [];
-  const counts = { templates: TEMPLATES.length, pages: 0, elements: 0, text: 0, taggedText: 0, safeMarginViolations: 0, missingAssets: 0 };
+  const counts = { templates: TEMPLATES.length, pages: 0, elements: 0, text: 0, taggedText: 0, safeMarginViolations: 0, missingAssets: 0, packArt: 0 };
   const rows = [];
 
   const neon = new Set(['#00ff00', '#00ffff', '#ff00ff']);
@@ -57,11 +58,29 @@ try {
           if (el.shadow || el.textEffect === 'neon') heavyEffects += 1;
         }
         if (el.type === 'shape' && neon.has(String(el.fillColor || '').toLowerCase())) printHazards += 1;
-        if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./')) {
-          const path = `public/${el.src.replace(/^\.\//, '')}`;
-          // Data-backed and runtime-generated images are not filesystem assets.
-          // Filesystem asset existence is covered by the existing asset and thumbnail gates.
-          void path;
+        /*
+         * A template dressed from the built-in kits is the one case `./assets/` does not cover.
+         *
+         * `check-performance` prices the renditions; it does not prove the file is there, and this audit
+         * used to `void` the path outright. A pack piece now gets the four promises slideshow artwork
+         * already keeps: the full cut exists, its thumb exists beside it, the art is locked, and it has a
+         * name for the layers panel. A card that draws a missing file fails here by id.
+         */
+        if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./asset-packs/')) {
+          const rel = el.src.replace(/^\.\//, '');
+          const full = `public/${rel}`;
+          const thumb = `public/${rel.replace('/full/', '/thumbs/')}`;
+          if (!existsSync(full)) {
+            check(false, `${original.id}: pack art missing — ${rel}`);
+          } else if (!existsSync(thumb)) {
+            check(false, `${original.id}: pack art has no rendition — ${rel.replace('/full/', '/thumbs/')}`);
+          }
+          if (!el.name) check(false, `${original.id}: pack art "${rel}" has no layer name`);
+          if (el.locked !== true) check(false, `${original.id}: pack art "${rel}" must be locked`);
+          counts.packArt += 1;
+        } else if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./')) {
+          // Data-backed and runtime-generated images are not filesystem assets; `./assets/` existence is
+          // covered by the asset and thumbnail gates.
         }
       }
       for (const el of livePage.elements) {
@@ -102,6 +121,7 @@ try {
 
   console.log(`Template structural audit: ${counts.templates} templates · ${counts.pages} pages · ${counts.elements} source elements · ${counts.text} editable text boxes`);
   console.log(`Live catalogue: ${counts.taggedText} text boxes with explicit font roles · ${counts.safeMarginViolations} safe-margin violations`);
+  console.log(`Built-in kit art: ${counts.packArt} pieces referenced by templates · every one present, thumbed, named and locked`);
   const actions = rows.reduce((acc, row) => (acc[row.action] = (acc[row.action] || 0) + 1, acc), {});
   console.log(`Classification: ${JSON.stringify(actions)}`);
   for (const row of rows) console.log(`[${row.action}] ${row.name} — ${row.issues}`);

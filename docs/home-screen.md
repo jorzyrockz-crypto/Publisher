@@ -4,7 +4,7 @@
 **Replaces:** the Templates Gallery that lived in `File ▸ New`, and the indigo File-menu sidebar it sat in.
 
 The app used to open on a blank page. That is a strange thing for a publishing tool to do: the
-blank page answers "what am I making?" with silence, and the 73 templates that could answer it were
+blank page answers "what am I making?" with silence, and the 92 templates that could answer it were
 two levels down a File menu — the same menu a 1998 desktop publisher used, in the same shape, with
 the same words about documents that do not exist yet (New, Save As, Print, Export).
 
@@ -83,7 +83,7 @@ without a second line of grey type between the field and the cards.
 
 The search **is** the hero's function: `onChange` sets the same filter state the grid below uses, so
 results change as you type. There is no submit button, and the placeholder quotes the real template
-count (`TEMPLATES.length`, 73) so it can never claim a library size the build does not have.
+count (`TEMPLATES.length`, 92) so it can never claim a library size the build does not have.
 
 The six ways to start live under the field as mini cards rather than chips; see §4.
 
@@ -246,7 +246,7 @@ seam gets cut and doubled.
 
 ## 8. What did not change
 
-- the 73 templates and the two design passes (`templateEnhance`, `templatePolish`);
+- the 92 templates and the two design passes (`templateEnhance`, `templatePolish`);
 - `loadTemplate`'s font preload — it now also sets `view = 'editor'`, which is the only change;
 - Save / Print / Export themselves, and the File menu's sections for them.
 
@@ -272,7 +272,7 @@ writing:
 | nav rail | yes, `--sp-glass-strong` (82%) | a column of 12 px labels; it buys more alpha |
 | search field | yes, strong | sits over the hero's bloom, and reads as glass only at high alpha |
 | six shortcut cards | yes, 12 px blur + their tone as a 7–17% *wash* | the card's pastel is a wash over the frost, not an opaque ground |
-| template cards | **no** | 73 blurred layers while scrolling is the one thing that stutters a school laptop, and blur pulls colour out from under the artwork — they should read as paper |
+| template cards | **no** | 92 blurred layers while scrolling is the one thing that stutters a school laptop, and blur pulls colour out from under the artwork — they should read as paper |
 | template sheet badge | yes, strong | it sits over artwork, so frost is what makes it legible |
 | Create a Design, Resume pill | **no** | the primary actions keep their weight; a translucent primary button is a hint, not a button |
 | editor, modals, backstage | **no** | never — Home-scoped classes only |
@@ -313,7 +313,7 @@ light alphas have not drifted out of their budget.
 
 - every template belongs to exactly one group, and the group counts add up to the catalogue;
 - every card can name its sheet and its subtitle;
-- `Portrait + Landscape + Tiled` partitions the library (39 / 30 / 4 of 73) without losing anything;
+- `Portrait + Landscape + Tiled` partitions the library (40 / 48 / 4 of 92) without losing anything;
 - search finds `tarpapel`, `reading corner`, `a4`, multi-word queries in any order, and returns
   nothing for nonsense;
 - blank documents are blank, one page, the size they claim, with margins that scale;
