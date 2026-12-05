@@ -149,20 +149,6 @@ export const DesignerContextBar: React.FC = () => {
           every selected element is text, so this needs no condition of its own. */}
       <TextActionBar />
 
-      {/* The Picture Panel is the primary home for image editing; make its drawer discoverable from the selection bar. */}
-      {(isPicturePanelImage || isImageBatch) && (
-        <button
-          type="button"
-          onClick={openPicturePanel}
-          className={labeledBtn(false)}
-          title={isImageBatch ? 'Open batch Picture Panel' : 'Open Picture Panel'}
-          aria-label={isImageBatch ? 'Open batch Picture Panel' : 'Open Picture Panel'}
-        >
-          <Images size={14} />
-          <span>{isImageBatch ? 'Pictures' : 'Picture'}</span>
-        </button>
-      )}
-
       {/* Single Image Controls (Microsoft Designer Image Pill Style) */}
       {isSingleImage && (
         <>
@@ -177,12 +163,12 @@ export const DesignerContextBar: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={openInspector}
-            className={labeledBtn(isRightPanelOpen)}
-            title="Image Adjustments & Filters"
+            onClick={isPicturePanelImage ? openPicturePanel : openInspector}
+            className={labeledBtn(isPicturePanelImage ? false : isRightPanelOpen)}
+            title={isPicturePanelImage ? 'Open Picture Panel' : 'Image Adjustments & Filters'}
           >
-            <SlidersHorizontal size={14} />
-            <span>Adjustments</span>
+            {isPicturePanelImage ? <Images size={14} /> : <SlidersHorizontal size={14} />}
+            <span>{isPicturePanelImage ? 'Picture' : 'Adjustments'}</span>
           </button>
           <button
             type="button"
@@ -284,20 +270,33 @@ export const DesignerContextBar: React.FC = () => {
         </>
       )}
 
-      {/* Effects / Inspector Pill */}
-      <button
-        type="button"
-        onClick={toggleEffectsInspector}
-        className={`flex items-center gap-1.5 px-3 min-h-[36px] rounded-[10px] border text-xs font-semibold transition cursor-pointer whitespace-nowrap touch-manipulation ${
-          isRightPanelOpen
-            ? 'border-[#6e56cf] bg-[#efeafd] text-[#5c4bb8]'
-            : 'border-[#6e56cf]/70 bg-white hover:bg-[#f4f2ff] text-[#5c4bb8]'
-        }`}
-        title="Toggle Effects & Full Inspector"
-      >
-        <Sparkles size={14} />
-        <span>Effects</span>
-      </button>
+      {/* Keep the existing Effects entry for non-picture selections. For an image batch, this same
+          toolbar position opens the batch Picture Panel instead of sending users to the old Inspector. */}
+      {isImageBatch ? (
+        <button
+          type="button"
+          onClick={openPicturePanel}
+          className={labeledBtn(false)}
+          title="Open batch Picture Panel"
+        >
+          <Images size={14} />
+          <span>Pictures</span>
+        </button>
+      ) : !isPicturePanelImage && (
+        <button
+          type="button"
+          onClick={toggleEffectsInspector}
+          className={`flex items-center gap-1.5 px-3 min-h-[36px] rounded-[10px] border text-xs font-semibold transition cursor-pointer whitespace-nowrap touch-manipulation ${
+            isRightPanelOpen
+              ? 'border-[#6e56cf] bg-[#efeafd] text-[#5c4bb8]'
+              : 'border-[#6e56cf]/70 bg-white hover:bg-[#f4f2ff] text-[#5c4bb8]'
+          }`}
+          title="Toggle Effects & Full Inspector"
+        >
+          <Sparkles size={14} />
+          <span>Effects</span>
+        </button>
+      )}
 
       <button type="button" onClick={bringForward} className={iconBtn()} title="Bring Forward">
         <ArrowUp size={15} />
