@@ -208,8 +208,8 @@ and the eco / fiesta twenty-six, in the same kit:
 | Gold Laurel Frame | badge | — | 782×713 |
 
 The pack also dresses a template end to end: **Read-Aloud Story Spread** (`champs-story-spread`) composes
-`bg-enchanted-forest`, `frame-corner-oak-acorns` and four stickers straight from here by id, so a
-gallery card for it draws pack renditions — which is why `thumbSrc` now maps
+`bg-enchanted-forest` and the toadstool bookshop straight from here by id — the backdrop vignetted
+through the editor's own `maskShape: 'circle'` — so a gallery card for it draws pack renditions — which is why `thumbSrc` now maps
 `./asset-packs/<pack>/full/x.webp` to `thumbs/x.webp`, and `npm run check:perf` prices every pack piece a
 template points at. `npm run check:templates` proves each of those pieces exists, has its rendition,
 and is named and locked.

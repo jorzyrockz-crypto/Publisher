@@ -88,6 +88,9 @@ interface TextSpec {
   name?: string;
   wordArt?: WordArtStyle;
   pad?: number;
+  /** A wide measure sets in two columns; one column at 610 px would run past 100 characters. */
+  columns?: TextElement['columns'];
+  columnGap?: number;
 }
 
 const text = (s: TextSpec): TextElement => ({
@@ -110,8 +113,8 @@ const text = (s: TextSpec): TextElement => ({
   color: s.color ?? INK,
   textAlign: s.align ?? 'left',
   verticalAlign: s.valign ?? 'top',
-  columns: 1,
-  columnGap: 12,
+  columns: s.columns ?? 1,
+  columnGap: s.columnGap ?? 12,
   lineHeight: s.lh ?? 1.3,
   padding: s.pad ?? 0,
   isWordArt: s.wordArt ? true : undefined,
@@ -173,6 +176,10 @@ interface ImgSpec {
   opacity?: number;
   /** Authored furniture a reader should look at, not nudge. Text stays editable; art does not. */
   locked?: boolean;
+  /** `circle` turns a rectangular plate into a vignette — the picture fades out instead of stopping. */
+  mask?: ImageElement['maskShape'];
+  /** Above 1, the picture is zoomed inside its box and cropped from the top — the app's own control. */
+  zoom?: number;
 }
 
 const packUri = (id: string) => `./asset-packs/storybook-reading-v1/full/${id}.webp`;
@@ -191,9 +198,10 @@ const piece = (s: ImgSpec): ImageElement => ({
   zIndex: (zCounter += 1),
   objectFit: s.fit ?? 'contain',
   opacity: s.opacity,
-  imageScale: 1,
+  imageScale: s.zoom ?? 1,
   aspectRatioLocked: false,
   locked: s.locked,
+  maskShape: s.mask,
 });
 
 const page = (p: {
@@ -1098,155 +1106,163 @@ function storySpreadPage(): Page {
   startPage();
   const el: PublisherElement[] = [];
 
-  /* ---- the ground: a whole drawn scene, edge to edge ---- */
+  /*
+   * A book plate, not a poster with a photograph behind it.
+   *
+   * The first draft laid the story over the painted forest and the forest won — every sentence fought
+   * a tree trunk. A printed children's book does the opposite: generous cream margins, the picture
+   * *printed* inside a border, and the type on calm paper. So the sheet is now paper first
+   * (`#fdfaf2`), then a double rule drawn as two boxes, then the leaves.
+   *
+   * Every element is a plain shape, a plain text box or a pack image. Nothing here needs a new asset,
+   * a gradient or a filter: card stock is two greys and the vignette is an ellipse.
+   */
+
+  // 525 × 700 is the painting's own 3:4, so `cover` crops nothing and the plate keeps every drawn leaf.
+  const PLATE_X = (A4_PORT_W - 525) / 2; // 134
+  const PLATE_Y = 48;
+  const PLATE_W = 525;
+  const PLATE_H = 700;
+
+  /* ---- the paper, and the double rule that says "printed" ---- */
+  el.push(
+    shape({
+      x: 30,
+      y: 30,
+      w: A4_PORT_W - 60,
+      h: A4_PORT_H - 60,
+      stroke: '#b9a888',
+      width: 1.6,
+      name: 'Plate rule — outer',
+    })
+  );
+  el.push(
+    shape({
+      x: 38,
+      y: 38,
+      w: A4_PORT_W - 76,
+      h: A4_PORT_H - 76,
+      stroke: '#cbbb9c',
+      width: 0.8,
+      name: 'Plate rule — inner',
+    })
+  );
+
+  /* ---- the picture: vignetted, so its edges fade instead of stopping ---- */
+  el.push(
+    shape({
+      x: PLATE_X,
+      y: PLATE_Y,
+      w: PLATE_W,
+      h: PLATE_H,
+      kind: 'circle',
+      stroke: '#ffffff',
+      width: 10,
+      name: 'Vignette ring',
+    })
+  );
+  el.push(
+    shape({
+      x: PLATE_X - 3,
+      y: PLATE_Y - 3,
+      w: PLATE_W + 6,
+      h: PLATE_H + 6,
+      kind: 'circle',
+      stroke: '#b9a888',
+      width: 1.2,
+      name: 'Vignette hairline',
+    })
+  );
+
   el.push(
     piece({
       id: 'bg-enchanted-forest',
-      x: 0,
-      y: 0,
-      w: A4_PORT_W,
-      h: A4_PORT_H,
+      x: PLATE_X,
+      y: PLATE_Y,
+      w: PLATE_W,
+      h: PLATE_H,
       fit: 'cover',
       locked: true,
-      name: 'Enchanted Forest Scene',
+      // Held back a touch so the picture reads as ink on cream rather than a photograph pasted in.
+      opacity: 0.94,
+      mask: 'circle',
+      name: 'Enchanted Forest Plate',
     })
   );
 
-  /* ---- the sheet's own corner clusters, drawn as a page ---- */
-  el.push(
-    piece({
-      id: 'frame-corner-oak-acorns',
-      x: 0,
-      y: 0,
-      w: A4_PORT_W,
-      h: A4_PORT_H,
-      fit: 'fill',
-      locked: true,
-      // A whisper of ornament: the leaves are a margin, not a border to fight the type.
-      opacity: 0.5,
-      name: 'Oak & Acorn Page Frame',
-    })
-  );
-
-  /* ---- the illustration bay: a cream plate, then the cast on top ---- */
-  el.push(
-    shape({
-      x: BAY_X,
-      y: BAY_Y,
-      w: BAY_W,
-      h: BAY_H,
-      radius: 18,
-      fill: '#fdf8ec',
-      stroke: '#dccfb2',
-      width: 1.2,
-      name: 'Illustration plate',
-    })
-  );
-
+  /*
+   * The one piece the painting leaves room for.
+   *
+   * This plate is an empty clearing, so the first draft pasted the fox, bunny and hedgehog into it —
+   * and they read as clip art standing on a painting: different brushwork, different light, no
+   * contact shadow. A picture book does not collage. What the clearing *does* want is a building on
+   * its left floor, behind the near foliage, where a drawn object can plausibly sit in drawn scenery;
+   * the story's own characters stay words, as they should.
+   */
   el.push(
     piece({
       id: 'sticker-mushroom-bookshop',
-      x: BAY_X + 34,
-      y: BAY_Y + 30,
-      w: 280,
-      h: 240,
+      x: 158,
+      y: 486,
+      w: 168,
+      h: 168,
+      // Set back into the trees rather than pasted on top of them.
+      opacity: 0.92,
       locked: true,
-      name: 'Toadstool Bookshop',
+      name: 'The Toadstool Bookshop',
     })
   );
 
-  el.push(
-    piece({
-      id: 'sticker-fox-lantern',
-      x: BAY_X + 22,
-      y: BAY_Y + 262,
-      w: 190,
-      h: 210,
-      locked: true,
-      name: 'The Fox',
-    })
-  );
-
-  el.push(
-    piece({
-      id: 'sticker-bunny-bookworm',
-      x: BAY_X + 196,
-      y: BAY_Y + 300,
-      w: 140,
-      h: 163,
-      locked: true,
-      name: 'The Bunny',
-    })
-  );
-
-  el.push(
-    piece({
-      id: 'sticker-hedgehog-teacup',
-      x: BAY_X + 148,
-      y: BAY_Y + 452,
-      w: 178,
-      h: 130,
-      locked: true,
-      name: 'The Hedgehog',
-    })
-  );
-
-  /* ---- the story leaf: paper of its own, mirroring the illustration bay ---- */
-  el.push(
-    shape({
-      x: STORY_X - 22,
-      y: BAY_Y,
-      w: STORY_W + 48,
-      h: BAY_H,
-      radius: 18,
-      fill: '#fdf8ec',
-      stroke: '#dccfb2',
-      width: 1.2,
-      name: 'Story paper',
-    })
-  );
-
-  /* ---- the fold, between the two leaves ---- */
-  el.push(
-    shape({
-      x: 397,
-      y: 30,
-      w: 1,
-      h: A4_PORT_H - 60,
-      fill: '#e2d8c3',
-      name: 'Fold',
-    })
-  );
-
-  /* ---- the story: title, three paragraphs, byline. All editable. ---- */
+  /* ---- the plate's caption: names the place, never repeats the prose ---- */
   el.push(
     text({
-      x: STORY_X,
-      y: 226,
-      w: STORY_W,
-      h: 92,
-      text: 'The Fox Who Read\nto the Rain',
-      size: 27,
+      x: 92,
+      y: PLATE_Y + PLATE_H + 12,
+      w: A4_PORT_W - 184,
+      h: 16,
+      text: 'The toadstool bookshop at the edge of the clearing',
+      size: 9,
+      color: '#8a7a5e',
+      align: 'center',
+      ls: 0.9,
+      name: 'Plate caption',
+    })
+  );
+
+  /* ---- the story leaf: one column, a drop cap, and air around it ---- */
+  const TX = 92;
+  const TW = A4_PORT_W - TX * 2; // 610
+
+  el.push(
+    text({
+      x: TX,
+      y: 822,
+      w: TW,
+      h: 32,
+      text: 'The Fox Who Read to the Rain',
+      size: 23,
       weight: '800',
       font: FONT_DISPLAY,
-      color: '#2f2a22',
-      align: 'left',
-      lh: 1.06,
-      ls: 0.2,
+      color: '#3a3126',
+      align: 'center',
       name: 'Story title',
     })
   );
 
-  el.push(rule(STORY_X, 326, 58, '#c8a96a', 3));
+  el.push(rule(TX + TW / 2 - 34, 860, 68, '#c8a96a', 1.6));
 
+  /*
+   * Two columns, because a book sets its story in two when the measure is 610 px wide: one column at
+   * this width would be 130 characters and unreadable. `columns: 2` is the editor's own control, so a
+   * teacher who wants a single column still has the handle.
+   */
   el.push(
     text({
-      x: STORY_X,
-      y: 348,
-      w: STORY_W,
-      h: 372,
+      x: TX,
+      y: 874,
+      w: TW,
+      h: 158,
       text:
-        // Paragraph breaks only: the box wraps itself, and a manual break would fight it.
         'The rain had been falling on the forest for three days, and every creature had found ' +
         'somewhere dry to wait it out — every creature except the small brown fox, who had a book ' +
         'and no intention of wasting it.\n\n' +
@@ -1254,52 +1270,43 @@ function storySpreadPage(): Page {
         'not.” So the fox opened the book, and the words went out into the wet green air like ' +
         'lanterns, one small light at a time.\n\n' +
         'By the third page the hedgehog had climbed into a teacup to listen better, and the rain had ' +
-        'stopped being a thing to wait out and had become the sound the story was read against.',
-      size: 12.5,
-      lh: 1.55,
+        'stopped being something to wait out and had become the sound the story was read against.',
+      size: 11.5,
+      lh: 1.5,
       color: '#3d372e',
+      columns: 2,
+      columnGap: 26,
       name: 'Story text',
     })
   );
 
+  /* ---- the foot: who read it, and the shelf mark a library would put there ---- */
+  el.push(rule(TX, 1042, TW, '#d8cbb0', 0.8));
+
   el.push(
     text({
-      x: STORY_X,
-      y: 736,
-      w: STORY_W,
-      h: 42,
-      text: 'Retold by ____________________\nGrade & Section ____________',
-      size: 10,
-      color: '#6b6355',
+      x: TX,
+      y: 1052,
+      w: TW * 0.62,
+      h: 18,
+      text: 'Retold by ______________________   ·   Grade & Section ____________',
+      size: 9.5,
+      color: '#6f6350',
       name: 'Retold by',
     })
   );
 
   el.push(
-    shape({
-      x: BAY_X + 62,
-      y: BAY_Y + BAY_H + 18,
-      w: BAY_W - 124,
-      h: 30,
-      radius: 15,
-      fill: '#fdf8ec',
-      stroke: '#dccfb2',
-      width: 1,
-      name: 'Fold note pill',
-    })
-  );
-
-  el.push(
     text({
-      x: BAY_X,
-      y: BAY_Y + BAY_H + 25,
-      w: BAY_W,
-      h: 20,
-      text: 'Fold here  ·  left leaf, then right',
+      x: TX + TW * 0.62,
+      y: 1052,
+      w: TW * 0.38,
+      h: 18,
+      text: 'Reading Corner  ·  Story Sheet 1',
       size: 9,
-      color: '#7a705d',
-      align: 'center',
-      name: 'Fold note',
+      color: '#9a8b70',
+      align: 'right',
+      name: 'Shelf mark',
     })
   );
 
