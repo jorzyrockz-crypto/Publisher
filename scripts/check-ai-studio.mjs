@@ -622,6 +622,7 @@ check(
     'public/asset-packs/storybook-reading-v1/thumbs',
     'public/asset-packs/champs-underwater-v1/thumbs',
     'public/asset-packs/champs-cultural-v1/thumbs',
+    'public/asset-packs/champs-christmas-v1/thumbs',
   ];
   const thumbEdges = packRoots.flatMap((dir) =>
     (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.webp')) : []).map((f) => {

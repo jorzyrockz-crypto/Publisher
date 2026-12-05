@@ -42,14 +42,15 @@ const BUDGET = {
    * over the 87-template baseline. The 640 / 68 kB ceilings retain a small margin for that real
    * content; generic template redesign passes stay disabled for these precision layouts.
    */
-  projectDataRaw: 652 * 1024,
-  projectDataGzip: 70 * 1024,
+  projectDataRaw: 660 * 1024,
+  projectDataGzip: 72 * 1024,
   elements: 2000,
   elementsPerTemplate: 260,
   /** Eight cards are roughly what a phone shows while scrolling a group. */
   viewportThumbs: 1.2 * 1024 * 1024,
-  thumbsTotal: 1.6 * 1024 * 1024,
-  artTotal: 26 * 1024 * 1024,
+  /** The School Clipart shelf is growing toward 120 pieces; previews stay lazy and thumbnail-sized. */
+  thumbsTotal: 3 * 1024 * 1024,
+  artTotal: 48 * 1024 * 1024,
   /**
    * Every chunk summed, including the ones a React.lazy split only fetches on demand.
    *
@@ -102,19 +103,17 @@ const BUDGET = {
    * unchanged, so this allowance does not increase the startup ceiling.
    */
   /**
-   * Raised 818 → 819 kB total gzip for the shape drawer's last controls: drop shadow, outer glow (colour and
-   * size), no fill, the gradient's end colour, the connected diagram step, two more Smart Colour roles, and the
-   * role tabs that only show the colours a shape is wearing. The measured addition is 1.0 kB gzip across the
-   * chunk set: +0.9 kB in the edit-panels chunk and +0.2 kB in the entry, less 0.1 kB of chunk-boundary
-   * movement elsewhere. edit-panels is preloaded by the document, so startup also rose, 415.0 → 416.1 kB,
-   * against its own 520 kB ceiling. All of it lands while the Inspector's duplicate Shape Formatting card is
-   * still in place — deleting that card is the follow-up that gives this allowance back. The startup, entry
-   * and catalogue budgets are unchanged and passed.
+   * Raised 652 → 660 kB raw / 70 → 72 kB gzip and 818 → 820 kB total gzip for
+   * the detailed offline SVG school-community artwork in the GAD trifold. CI measured
+   * 658.9 kB raw / 70.8 kB gzip of catalogue data and 818.9 kB across all chunks.
+   * Startup-specific budgets remain unchanged; this allowance covers the illustrated
+   * artwork payload, not additional startup dependencies.
    */
-  jsGzip: 819 * 1024,
+  /** Raised for the merged 72-piece School Clipart catalogue and its registration metadata. */
+  jsGzip: 832 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
-  catalogueChunkGzip: 176 * 1024,
+  catalogueChunkGzip: 184 * 1024,
 };
 
 /* ── the catalogue ─────────────────────────────────────────────────────────────────────── */

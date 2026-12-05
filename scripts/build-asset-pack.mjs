@@ -9,7 +9,7 @@
  *
  *   public/asset-packs/storybook-reading-v1/
  *     manifest.json
- *     thumbs/<id>.webp     160px long edge, for the sidebar grid
+ *     thumbs/<id>.webp     400px long edge, for the gallery grid
  *     full/<id>.webp       full size, cut out and trimmed for frames and stickers
  *
  * Cutouts: frames and stickers are drawn on white, so the white is flood-filled from every corner
@@ -21,8 +21,9 @@
  *   npm run pack:storybook      # built-in kit → public/asset-packs/storybook-reading-v1/
  *   npm run pack:underwater     # reef kit → public/asset-packs/champs-underwater-v1/
  *   npm run pack:cultural       # cultural kit → public/asset-packs/champs-cultural-v1/
+ *   npm run pack:christmas      # christmas kit → public/asset-packs/champs-christmas-v1/
  *   npm run pack:eco            # eco kit → .pack-dist/ + public/asset-packs/eco-fiesta-v1.zip
- *   npm run pack:all            # all three
+ *   npm run pack:all            # all five
  */
 import { execFileSync } from 'node:child_process';
 import zlib from 'node:zlib';
@@ -73,6 +74,20 @@ const STORYBOOK_ASSETS = [
     label: 'Sunny Hilltop Meadow',
     layer: 'backdrop',
     tags: ['meadow', 'hills', 'sky', 'spring'],
+    cutout: false,
+  },
+  {
+    id: 'bg-treehouse-library-wide',
+    label: 'Treehouse Library Panorama',
+    layer: 'backdrop',
+    tags: ['treehouse', 'library', 'classroom', 'reading', 'nook', 'landscape', 'wide'],
+    cutout: false,
+  },
+  {
+    id: 'bg-storybook-valley-wide',
+    label: 'Golden Storybook Valley (Wide)',
+    layer: 'backdrop',
+    tags: ['valley', 'meadow', 'hills', 'sunset', 'storybook', 'landscape', 'wide'],
     cutout: false,
   },
   {
@@ -128,6 +143,104 @@ const STORYBOOK_ASSETS = [
       [0.5, 0.3],
       [0.24, 0.3],
       [0.76, 0.3],
+    ],
+  },
+  {
+    id: 'frame-corner-oak-acorns',
+    label: 'Oak Leaf & Lantern Corners',
+    layer: 'frame',
+    tags: ['oak', 'acorns', 'lantern', 'leaves', 'corner', 'border', 'frame', 'storybook', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Explicit seeds clear vine curl pockets while keeping glowing brass lantern panes solid.
+    fuzz: 5,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.268, 0.042],
+      [0.966, 0.267],
+      [0.963, 0.378],
+      [0.035, 0.38],
+      [0.035, 0.62],
+      [0.965, 0.62],
+    ],
+  },
+  {
+    id: 'frame-corner-wildflower-scroll',
+    label: 'Wildflower & Gold Scroll Corners',
+    layer: 'frame',
+    tags: ['wildflowers', 'daisy', 'lavender', 'scroll', 'gold', 'corner', 'border', 'frame', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Seed only the center and outer scroll loops so every white daisy petal stays crisp and opaque!
+    fuzz: 4,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.671, 0.022],
+      [0.33, 0.023],
+      [0.294, 0.025],
+      [0.705, 0.025],
+      [0.671, 0.978],
+      [0.33, 0.977],
+      [0.294, 0.975],
+      [0.705, 0.975],
+    ],
+  },
+  {
+    id: 'frame-wide-storybook-ivy',
+    label: 'Storybook Wood & Ivy Frame (Wide)',
+    layer: 'frame',
+    tags: ['storybook', 'wood', 'ivy', 'books', 'stars', 'border', 'frame', 'landscape', 'wide', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Protect cream book pages at top corners; clear center + every ivy vine curl pocket!
+    fuzz: 4,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.335, 0.11],
+      [0.163, 0.048],
+      [0.255, 0.057],
+      [0.74, 0.056],
+      [0.031, 0.308],
+      [0.023, 0.505],
+      [0.032, 0.533],
+      [0.07, 0.667],
+      [0.977, 0.208],
+      [0.968, 0.403],
+      [0.964, 0.408],
+      [0.931, 0.767],
+      [0.189, 0.901],
+      [0.143, 0.905],
+      [0.887, 0.897],
+      [0.338, 0.908],
+      [0.312, 0.953],
+      [0.601, 0.96],
+    ],
+  },
+  {
+    id: 'frame-wide-meadow-garland',
+    label: 'Bluebird & Meadow Ribbon Frame (Wide)',
+    layer: 'frame',
+    tags: ['meadow', 'wildflowers', 'bluebird', 'ribbon', 'border', 'frame', 'landscape', 'wide', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Tight fuzz=3 protects pale pink ribbons, white daisies/clovers, and bluebird bellies!
+    fuzz: 3,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.386, 0.071],
+      [0.65, 0.075],
+      [0.681, 0.119],
+      [0.946, 0.282],
+      [0.952, 0.336],
+      [0.95, 0.638],
+      [0.233, 0.862],
+      [0.301, 0.889],
+      [0.648, 0.944],
+      [0.905, 0.939],
     ],
   },
   {
@@ -193,6 +306,128 @@ const STORYBOOK_ASSETS = [
       [0.45, 0.35],
       [0.55, 0.37],
       [0.39, 0.3],
+    ],
+  },
+  {
+    id: 'sticker-fox-lantern',
+    label: 'Storyteller Fox with Lantern',
+    layer: 'sticker',
+    tags: ['fox', 'lantern', 'books', 'forest', 'mascot'],
+    cutout: true,
+    // Clear lantern handle/wire loops and gap behind lantern while keeping cream chest/tail/flame opaque!
+    fuzz: 4,
+    clearSeeds: [
+      [0.418, 0.429],
+      [0.507, 0.405],
+      [0.57, 0.608],
+      [0.533, 0.69],
+    ],
+  },
+  {
+    id: 'sticker-bunny-bookworm',
+    label: 'Cozy Reading Bunny',
+    layer: 'sticker',
+    tags: ['rabbit', 'bunny', 'glasses', 'book', 'cushion', 'mascot'],
+    cutout: true,
+    // Clear the gap between left ear and vest while protecting open book pages!
+    fuzz: 4,
+    clearSeeds: [[0.287, 0.401]],
+  },
+  {
+    id: 'sticker-bear-storytime',
+    label: 'Teddy Bear on Quilted Cushion',
+    layer: 'sticker',
+    tags: ['bear', 'storybook', 'cushion', 'cozy', 'mascot'],
+    cutout: true,
+    fuzz: 4,
+  },
+  {
+    id: 'sticker-hedgehog-teacup',
+    label: 'Hedgehog & Acorn Book Stack',
+    layer: 'sticker',
+    tags: ['hedgehog', 'acorn', 'teacup', 'books', 'mascot'],
+    cutout: true,
+    // Clear teacup handle loop while protecting cream porcelain interior!
+    fuzz: 4,
+    clearSeeds: [[0.949, 0.779]],
+  },
+  {
+    id: 'sticker-castle-cloud',
+    label: 'Fairytale Cloud Castle',
+    layer: 'sticker',
+    tags: ['castle', 'cloud', 'rainbow', 'stars', 'fantasy'],
+    cutout: true,
+    // Tight fuzz protects pale cloud puffs and castle stone towers!
+    fuzz: 3,
+  },
+  {
+    id: 'sticker-feather-quill-ink',
+    label: 'Golden Quill & Starry Inkwell',
+    layer: 'sticker',
+    tags: ['quill', 'inkwell', 'scroll', 'writing', 'author'],
+    cutout: true,
+    fuzz: 4,
+  },
+  {
+    id: 'sticker-mushroom-bookshop',
+    label: 'Toadstool Little Library',
+    layer: 'sticker',
+    tags: ['mushroom', 'toadstool', 'library', 'books', 'fairy'],
+    cutout: true,
+    // Protect white toadstool spots and daisy petals while clearing flower stem gaps!
+    fuzz: 4,
+    clearSeeds: [
+      [0.911, 0.755],
+      [0.892, 0.787],
+    ],
+  },
+  {
+    id: 'sticker-hot-air-book-balloon',
+    label: 'Storybook Hot-Air Balloon',
+    layer: 'sticker',
+    tags: ['balloon', 'sky', 'adventure', 'basket', 'reading'],
+    cutout: true,
+    // Clear all rigging rope gaps while protecting painted white stars on the balloon!
+    fuzz: 4,
+    clearSeeds: [
+      [0.539, 0.617],
+      [0.703, 0.575],
+      [0.349, 0.574],
+      [0.258, 0.492],
+      [0.796, 0.495],
+      [0.382, 0.626],
+      [0.299, 0.585],
+      [0.655, 0.607],
+      [0.745, 0.587],
+      [0.735, 0.621],
+      [0.678, 0.646],
+      [0.759, 0.569],
+      [0.322, 0.511],
+      [0.339, 0.669],
+      [0.396, 0.584],
+    ],
+  },
+  {
+    id: 'sticker-treasure-chest-tales',
+    label: 'Story Treasure Chest',
+    layer: 'sticker',
+    tags: ['treasure', 'chest', 'gems', 'scrolls', 'magic'],
+    cutout: true,
+    // Clear gap between scrolls while protecting glowing magic sparkles and sapphire highlights!
+    fuzz: 4,
+    clearSeeds: [[0.84, 0.46]],
+  },
+  {
+    id: 'sticker-friendly-dragon-reader',
+    label: 'Little Green Dragon Reading',
+    layer: 'sticker',
+    tags: ['dragon', 'wings', 'storybook', 'fantasy', 'mascot'],
+    cutout: true,
+    // Clear the enclosed gap inside the curled tail while protecting eye whites and book pages!
+    fuzz: 4,
+    clearSeeds: [
+      [0.716, 0.875],
+      [0.819, 0.866],
     ],
   },
   {
@@ -315,6 +550,20 @@ const ECO_ASSETS = [
     trimBorder: true,
   },
   {
+    id: 'bg-fiesta-plaza-wide',
+    label: 'Town Fiesta Plaza (Wide)',
+    layer: 'backdrop',
+    tags: ['fiesta', 'plaza', 'banderitas', 'twilight', 'filipino', 'landscape', 'wide'],
+    cutout: false,
+  },
+  {
+    id: 'bg-eco-garden-wide',
+    label: 'School Eco-Garden Panorama',
+    layer: 'backdrop',
+    tags: ['eco', 'garden', 'school', 'plants', 'valley', 'campaign', 'landscape', 'wide'],
+    cutout: false,
+  },
+  {
     id: 'frame-tropical-leaves',
     label: 'Tropical Leaf Corners',
     layer: 'frame',
@@ -342,6 +591,79 @@ const ECO_ASSETS = [
     cutout: true,
     slot: 'bottom',
     scanPockets: { cell: 16, min: 60 },
+  },
+  {
+    id: 'frame-corner-hibiscus-bamboo',
+    label: 'Bamboo & Gumamela Corners',
+    layer: 'frame',
+    tags: ['bamboo', 'hibiscus', 'gumamela', 'tropical', 'eco', 'corner', 'border', 'frame', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    fuzz: 6,
+    clearSeeds: [[0.5, 0.5], [0.006, 0.227]],
+    scanPockets: { cell: 16, min: 80 },
+  },
+  {
+    id: 'frame-corner-fiesta-kiping',
+    label: 'Fiesta Kiping & Rattan Corners',
+    layer: 'frame',
+    tags: ['fiesta', 'kiping', 'pahiyas', 'rattan', 'filipino', 'corner', 'border', 'frame', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    fuzz: 6,
+    clearSeeds: [[0.5, 0.5]],
+    scanPockets: { cell: 16, min: 80 },
+  },
+  {
+    id: 'frame-wide-bamboo-vines',
+    label: 'Bamboo & Hibiscus Frame (Wide)',
+    layer: 'frame',
+    tags: ['bamboo', 'hibiscus', 'gumamela', 'tropical', 'eco', 'border', 'frame', 'landscape', 'wide', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    fuzz: 6,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.289, 0.107],
+      [0.069, 0.673],
+      [0.288, 0.892],
+      [0.69, 0.95],
+      [0.249, 0.951],
+      [0.195, 0.952],
+    ],
+    scanPockets: { cell: 16, min: 70 },
+  },
+  {
+    id: 'frame-wide-fiesta-laurel',
+    label: 'Fiesta Banderitas & Laurel Frame (Wide)',
+    layer: 'frame',
+    tags: ['fiesta', 'banderitas', 'laurel', 'award', 'rosette', 'border', 'frame', 'landscape', 'wide', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Protect papel-picado white cutouts inside banderitas while clearing center & every laurel stem gap!
+    fuzz: 4,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.075, 0.238],
+      [0.027, 0.409],
+      [0.023, 0.517],
+      [0.034, 0.586],
+      [0.029, 0.665],
+      [0.948, 0.227],
+      [0.965, 0.593],
+      [0.97, 0.668],
+      [0.968, 0.726],
+      [0.229, 0.934],
+      [0.313, 0.926],
+      [0.754, 0.945],
+      [0.853, 0.899],
+      [0.081, 0.955],
+      [0.918, 0.954],
+    ],
   },
   {
     id: 'sticker-planting-kids',
@@ -375,6 +697,172 @@ const ECO_ASSETS = [
     layer: 'sticker',
     tags: ['plank', 'wood', 'sign', 'blank', 'label'],
     cutout: true,
+  },
+  {
+    id: 'sticker-watering-can-sprouts',
+    label: 'Painted Watering Can & Sprouts',
+    layer: 'sticker',
+    tags: ['watering can', 'sprouts', 'flowers', 'garden', 'eco'],
+    cutout: true,
+    // Clear top/side handle loops, spout brace, and pot gaps while protecting white daisy petals!
+    fuzz: 4,
+    clearSeeds: [
+      [0.436, 0.234],
+      [0.277, 0.467],
+      [0.267, 0.723],
+      [0.835, 0.356],
+      [0.817, 0.318],
+      [0.862, 0.407],
+      [0.64, 0.223],
+      [0.93, 0.649],
+    ],
+  },
+  {
+    id: 'sticker-earth-hands-seedling',
+    label: 'Caring Hands & Green Globe',
+    layer: 'sticker',
+    tags: ['earth', 'globe', 'seedling', 'hands', 'eco', 'campaign'],
+    cutout: true,
+    // Clear stem gaps while protecting white plumeria blossoms and ocean cloud swirls!
+    fuzz: 4,
+    clearSeeds: [
+      [0.548, 0.354],
+      [0.583, 0.378],
+      [0.632, 0.406],
+    ],
+  },
+  {
+    id: 'sticker-solar-windmill-hill',
+    label: 'Green Energy Windmill & Solar Hill',
+    layer: 'sticker',
+    tags: ['windmill', 'solar', 'sun', 'clean energy', 'eco'],
+    cutout: true,
+    fuzz: 4,
+    clearSeeds: [[0.13, 0.776]],
+  },
+  {
+    id: 'sticker-woven-recycle-basket',
+    label: 'Rattan Garden Harvest Basket',
+    layer: 'sticker',
+    tags: ['basket', 'rattan', 'vegetables', 'harvest', 'eco'],
+    cutout: true,
+    // Clear arch under rattan handle while protecting white bok choy stems & eggplant sheen!
+    fuzz: 4,
+    clearSeeds: [
+      [0.492, 0.093],
+      [0.28, 0.174],
+    ],
+  },
+  {
+    id: 'sticker-butterfly-gumamela',
+    label: 'Butterflies & Red Gumamela',
+    layer: 'sticker',
+    tags: ['butterfly', 'gumamela', 'hibiscus', 'pollinator', 'nature'],
+    cutout: true,
+    // No white petals in red/coral gumamela or yellow swallowtails — scanPockets clears every vine gap!
+    fuzz: 5,
+    scanPockets: { cell: 16, min: 65 },
+  },
+  {
+    id: 'sticker-fiesta-drum-lyre',
+    label: 'Festive Snare Drum & Tassels',
+    layer: 'sticker',
+    tags: ['drum', 'music', 'parade', 'fiesta', 'celebration'],
+    cutout: true,
+    // Clear treble clef loops and tassel ring gaps while protecting cream drumhead!
+    fuzz: 5,
+    clearSeeds: [
+      [0.275, 0.145],
+      [0.282, 0.148],
+      [0.284, 0.054],
+      [0.309, 0.141],
+      [0.168, 0.468],
+      [0.16, 0.552],
+      [0.189, 0.546],
+      [0.191, 0.609],
+      [0.841, 0.482],
+      [0.847, 0.572],
+      [0.823, 0.621],
+    ],
+  },
+  {
+    id: 'sticker-lechon-fruit-bilao',
+    label: 'Tropical Fruit Bilao Platter',
+    layer: 'sticker',
+    tags: ['bilao', 'mango', 'banana', 'pineapple', 'fiesta', 'harvest'],
+    cutout: true,
+    // Protect white peeled rambutan and lansones flesh!
+    fuzz: 4,
+    clearSeeds: [[0.729, 0.204]],
+  },
+  {
+    id: 'sticker-pahiyas-kiping-chandelier',
+    label: 'Colorful Kiping Leaf Chandelier',
+    layer: 'sticker',
+    tags: ['kiping', 'pahiyas', 'chandelier', 'fiesta', 'filipino'],
+    cutout: true,
+    // Rainbow kiping wafers have zero white — scanPockets clears all hanging cords and leaf gaps!
+    fuzz: 5,
+    scanPockets: { cell: 16, min: 60 },
+  },
+  {
+    id: 'sticker-bamboo-trophy-cup',
+    label: 'Golden Bamboo & Laurel Trophy',
+    layer: 'sticker',
+    tags: ['trophy', 'cup', 'bamboo', 'laurel', 'award', 'fiesta'],
+    cutout: true,
+    // Clear trophy handles and laurel gaps while keeping golden specular highlights solid!
+    fuzz: 4,
+    clearSeeds: [
+      [0.253, 0.257],
+      [0.747, 0.257],
+      [0.886, 0.205],
+      [0.817, 0.339],
+      [0.868, 0.269],
+      [0.427, 0.655],
+      [0.13, 0.27],
+      [0.178, 0.337],
+      [0.113, 0.205],
+      [0.873, 0.139],
+    ],
+  },
+  {
+    id: 'sticker-jeepney-festive',
+    label: 'Colorful Fiesta Mini-Jeepney',
+    layer: 'sticker',
+    tags: ['jeepney', 'transport', 'colorful', 'fiesta', 'filipino'],
+    cutout: true,
+    // Clear roof banderitas rigging, side-mirror arms, and open windows while protecting chrome headlights!
+    fuzz: 4,
+    clearSeeds: [
+      [0.591, 0.098],
+      [0.369, 0.105],
+      [0.238, 0.174],
+      [0.305, 0.144],
+      [0.347, 0.144],
+      [0.222, 0.371],
+      [0.727, 0.126],
+      [0.7, 0.167],
+      [0.771, 0.193],
+      [0.835, 0.217],
+      [0.946, 0.238],
+      [0.362, 0.368],
+      [0.447, 0.374],
+      [0.291, 0.364],
+      [0.859, 0.394],
+      [0.479, 0.109],
+      [0.906, 0.398],
+      [0.719, 0.411],
+      [0.812, 0.394],
+      [0.528, 0.367],
+      [0.825, 0.173],
+      [0.873, 0.192],
+      [0.596, 0.383],
+      [0.269, 0.139],
+      [0.915, 0.2],
+      [0.774, 0.394],
+      [0.544, 0.396],
+    ],
   },
   {
     id: 'sticker-gold-laurel',
@@ -422,6 +910,20 @@ const CHAMPS_UNDERWATER_ASSETS = [
     cutout: false,
   },
   {
+    id: 'bg-sunlit-lagoon-wide',
+    label: 'Sunlit Coral Lagoon (Wide)',
+    layer: 'backdrop',
+    tags: ['underwater', 'lagoon', 'coral', 'reef', 'ocean', 'landscape', 'wide'],
+    cutout: false,
+  },
+  {
+    id: 'bg-seabed-reading-arch-wide',
+    label: 'Pearl & Seabed Cove (Wide)',
+    layer: 'backdrop',
+    tags: ['underwater', 'seabed', 'pearl', 'shell', 'kelp', 'cove', 'landscape', 'wide'],
+    cutout: false,
+  },
+  {
     id: 'frame-ocean-top',
     label: 'Bubbles & Kelp Arch',
     layer: 'frame',
@@ -436,6 +938,89 @@ const CHAMPS_UNDERWATER_ASSETS = [
     tags: ['sand', 'coral', 'shell', 'bottom', 'frame', 'reef'],
     cutout: true,
     slot: 'bottom',
+  },
+  {
+    id: 'frame-corner-coral-shells',
+    label: 'Coral & Starfish Reef Corners',
+    layer: 'frame',
+    tags: ['coral', 'starfish', 'shell', 'kelp', 'ocean', 'corner', 'border', 'frame', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Seed center and every kelp ribbon twist while keeping cream conch shell highlights solid.
+    fuzz: 5,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.622, 0.041],
+      [0.326, 0.055],
+      [0.458, 0.047],
+      [0.622, 0.959],
+      [0.326, 0.945],
+      [0.458, 0.953],
+      [0.233, 0.106],
+      [0.053, 0.294],
+      [0.034, 0.304],
+      [0.061, 0.342],
+      [0.065, 0.355],
+      [0.035, 0.376],
+      [0.955, 0.427],
+      [0.054, 0.438],
+      [0.058, 0.516],
+      [0.944, 0.587],
+      [0.058, 0.6],
+      [0.063, 0.679],
+      [0.691, 0.959],
+      [0.601, 0.969],
+    ],
+  },
+  {
+    id: 'frame-corner-pearl-kelp',
+    label: 'Pearl Clamshell & Kelp Corners',
+    layer: 'frame',
+    tags: ['pearl', 'clamshell', 'kelp', 'sea glass', 'ocean', 'corner', 'border', 'frame', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Seed center and outer kelp loops so iridescent pearl highlights and shells remain completely opaque!
+    fuzz: 4,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.342, 0.046],
+      [0.278, 0.072],
+      [0.66, 0.046],
+      [0.72, 0.072],
+      [0.342, 0.954],
+      [0.66, 0.954],
+    ],
+  },
+  {
+    id: 'frame-wide-coral-kelp',
+    label: 'Kelp & Coral Reef Frame (Wide)',
+    layer: 'frame',
+    tags: ['kelp', 'coral', 'starfish', 'reef', 'ocean', 'border', 'frame', 'landscape', 'wide', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Lower fuzz protects pale sandy bottom edge while scanPockets clears every green kelp loop!
+    fuzz: 4,
+    clearSeeds: [[0.5, 0.5]],
+    scanPockets: { cell: 16, min: 65 },
+  },
+  {
+    id: 'frame-wide-nautical-shells',
+    label: 'Nautical Rope & Seashell Frame (Wide)',
+    layer: 'frame',
+    tags: ['nautical', 'rope', 'seashell', 'anchor', 'ocean', 'border', 'frame', 'landscape', 'wide', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Protect pale pastel seashell highlights while clearing rope/anchor loops and center!
+    fuzz: 4,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.965, 0.241],
+      [0.035, 0.241],
+    ],
   },
   {
     id: 'sticker-reading-turtle',
@@ -478,6 +1063,153 @@ const CHAMPS_UNDERWATER_ASSETS = [
     tags: ['word card', 'bubble', 'shell', 'vocabulary', 'blank'],
     cutout: true,
   },
+  {
+    id: 'sticker-clownfish-anemone-books',
+    label: 'Clownfish & Anemone Book Nook',
+    layer: 'sticker',
+    tags: ['clownfish', 'anemone', 'coral', 'books', 'ocean'],
+    cutout: true,
+    // Protect white clownfish stripes and book pages; clear coral/kelp stem gaps!
+    fuzz: 4,
+    clearSeeds: [
+      [0.138, 0.7],
+      [0.163, 0.685],
+      [0.872, 0.612],
+    ],
+  },
+  {
+    id: 'sticker-seahorse-lantern',
+    label: 'Glowing Pearl Seahorse',
+    layer: 'sticker',
+    tags: ['seahorse', 'pearl', 'lantern', 'kelp', 'ocean'],
+    cutout: true,
+    // Clear lantern ring & curled tail/kelp pockets while keeping glowing pearl solid!
+    fuzz: 4,
+    clearSeeds: [
+      [0.216, 0.392],
+      [0.279, 0.421],
+      [0.431, 0.747],
+      [0.48, 0.716],
+    ],
+  },
+  {
+    id: 'sticker-dolphin-star-splash',
+    label: 'Leaping Dolphin & Bubbles',
+    layer: 'sticker',
+    tags: ['dolphin', 'splash', 'bubbles', 'ocean', 'mascot'],
+    cutout: true,
+    // Clear the open eye of the curling wave while keeping white wave foam and dolphin belly opaque!
+    fuzz: 3,
+    clearSeeds: [[0.516, 0.686]],
+  },
+  {
+    id: 'sticker-crab-treasure-books',
+    label: 'Hermit Crab & Sunken Book Chest',
+    layer: 'sticker',
+    tags: ['crab', 'treasure', 'books', 'shells', 'ocean'],
+    cutout: true,
+    // Clear gaps between crab legs while protecting pearls and shells!
+    fuzz: 4,
+    clearSeeds: [
+      [0.18, 0.63],
+      [0.24, 0.63],
+    ],
+  },
+  {
+    id: 'sticker-jellyfish-lamps',
+    label: 'Pastel Ribbon Jellyfish Trio',
+    layer: 'sticker',
+    tags: ['jellyfish', 'glow', 'bubbles', 'pastel', 'ocean'],
+    cutout: true,
+    // Clear trapped pockets between flowing tentacles while protecting white bell highlights!
+    fuzz: 3,
+    clearSeeds: [
+      [0.278, 0.77],
+      [0.606, 0.517],
+      [0.719, 0.586],
+      [0.441, 0.374],
+      [0.74, 0.863],
+      [0.41, 0.627],
+      [0.41, 0.699],
+      [0.632, 0.346],
+      [0.323, 0.725],
+      [0.316, 0.691],
+      [0.349, 0.629],
+      [0.335, 0.486],
+      [0.333, 0.556],
+      [0.421, 0.535],
+      [0.746, 0.528],
+      [0.703, 0.498],
+      [0.101, 0.568],
+      [0.605, 0.329],
+      [0.583, 0.369],
+      [0.606, 0.441],
+      [0.318, 0.605],
+      [0.304, 0.757],
+      [0.593, 0.402],
+      [0.415, 0.332],
+      [0.504, 0.697],
+      [0.551, 0.397],
+      [0.421, 0.429],
+    ],
+  },
+  {
+    id: 'sticker-manta-ray-magic',
+    label: 'Starry Reef Manta Ray',
+    layer: 'sticker',
+    tags: ['manta ray', 'ray', 'gliding', 'coral', 'ocean'],
+    cutout: true,
+    fuzz: 4,
+  },
+  {
+    id: 'sticker-pearl-clam-cushion',
+    label: 'Giant Iridescent Pearl Clamshell',
+    layer: 'sticker',
+    tags: ['clamshell', 'pearl', 'cushion', 'treasure', 'ocean'],
+    cutout: true,
+    // Tight fuzz protects the luminous iridescent pearl and pale lavender shell interior!
+    fuzz: 3,
+  },
+  {
+    id: 'sticker-scuba-kid-reader',
+    label: 'Snorkeling Kid with Waterproof Book',
+    layer: 'sticker',
+    tags: ['kid', 'snorkel', 'diver', 'reading', 'filipino', 'ocean'],
+    cutout: true,
+    // Clear gap inside snorkel tube/strap while protecting mask glass and eyes!
+    fuzz: 4,
+    clearSeeds: [[0.54, 0.34]],
+  },
+  {
+    id: 'sticker-coral-castle-tower',
+    label: 'Sand & Coral Sandcastle',
+    layer: 'sticker',
+    tags: ['sandcastle', 'coral', 'shells', 'starfish', 'reef'],
+    cutout: true,
+    // Clear coral branch gaps while protecting pale striped conch shell spires!
+    fuzz: 3,
+    clearSeeds: [
+      [0.38, 0.25],
+      [0.63, 0.25],
+      [0.35, 0.42],
+      [0.65, 0.42],
+    ],
+  },
+  {
+    id: 'sticker-pufferfish-magnifying',
+    label: 'Curious Pufferfish Explorer',
+    layer: 'sticker',
+    tags: ['pufferfish', 'magnifying glass', 'explorer', 'ocean', 'mascot'],
+    cutout: true,
+    // Clear gap between pufferfish, magnifying glass handle, and snail while protecting lens & eye whites!
+    fuzz: 4,
+    clearSeeds: [
+      [0.54, 0.68],
+      [0.648, 0.644],
+      [0.727, 0.535],
+      [0.698, 0.576],
+    ],
+  },
 ];
 
 /**
@@ -501,6 +1233,20 @@ const CHAMPS_CULTURAL_ASSETS = [
     cutout: false,
   },
   {
+    id: 'bg-capiz-veranda-wide',
+    label: 'Capiz & Hablon Veranda (Wide)',
+    layer: 'backdrop',
+    tags: ['capiz', 'hablon', 'bahay kubo', 'veranda', 'sampaguita', 'filipino', 'landscape', 'wide'],
+    cutout: false,
+  },
+  {
+    id: 'bg-acacia-plaza-wide',
+    label: 'Acacia School Courtyard (Wide)',
+    layer: 'backdrop',
+    tags: ['acacia', 'narra', 'school', 'courtyard', 'rice terraces', 'filipino', 'landscape', 'wide'],
+    cutout: false,
+  },
+  {
     id: 'frame-hablon-border',
     label: 'Woven Hablon Border',
     layer: 'frame',
@@ -519,6 +1265,77 @@ const CHAMPS_CULTURAL_ASSETS = [
     tags: ['bamboo', 'sampaguita', 'arch', 'top', 'frame'],
     cutout: true,
     slot: 'top',
+  },
+  {
+    id: 'frame-corner-capiz-sampaguita',
+    label: 'Capiz & Sampaguita Lattice Corners',
+    layer: 'frame',
+    tags: ['capiz', 'sampaguita', 'wood', 'heritage', 'filipino', 'corner', 'border', 'frame', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Seed center and carved wood scrollwork openings while keeping every cream sampaguita petal & capiz pane opaque!
+    fuzz: 4,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.033, 0.31],
+      [0.035, 0.706],
+      [0.965, 0.31],
+      [0.965, 0.706],
+      [0.098, 0.184],
+      [0.903, 0.182],
+      [0.098, 0.816],
+      [0.903, 0.818],
+      [0.047, 0.229],
+      [0.944, 0.729],
+      [0.264, 0.924],
+      [0.77, 0.946],
+    ],
+  },
+  {
+    id: 'frame-corner-banig-anahaaw',
+    label: 'Banig & Anahaw Harvest Corners',
+    layer: 'frame',
+    tags: ['banig', 'anahaw', 'palay', 'hablon', 'filipino', 'corner', 'border', 'frame', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    fuzz: 6,
+    clearSeeds: [[0.5, 0.5]],
+    scanPockets: { cell: 16, min: 80 },
+  },
+  {
+    id: 'frame-wide-hablon-weave',
+    label: 'Woven Hablon & Bamboo Frame (Wide)',
+    layer: 'frame',
+    tags: ['hablon', 'bamboo', 'weave', 'visayas', 'filipino', 'border', 'frame', 'landscape', 'wide', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Solid woven band: center seed clears the interior window while keeping cream diamond threads intact!
+    fuzz: 5,
+    clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'frame-wide-narra-sampaguita',
+    label: 'Narra & Sampaguita Heritage Frame (Wide)',
+    layer: 'frame',
+    tags: ['narra', 'capiz', 'sampaguita', 'heritage', 'filipino', 'border', 'frame', 'landscape', 'wide', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // fuzz=3 clears outer perimeter cleanly while protecting cream sampaguita petals and capiz inlays!
+    fuzz: 3,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.006, 0.182],
+      [0.01, 0.182],
+      [0.004, 0.188],
+      [0.012, 0.22],
+      [0.988, 0.22],
+      [0.012, 0.72],
+      [0.988, 0.72],
+    ],
   },
   {
     id: 'sticker-banig-readers',
@@ -553,6 +1370,172 @@ const CHAMPS_CULTURAL_ASSETS = [
     scanPockets: { cell: 16, min: 80 },
   },
   {
+    id: 'sticker-jeepney-bookmobile',
+    label: 'Heritage Bookmobile Jeepney',
+    layer: 'sticker',
+    tags: ['jeepney', 'bookmobile', 'books', 'library', 'filipino'],
+    cutout: true,
+    // Clear open cab windows, roof bamboo rack, side-mirror arms, and bamboo bumper gaps while keeping headlights solid!
+    fuzz: 4,
+    clearSeeds: [
+      [0.624, 0.345],
+      [0.697, 0.325],
+      [0.95, 0.726],
+      [0.09, 0.286],
+      [0.423, 0.05],
+      [0.307, 0.092],
+      [0.364, 0.071],
+      [0.254, 0.112],
+    ],
+  },
+  {
+    id: 'sticker-barong-filipiniana-readers',
+    label: 'Barong & Filipiniana Young Readers',
+    layer: 'sticker',
+    tags: ['children', 'barong', 'filipiniana', 'reading', 'filipino'],
+    cutout: true,
+    // Clear the gap between the two readers above the book while protecting cream piña barong!
+    fuzz: 3,
+    clearSeeds: [[0.496, 0.626]],
+  },
+  {
+    id: 'sticker-sungka-wooden-board',
+    label: 'Carved Narra Sungka & Cowrie Shells',
+    layer: 'sticker',
+    tags: ['sungka', 'shells', 'game', 'narra', 'heritage', 'filipino'],
+    cutout: true,
+    fuzz: 4,
+  },
+  {
+    id: 'sticker-banduria-guitar-duo',
+    label: 'Rondalla Banduria & Ukulele',
+    layer: 'sticker',
+    tags: ['banduria', 'guitar', 'rondalla', 'music', 'filipino'],
+    cutout: true,
+    // Clear gaps between necks, ribbon tails/fringe, and treble clef loop!
+    fuzz: 4,
+    clearSeeds: [
+      [0.407, 0.479],
+      [0.585, 0.471],
+      [0.454, 0.605],
+      [0.084, 0.415],
+      [0.09, 0.497],
+      [0.081, 0.467],
+      [0.11, 0.488],
+      [0.089, 0.77],
+    ],
+  },
+  {
+    id: 'sticker-anahaw-fan-sampaguita',
+    label: 'Woven Anahaw Fan & Sampaguita Garland',
+    layer: 'sticker',
+    tags: ['anahaw', 'sampaguita', 'fan', 'flowers', 'filipino'],
+    cutout: true,
+    // Tight fuzz=3 protects every cream-white sampaguita petal completely!
+    fuzz: 3,
+  },
+  {
+    id: 'sticker-clay-palayok-harvest',
+    label: 'Terracotta Palayok & Golden Palay',
+    layer: 'sticker',
+    tags: ['palayok', 'palay', 'rice', 'harvest', 'filipino'],
+    cutout: true,
+    // Clear gap between wooden ladle and rattan ring plus palay stalk pockets!
+    fuzz: 4,
+    clearSeeds: [
+      [0.496, 0.795],
+      [0.529, 0.676],
+      [0.728, 0.492],
+      [0.758, 0.498],
+      [0.702, 0.753],
+      [0.671, 0.725],
+      [0.126, 0.67],
+      [0.736, 0.573],
+    ],
+  },
+  {
+    id: 'sticker-paraw-sailboat',
+    label: 'Visayan Painted Paraw Sailboat',
+    layer: 'sticker',
+    tags: ['paraw', 'sailboat', 'hablon', 'waves', 'visayas', 'filipino'],
+    cutout: true,
+    // Clear rigging & bamboo outrigger triangles while protecting white ocean wave foam!
+    fuzz: 3,
+    clearSeeds: [
+      [0.619, 0.476],
+      [0.679, 0.643],
+      [0.258, 0.707],
+      [0.252, 0.642],
+      [0.228, 0.69],
+      [0.758, 0.607],
+      [0.623, 0.336],
+      [0.345, 0.702],
+      [0.382, 0.716],
+      [0.78, 0.635],
+      [0.707, 0.675],
+      [0.43, 0.702],
+      [0.885, 0.752],
+      [0.601, 0.621],
+      [0.61, 0.67],
+      [0.564, 0.699],
+      [0.503, 0.7],
+      [0.65, 0.691],
+      [0.869, 0.774],
+      [0.594, 0.538],
+    ],
+  },
+  {
+    id: 'sticker-tarsier-reader',
+    label: 'Spectacled Tarsier on Bamboo Branch',
+    layer: 'sticker',
+    tags: ['tarsier', 'bamboo', 'book', 'glasses', 'visayas', 'mascot'],
+    cutout: true,
+    // Clear enclosed gap between right arm, bamboo branch, and leaf stem while protecting eye catchlights!
+    fuzz: 4,
+    clearSeeds: [[0.715, 0.697]],
+  },
+  {
+    id: 'sticker-capiz-window-lamp',
+    label: 'Narra & Capiz Heritage Lantern',
+    layer: 'sticker',
+    tags: ['capiz', 'narra', 'lantern', 'lamp', 'heritage', 'filipino'],
+    cutout: true,
+    // Clear gap under carved wooden stand legs while protecting cream sampaguita & capiz panels!
+    fuzz: 3,
+    clearSeeds: [
+      [0.745, 0.865],
+      [0.704, 0.897],
+    ],
+  },
+  {
+    id: 'sticker-sorbetes-cart',
+    label: 'Colorful Dirty-Ice-Cream Cart',
+    layer: 'sticker',
+    tags: ['sorbetes', 'cart', 'umbrella', 'bell', 'fiesta', 'filipino'],
+    cutout: true,
+    // Clear bell arch, handle rails, and wooden wheel spokes while protecting cream umbrella stripes!
+    fuzz: 4,
+    clearSeeds: [
+      [0.837, 0.383],
+      [0.246, 0.448],
+      [0.688, 0.432],
+      [0.886, 0.856],
+      [0.912, 0.822],
+      [0.839, 0.863],
+      [0.758, 0.437],
+      [0.795, 0.842],
+      [0.333, 0.445],
+      [0.415, 0.926],
+      [0.433, 0.886],
+      [0.38, 0.943],
+      [0.316, 0.895],
+      [0.344, 0.928],
+      [0.298, 0.857],
+      [0.397, 0.442],
+      [0.303, 0.437],
+    ],
+  },
+  {
     // Word cards again: cream centres are the writing area, so no pockets are cleared.
     id: 'frame-cultural-cards',
     label: 'Abaca Fan & Leaf Word Cards',
@@ -562,11 +1545,406 @@ const CHAMPS_CULTURAL_ASSETS = [
   },
 ];
 
+/**
+ * Christmas Motifs (`champs-christmas-v1`) — the fourth built-in kit. Philippine school holiday
+ * warmth (parol star lanterns, capiz glow, pine & poinsettia garlands, caroling kids, book-stack
+ * Christmas tree, gift tags, and holiday wreath badge) for December classroom posters, programs,
+ * certificates, and party invitations.
+ */
+const CHAMPS_CHRISTMAS_ASSETS = [
+  {
+    id: 'bg-christmas-classroom',
+    label: 'Festive Parol Reading Nook',
+    layer: 'backdrop',
+    tags: ['christmas', 'holiday', 'parol', 'classroom', 'tree', 'reading', 'december', 'cover'],
+    cutout: false,
+  },
+  {
+    id: 'bg-starlit-parol-courtyard',
+    label: 'Starlit Parol School Plaza',
+    layer: 'backdrop',
+    tags: ['christmas', 'parol', 'lantern', 'plaza', 'school', 'night', 'filipino', 'december'],
+    cutout: false,
+  },
+  {
+    id: 'bg-parol-classroom-wide',
+    label: 'Festive Parol Stage & Classroom (Wide)',
+    layer: 'backdrop',
+    tags: ['christmas', 'parol', 'classroom', 'stage', 'poinsettia', 'tree', 'landscape', 'wide'],
+    cutout: false,
+  },
+  {
+    id: 'bg-pasko-courtyard-wide',
+    label: 'Twilight Pasko Courtyard (Wide)',
+    layer: 'backdrop',
+    tags: ['christmas', 'pasko', 'parol', 'courtyard', 'capiz', 'night', 'filipino', 'landscape', 'wide'],
+    cutout: false,
+  },
+  {
+    id: 'frame-pine-poinsettia-border',
+    label: 'Pine & Poinsettia Page Border',
+    layer: 'frame',
+    tags: ['christmas', 'poinsettia', 'pine', 'holly', 'border', 'frame', 'holiday', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Closed ring around a white writing panel: seed the centre + scan needle pockets.
+    clearSeeds: [[0.5, 0.5]],
+    scanPockets: { cell: 16, min: 70 },
+  },
+  {
+    id: 'frame-parol-garland-top',
+    label: 'Parol & Pine Garland Arch',
+    layer: 'frame',
+    tags: ['christmas', 'parol', 'garland', 'pine', 'bows', 'arch', 'top', 'frame', 'filipino'],
+    cutout: true,
+    slot: 'top',
+    fuzz: 6,
+    // Exact seeds inside the open bamboo-ring wedges of all three parols, keeping every glowing fairy bulb solid.
+    clearSeeds: [
+      [0.524, 0.303],
+      [0.47, 0.307],
+      [0.548, 0.443],
+      [0.447, 0.445],
+      [0.188, 0.439],
+      [0.132, 0.494],
+      [0.798, 0.542],
+      [0.22, 0.56],
+      [0.476, 0.553],
+      [0.519, 0.555],
+      [0.897, 0.607],
+      [0.122, 0.621],
+      [0.815, 0.671],
+      [0.199, 0.689],
+      [0.86, 0.697],
+      [0.156, 0.715],
+    ],
+  },
+  {
+    id: 'frame-snowy-gifts-bottom',
+    label: 'Holiday Gifts & Pine Strip',
+    layer: 'frame',
+    tags: ['christmas', 'gifts', 'presents', 'candy cane', 'snow', 'bottom', 'frame', 'holiday'],
+    cutout: true,
+    slot: 'bottom',
+    // Flood only from the top sky so the white snowbank along the bottom edge stays fluffy & solid!
+    fuzz: 6,
+    topOnly: true,
+    clearSeeds: [
+      [0.29, 0.35],
+      [0.72, 0.35],
+      [0.95, 0.35],
+    ],
+  },
+  {
+    id: 'frame-corner-candy-holly',
+    label: 'Candy Cane & Jingle Bell Corners',
+    layer: 'frame',
+    tags: ['christmas', 'candy cane', 'holly', 'bells', 'corner', 'border', 'frame', 'holiday', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Tight fuzz clears only pure #FFFFFF outside/inside the candy cane loops, keeping cream stripes opaque!
+    fuzz: 3,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.031, 0.018],
+      [0.965, 0.018],
+      [0.073, 0.015],
+      [0.925, 0.016],
+      [0.031, 0.982],
+      [0.965, 0.982],
+      [0.073, 0.985],
+      [0.925, 0.985],
+    ],
+  },
+  {
+    id: 'frame-corner-parol-spruce',
+    label: 'Parol Star & Poinsettia Corners',
+    layer: 'frame',
+    tags: ['christmas', 'parol', 'poinsettia', 'pine', 'filipino', 'corner', 'border', 'frame', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Explicit seeds clear the center and ribbon loops while protecting glowing white star centers!
+    fuzz: 5,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.376, 0.038],
+      [0.909, 0.337],
+      [0.054, 0.556],
+      [0.099, 0.646],
+      [0.347, 0.963],
+      [0.627, 0.967],
+    ],
+  },
+  {
+    id: 'frame-wide-evergreen-ribbon',
+    label: 'Poinsettia & Gold Ribbon Frame (Wide)',
+    layer: 'frame',
+    tags: ['christmas', 'poinsettia', 'pine', 'holly', 'ribbon', 'border', 'frame', 'landscape', 'wide', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Protect bright gold ribbon specular highlights completely!
+    fuzz: 4,
+    clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'frame-wide-parol-festoon',
+    label: 'Parol & Red Ribbon Festoon Frame (Wide)',
+    layer: 'frame',
+    tags: ['christmas', 'parol', 'pasko', 'bells', 'ribbon', 'filipino', 'border', 'frame', 'landscape', 'wide', 'page'],
+    cutout: true,
+    slot: 'corner',
+    fit: 'page',
+    // Protect cream/white stained capiz segments inside the corner parols while clearing center & pine gaps!
+    fuzz: 4,
+    clearSeeds: [
+      [0.5, 0.5],
+      [0.07, 0.447],
+    ],
+  },
+  {
+    id: 'sticker-parol-lantern',
+    label: 'Capiz Parol Star Lantern',
+    layer: 'sticker',
+    tags: ['christmas', 'parol', 'star', 'lantern', 'capiz', 'filipino', 'pasko'],
+    cutout: true,
+    fuzz: 5,
+    // Exact seeds in the hanging ring, five open bamboo crescents, and every outer scallop gap,
+    // leaving all cream/gold capiz panels completely opaque.
+    clearSeeds: [
+      [0.499, 0.023],
+      [0.674, 0.234],
+      [0.309, 0.239],
+      [0.904, 0.252],
+      [0.096, 0.251],
+      [0.06, 0.312],
+      [0.937, 0.315],
+      [0.209, 0.421],
+      [0.779, 0.427],
+      [0.486, 0.561],
+      [0.539, 0.099],
+      [0.462, 0.099],
+      [0.632, 0.111],
+      [0.368, 0.11],
+      [0.759, 0.149],
+      [0.238, 0.148],
+      [0.839, 0.194],
+      [0.161, 0.194],
+      [0.951, 0.396],
+      [0.047, 0.396],
+      [0.067, 0.462],
+      [0.931, 0.462],
+      [0.1, 0.516],
+      [0.893, 0.519],
+      [0.172, 0.574],
+      [0.821, 0.577],
+      [0.267, 0.62],
+      [0.723, 0.623],
+      [0.362, 0.646],
+      [0.631, 0.648],
+      [0.442, 0.659],
+      [0.554, 0.659],
+    ],
+  },
+  {
+    id: 'sticker-caroling-kids',
+    label: 'Caroling Students',
+    layer: 'sticker',
+    tags: ['christmas', 'caroling', 'children', 'students', 'singing', 'tambourine', 'filipino'],
+    cutout: true,
+    fuzz: 6,
+    // Clear the gap between the two singers without eating into cream barong/blouse sleeves.
+    clearSeeds: [
+      [0.49, 0.42],
+      [0.49, 0.9],
+    ],
+  },
+  {
+    id: 'sticker-christmas-tree-books',
+    label: 'Storybook Christmas Tree',
+    layer: 'sticker',
+    tags: ['christmas', 'tree', 'books', 'star', 'gifts', 'reading', 'classroom'],
+    cutout: true,
+    // No interior pockets exist inside a solid book stack; skipping scanPockets preserves every
+    // bright fairy light bulb and golden star highlight!
+    fuzz: 6,
+  },
+  {
+    // Blank cream centres are the writing surface, so we flood the white gaps between the three tags
+    // with explicit seeds and skip pocket scanning inside the cream cards.
+    id: 'sticker-holiday-gift-tags',
+    label: 'Holly & Candy Cane Gift Tags',
+    layer: 'sticker',
+    tags: ['christmas', 'word card', 'gift tag', 'label', 'holly', 'candy cane', 'blank'],
+    cutout: true,
+    clearSeeds: [
+      [0.34, 0.5],
+      [0.66, 0.5],
+      [0.34, 0.2],
+      [0.66, 0.2],
+      [0.34, 0.8],
+      [0.66, 0.8],
+    ],
+  },
+  {
+    id: 'sticker-bibingka-puto-bumbong',
+    label: 'Warm Bibingka & Puto Bumbong Platter',
+    layer: 'sticker',
+    tags: ['christmas', 'bibingka', 'puto bumbong', 'food', 'kakanin', 'filipino', 'pasko'],
+    cutout: true,
+    // Closed rattan platter border protects salted egg whites & shredded coconut completely!
+    fuzz: 3,
+  },
+  {
+    id: 'sticker-belen-nativity-lantern',
+    label: 'Bamboo Belen Star Shelter',
+    layer: 'sticker',
+    tags: ['christmas', 'belen', 'nativity', 'parol', 'bamboo', 'filipino', 'pasko'],
+    cutout: true,
+    // Clear open bamboo railing & side lantern gaps while protecting cream garments and parol glow!
+    fuzz: 4,
+    clearSeeds: [
+      [0.836, 0.532],
+      [0.737, 0.593],
+      [0.271, 0.598],
+      [0.254, 0.581],
+      [0.276, 0.631],
+      [0.929, 0.73],
+      [0.73, 0.632],
+      [0.916, 0.72],
+    ],
+  },
+  {
+    id: 'sticker-tansan-tambourine-maracas',
+    label: 'Caroling Tansan Tambourine & Maracas',
+    layer: 'sticker',
+    tags: ['christmas', 'tansan', 'tambourine', 'maracas', 'caroling', 'music', 'filipino'],
+    cutout: true,
+    // Clear tambourine ring interior & gaps between ribbons/maracas while protecting bottle caps & star folder!
+    fuzz: 4,
+    clearSeeds: [
+      [0.289, 0.387],
+      [0.541, 0.538],
+      [0.406, 0.631],
+      [0.098, 0.316],
+      [0.201, 0.55],
+      [0.358, 0.249],
+    ],
+  },
+  {
+    id: 'sticker-snowman-reader',
+    label: 'Cozy Scarf Snowman Reading a Book',
+    layer: 'sticker',
+    tags: ['christmas', 'snowman', 'reading', 'book', 'scarf', 'winter', 'mascot'],
+    cutout: true,
+    // Tight fuzz=3 protects white snowman body & pages; seed clears tiny enclosed gap under right arm!
+    fuzz: 3,
+    clearSeeds: [[0.807, 0.728]],
+  },
+  {
+    id: 'sticker-reindeer-book-sled',
+    label: 'Cheerful Reindeer & Book Sled',
+    layer: 'sticker',
+    tags: ['christmas', 'reindeer', 'sled', 'sleigh', 'books', 'star', 'reading'],
+    cutout: true,
+    // Clear open gaps beneath wooden sleigh runners and harness!
+    fuzz: 4,
+    clearSeeds: [
+      [0.6, 0.862],
+      [0.736, 0.851],
+      [0.481, 0.823],
+      [0.439, 0.671],
+    ],
+  },
+  {
+    id: 'sticker-gingerbread-bahay-kubo',
+    label: 'Frosted Gingerbread Bahay Kubo',
+    layer: 'sticker',
+    tags: ['christmas', 'gingerbread', 'bahay kubo', 'cottage', 'candy cane', 'filipino', 'pasko'],
+    cutout: true,
+    // Clear gaps between candy-cane stilts, porch balusters, and stair rails while protecting piped royal icing!
+    fuzz: 3,
+    clearSeeds: [
+      [0.155, 0.48],
+      [0.541, 0.725],
+      [0.667, 0.709],
+      [0.208, 0.773],
+      [0.187, 0.702],
+      [0.464, 0.722],
+      [0.834, 0.685],
+      [0.172, 0.832],
+      [0.247, 0.701],
+    ],
+  },
+  {
+    id: 'sticker-christmas-stocking-books',
+    label: 'Knit Holiday Stocking of Storybooks',
+    layer: 'sticker',
+    tags: ['christmas', 'stocking', 'books', 'candy cane', 'holly', 'reading', 'gift'],
+    cutout: true,
+    // Clear holly leaf gap while protecting candy-cane cream stripes & knit wool cuff!
+    fuzz: 3,
+    clearSeeds: [[0.174, 0.333]],
+  },
+  {
+    id: 'sticker-poinsettia-candle-glow',
+    label: 'Red Poinsettia & Warm Candle',
+    layer: 'sticker',
+    tags: ['christmas', 'poinsettia', 'candle', 'holly', 'centerpiece', 'glow', 'holiday'],
+    cutout: true,
+    // Clear tiny pine-needle pocket while protecting bright candle flame core!
+    fuzz: 4,
+    clearSeeds: [[0.132, 0.64]],
+  },
+  {
+    id: 'sticker-festive-gift-stack',
+    label: 'Ribbon-Wrapped Holiday Gift Stack',
+    layer: 'sticker',
+    tags: ['christmas', 'gifts', 'presents', 'ribbon', 'bells', 'boxes', 'holiday'],
+    cutout: true,
+    fuzz: 4,
+  },
+  {
+    id: 'sticker-peace-dove-parol-ribbon',
+    label: 'Holiday Peace Dove & Star Parol',
+    layer: 'sticker',
+    tags: ['christmas', 'dove', 'peace', 'parol', 'ribbon', 'star', 'filipino', 'pasko'],
+    cutout: true,
+    // Clear open bamboo parol ring segments and ribbon loops while protecting white dove plumage!
+    fuzz: 3,
+    clearSeeds: [
+      [0.909, 0.675],
+      [0.751, 0.546],
+      [0.706, 0.674],
+      [0.868, 0.547],
+      [0.775, 0.769],
+      [0.94, 0.573],
+      [0.835, 0.772],
+      [0.754, 0.422],
+      [0.712, 0.366],
+      [0.797, 0.479],
+      [0.819, 0.479],
+      [0.883, 0.296],
+    ],
+  },
+  {
+    // Cream centre disc stays opaque so award text sits cleanly over any backdrop.
+    id: 'badge-christmas-wreath',
+    label: 'Holiday Pine & Bell Wreath',
+    layer: 'badge',
+    tags: ['christmas', 'wreath', 'award', 'bells', 'holly', 'bow', 'badge', 'blank'],
+    cutout: true,
+  },
+];
+
 const PACKS = [
   {
     packId: 'storybook-reading-v1',
     name: 'Story Kit',
-    version: '1.3.0',
+    version: '1.8.0',
     src: '.pack-src',
     out: 'public/asset-packs/storybook-reading-v1',
     zip: null,
@@ -580,7 +1958,7 @@ const PACKS = [
   {
     packId: 'champs-underwater-v1',
     name: 'Underwater Reading Reef',
-    version: '1.0.0',
+    version: '1.4.0',
     src: '.pack-src',
     out: 'public/asset-packs/champs-underwater-v1',
     zip: null,
@@ -589,16 +1967,25 @@ const PACKS = [
   {
     packId: 'champs-cultural-v1',
     name: 'Local Cultural Motifs',
-    version: '1.0.0',
+    version: '1.4.0',
     src: '.pack-src',
     out: 'public/asset-packs/champs-cultural-v1',
     zip: null,
     assets: CHAMPS_CULTURAL_ASSETS,
   },
   {
+    packId: 'champs-christmas-v1',
+    name: 'Christmas Motifs',
+    version: '1.4.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/champs-christmas-v1',
+    zip: null,
+    assets: CHAMPS_CHRISTMAS_ASSETS,
+  },
+  {
     packId: 'eco-fiesta-v1',
     name: 'Eco-Campaign & Fiesta Awards',
-    version: '1.0.0',
+    version: '1.4.0',
     src: '.pack-src-eco',
     out: '.pack-dist/eco-fiesta-v1',
     zip: 'public/asset-packs/eco-fiesta-v1.zip',
@@ -657,35 +2044,41 @@ function measureWhiteSeeds(imgFile, { cell = 40, min = 600 } = {}) {
  * connected-only is the whole point — a global `-transparent white` punches holes in exactly the
  * details a children's illustration is made of.
  */
-function cutout(srcFile, dstFile, clearSeeds = [], scanPockets = null, knockout = 0) {
+function cutout(srcFile, dstFile, clearSeeds = [], scanPockets = null, knockout = 0, fuzz = 12, topOnly = false) {
   const flood = (point) => ['-fill', 'none', '-floodfill', point, 'white'];
   const work = path.join(path.dirname(dstFile), `.cutout-${path.basename(dstFile, '.webp')}.png`);
 
   // Pass 1 — the background: flood the corner, trim what is left.
-  run([srcFile, '-alpha', 'set', '-fuzz', '12%', ...flood('+0+0'), ...flood('+0+0'), '-trim', '+repage', work]);
+  run([srcFile, '-alpha', 'set', '-fuzz', `${fuzz}%`, ...flood('+0+0'), ...flood('+0+0'), '-trim', '+repage', work]);
 
   const dims = () => size(work);
   const at = (fx, fy, { width, height }) =>
     `+${Math.min(width - 1, Math.max(0, Math.round(fx * width)))}+${Math.min(height - 1, Math.max(0, Math.round(fy * height)))}`;
 
-  // Pass 2 — corners, then the whole perimeter: a leaf that crosses an edge cuts the background
-  // into pockets and none of them contains a corner.
+  // Pass 2 — corners, then the whole perimeter (unless `topOnly`, where a snowbank sits flush on
+  // the bottom edge and only the sky above the subjects is background).
   const first = dims();
-  const perimeter = [0.125, 0.375, 0.625, 0.875].flatMap((f) => [
-    at(f, 0, first),
-    at(f, 1, first),
-    at(0, f, first),
-    at(1, f, first),
-  ]);
+  const perimeter = topOnly
+    ? [0.125, 0.375, 0.625, 0.875].map((f) => at(f, 0, first))
+    : [0.125, 0.375, 0.625, 0.875].flatMap((f) => [
+        at(f, 0, first),
+        at(f, 1, first),
+        at(0, f, first),
+        at(1, f, first),
+      ]);
   const s1 = `${work}.1.png`;
   run([
     work,
     '-alpha', 'set',
-    '-fuzz', '12%',
+    '-fuzz', `${fuzz}%`,
     ...flood('+0+0'),
     ...flood(`+${first.width - 1}+0`),
-    ...flood(`+0+${first.height - 1}`),
-    ...flood(`+${first.width - 1}+${first.height - 1}`),
+    ...(topOnly
+      ? []
+      : [
+          ...flood(`+0+${first.height - 1}`),
+          ...flood(`+${first.width - 1}+${first.height - 1}`),
+        ]),
     ...perimeter.flatMap(flood),
     ...clearSeeds.map(([fx, fy]) => at(fx, fy, first)).flatMap(flood),
     '-trim', '+repage',
@@ -702,7 +2095,7 @@ function cutout(srcFile, dstFile, clearSeeds = [], scanPockets = null, knockout 
       if (seeds.length === 0) break;
       const d = dims();
       const next = `${work}.${round}.png`;
-      run([work, '-alpha', 'set', '-fuzz', '12%', ...seeds.map(([fx, fy]) => at(fx, fy, d)).flatMap(flood), next]);
+      run([work, '-alpha', 'set', '-fuzz', `${fuzz}%`, ...seeds.map(([fx, fy]) => at(fx, fy, d)).flatMap(flood), next]);
       fs.rmSync(work, { force: true });
       fs.renameSync(next, work);
     }
@@ -861,15 +2254,15 @@ function buildPack(pack, only) {
 
   for (const asset of pack.assets) {
     const srcFile = path.join(ROOT, asset.src ?? pack.src, `${asset.id}.png`);
-    if (!fs.existsSync(srcFile)) {
-      missing.push(asset.id);
-      continue;
-    }
     const fullAbs = path.join(out, 'full', `${asset.id}.webp`);
     const thumbAbs = path.join(out, 'thumbs', `${asset.id}.webp`);
     const rebuild = only.length === 0 || only.includes(asset.id);
     if (rebuild) {
-      if (asset.cutout) cutout(srcFile, fullAbs, asset.clearSeeds, asset.scanPockets, asset.knockout);
+      if (!fs.existsSync(srcFile)) {
+        missing.push(asset.id);
+        continue;
+      }
+      if (asset.cutout) cutout(srcFile, fullAbs, asset.clearSeeds, asset.scanPockets, asset.knockout, asset.fuzz ?? 12, Boolean(asset.topOnly));
       else paint(srcFile, fullAbs, asset.trimBorder);
       thumb(fullAbs, thumbAbs);
     } else if (!fs.existsSync(fullAbs) || !fs.existsSync(thumbAbs)) {

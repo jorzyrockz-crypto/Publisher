@@ -1,5 +1,5 @@
 import type { TemplateDefinition } from './templates';
-import type { Page, PublisherElement, ShapeElement, TextElement } from '../types/publisher';
+import type { ImageElement, Page, PublisherElement, ShapeElement, TextElement } from '../types/publisher';
 
 const W = 1056;
 const H = 816;
@@ -107,6 +107,13 @@ function coverIllustration(elements: PublisherElement[], x: number) {
   );
 }
 
+
+const COVER_ART = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 760"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#d9efff"/><stop offset=".58" stop-color="#fff4d8"/><stop offset="1" stop-color="#f7c9a5"/></linearGradient><linearGradient id="mount" x2="0" y2="1"><stop stop-color="#6db6a0"/><stop offset="1" stop-color="#245f62"/></linearGradient><linearGradient id="purple" x2="0" y2="1"><stop stop-color="#9b55c8"/><stop offset="1" stop-color="#54258e"/></linearGradient><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe58a"/><stop offset="1" stop-color="#efa928"/></linearGradient></defs><rect width="700" height="760" fill="url(#sky)"/><circle cx="540" cy="155" r="66" fill="#fff4bd" opacity=".8"/><path d="M0 380 115 255 205 335 325 205 440 340 555 230 700 365V760H0Z" fill="#8fc6c0"/><path d="M0 420 135 305 250 390 385 270 510 395 620 290 700 360V760H0Z" fill="url(#mount)"/><path d="M0 470Q170 390 310 465T700 445V760H0Z" fill="#5c9a65"/><g fill="#286b52"><path d="M20 360q35-105 72 0zM65 375q38-125 78 0zM585 360q34-115 70 0zM630 380q32-95 65 0z"/></g><g transform="translate(350 390)"><rect x="0" y="88" width="270" height="155" rx="8" fill="#fff1d2"/><path d="M-18 100 132 12 288 100Z" fill="#32765e"/><path d="M-18 100 132 12 288 100" fill="none" stroke="#f7c54c" stroke-width="9"/><rect x="26" y="125" width="48" height="58" rx="4" fill="#85cce0"/><rect x="98" y="125" width="48" height="58" rx="4" fill="#85cce0"/><rect x="174" y="125" width="48" height="58" rx="4" fill="#85cce0"/><rect x="112" y="175" width="48" height="68" rx="8" fill="#9d6b4f"/><path d="M232 20V-40" stroke="#6b4b3a" stroke-width="5"/><path d="M235-38 280-25 235-8Z" fill="#e93f56"/><path d="M235-38 257-31 235-8Z" fill="#fff"/></g><g transform="translate(55 420)"><path d="M20 300q-10-90 35-128 55-28 92 0 43 38 32 128Z" fill="#e8c7a7"/><path d="M32 182q-8-82 55-94 72 10 63 94l-25 23H56Z" fill="#222d46"/><ellipse cx="88" cy="150" rx="48" ry="57" fill="#c88763"/><path d="M42 148q-5-75 48-80 60 6 55 78-22-32-52-32-26 0-51 34Z" fill="#20263b"/><path d="M55 213 88 244 122 213 148 300H28Z" fill="#f4eee2"/><path d="M87 245 102 245 112 300H78Z" fill="#7044a2"/></g><g transform="translate(210 430)"><path d="M12 290q-6-85 38-130 52-25 94 4 36 37 28 126Z" fill="#d7a17d"/><ellipse cx="86" cy="145" rx="46" ry="55" fill="#d99a75"/><path d="M40 145q-8-65 48-77 58 10 53 80-18-30-49-30-30 0-52 27Z" fill="#24243c"/><path d="M48 205q38 33 76 0l40 85H10Z" fill="#b98bd5"/><path d="M84 206 84 286" stroke="#fff" stroke-width="7"/><rect x="112" y="242" width="36" height="52" rx="5" fill="#6b3c9a"/></g><path d="M0 655Q170 570 330 660T700 635V760H0Z" fill="url(#purple)"/><path d="M0 638Q170 555 330 644T700 620" fill="none" stroke="url(#gold)" stroke-width="30"/><path d="M0 690Q170 615 330 700T700 680" fill="none" stroke="#c77be0" stroke-width="18" opacity=".8"/></svg>`;
+const INSIDE_ART = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260"><defs><linearGradient id="dawn" x2="0" y2="1"><stop stop-color="#d9efff"/><stop offset=".7" stop-color="#fff4d8"/><stop offset="1" stop-color="#f7d0a5"/></linearGradient><linearGradient id="hills" x2="0" y2="1"><stop stop-color="#80c1a2"/><stop offset="1" stop-color="#246b58"/></linearGradient><linearGradient id="wave" x2="0" y2="1"><stop stop-color="#9c58c7"/><stop offset="1" stop-color="#51248b"/></linearGradient></defs><rect width="1200" height="260" fill="url(#dawn)"/><circle cx="600" cy="45" r="38" fill="#fff2b7"/><path d="M0 150 120 70 230 140 360 55 500 150 640 65 770 145 920 50 1050 145 1200 75V260H0Z" fill="#8fc8c0"/><path d="M0 175 140 105 270 175 410 92 560 176 710 96 850 175 1010 90 1130 170 1200 140V260H0Z" fill="url(#hills)"/><path d="M0 205Q190 145 370 205T740 195T1200 180V260H0Z" fill="#4f946a"/><g transform="translate(870 82)"><rect x="0" y="65" width="210" height="85" rx="5" fill="#fff1d2"/><path d="M-14 70 105 4 225 70Z" fill="#35785f"/><rect x="24" y="88" width="38" height="34" fill="#80c9dd"/><rect x="82" y="88" width="38" height="34" fill="#80c9dd"/><rect x="145" y="88" width="38" height="34" fill="#80c9dd"/><path d="M190 5V-30" stroke="#75533c" stroke-width="4"/><path d="M193-28 228-18 193-7Z" fill="#e83e54"/></g><g fill="#264e52"><circle cx="155" cy="180" r="16"/><path d="M130 245q0-55 25-55t25 55Z"/><circle cx="205" cy="188" r="14"/><path d="M185 245q0-44 20-44t20 44Z"/><circle cx="265" cy="178" r="16"/><path d="M242 245q0-52 23-52t23 52Z"/></g><path d="M0 225Q250 175 460 230T900 215T1200 210V260H0Z" fill="url(#wave)"/><path d="M0 218Q250 168 460 223T900 208T1200 203" fill="none" stroke="#f6c44b" stroke-width="13"/></svg>`;
+function svgImage(id: string, svg: string, x: number, y: number, width: number, height: number, zIndex = 2): ImageElement {
+  return { id, type: 'image', name: 'Illustrated GAD artwork', src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, x, y, width, height, rotation: 0, zIndex, opacity: 1, imageFit: 'cover', imageScale: 1, imageRotation: 0, flipH: false, flipV: false, panX: 0, panY: 0 } as ImageElement;
+}
+
 function createTeachersPamphlet(): TemplateDefinition {
   const outside: PublisherElement[] = [
     panelBase('gad-out-flap-bg', 0, '#f5edfb'),
@@ -114,6 +121,7 @@ function createTeachersPamphlet(): TemplateDefinition {
     panelBase('gad-out-cover-bg', PANEL * 2, P.dark),
   ];
 
+  outside.push(svgImage('gad-flap-landscape-art', INSIDE_ART, 0, 540, PANEL, 276, 1));
   panelTitle(outside, 'flap', 0, 'A school community commitment', 'Every learner deserves respect.', P.dark);
   outside.push(
     text('flap-copy', 'Gender equality begins with the everyday choices we make—in our classrooms, offices, homes, and communities.', 34, 220, PANEL - 68, 108, 17, MUTED),
@@ -135,18 +143,18 @@ function createTeachersPamphlet(): TemplateDefinition {
   );
 
   outside.push(
-    accentOrb('cover-orb-a', PANEL * 2 + 250, 34, 76, '#9b78bd', 2),
-    accentOrb('cover-orb-b', PANEL * 2 + 288, 90, 28, P.accent, 3),
+    svgImage('gad-cover-teacher-art', COVER_ART, PANEL * 2, 526, PANEL, 290, 2),
     text('cover-kicker', 'GENDER AND DEVELOPMENT • SCHOOL ADVOCACY', PANEL * 2 + 34, 192, PANEL - 68, 40, 11, '#e8d9f5', { fontWeight: '800', letterSpacing: 1.3 }),
     text('cover-title', 'SAFE\nSCHOOLS.\nEQUAL\nVOICES.', PANEL * 2 + 34, 244, PANEL - 68, 210, 48, '#ffffff', { fontFamily: 'Georgia', fontWeight: 'bold', lineHeight: 1.02 }),
     text('cover-subtitle', 'Preventing gender-based violence, bullying, and sexual harassment', PANEL * 2 + 36, 466, PANEL - 72, 78, 17, '#f1e8fa', { fontWeight: '600' }),
   );
-  coverIllustration(outside, PANEL * 2);
+  // Detailed school-community illustration replaces the former geometric placeholder.
 
   const inside: PublisherElement[] = [
     panelBase('gad-in-left-bg', 0, '#fffaf4'),
     panelBase('gad-in-middle-bg', PANEL, '#f5effb'),
     panelBase('gad-in-right-bg', PANEL * 2, '#edf6f2'),
+    svgImage('gad-inside-landscape-art', INSIDE_ART, 0, 680, W, 136, 1),
   ];
 
   panelTitle(inside, 'inside-prevent', 0, '01 • Prevention', 'Build a culture of respect');

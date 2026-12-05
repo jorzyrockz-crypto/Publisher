@@ -2,7 +2,7 @@
  * Asset packs: offline storybook kits, stored in IndexedDB.
  *
  * A pack is a folder (or a .zip) holding one `manifest.json` plus the artwork it lists. The
- * manifest carries a 160px thumb and a full-size image per asset, because a picker that decodes
+ * manifest carries a 400px thumb and a full-size image per asset, because a picker that decodes
  * twelve 1200px images to show a grid of chips is why tablets feel slow.
  *
  * There is no dependency here at all: IndexedDB is the store, `DecompressionStream` unpacks the
@@ -88,6 +88,7 @@ export const BUILTIN_PACKS: { packId: string; baseUrl: string }[] = [
   { packId: 'storybook-reading-v1', baseUrl: './asset-packs/storybook-reading-v1/' },
   { packId: 'champs-underwater-v1', baseUrl: './asset-packs/champs-underwater-v1/' },
   { packId: 'champs-cultural-v1', baseUrl: './asset-packs/champs-cultural-v1/' },
+  { packId: 'champs-christmas-v1', baseUrl: './asset-packs/champs-christmas-v1/' },
 ];
 
 /** The starter kit — the one every other read path falls back to. */

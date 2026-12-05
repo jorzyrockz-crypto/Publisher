@@ -254,9 +254,11 @@ check(
 
 /* Query matching, run against the real manifests. */
 const sea = pieces.filter((piece) => matchesPieceQuery(piece.asset, 'sea'));
+const parol = pieces.filter((piece) => matchesPieceQuery(piece.asset, 'parol'));
 const corner = pieces.filter((piece) => matchesPieceQuery(piece.asset, 'corner'));
 const borders = pieces.filter((piece) => matchesPieceQuery(piece.asset, 'border'));
 check('a word from the art finds pieces', sea.length >= 2, `${sea.length} for "sea"`);
+check('Christmas Motifs pieces are indexed and searchable', parol.length >= 3, `${parol.length} for "parol"`);
 check('and a word from the manifest tags finds them too', corner.length >= 1, `${corner.length} for "corner"`);
 check(
   'a layer word finds that layer, because no manifest tags a piece with what it is',

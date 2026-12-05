@@ -1,7 +1,7 @@
 {
   "packId": "champs-cultural-v1",
   "name": "Local Cultural Motifs",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "assets": [
     {
       "id": "bg-cultural-nook",
@@ -34,6 +34,44 @@
       "full": "full/bg-heritage-tree.webp",
       "width": 896,
       "height": 1200
+    },
+    {
+      "id": "bg-capiz-veranda-wide",
+      "label": "Capiz & Hablon Veranda (Wide)",
+      "layer": "backdrop",
+      "tags": [
+        "capiz",
+        "hablon",
+        "bahay kubo",
+        "veranda",
+        "sampaguita",
+        "filipino",
+        "landscape",
+        "wide"
+      ],
+      "thumb": "thumbs/bg-capiz-veranda-wide.webp",
+      "full": "full/bg-capiz-veranda-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "bg-acacia-plaza-wide",
+      "label": "Acacia School Courtyard (Wide)",
+      "layer": "backdrop",
+      "tags": [
+        "acacia",
+        "narra",
+        "school",
+        "courtyard",
+        "rice terraces",
+        "filipino",
+        "landscape",
+        "wide"
+      ],
+      "thumb": "thumbs/bg-acacia-plaza-wide.webp",
+      "full": "full/bg-acacia-plaza-wide.webp",
+      "width": 1400,
+      "height": 788
     },
     {
       "id": "frame-hablon-border",
@@ -70,6 +108,96 @@
       "full": "full/frame-bamboo-top.webp",
       "width": 1024,
       "height": 518
+    },
+    {
+      "id": "frame-corner-capiz-sampaguita",
+      "label": "Capiz & Sampaguita Lattice Corners",
+      "layer": "frame",
+      "tags": [
+        "capiz",
+        "sampaguita",
+        "wood",
+        "heritage",
+        "filipino",
+        "corner",
+        "border",
+        "frame",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-corner-capiz-sampaguita.webp",
+      "full": "full/frame-corner-capiz-sampaguita.webp",
+      "width": 765,
+      "height": 1024
+    },
+    {
+      "id": "frame-corner-banig-anahaaw",
+      "label": "Banig & Anahaw Harvest Corners",
+      "layer": "frame",
+      "tags": [
+        "banig",
+        "anahaw",
+        "palay",
+        "hablon",
+        "filipino",
+        "corner",
+        "border",
+        "frame",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-corner-banig-anahaaw.webp",
+      "full": "full/frame-corner-banig-anahaaw.webp",
+      "width": 770,
+      "height": 1024
+    },
+    {
+      "id": "frame-wide-hablon-weave",
+      "label": "Woven Hablon & Bamboo Frame (Wide)",
+      "layer": "frame",
+      "tags": [
+        "hablon",
+        "bamboo",
+        "weave",
+        "visayas",
+        "filipino",
+        "border",
+        "frame",
+        "landscape",
+        "wide",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-wide-hablon-weave.webp",
+      "full": "full/frame-wide-hablon-weave.webp",
+      "width": 1024,
+      "height": 574
+    },
+    {
+      "id": "frame-wide-narra-sampaguita",
+      "label": "Narra & Sampaguita Heritage Frame (Wide)",
+      "layer": "frame",
+      "tags": [
+        "narra",
+        "capiz",
+        "sampaguita",
+        "heritage",
+        "filipino",
+        "border",
+        "frame",
+        "landscape",
+        "wide",
+        "page"
+      ],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/frame-wide-narra-sampaguita.webp",
+      "full": "full/frame-wide-narra-sampaguita.webp",
+      "width": 1024,
+      "height": 569
     },
     {
       "id": "sticker-banig-readers",
@@ -132,6 +260,171 @@
       "full": "full/sticker-kubo-shelf.webp",
       "width": 714,
       "height": 681
+    },
+    {
+      "id": "sticker-jeepney-bookmobile",
+      "label": "Heritage Bookmobile Jeepney",
+      "layer": "sticker",
+      "tags": [
+        "jeepney",
+        "bookmobile",
+        "books",
+        "library",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-jeepney-bookmobile.webp",
+      "full": "full/sticker-jeepney-bookmobile.webp",
+      "width": 1024,
+      "height": 648
+    },
+    {
+      "id": "sticker-barong-filipiniana-readers",
+      "label": "Barong & Filipiniana Young Readers",
+      "layer": "sticker",
+      "tags": [
+        "children",
+        "barong",
+        "filipiniana",
+        "reading",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-barong-filipiniana-readers.webp",
+      "full": "full/sticker-barong-filipiniana-readers.webp",
+      "width": 1024,
+      "height": 907
+    },
+    {
+      "id": "sticker-sungka-wooden-board",
+      "label": "Carved Narra Sungka & Cowrie Shells",
+      "layer": "sticker",
+      "tags": [
+        "sungka",
+        "shells",
+        "game",
+        "narra",
+        "heritage",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-sungka-wooden-board.webp",
+      "full": "full/sticker-sungka-wooden-board.webp",
+      "width": 1024,
+      "height": 430
+    },
+    {
+      "id": "sticker-banduria-guitar-duo",
+      "label": "Rondalla Banduria & Ukulele",
+      "layer": "sticker",
+      "tags": [
+        "banduria",
+        "guitar",
+        "rondalla",
+        "music",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-banduria-guitar-duo.webp",
+      "full": "full/sticker-banduria-guitar-duo.webp",
+      "width": 1020,
+      "height": 1024
+    },
+    {
+      "id": "sticker-anahaw-fan-sampaguita",
+      "label": "Woven Anahaw Fan & Sampaguita Garland",
+      "layer": "sticker",
+      "tags": [
+        "anahaw",
+        "sampaguita",
+        "fan",
+        "flowers",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-anahaw-fan-sampaguita.webp",
+      "full": "full/sticker-anahaw-fan-sampaguita.webp",
+      "width": 1024,
+      "height": 1021
+    },
+    {
+      "id": "sticker-clay-palayok-harvest",
+      "label": "Terracotta Palayok & Golden Palay",
+      "layer": "sticker",
+      "tags": [
+        "palayok",
+        "palay",
+        "rice",
+        "harvest",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-clay-palayok-harvest.webp",
+      "full": "full/sticker-clay-palayok-harvest.webp",
+      "width": 1024,
+      "height": 836
+    },
+    {
+      "id": "sticker-paraw-sailboat",
+      "label": "Visayan Painted Paraw Sailboat",
+      "layer": "sticker",
+      "tags": [
+        "paraw",
+        "sailboat",
+        "hablon",
+        "waves",
+        "visayas",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-paraw-sailboat.webp",
+      "full": "full/sticker-paraw-sailboat.webp",
+      "width": 1024,
+      "height": 880
+    },
+    {
+      "id": "sticker-tarsier-reader",
+      "label": "Spectacled Tarsier on Bamboo Branch",
+      "layer": "sticker",
+      "tags": [
+        "tarsier",
+        "bamboo",
+        "book",
+        "glasses",
+        "visayas",
+        "mascot"
+      ],
+      "thumb": "thumbs/sticker-tarsier-reader.webp",
+      "full": "full/sticker-tarsier-reader.webp",
+      "width": 1024,
+      "height": 883
+    },
+    {
+      "id": "sticker-capiz-window-lamp",
+      "label": "Narra & Capiz Heritage Lantern",
+      "layer": "sticker",
+      "tags": [
+        "capiz",
+        "narra",
+        "lantern",
+        "lamp",
+        "heritage",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-capiz-window-lamp.webp",
+      "full": "full/sticker-capiz-window-lamp.webp",
+      "width": 654,
+      "height": 1024
+    },
+    {
+      "id": "sticker-sorbetes-cart",
+      "label": "Colorful Dirty-Ice-Cream Cart",
+      "layer": "sticker",
+      "tags": [
+        "sorbetes",
+        "cart",
+        "umbrella",
+        "bell",
+        "fiesta",
+        "filipino"
+      ],
+      "thumb": "thumbs/sticker-sorbetes-cart.webp",
+      "full": "full/sticker-sorbetes-cart.webp",
+      "width": 799,
+      "height": 1024
     },
     {
       "id": "frame-cultural-cards",
