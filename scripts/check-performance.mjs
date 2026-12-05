@@ -42,8 +42,8 @@ const BUDGET = {
    * over the 87-template baseline. The 640 / 68 kB ceilings retain a small margin for that real
    * content; generic template redesign passes stay disabled for these precision layouts.
    */
-  projectDataRaw: 652 * 1024,
-  projectDataGzip: 70 * 1024,
+  projectDataRaw: 660 * 1024,
+  projectDataGzip: 72 * 1024,
   elements: 2000,
   elementsPerTemplate: 260,
   /** Eight cards are roughly what a phone shows while scrolling a group. */
@@ -101,7 +101,14 @@ const BUDGET = {
    * three-panel brochure with editable text and vector shapes; startup-specific budgets remain
    * unchanged, so this allowance does not increase the startup ceiling.
    */
-  jsGzip: 818 * 1024,
+  /**
+   * Raised 652 → 660 kB raw / 70 → 72 kB gzip and 818 → 820 kB total gzip for
+   * the detailed offline SVG school-community artwork in the GAD trifold. CI measured
+   * 658.9 kB raw / 70.8 kB gzip of catalogue data and 818.9 kB across all chunks.
+   * Startup-specific budgets remain unchanged; this allowance covers the illustrated
+   * artwork payload, not additional startup dependencies.
+   */
+  jsGzip: 820 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 176 * 1024,
