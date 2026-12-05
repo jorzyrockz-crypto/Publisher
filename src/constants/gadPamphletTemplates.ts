@@ -12,14 +12,12 @@ type Palette = {
   primary: string;
   dark: string;
   accent: string;
-  soft: string;
 };
 
 const P: Palette = {
   primary: '#7446a8',
   dark: '#3e285f',
   accent: '#f2b84b',
-  soft: '#f1e8f8',
 };
 
 function shape(
@@ -132,7 +130,7 @@ function createTeachersPamphlet(): TemplateDefinition {
   bullet(outside, 'back-step-2', PANEL + 34, 426, 'Report safely', 'Share what happened without confronting the person responsible or spreading private details.');
   bullet(outside, 'back-step-3', PANEL + 34, 546, 'Ask for support', 'The school should listen, document appropriately, protect privacy, and refer when needed.');
   outside.push(
-    shape('back-contact-bg', PANEL + 26, 682, PANEL - 52, 90, P.soft, 'rounded-rect', 5),
+    shape('back-contact-bg', PANEL + 26, 682, PANEL - 52, 90, '#f1e8f8', 'rounded-rect', 5),
     text('back-contact', 'SCHOOL CONTACT / REFERRAL DESK\n[Insert school contact details]', PANEL + 44, 700, PANEL - 88, 58, 12, P.dark, { fontWeight: 'bold' }),
   );
 
