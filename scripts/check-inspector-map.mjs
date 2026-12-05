@@ -36,6 +36,7 @@ const COLOUR_PANEL = readFile(new URL('../src/components/workspace/ColourControl
 const COLOUR_TYPES = readFile(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
 const TYPO_PANEL = readFile(new URL('../src/components/workspace/TypographyPanel.tsx', import.meta.url), 'utf8');
 const SHAPE_PANEL = readFile(new URL('../src/components/workspace/ShapePanel.tsx', import.meta.url), 'utf8');
+const TYPES_SRC = readFile(new URL('../src/types/publisher.ts', import.meta.url), 'utf8');
 const BATCH_PICTURE = readFile(new URL('../src/components/workspace/BatchPicturePanel.tsx', import.meta.url), 'utf8');
 const BATCH_ARRANGE = readFile(new URL('../src/components/workspace/BatchArrangePanel.tsx', import.meta.url), 'utf8');
 const APP = readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
@@ -168,13 +169,11 @@ const CASES = [
     element: 'Shape',
     range: [2720, 3538],
     probe: 'Wavy Side Edge',
-    owns: [
-      'Diagram next step',
-      'Drop shadow',
-      'Outer glow',
-      'Stroke cap',
-    ],
-    // Step 4. What stayed is either once per project (a diagram, a shadow recipe) or belongs to a multi-selection.
+    // Step 4, finished: the drawer writes every field this card writes, so the Inspector is no longer the only
+    // home for any of it. The card itself is deliberately still here, unchanged, as a duplicate — deleting it is
+    // a step of its own. That deletion is recorded by giving this entry `retired:` (the way the table and QR
+    // entries have it), which turns the probe check into "it stayed gone" and switches the field-parity check off.
+    owns: [],
     moved: [
       'Fill and frame colour (Smart Colour panel)',
       'X/Y/W/H, rotation, opacity',
@@ -184,10 +183,15 @@ const CASES = [
       'Wavy side edge',
       'PowerPoint quick shape styles',
       'Fill mode: solid · gradient · pattern',
+      'No fill',
+      'Gradient end colour',
       'Pattern background mode, ink and ground',
       'Corner radius',
       'Stroke width and dash',
+      'Drop shadow',
+      'Outer glow, its colour and size',
       'Shape label',
+      'Diagram next step',
     ],
   },
   {
@@ -599,28 +603,99 @@ const SHAPE_COVERAGE = [
   ['geometry', /SHAPE_CATALOG\.map/],
   ['quick styles', /QUICK_STYLES\.map/],
   ['fill mode', /FILL_TYPES\.map/],
+  ['no fill', /aria-label="No fill"/],
   ['gradient angle', /label="Angle"/],
+  ['gradient end colour', /role="gradientEnd"/],
   ['pattern type', /PATTERN_CATALOG\.map/],
   ['pattern scale and strength', /label="Tile size"[\s\S]{0,400}label="Strength"/],
+  ['clearing the pattern ground', /aria-label="Clear pattern ground"/],
   ['corner radius', /label="Corner radius"/],
   ['stroke width', /label="Width"/],
   ['stroke dash', /DASHES\.map/],
+  ['drop shadow', /aria-label="Drop shadow"/],
+  ['outer glow', /aria-label="Outer glow"/],
+  ['glow size', /label="Glow size"/],
+  ['glow colour', /role="glow"/],
   ['wavy edge', /EDGES\.map/],
   ['centre label', /aria-label="Centre label"/],
+  ['the connected diagram step', /addConnectedDiagramStep\('elbow'\)/],
 ];
 for (const [label, pattern] of SHAPE_COVERAGE) {
   check(`the shape panel covers ${label}`, pattern.test(SHAPE_PANEL), label);
 }
 // The bug this step nearly shipped: "pattern ink" opened the panel on `fill`, which writes fillColor, so the
-// button would have looked live and changed nothing visible. Every colour button must name a role the panel
-// actually maps to a field.
+// button would have looked live and changed nothing visible. Every colour button must name a role the colour
+// host actually maps to a field — and, the other way round, every role the host maps needs a button, or it is
+// a field nobody can reach. The roles are read from `ColourControlPanel`, not listed here, so adding one there
+// is what makes this check ask for the button.
+const ROLE_FIELD = Object.fromEntries(
+  [
+    ...COLOUR_PANEL.match(/const SHAPE_COLOUR_FIELD[^=]*=\s*\{([\s\S]*?)\n\};/)[1].matchAll(/^\s{2}(\w+):\s*'(\w+)'/gm),
+  ].map((m) => [m[1], m[2]])
+);
+const usedRoles = [...SHAPE_PANEL.matchAll(/\brole="(\w+)"/g)].map((m) => m[1]);
 check(
   'every colour button in the shape panel opens the panel on a real role',
-  [...SHAPE_PANEL.matchAll(/role: '(\w+)'/g)].every((m) =>
-    ['fill', 'stroke', 'patternInk', 'patternGround', 'patternGround2', 'label'].includes(m[1])
-  ),
-  [...SHAPE_PANEL.matchAll(/role: '(\w+)'/g)].map((m) => m[1]).join(', ')
+  usedRoles.length > 0 && usedRoles.every((role) => role in ROLE_FIELD),
+  usedRoles.join(', ')
 );
+check(
+  'every shape colour role has a button in the shape panel',
+  Object.keys(ROLE_FIELD).length >= 8 && Object.keys(ROLE_FIELD).every((role) => usedRoles.includes(role)),
+  `no button for: ${Object.keys(ROLE_FIELD).filter((role) => !usedRoles.includes(role)).join(', ') || '—'}`
+);
+
+// The check that makes deleting the Inspector's card safe: every field of a shape that the card writes is a
+// field this panel can write too. "Writes" is read narrowly — a key inside an `updateElement(` / `patch(` call,
+// or the field a colour role maps to — because `label` is also a prop name on the panel's own Slider, and
+// counting that would hide the one real write. It is skipped once the card is retired: nothing to compare.
+const callArguments = (source, callee) => {
+  const found = [];
+  const open = new RegExp(`\\b${callee}\\(`, 'g');
+  for (let hit = open.exec(source); hit; hit = open.exec(source)) {
+    let depth = 1;
+    let end = open.lastIndex;
+    while (end < source.length && depth > 0) {
+      const ch = source[end++];
+      depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+    }
+    found.push(source.slice(open.lastIndex, end - 1));
+  }
+  return found;
+};
+const fieldsWritten = (source, ...callees) => {
+  const fields = new Set();
+  for (const callee of callees) {
+    for (const args of callArguments(source, callee)) {
+      for (const m of args.matchAll(/[{,]\s*(\w+)\s*:(?!:)/g)) fields.add(m[1]); // { field: value }
+      for (const m of args.matchAll(/[{,]\s*(\w+)\s*(?=[,}])/g)) fields.add(m[1]); // { field }
+    }
+  }
+  return fields;
+};
+const SHAPE_TYPE = TYPES_SRC.slice(TYPES_SRC.indexOf('export interface ShapeElement'));
+const SHAPE_FIELDS = [...SHAPE_TYPE.slice(0, SHAPE_TYPE.indexOf('\n}')).matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
+const shapeCase = CASES.find((entry) => entry.id === 'shape');
+if (!shapeCase.retired) {
+  const [from, to] = shapeCase.range;
+  const card = PANEL_LINES.slice(from - 1, to).join('\n');
+  const cardWrites = [...fieldsWritten(card, 'updateElement')].filter((field) => SHAPE_FIELDS.includes(field));
+  const panelWrites = new Set([
+    ...fieldsWritten(SHAPE_PANEL, 'patch', 'updateElement'),
+    ...usedRoles.map((role) => ROLE_FIELD[role]),
+  ]);
+  const missing = cardWrites.filter((field) => !panelWrites.has(field));
+  check(
+    'the shape panel writes every shape field the Inspector card writes',
+    missing.length === 0,
+    `the card writes these and the panel does not: ${missing.join(', ')}`
+  );
+  check(
+    '…and that comparison read the card (a scan that finds nothing proves nothing)',
+    SHAPE_FIELDS.length >= 30 && cardWrites.length >= 20,
+    `${SHAPE_FIELDS.length} shape fields, ${cardWrites.length} written by the card`
+  );
+}
 // The element, not the word: the file's doc comment says why it avoids the popover.
 check(
   'the shape panel never opens a colour popover',
@@ -631,13 +706,6 @@ check(
   'the Edit drawer shows the shape panel for a selected shape',
   /mode === 'selection' && shape && <ShapePanel/.test(EDIT_PANEL),
   ''
-);
-// The Neon quick style *sets* a glow, the way the Inspector's preset does — that is a recipe, not a control.
-// What must not appear is a glow switch or a glow size slider: those stay in the Inspector.
-check(
-  'shadow and glow are left in the Inspector on purpose',
-  !/label="Glow|label="Shadow|aria-label="Glow/.test(SHAPE_PANEL),
-  'once-per-project decisions, not arranging'
 );
 
 /* ── every element type has a row ─────────────────────────────────────────────────────── */
@@ -670,7 +738,8 @@ const render = () => {
   lines.push('The short version: **tables and QR codes are done — the drawer owns them outright.** Pictures have');
   lines.push('a home now (crop, mask, style, tone, finish); what is left on the right is sheet-scale and gesture work.');
   lines.push('Text still needs the Inspector for most of its typography, and a sticker for everything past its');
-  lines.push('colour. The page and plain objects are covered by the left drawer already.');
+  lines.push('colour. The page and plain objects are covered by the left drawer already, and so is a shape from end to');
+  lines.push('end — its Inspector card is a duplicate now, not the only way in.');
   lines.push('');
 
   lines.push('## Where each section should live');
@@ -691,7 +760,9 @@ const render = () => {
       row(
         `**${entry.element}**<br>\`${entry.retired ? 'card retired' : `PropertiesPanel.tsx:${entry.range[0]}–${entry.range[1]}`}\``,
         entry.owns.length === 0
-          ? '**moved — nothing left**'
+          ? entry.retired
+            ? '**moved — nothing left**'
+            : '**nothing it alone can do** — the card is still there, as a duplicate of the drawer'
           : entry.owns.map((item) => `· ${item}`).join('<br>'),
         entry.moved.map((item) => `· ${item}`).join('<br>')
       )
@@ -706,7 +777,7 @@ const render = () => {
   const verdict = [
     ['Page', 'yes, for setup', 'gradients, patterns, brand kit card, per-side margins'],
     ['Text', 'half — typography is here', 'case/OpenType, script, drop cap, text effects, curved text, WordArt presets, frame'],
-    ['Shape', 'geometry, paint, outline, label', 'shadow, glow, stroke cap, diagram steps'],
+    ['Shape', 'yes — geometry, paint, outline, shadow, glow, label, diagram steps', 'nothing — the Inspector card is a duplicate, waiting to be deleted'],
     ['Picture', 'source, crop, mask, fit/zoom/pan, outline, BorderArt, style, tone, shadow', 'print resolution, Smart Recolour'],
     ['Table', 'yes', 'nothing — the Inspector card is retired'],
     ['QR', 'yes', 'nothing — the Inspector card is retired, size and position are the drawer’s too'],
@@ -731,11 +802,17 @@ const render = () => {
   lines.push('   the Edit drawer for a selected text box and as a “Letters” section in the Text pane, and it');
   lines.push('   re-measures the box when a change moves the measure. Bold/italic/underline and the size stepper');
   lines.push('   stay on the contextual bar, which is on screen at the same time.');
-  lines.push('4. ~~**Shape**~~ — **done** (`ShapePanel.tsx`): the eighteen glyphs, the six quick styles, solid /');
-  lines.push('   gradient / pattern paint with angle and the shared swatches, outline width and dash, corner radius,');
-  lines.push('   the wavy edge and the centre label. Paint, frame, pattern ink, both grounds and the label open the');
-  lines.push('   Smart Colour panel on roles of their own — the first version pointed “pattern ink” at `fill`, which');
-  lines.push('   writes `fillColor` and would have looked live while changing nothing visible.');
+  lines.push('4. ~~**Shape**~~ — **done** (`ShapePanel.tsx`): the eighteen glyphs, the six quick styles, solid (or no');
+  lines.push('   fill) / gradient / pattern paint with angle and the shared swatches, outline width and dash, drop');
+  lines.push('   shadow, outer glow with its colour and size, corner radius, the wavy edge, the centre label and the');
+  lines.push('   connected diagram step. Every colour opens the Smart Colour panel on a role of its own — paint, the');
+  lines.push('   gradient’s far end, frame, pattern ink, both grounds, the label and the glow — because the first');
+  lines.push('   version pointed “pattern ink” at `fill`, which writes `fillColor` and would have looked live while');
+  lines.push('   changing nothing visible.');
+  lines.push('');
+  lines.push('   The Inspector’s “Shape Formatting” card is deliberately still there, unchanged, so it is a');
+  lines.push('   duplicate now. `check:inspector-map` holds the drawer to writing every field that card writes, which');
+  lines.push('   is what makes deleting it the next, separate step: mark the entry `retired` and that check stands down.');
   lines.push('5. ~~**Multi-selection**~~ — **done** (`BatchPicturePanel.tsx`, `BatchArrangePanel.tsx`): crop the');
   lines.push('   batch to one ratio, one filter, one BorderArt, export as a single PNG, match every picture to one');
   lines.push('   size; and for any selection at all, group opacity, layer order and clip-to-shape. Colour stays');

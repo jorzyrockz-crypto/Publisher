@@ -24,21 +24,58 @@ const TEXT_ROLES = [
 
 const SHAPE_ROLES = [
   { id: 'fill', label: 'Fill', glyph: '◼' },
+  { id: 'gradientEnd', label: 'End', glyph: '◨' },
   { id: 'stroke', label: 'Frame', glyph: '▢' },
   { id: 'patternInk', label: 'Pattern ink', glyph: '▨' },
   { id: 'patternGround', label: 'Ground', glyph: '▧' },
   { id: 'patternGround2', label: 'Ground 2', glyph: '◧' },
   { id: 'label', label: 'Label', glyph: 'Aa' },
+  { id: 'glow', label: 'Glow', glyph: '◉' },
 ] as const;
 
 /** Which field each shape role writes. One table, so a role can never point at a field it does not own. */
 const SHAPE_COLOUR_FIELD: Record<ShapeColourRole, keyof ShapeElement> = {
   fill: 'fillColor',
+  gradientEnd: 'gradientColor2',
   stroke: 'strokeColor',
   patternInk: 'patternColor',
   patternGround: 'patternBgColor',
   patternGround2: 'patternBgColor2',
   label: 'labelColor',
+  glow: 'glowColor',
+};
+
+/**
+ * The shape roles that mean something for *this* shape right now.
+ *
+ * Eight tabs in a drawer are 37 px each, and "Pattern ink" already wraps at six. More to the point, a tab
+ * that writes a field nothing draws is the failure this panel was built to avoid — a pattern has no `fill`
+ * showing, a solid has no gradient end, a glow that is off has no colour. So the row shows the colours the
+ * shape is actually wearing, and never fewer than three.
+ *
+ * The role the panel was opened on always stays, so a request can never open on a tab that is not there.
+ * `fill` reads "Start" over a gradient, because that is what it is.
+ */
+const shapeRolesFor = (shape: ShapeElement, current: ShapeColourRole) => {
+  const fillType = shape.fillType ?? 'solid';
+  return SHAPE_ROLES.filter(({ id }) => {
+    if (id === current) return true;
+    switch (id) {
+      case 'fill':
+        return fillType !== 'pattern';
+      case 'gradientEnd':
+        return fillType === 'linear-gradient';
+      case 'patternInk':
+      case 'patternGround':
+        return fillType === 'pattern';
+      case 'patternGround2':
+        return fillType === 'pattern' && shape.patternBgType === 'gradient';
+      case 'glow':
+        return Boolean(shape.glow);
+      default:
+        return true;
+    }
+  }).map((role) => (role.id === 'fill' && fillType === 'linear-gradient' ? { ...role, label: 'Start' } : role));
 };
 
 const TEXT_TARGET: Record<string, ColorTarget> = { fill: 'text', highlight: 'fill', stroke: 'stroke' };
@@ -193,20 +230,26 @@ export const ColourControlPanel: React.FC = () => {
     );
   }
 
-  // Shapes: one panel, five roles — the paint, the frame around it, and the three colours a patterned or
-  // labelled shape carries. Each role names the field it writes in SHAPE_COLOUR_FIELD, so the panel always
-  // edits the colour the user pressed.
+  // Shapes: one panel, a role per colour a shape can wear — the paint (and a gradient's far end), the frame
+  // around it, a pattern's ink and grounds, the centre label and the outer glow. Each role names the field it
+  // writes in SHAPE_COLOUR_FIELD, so the panel always edits the colour the user pressed, and shapeRolesFor
+  // decides which of them are worth a tab for this shape.
   const shape = element as ShapeElement;
   const isShape = element.type === 'shape';
   const image = element as ImageElement;
   const field = request.role === 'stroke' ? 'strokeColor' : SHAPE_COLOUR_FIELD[request.role] ?? 'fillColor';
+  // What an *unset* field is drawn as. These have to be the renderers' own defaults (ElementRenderer's
+  // ShapeRenderer and canvasRenderer's drawShapeElement) — a swatch that shows a different colour from the one
+  // on the page is a swatch that lies.
   const fallback: Record<string, string> = {
     fillColor: '#6e56cf',
+    gradientColor2: '#38bdf8',
     strokeColor: '#5c4bb8',
-    patternColor: '#6e56cf',
+    patternColor: '#4f46e5',
     patternBgColor: '#ffffff',
-    patternBgColor2: '#efeafd',
+    patternBgColor2: '#e0f2fe',
     labelColor: '#ffffff',
+    glowColor: '#38bdf8',
   };
   const rawValue = isShape ? shape[field] : image.borderColor ?? '#cbd5e1';
   const value = String((rawValue as string | undefined) || fallback[field as string] || '#ffffff');
@@ -215,13 +258,14 @@ export const ColourControlPanel: React.FC = () => {
     <SmartColourPanel
       value={value}
       target={request.role === 'stroke' ? 'stroke' : request.role === 'label' ? 'text' : 'fill'}
-      roles={isShape ? SHAPE_ROLES : undefined}
+      roles={isShape ? shapeRolesFor(shape, request.role) : undefined}
       role={request.role === 'fill' ? 'fill' : request.role}
       onRole={(role) =>
         openColourControl({
           ...request,
           role: role as typeof request.role,
-          label: `${SHAPE_ROLES.find((r) => r.id === role)?.label ?? role} colour`,
+          // Titled from the tab as it reads for this shape — "Start" over a gradient — not from SHAPE_ROLES.
+          label: `${shapeRolesFor(shape, role as ShapeColourRole).find((r) => r.id === role)?.label ?? role} colour`,
         })
       }
       onPick={(hex) =>

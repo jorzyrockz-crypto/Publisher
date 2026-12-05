@@ -514,8 +514,8 @@ export const DesignerEditPanel: React.FC = () => {
     primary?.type === 'text' && !(primary as TextElement).isWordArt ? (primary as TextElement) : null;
   const qr = primary?.type === 'qr' ? (primary as QRElement) : null;
   /**
-   * The shape in hand. `ShapePanel` owns geometry, paint, outline and label; the Inspector keeps shadow, glow
-   * and the diagram tools, which are once-per-project decisions rather than something you do while arranging.
+   * The shape in hand. `ShapePanel` owns all of it — geometry, paint, outline, shadow and glow, label, and the
+   * diagram step — so the Inspector's "Shape Formatting" card is now a duplicate rather than the only way in.
    */
   const shape = primary?.type === 'shape' ? (primary as ShapeElement) : null;
 

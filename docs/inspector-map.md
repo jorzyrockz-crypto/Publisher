@@ -7,7 +7,8 @@ in the drawer must still be there by symbol. Edit the script, not this file.
 The short version: **tables and QR codes are done — the drawer owns them outright.** Pictures have
 a home now (crop, mask, style, tone, finish); what is left on the right is sheet-scale and gesture work.
 Text still needs the Inspector for most of its typography, and a sticker for everything past its
-colour. The page and plain objects are covered by the left drawer already.
+colour. The page and plain objects are covered by the left drawer already, and so is a shape from end to
+end — its Inspector card is a duplicate now, not the only way in.
 
 ## Where each section should live
 
@@ -26,7 +27,7 @@ colour. The page and plain objects are covered by the left drawer already.
 | **Several selected**<br>`PropertiesPanel.tsx:516–1012` | · Export selection as a transparent PNG<br>· Batch crop-all-to-ratio<br>· Batch BorderArt (frame, accent, width, mat)<br>· Batch filter & effect presets<br>· The visible layer list with opacity and order<br>· Group opacity as one slider<br>· Clip to shape<br>· Blend mode | · Align & distribute inside the selection<br>· Group / ungroup<br>· Union · combine · subtract · intersect<br>· Duplicate · delete · lock · hide<br>· Bring forward / send backward |
 | **Page (nothing selected)**<br>`PropertiesPanel.tsx:1007–1213` | · Background gradient swatches<br>· Seamless background pattern generator<br>· Active brand kit card (apply / detach)<br>· Print resolution check | · Page size<br>· Orientation<br>· Margin presets (normal / narrow / wide / none)<br>· Page fill<br>· Master page (choose, edit, show/hide)<br>· Guides, grid, rulers, snapping, view mode |
 | **Text**<br>`PropertiesPanel.tsx:1214–2719` | · Character / Paragraph / Effects switcher<br>· Quick styles bound to the brand kit<br>· Universal type (make every box like this one)<br>· Case & OpenType toggles, small caps, ordinals<br>· Underline / strikethrough, script position<br>· Text fill as gradient<br>· Vertical frame alignment<br>· Tab stops with leaders<br>· Drop cap<br>· Canva-style text effects<br>· Curved / circular text<br>· WordArt style picker<br>· Text drop shadow<br>· Frame inset, fill & border | · Font family (Text pane)<br>· Text colour, highlight, stroke (Smart Colour panel)<br>· Font weight & size<br>· Leading, tracking, word spacing, baseline shift<br>· Paragraph alignment (also on the text bar)<br>· Lists (bullets, numbers)<br>· First-line indent<br>· Columns & gap<br>· Hyphenation, shrink to fit |
-| **Shape**<br>`PropertiesPanel.tsx:2720–3538` | · Diagram next step<br>· Drop shadow<br>· Outer glow<br>· Stroke cap | · Fill and frame colour (Smart Colour panel)<br>· X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Geometry picker (swap the shape)<br>· Wavy side edge<br>· PowerPoint quick shape styles<br>· Fill mode: solid · gradient · pattern<br>· Pattern background mode, ink and ground<br>· Corner radius<br>· Stroke width and dash<br>· Shape label |
+| **Shape**<br>`PropertiesPanel.tsx:2720–3538` | **nothing it alone can do** — the card is still there, as a duplicate of the drawer | · Fill and frame colour (Smart Colour panel)<br>· X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Geometry picker (swap the shape)<br>· Wavy side edge<br>· PowerPoint quick shape styles<br>· Fill mode: solid · gradient · pattern<br>· No fill<br>· Gradient end colour<br>· Pattern background mode, ink and ground<br>· Corner radius<br>· Stroke width and dash<br>· Drop shadow<br>· Outer glow, its colour and size<br>· Shape label<br>· Diagram next step |
 | **Sticker**<br>`PropertiesPanel.tsx:3539–3938` | · Die-cut contour border<br>· Double contour ring<br>· Sticker finish<br>· Peel / tilt & flip<br>· Recolour the SVG artwork<br>· Background removal for sticker art | · Fill colour (Smart Colour panel)<br>· Geometry, rotation, opacity, arrange |
 | **Picture**<br>`PropertiesPanel.tsx:3939–4110` | · Print resolution at the placed size<br>· Smart recolour (follows the brand and the surface) | · Replace / detach / clear a placeholder<br>· Outline (0 px = none)<br>· BorderArt frames<br>· Frame fit, zoom & pan<br>· X/Y/W/H, rotation, opacity<br>· Arrange<br>· Align to page<br>· Lock / hide<br>· Aspect-ratio crop<br>· Crop to shape (mask)<br>· Rotate inside the frame<br>· Background removal<br>· Filter & effect presets<br>· Colour & tone adjustments<br>· Image drop shadow |
 | **Table**<br>`card retired` | **moved — nothing left** | · X/Y/W/H, rotation, opacity<br>· Arrange<br>· Table themes<br>· Header row & banded rows<br>· Add / remove rows<br>· Add / remove columns<br>· Header, alt-row and border colours<br>· Border width |
@@ -39,7 +40,7 @@ colour. The page and plain objects are covered by the left drawer already.
 | --- | --- | --- |
 | Page | yes, for setup | gradients, patterns, brand kit card, per-side margins |
 | Text | half — typography is here | case/OpenType, script, drop cap, text effects, curved text, WordArt presets, frame |
-| Shape | geometry, paint, outline, label | shadow, glow, stroke cap, diagram steps |
+| Shape | yes — geometry, paint, outline, shadow, glow, label, diagram steps | nothing — the Inspector card is a duplicate, waiting to be deleted |
 | Picture | source, crop, mask, fit/zoom/pan, outline, BorderArt, style, tone, shadow | print resolution, Smart Recolour |
 | Table | yes | nothing — the Inspector card is retired |
 | QR | yes | nothing — the Inspector card is retired, size and position are the drawer’s too |
@@ -61,11 +62,17 @@ colour. The page and plain objects are covered by the left drawer already.
    the Edit drawer for a selected text box and as a “Letters” section in the Text pane, and it
    re-measures the box when a change moves the measure. Bold/italic/underline and the size stepper
    stay on the contextual bar, which is on screen at the same time.
-4. ~~**Shape**~~ — **done** (`ShapePanel.tsx`): the eighteen glyphs, the six quick styles, solid /
-   gradient / pattern paint with angle and the shared swatches, outline width and dash, corner radius,
-   the wavy edge and the centre label. Paint, frame, pattern ink, both grounds and the label open the
-   Smart Colour panel on roles of their own — the first version pointed “pattern ink” at `fill`, which
-   writes `fillColor` and would have looked live while changing nothing visible.
+4. ~~**Shape**~~ — **done** (`ShapePanel.tsx`): the eighteen glyphs, the six quick styles, solid (or no
+   fill) / gradient / pattern paint with angle and the shared swatches, outline width and dash, drop
+   shadow, outer glow with its colour and size, corner radius, the wavy edge, the centre label and the
+   connected diagram step. Every colour opens the Smart Colour panel on a role of its own — paint, the
+   gradient’s far end, frame, pattern ink, both grounds, the label and the glow — because the first
+   version pointed “pattern ink” at `fill`, which writes `fillColor` and would have looked live while
+   changing nothing visible.
+
+   The Inspector’s “Shape Formatting” card is deliberately still there, unchanged, so it is a
+   duplicate now. `check:inspector-map` holds the drawer to writing every field that card writes, which
+   is what makes deleting it the next, separate step: mark the entry `retired` and that check stands down.
 5. ~~**Multi-selection**~~ — **done** (`BatchPicturePanel.tsx`, `BatchArrangePanel.tsx`): crop the
    batch to one ratio, one filter, one BorderArt, export as a single PNG, match every picture to one
    size; and for any selection at all, group opacity, layer order and clip-to-shape. Colour stays
