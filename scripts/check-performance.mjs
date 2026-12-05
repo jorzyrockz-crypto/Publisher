@@ -48,8 +48,9 @@ const BUDGET = {
   elementsPerTemplate: 260,
   /** Eight cards are roughly what a phone shows while scrolling a group. */
   viewportThumbs: 1.2 * 1024 * 1024,
-  thumbsTotal: 1.6 * 1024 * 1024,
-  artTotal: 26 * 1024 * 1024,
+  /** The School Clipart shelf is growing toward 120 pieces; previews stay lazy and thumbnail-sized. */
+  thumbsTotal: 3 * 1024 * 1024,
+  artTotal: 48 * 1024 * 1024,
   /**
    * Every chunk summed, including the ones a React.lazy split only fetches on demand.
    *
@@ -108,10 +109,11 @@ const BUDGET = {
    * Startup-specific budgets remain unchanged; this allowance covers the illustrated
    * artwork payload, not additional startup dependencies.
    */
-  jsGzip: 820 * 1024,
+  /** Raised for the merged 72-piece School Clipart catalogue and its registration metadata. */
+  jsGzip: 832 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
-  catalogueChunkGzip: 176 * 1024,
+  catalogueChunkGzip: 184 * 1024,
 };
 
 /* ── the catalogue ─────────────────────────────────────────────────────────────────────── */
