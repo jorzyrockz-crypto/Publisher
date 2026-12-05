@@ -207,7 +207,7 @@ export const DesignerContextBar: React.FC = () => {
           >
             <span>Fit: {(primary as ImageElement).objectFit || 'cover'}</span>
           </button>
-          <label className="flex items-center gap-1.5 px-2 text-[10px] text-[#667085] whitespace-nowrap" title="Image opacity">
+          <label className="flex items-center gap-1.5 px-2 text-[10px] text-[#9aa4af] whitespace-nowrap" title="Image opacity">
             <span>Opacity</span>
             <input
               type="range"
