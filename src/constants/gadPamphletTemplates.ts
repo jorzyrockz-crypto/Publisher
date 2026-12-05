@@ -62,51 +62,6 @@ function panelBase(id: string, x: number, color: string): ShapeElement {
   return shape(id, x, 0, PANEL, H, color, 'rectangle', 0);
 }
 
-function accentOrb(id: string, x: number, y: number, size: number, color: string, z = 2) {
-  return shape(id, x, y, size, size, color, 'circle', z);
-}
-
-function hill(id: string, x: number, y: number, width: number, height: number, color: string, rotation = 0) {
-  return shape(id, x, y, width, height, color, 'triangle', 3, { rotation });
-}
-
-function panelTitle(elements: PublisherElement[], id: string, x: number, eyebrow: string, title: string, color = P.dark) {
-  elements.push(
-    text(`${id}-eyebrow`, eyebrow.toUpperCase(), x + 34, 48, PANEL - 68, 24, 11, P.primary,
-      { fontWeight: '800', letterSpacing: 1.6 }),
-    text(`${id}-title`, title, x + 34, 82, PANEL - 68, 104, 36, color,
-      { fontFamily: 'Georgia', fontWeight: 'bold', lineHeight: 1.08 }),
-  );
-}
-
-function bullet(elements: PublisherElement[], id: string, x: number, y: number, heading: string, body: string, color = INK) {
-  elements.push(
-    shape(`${id}-dot`, x, y + 4, 12, 12, P.accent, 'circle', 12),
-    text(`${id}-heading`, heading, x + 24, y, PANEL - 82, 30, 18, color, { fontWeight: '800' }),
-    text(`${id}-body`, body, x + 24, y + 29, PANEL - 82, 66, 15, MUTED, { lineHeight: 1.35 }),
-  );
-}
-
-function coverIllustration(elements: PublisherElement[], x: number) {
-  // A native, editable vector landscape and welcoming school community motif.
-  elements.push(
-    accentOrb(`cover-sun-${x}`, x + 220, 418, 82, '#f8cf75', 2),
-    hill(`cover-hill-a-${x}`, x + 12, 520, 330, 220, '#a8c5ad'),
-    hill(`cover-hill-b-${x}`, x + 128, 560, 290, 180, '#719b83', 4),
-    shape(`cover-ground-${x}`, x, 690, PANEL, 126, '#426d5b', 'rectangle', 5),
-    shape(`cover-school-${x}`, x + 116, 550, 132, 112, '#fff7e8', 'rounded-rect', 8),
-    shape(`cover-roof-${x}`, x + 100, 520, 164, 58, P.primary, 'triangle', 9),
-    shape(`cover-door-${x}`, x + 171, 602, 30, 60, '#b77b55', 'rounded-rect', 10),
-    shape(`cover-window-a-${x}`, x + 132, 590, 24, 24, '#8cc8d8', 'rectangle', 10),
-    shape(`cover-window-b-${x}`, x + 210, 590, 24, 24, '#8cc8d8', 'rectangle', 10),
-    // Two simplified people; every piece remains independently editable.
-    accentOrb(`person-head-a-${x}`, x + 48, 620, 34, '#bd805f', 12),
-    shape(`person-body-a-${x}`, x + 40, 654, 50, 70, '#f2b84b', 'rounded-rect', 12),
-    accentOrb(`person-head-b-${x}`, x + 270, 610, 34, '#8e5b46', 12),
-    shape(`person-body-b-${x}`, x + 260, 644, 54, 80, '#e9e2f3', 'rounded-rect', 12),
-  );
-}
-
 function createTeachersPamphlet(): TemplateDefinition {
   const outside: PublisherElement[] = [
     panelBase('gad-out-flap-bg', 0, '#f5edfb'),
