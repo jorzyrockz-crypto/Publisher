@@ -19,7 +19,7 @@ export type StickerCategory =
   | 'objects'
   | 'school-office'
   | 'certificates'
-  /** The School & Classroom Clipart Kit — 24 pieces, filtered by `subcategory` in the panel. */
+  /** The School & Classroom Clipart Kit — 60 pieces, filtered by `subcategory` in the panel. */
   | 'school-kit';
 
 export interface StickerDef {

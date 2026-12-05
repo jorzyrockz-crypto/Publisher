@@ -282,7 +282,7 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
         />
         <ToolBanner
           title="School Clipart"
-          hint={compact ? '24 pieces' : 'Part of Studio graphics, not a kit'}
+          hint={compact ? '60 pieces' : 'Part of Studio graphics, not a kit'}
           art="storykit"
           theme={theme}
           tone="violet"

@@ -100,7 +100,7 @@ export const HomeWhatsNewBanner: React.FC = () => {
             WordArt behaves, and School Clipart is back
           </h2>
           <p className="mt-0.5 text-meta leading-snug text-ink-body">
-            Move WordArt after editing, keep background photos safe while you type, and browse all 24 school
+            Move WordArt after editing, keep background photos safe while you type, and browse all 60 school
             illustrations.
           </p>
         </div>

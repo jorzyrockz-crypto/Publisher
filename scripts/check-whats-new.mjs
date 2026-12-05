@@ -237,8 +237,8 @@ const RELEASE_TOPICS = [
         why: 'editing text must not delete the photograph or other selected objects behind it',
       },
       {
-        topic: 'all 24 School Clipart pictures',
-        pattern: /\b24\b[\s\S]{0,60}\bSchool Clipart\b/i,
+        topic: 'all 60 School Clipart pictures',
+        pattern: /\b60\b[\s\S]{0,60}\bSchool Clipart\b/i,
         why: 'the repaired panel and shared School Kit grid show the complete catalogue',
       },
       {
