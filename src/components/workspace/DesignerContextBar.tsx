@@ -26,6 +26,7 @@ import {
   SlidersHorizontal,
   Eraser,
   ImagePlus,
+  Images,
   Loader2,
 } from 'lucide-react';
 
@@ -38,6 +39,7 @@ export const DesignerContextBar: React.FC = () => {
     setIsRightPanelOpen,
     openColourControl,
     setRightPanelTab,
+    requestStudioPanel,
     updateElement,
     updateSelectedElements,
     alignSelected,
@@ -80,6 +82,9 @@ export const DesignerContextBar: React.FC = () => {
 
   const isSingleShape = selectedElements.length === 1 && primary?.type === 'shape';
   const isSingleImage = selectedElements.length === 1 && primary?.type === 'image';
+  const isPicturePanelImage = isSingleImage && !(primary as ImageElement).isSticker;
+  const isImageBatch = selectedElements.length >= 2 && selectedElements.every((el) => el.type === 'image');
+  const openPicturePanel = () => requestStudioPanel('edit');
   const hasMulti = selectedElements.length >= 2;
   const allShapes = hasMulti && selectedElements.every((el) => el.type === 'shape');
   const hasGroup = selectedElements.some((el) => Boolean(el.groupId));
@@ -143,6 +148,20 @@ export const DesignerContextBar: React.FC = () => {
       {/* Text formatting: one shared bar, in both workspaces. It shows itself only when
           every selected element is text, so this needs no condition of its own. */}
       <TextActionBar />
+
+      {/* The Picture Panel is the primary home for image editing; make its drawer discoverable from the selection bar. */}
+      {(isPicturePanelImage || isImageBatch) && (
+        <button
+          type="button"
+          onClick={openPicturePanel}
+          className={labeledBtn(false)}
+          title={isImageBatch ? 'Open batch Picture Panel' : 'Open Picture Panel'}
+          aria-label={isImageBatch ? 'Open batch Picture Panel' : 'Open Picture Panel'}
+        >
+          <Images size={14} />
+          <span>{isImageBatch ? 'Pictures' : 'Picture'}</span>
+        </button>
+      )}
 
       {/* Single Image Controls (Microsoft Designer Image Pill Style) */}
       {isSingleImage && (
