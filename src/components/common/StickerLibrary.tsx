@@ -14,7 +14,7 @@ import {
  * The sticker catalogue, as a library rather than a menu.
  *
  * Every sticker in the app — the vector catalogue, the vibe packs, the certificate seals and the
- * 24-piece School & Classroom Kit with its six sub-filters — inserted from one component. It exists
+ * 36-piece School & Classroom Kit with its six sub-filters — inserted from one component. It exists
  * because the same library has to be reachable from three places: the Publisher ribbon's dropdown,
  * the Designer's Visuals drawer, and (later) wherever a sheet picker needs it. Two copies of this
  * grid would drift the first time a category was added.

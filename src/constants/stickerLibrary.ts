@@ -19,7 +19,7 @@ export type StickerCategory =
   | 'objects'
   | 'school-office'
   | 'certificates'
-  /** The School & Classroom Clipart Kit — 24 pieces, filtered by `subcategory` in the panel. */
+  /** The School & Classroom Clipart Kit — 36 pieces, filtered by `subcategory` in the panel. */
   | 'school-kit';
 
 export interface StickerDef {
@@ -652,7 +652,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     './assets/certificates/cert-stk-values-heart.png'
   ),
 
-  // School & Classroom Clipart Kit — 24 text-free pieces cut in `schoolClipart.ts`, registered here
+  // School & Classroom Clipart Kit — 36 text-free pieces cut in `schoolClipart.ts`, registered here
   // so the one Sticker panel (and the sidebar's own kit panel) share a single catalogue.
   ...SCHOOL_CLIPART.map((item) => ({
     ...makeRasterSticker(item.id, item.name, 'school-kit', schoolClipartSrc(item), item.width),
