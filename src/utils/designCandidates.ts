@@ -3,7 +3,9 @@ import {
   AIDesignAdvice,
   DesignRecommendation,
   generateDesignRecommendations,
+  buildPrestigeFrameLayout,
 } from './designRecommendations';
+import { classifyPagePurpose } from './designIntent';
 import { composeDesignForTarget } from './designBlueprints';
 import { LayoutScore, describeScore, scoreElements } from './layoutScore';
 import {
@@ -58,6 +60,8 @@ function withElements(page: Page, elements: PublisherElement[]): Page {
 
 /** Same content, deliberately re-composed in named styles rather than merely recoloured. */
 function composeVariants(page: Page): Array<{ id: string; title: string; subtitle: string; page: Page }> {
+  // A certificate is a formal artifact, not a blank canvas for generic poster recipes.
+  if (classifyPagePurpose(page) === 'certificate') return [];
   const styles = [
     { id: 'composition-editorial', style: 'editorial' as const, title: 'Editorial Reframe', subtitle: 'A clear left-aligned hierarchy with measured supporting copy' },
     { id: 'composition-centered', style: 'centered' as const, title: 'Centered Showcase', subtitle: 'A balanced, centered composition with a stronger focal point' },
@@ -149,7 +153,66 @@ export function rankDesignCandidates(
   const limit = options?.limit ?? 6;
   const feedback = options?.feedback ?? getFeedback();
 
-  const recommendations = generateDesignRecommendations(page, advice);
+  const purpose = classifyPagePurpose(page);
+  let recommendations = generateDesignRecommendations(page, advice);
+
+  // A document's purpose is an eligibility rule, not a styling preference. A memo should
+  // never become a playful poster just because that recipe happens to score well geometrically.
+  // When no purpose-appropriate redesign exists, the panel should prefer a quiet tidy (or no
+  // suggestion) over filling the shelf with attractive but wrong transformations.
+  const eligibleLayouts: Partial<Record<typeof purpose, Set<string>>> = {
+    'formal-document': new Set(),
+    'event-poster': new Set([
+      'wave-hero', 'playful', 'swiss-grid', 'photo-collage', 'hero-overlay',
+    ]),
+    editorial: new Set([
+      'split-left', 'split-right', 'swiss-grid', 'photo-collage', 'hero-overlay',
+    ]),
+    product: new Set([
+      'bento', 'split-left', 'split-right', 'swiss-grid', 'hero-overlay', 'dark',
+    ]),
+  };
+  const allowed = eligibleLayouts[purpose];
+  if (allowed) {
+    recommendations = recommendations.filter((rec) =>
+      rec.id === 'ai-custom-vibe'
+        ? allowed.has(advice?.preferredLayout || '')
+        : allowed.has(rec.id)
+    );
+  }
+
+  if (purpose === 'certificate') {
+    // Keep the certificate's information architecture intact. Offer only certificate-native
+    // treatments; never surface playful, bento, hero, collage or editorial poster recipes.
+    const certificatePalettes = [
+      {
+        id: 'certificate-classic',
+        title: 'Classic Academic',
+        subtitle: 'Navy ink, warm paper and a restrained gold accent',
+        palette: { bg: '#fdfbf7', text: '#1e293b', muted: '#475569', primary: '#1e3a8a', accent: '#b8873b', headingFont: 'Playfair Display', bodyFont: 'Plus Jakarta Sans' },
+      },
+      {
+        id: 'certificate-modern',
+        title: 'Modern Formal',
+        subtitle: 'Clean white space, charcoal type and a fine blue rule',
+        palette: { bg: '#ffffff', text: '#172033', muted: '#475569', primary: '#243b53', accent: '#4f7cac', headingFont: 'Montserrat', bodyFont: 'Plus Jakarta Sans' },
+      },
+      {
+        id: 'certificate-heritage',
+        title: 'Heritage Prestige',
+        subtitle: 'Ivory paper, deep forest ink and muted antique gold',
+        palette: { bg: '#fbf8f0', text: '#26352d', muted: '#58665c', primary: '#29483b', accent: '#ad8745', headingFont: 'Playfair Display', bodyFont: 'Plus Jakarta Sans' },
+      },
+    ];
+    recommendations = certificatePalettes.map((variant) => ({
+      id: variant.id,
+      title: variant.title,
+      subtitle: variant.subtitle,
+      category: 'color-dark' as const,
+      badge: 'Certificate',
+      previewPage: buildPrestigeFrameLayout(page, variant.palette),
+    }));
+  }
 
   // These are structural alternatives built from the user's own elements, not palette clones.
   // Surface them beside the named recipes so Design Ideas can offer more than the fixed presets.
@@ -171,6 +234,14 @@ export function rankDesignCandidates(
       isAdvice && advice ? { ...rec, title: `${advice.vibeTitle} · custom` } : rec;
     return toCandidate(labelled, isAdvice ? 'advice' : 'blueprint', feedback, false);
   });
+
+  // Composed layouts are subject to the same purpose gate as named recipes. Otherwise
+  // an editorial/centred reframe could sneak back in after the recipe filter above.
+  if (allowed) {
+    for (let index = candidates.length - 1; index >= 0; index -= 1) {
+      if (!allowed.has(candidates[index].id)) candidates.splice(index, 1);
+    }
+  }
 
   const tidy = documentVariant(page);
   if (tidy) {
