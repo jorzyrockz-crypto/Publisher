@@ -38,7 +38,6 @@ export type TemplateCategory =
   | 'Email'
   | 'Narrative Report'
   | 'Champs Reading'
-  | 'GAD Pamphlet'
   | 'Blank';
 
 export interface TemplateDefinition {
@@ -4996,6 +4995,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   ...CHAMPS_READING_TEMPLATES,
   ...CHAMPS_TARPAPEL_TEMPLATES,
   ...SLIDESHOW_TEMPLATES,
+  ...GAD_PAMPHLET_TEMPLATES,
 ];
 
 /**
@@ -5007,7 +5007,7 @@ export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) =>
   // Precision layouts keep their authored geometry; image-frame metadata can
   // still be normalized safely because it does not move or resize any element.
   let project: DocumentProject;
-  if (tpl.category === 'Champs Reading' || tpl.category === 'Presentation' || tpl.category === 'GAD Pamphlet') {
+  if (tpl.category === 'Champs Reading' || tpl.category === 'Presentation') {
     project = {
       ...tpl.project,
       pages: tpl.project.pages.map((page) => ({
