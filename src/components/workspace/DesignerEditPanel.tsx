@@ -934,7 +934,7 @@ export const DesignerEditPanel: React.FC = () => {
     <div id={EDIT_PANEL_ID} className="flow-root space-y-3.5 pb-6" data-edit-panel={mode}>
       <div className="flex items-center justify-between">
         <p className="text-[11px] font-semibold text-[#4a5661]">
-          {mode === 'page' ? 'Page setup' : mode === 'selection' ? 'This selection' : 'Arrange'}
+          {mode === 'page' ? 'Page setup' : mode === 'selection' ? (picture ? 'Picture' : bodyText ? 'Text' : table ? 'Table' : qr ? 'QR code' : shape ? 'Shape' : 'Selection') : 'Arrange'}
         </p>
         <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9aa4af]">
           {mode === 'page' ? 'No selection' : mode === 'selection' ? '1 item' : `${selected.length} items`}
