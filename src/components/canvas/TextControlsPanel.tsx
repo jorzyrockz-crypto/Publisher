@@ -4,6 +4,7 @@ import { usePublisher } from '../../context/PublisherContext';
 import { useTextSelection } from '../../hooks/useTextSelection';
 import { useCloseOnOutsideClick } from '../../hooks/useCloseOnOutsideClick';
 import { TEXT_CONTROL_TITLES } from '../../constants/textControls';
+import { buildTextEffectPainter } from '../../utils/textEffects';
 import {
   GOOGLE_FONTS_CATALOG,
   SYSTEM_FONTS,
@@ -146,7 +147,9 @@ export const TextControlsPanel: React.FC<{ variant?: 'card' | 'pane' }> = ({ var
 
   const applyColor = (hex: string) => {
     applyToAll({ [writable]: hex } as Partial<TextElement>);
-    if (target === 'stroke' && !primary.textStrokeWidth) applyToAll({ textStrokeWidth: 2 });
+    // Only when nothing is painting a stroke yet: an Outline paints 3 px with no `textStrokeWidth` at all, and
+    // `!primary.textStrokeWidth` alone thinned it to 2 px the first time a colour was picked.
+    if (target === 'stroke' && buildTextEffectPainter(primary).strokeWidth <= 0) applyToAll({ textStrokeWidth: 2 });
   };
 
   const familiesInDesign = Array.from(

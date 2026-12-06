@@ -1,38 +1,51 @@
 import React from 'react';
-import { Scissors, Waves } from 'lucide-react';
+import { Scissors, Waves, Workflow } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { SHAPE_CATALOG } from '../../utils/shapePaths';
 import { PATTERN_CATALOG } from '../../utils/patternGenerator';
 import { GRADIENT_SWATCHES } from '../../constants/gradientSwatches';
+import { SHAPE_EFFECTS_CARD } from '../../utils/revealDrawerCard';
 import { ShapePreviewIcon } from '../common/ShapePreviewIcon';
 import { DrawerCard as Card } from './DrawerCard';
-import { drawerChip as CHIP } from '../../constants/drawerStyles';
+import { drawerChip as CHIP, drawerSwatch as swatchStyle } from '../../constants/drawerStyles';
+import { DrawerSlider as Slider } from './DrawerSlider';
+import type { GradientSwatch } from '../../constants/gradientSwatches';
+import type { ShapeColourRole } from '../../types/colourControl';
 import type { BackgroundPatternType, ShapeElement } from '../../types/publisher';
 
 /**
  * A shape, in the drawer.
  *
- * Step 4 of `docs/inspector-map.md`. Until now a shape could change exactly one thing from the left: its
+ * Step 4 of `docs/inspector-map.md`. Until then a shape could change exactly one thing from the left: its
  * fill, through the Smart Colour card. Its geometry, its fill *kind*, its corner radius, its outline and its
  * centre label all lived in the Inspector — a panel that starts collapsed, so "make this a hexagon" meant
  * opening something.
  *
- * What is here is the part of the Inspector's shape card that a designer reaches for while arranging a page:
+ * This is everything the Inspector's shape card did, and now the only place a shape is formatted:
  *
  *   · **Shape** — the eighteen catalogue glyphs, as glyphs. The Inspector draws them in a 3-column floating
  *     dropdown; in a drawer, width is the scarce thing and height is free, so a 6-column grid can show the
  *     whole catalogue at once and the pick costs one press instead of two.
- *   · **Paint** — solid, gradient (angle + the shared gradient swatches) or pattern (type, scale, strength,
- *     pattern ink and ground). Colour is *not* a `ColorInput` here: `check:colour-panel` requires the Smart
- *     Colour panel, so the paint and the frame are buttons that open it on that role.
- *   · **Outline** — width and dash. The three "quick shape styles" set both paint and outline at once and are
- *     carried over because they are the fastest way to a finished-looking shape.
+ *   · **Paint** — solid (or none), gradient (both ends, angle and the shared swatches) or pattern (type,
+ *     scale, strength, ink, and a ground that is a colour, a gradient or nothing). Colour is *not* a
+ *     `ColorInput` here: `check:colour-panel` requires the Smart Colour panel, so every colour is a button that
+ *     opens it on a role of its own.
+ *   · **Outline** — width and dash. The six "quick shape styles" set paint and outline at once and are carried
+ *     over because they are the fastest way to a finished-looking shape.
+ *   · **Effects** — drop shadow and outer glow (its colour and size). The last things only the Inspector could
+ *     do to a shape. The quick styles above already switch them on from this panel, so it has to be able to
+ *     switch them off again without applying a different style. This is the card the canvas bar's Effects
+ *     button lands on (`SHAPE_EFFECTS_CARD`, through `revealDrawerCard`).
  *   · **Edge and label** — the wavy side edge for rectangles, the corner radius for rounded rectangles, and
  *     the centre label.
+ *   · **Diagram** — one press adds the next step, joined to this one by a connector that follows both.
  *
- * Deliberately still in the Inspector: shadow, glow, and the drop-cap-adjacent graph tools (connected
- * diagram steps), plus anything that edits more than one element at a time. Those are either once-per-project
- * decisions or they belong to a multi-selection, and neither is what a drawer is for.
+ * The Inspector's card is deleted, not hidden. Before it went, `check:inspector-map` held this panel to writing
+ * every field that card wrote; now the same check holds the card *gone*, so a second live copy of "Drop
+ * shadow" cannot grow back. What is left here is checked by symbol — see `SHAPE_COVERAGE` in that script.
+ *
+ * Where a field is unset, the panel shows what the renderers draw — see `UNSET`. A control that opens at a
+ * value the canvas is not using is worse than a missing control.
  */
 
 const EDGES = ['none', 'top', 'bottom', 'left', 'right'] as const;
@@ -47,6 +60,23 @@ const FILL_TYPES = [
   { value: 'linear-gradient', label: 'Gradient' },
   { value: 'pattern', label: 'Pattern' },
 ] as const;
+
+/**
+ * What the renderers draw when a field is unset (`ShapeRenderer` in ElementRenderer, `drawShapeElement` in
+ * canvasRenderer). The panel has to show the same thing, or a swatch reads one colour while the canvas shows
+ * another — and a Strength slider that opened at 100 % over a pattern drawn at 80 % was the same lie in a
+ * different control.
+ */
+const UNSET = {
+  ink: '#4f46e5',
+  ground: '#ffffff',
+  ground2: '#e0f2fe',
+  patternScale: 24,
+  patternOpacity: 0.8,
+  gradientEnd: '#38bdf8',
+  glow: '#38bdf8',
+  glowSize: 12,
+} as const;
 
 /** The Inspector's six one-press looks, unchanged — they set paint and outline together, which is the point. */
 const QUICK_STYLES: { name: string; bg: string; border: string; apply: Partial<ShapeElement> }[] = [
@@ -88,42 +118,76 @@ const QUICK_STYLES: { name: string; bg: string; border: string; apply: Partial<S
   },
 ];
 
-const Slider: React.FC<{
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step?: number;
-  format: (value: number) => string;
-  resetTo: number;
-  onChange: (value: number) => void;
-}> = ({ label, value, min, max, step = 1, format, resetTo, onChange }) => (
-  <div>
-    <div className="mb-0.5 flex justify-between text-[10px] font-semibold text-[#4a5661]">
-      <span>{label}</span>
-      <span className="tabular-nums text-[#161a22]">{format(value)}</span>
-    </div>
-    <input
-      type="range"
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      onChange={(event) => onChange(Number(event.target.value))}
-      onDoubleClick={() => onChange(resetTo)}
-      aria-label={label}
-      className="w-full cursor-pointer accent-[#6e56cf]"
-    />
+/**
+ * One colour, one button, one Smart Colour role. A colour in a drawer is never a popover — the panel is the
+ * destination — and every role here is one the colour host maps to a field of its own (`check:colour-panel`).
+ */
+const ColourButton: React.FC<{
+  shape: ShapeElement;
+  role: ShapeColourRole;
+  /** What the button says. */
+  text: string;
+  /** What the Smart Colour panel is titled when it opens. */
+  panel: string;
+  colour: string;
+  className?: string;
+}> = ({ shape, role, text, panel, colour, className = '' }) => {
+  const { openColourControl } = usePublisher();
+  return (
+    <button
+      type="button"
+      onClick={() => openColourControl({ kind: 'shape', elementId: shape.id, role, label: panel })}
+      className={`${CHIP(false)} flex items-center justify-center gap-1.5 ${className}`}
+      title={`${panel} — smart colours`}
+    >
+      <span className="h-3 w-3 shrink-0 rounded-full border border-black/15" style={swatchStyle(colour)} />
+      {text}
+    </button>
+  );
+};
+
+/** The shared gradient presets, as a strip. A fill gradient and a pattern's gradient ground draw from one list. */
+const GradientSwatches: React.FC<{
+  /** What the swatch's aria-label ends with, so two strips in one card still read differently. */
+  suffix: string;
+  active: (swatch: GradientSwatch) => boolean;
+  onPick: (swatch: GradientSwatch) => void;
+}> = ({ suffix, active, onPick }) => (
+  <div className="grid grid-cols-6 gap-1">
+    {GRADIENT_SWATCHES.map((swatch) => {
+      const on = active(swatch);
+      return (
+        <button
+          key={swatch.id}
+          type="button"
+          onClick={() => onPick(swatch)}
+          className={`h-5 rounded-[5px] border transition cursor-pointer ${
+            on ? 'border-[#6e56cf] ring-1 ring-[#6e56cf]/40' : 'border-[#e5e9ee]'
+          }`}
+          style={{
+            backgroundImage: `linear-gradient(${swatch.angle + 90}deg, ${swatch.color1}, ${swatch.color2})`,
+          }}
+          title={swatch.name}
+          aria-label={`${swatch.name} ${suffix}`}
+          aria-pressed={on}
+        />
+      );
+    })}
   </div>
 );
 
 export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
-  const { updateElement, openColourControl } = usePublisher();
+  const { updateElement, addConnectedDiagramStep } = usePublisher();
 
   const patch = (values: Partial<ShapeElement>) => updateElement(shape.id, values);
 
   const fillType = shape.fillType || 'solid';
   const clipped = Boolean(shape.clipPathD);
+  const noFill = shape.fillColor === 'transparent';
+  const ground = shape.patternBgColor ?? UNSET.ground;
+  const ground2 = shape.patternBgColor2 ?? UNSET.ground2;
+  const groundIsGradient = shape.patternBgType === 'gradient';
+  const noGround = ground === 'transparent';
 
   return (
     <>
@@ -181,7 +245,7 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
 
       <Card
         title="Quick styles"
-        hint="Paint and outline together, the way PowerPoint's shape styles work. Three of them also switch on a shadow or a glow; those two are set in the Inspector."
+        hint="Paint and outline together, the way PowerPoint's shape styles work. Five of them also switch on a shadow or a glow; you can change that under Effects."
       >
         <div className="grid grid-cols-6 gap-1">
           {QUICK_STYLES.map((style) => (
@@ -212,13 +276,21 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
               onClick={() =>
                 patch(
                   type.value === 'linear-gradient'
-                    ? { fillType: 'linear-gradient', gradientColor2: shape.gradientColor2 || '#38bdf8' }
+                    ? { fillType: 'linear-gradient', gradientColor2: shape.gradientColor2 || UNSET.gradientEnd }
                     : type.value === 'pattern'
                       ? {
+                          // The Inspector's entry into a pattern, field for field: an unset (or 'none') type
+                          // becomes dots, the ground starts as the colour the shape already had, and scale and
+                          // strength are written down so the sliders open on what is drawn.
                           fillType: 'pattern',
-                          patternType: shape.patternType || 'dots',
-                          patternColor: shape.patternColor || '#6e56cf',
-                          patternBgColor: shape.patternBgColor || '#ffffff',
+                          patternType:
+                            shape.patternType && shape.patternType !== 'none' ? shape.patternType : 'dots',
+                          patternColor: shape.patternColor || UNSET.ink,
+                          patternBgColor:
+                            shape.patternBgColor ||
+                            (shape.fillColor && shape.fillColor !== 'transparent' ? shape.fillColor : UNSET.ground),
+                          patternScale: shape.patternScale ?? UNSET.patternScale,
+                          patternOpacity: shape.patternOpacity ?? UNSET.patternOpacity,
                         }
                       : { fillType: 'solid' }
                 )
@@ -231,68 +303,84 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
           ))}
         </div>
 
-        {/* Colour is never a popover in a drawer: the Smart Colour panel is the destination. */}
-        <div className="grid grid-cols-2 gap-1">
-          <button
-            type="button"
-            onClick={() =>
-              openColourControl({ kind: 'shape', elementId: shape.id, role: 'fill', label: 'Fill colour' })
-            }
-            className={`${CHIP(false)} flex items-center justify-center gap-1.5`}
-            title="Fill colour — smart colours"
-          >
-            <span
-              className="h-3 w-3 rounded-full border border-black/15"
-              style={{ backgroundColor: shape.fillColor || '#6e56cf' }}
-            />
-            Fill
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              openColourControl({ kind: 'shape', elementId: shape.id, role: 'stroke', label: 'Frame colour' })
-            }
-            className={`${CHIP(false)} flex items-center justify-center gap-1.5`}
-            title="Frame colour — smart colours"
-          >
-            <span
-              className="h-3 w-3 rounded-full border border-black/15"
-              style={{ backgroundColor: shape.strokeColor || '#5c4bb8' }}
-            />
-            Frame
-          </button>
+        {/* Colour is never a popover in a drawer: the Smart Colour panel is the destination. Three buttons in
+            every mode — what the shape is painted with, then its frame — and only the colours that show: a
+            pattern has no fill underneath it, and a solid has no far end. */}
+        <div className="grid grid-cols-3 gap-1">
+          {fillType === 'solid' && (
+            <>
+              <ColourButton
+                shape={shape}
+                role="fill"
+                text="Fill"
+                panel="Fill colour"
+                colour={shape.fillColor || '#6e56cf'}
+              />
+              <button
+                type="button"
+                onClick={() => patch({ fillColor: 'transparent' })}
+                className={CHIP(noFill)}
+                aria-label="No fill"
+                aria-pressed={noFill}
+                title="No fill — only the frame shows"
+              >
+                No fill
+              </button>
+            </>
+          )}
+          {fillType === 'linear-gradient' && (
+            <>
+              <ColourButton
+                shape={shape}
+                role="fill"
+                text="Start"
+                panel="Start colour"
+                colour={shape.fillColor || '#6e56cf'}
+              />
+              <ColourButton
+                shape={shape}
+                role="gradientEnd"
+                text="End"
+                panel="End colour"
+                colour={shape.gradientColor2 || UNSET.gradientEnd}
+              />
+            </>
+          )}
+          {fillType === 'pattern' && (
+            <>
+              <ColourButton
+                shape={shape}
+                role="patternInk"
+                text="Ink"
+                panel="Pattern ink"
+                colour={shape.patternColor ?? UNSET.ink}
+              />
+              <ColourButton shape={shape} role="patternGround" text="Ground" panel="Pattern ground" colour={ground} />
+            </>
+          )}
+          <ColourButton
+            shape={shape}
+            role="stroke"
+            text="Frame"
+            panel="Frame colour"
+            colour={shape.strokeColor || '#5c4bb8'}
+          />
         </div>
 
         {fillType === 'linear-gradient' && (
           <>
-            <div className="grid grid-cols-6 gap-1">
-              {GRADIENT_SWATCHES.map((swatch) => {
-                const active = shape.fillColor === swatch.color1 && shape.gradientColor2 === swatch.color2;
-                return (
-                  <button
-                    key={swatch.id}
-                    type="button"
-                    onClick={() =>
-                      patch({
-                        fillType: 'linear-gradient',
-                        fillColor: swatch.color1,
-                        gradientColor2: swatch.color2,
-                        gradientAngle: swatch.angle,
-                      })
-                    }
-                    className={`h-5 rounded-[5px] border transition cursor-pointer ${
-                      active ? 'border-[#6e56cf] ring-1 ring-[#6e56cf]/40' : 'border-[#e5e9ee]'
-                    }`}
-                    style={{
-                      backgroundImage: `linear-gradient(${swatch.angle + 90}deg, ${swatch.color1}, ${swatch.color2})`,
-                    }}
-                    title={swatch.name}
-                    aria-label={`${swatch.name} gradient`}
-                    aria-pressed={active}
-                  />
-                );
-              })}
-            </div>
+            <GradientSwatches
+              suffix="gradient"
+              active={(swatch) => shape.fillColor === swatch.color1 && shape.gradientColor2 === swatch.color2}
+              onPick={(swatch) =>
+                patch({
+                  fillType: 'linear-gradient',
+                  fillColor: swatch.color1,
+                  gradientColor2: swatch.color2,
+                  gradientAngle: swatch.angle,
+                })
+              }
+            />
             <Slider
               label="Angle"
               value={shape.gradientAngle ?? 90}
@@ -323,60 +411,21 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
             </div>
             <Slider
               label="Tile size"
-              value={shape.patternScale ?? 24}
+              value={shape.patternScale ?? UNSET.patternScale}
               min={10}
               max={80}
               format={(v) => `${v}px`}
-              resetTo={24}
+              resetTo={UNSET.patternScale}
               onChange={(patternScale) => patch({ patternScale })}
             />
             <Slider
               label="Strength"
-              value={Math.round((shape.patternOpacity ?? 1) * 100)}
+              value={Math.round((shape.patternOpacity ?? UNSET.patternOpacity) * 100)}
               min={5}
               max={100}
               format={(v) => `${v}%`}
-              resetTo={100}
+              resetTo={Math.round(UNSET.patternOpacity * 100)}
               onChange={(v) => patch({ patternOpacity: v / 100 })}
-            />
-            <div className="grid grid-cols-2 gap-1">
-              <button
-                type="button"
-                onClick={() =>
-                  openColourControl({ kind: 'shape', elementId: shape.id, role: 'patternInk', label: 'Pattern ink' })
-                }
-                className={`${CHIP(false)} flex items-center justify-center gap-1.5`}
-                title="Pattern ink — smart colours"
-              >
-                <span
-                  className="h-3 w-3 rounded-full border border-black/15"
-                  style={{ backgroundColor: shape.patternColor || '#6e56cf' }}
-                />
-                Ink
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  openColourControl({ kind: 'shape', elementId: shape.id, role: 'patternGround', label: 'Pattern ground' })
-                }
-                className={`${CHIP(false)} flex items-center justify-center gap-1.5`}
-                title="Ground colour — smart colours"
-              >
-                <span
-                  className="h-3 w-3 rounded-full border border-black/15"
-                  style={{ backgroundColor: shape.patternBgColor || '#ffffff' }}
-                />
-                Ground
-              </button>
-            </div>
-            <Slider
-              label="Angle"
-              value={shape.patternBgAngle ?? 135}
-              min={0}
-              max={360}
-              format={(v) => `${v}°`}
-              resetTo={135}
-              onChange={(patternBgAngle) => patch({ patternBgAngle })}
             />
             <div className="grid grid-cols-2 gap-1">
               {(['solid', 'gradient'] as const).map((type) => (
@@ -386,7 +435,12 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
                   onClick={() =>
                     patch(
                       type === 'gradient'
-                        ? { patternBgType: 'gradient', patternBgColor2: shape.patternBgColor2 || '#efeafd' }
+                        ? {
+                            patternBgType: 'gradient',
+                            // A gradient cannot start from nothing: a cleared ground becomes a pale wash.
+                            patternBgColor: noGround ? '#fdf2f8' : ground,
+                            patternBgColor2: ground2,
+                          }
                         : { patternBgType: 'solid' }
                     )
                   }
@@ -398,25 +452,50 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
                 </button>
               ))}
             </div>
-            {shape.patternBgType === 'gradient' && (
+            {groundIsGradient ? (
+              <>
+                <GradientSwatches
+                  suffix="ground"
+                  active={(swatch) => ground === swatch.color1 && ground2 === swatch.color2}
+                  onPick={(swatch) =>
+                    patch({
+                      patternBgType: 'gradient',
+                      patternBgColor: swatch.color1,
+                      patternBgColor2: swatch.color2,
+                      patternBgAngle: swatch.angle,
+                    })
+                  }
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <Slider
+                    label="Angle"
+                    value={shape.patternBgAngle ?? 135}
+                    min={0}
+                    max={360}
+                    format={(v) => `${v}°`}
+                    resetTo={135}
+                    onChange={(patternBgAngle) => patch({ patternBgAngle })}
+                  />
+                  <ColourButton
+                    shape={shape}
+                    role="patternGround2"
+                    text="Ground 2"
+                    panel="Ground colour 2"
+                    colour={ground2}
+                    className="self-end"
+                  />
+                </div>
+              </>
+            ) : (
               <button
                 type="button"
-                onClick={() =>
-                  openColourControl({
-                    kind: 'shape',
-                    elementId: shape.id,
-                    role: 'patternGround2',
-                    label: 'Ground colour 2',
-                  })
-                }
-                className={`${CHIP(false)} flex items-center justify-center gap-1.5`}
-                title="Second ground colour — smart colours"
+                onClick={() => patch({ patternBgColor: noGround ? UNSET.ground : 'transparent' })}
+                className={CHIP(noGround)}
+                aria-label="Clear pattern ground"
+                aria-pressed={noGround}
+                title="Clear ground — whatever is behind the shape shows between the pattern's marks"
               >
-                <span
-                  className="h-3 w-3 rounded-full border border-black/15"
-                  style={{ backgroundColor: shape.patternBgColor2 || '#efeafd' }}
-                />
-                Ground 2
+                Clear ground
               </button>
             )}
             <p className="text-[10px] leading-snug text-[#9aa4af]">
@@ -451,6 +530,55 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
             </button>
           ))}
         </div>
+      </Card>
+
+      <Card
+        id={SHAPE_EFFECTS_CARD}
+        title="Effects"
+        hint="Both follow the shape's outline, so they suit a star as well as a box."
+      >
+        <label className="flex cursor-pointer items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-[#161a22]">Drop shadow</span>
+          <input
+            type="checkbox"
+            checked={Boolean(shape.shadow)}
+            onChange={() => patch({ shadow: !shape.shadow })}
+            className="h-3.5 w-3.5 cursor-pointer accent-[#6e56cf]"
+            aria-label="Drop shadow"
+          />
+        </label>
+        <label className="flex cursor-pointer items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-[#161a22]">Outer glow</span>
+          <input
+            type="checkbox"
+            checked={Boolean(shape.glow)}
+            // The Inspector's switch also writes the colour down, so a glow turned on is a glow with a colour.
+            onChange={() => patch({ glow: !shape.glow, glowColor: shape.glowColor || UNSET.glow })}
+            className="h-3.5 w-3.5 cursor-pointer accent-[#6e56cf]"
+            aria-label="Outer glow"
+          />
+        </label>
+        {shape.glow && (
+          <div className="grid grid-cols-2 gap-2">
+            <Slider
+              label="Glow size"
+              value={shape.glowSize || UNSET.glowSize}
+              min={4}
+              max={30}
+              format={(v) => `${v}px`}
+              resetTo={UNSET.glowSize}
+              onChange={(glowSize) => patch({ glowSize })}
+            />
+            <ColourButton
+              shape={shape}
+              role="glow"
+              text="Glow"
+              panel="Glow colour"
+              colour={shape.glowColor || UNSET.glow}
+              className="self-end"
+            />
+          </div>
+        )}
       </Card>
 
       {shape.shapeType === 'rounded-rect' && (
@@ -529,21 +657,29 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
             resetTo={16}
             onChange={(labelFontSize) => patch({ labelFontSize })}
           />
-          <button
-            type="button"
-            onClick={() =>
-              openColourControl({ kind: 'shape', elementId: shape.id, role: 'label', label: 'Label colour' })
-            }
-            className={`${CHIP(false)} flex items-center justify-center gap-1.5 self-end`}
-            title="Label colour — smart colours"
-          >
-            <span
-              className="h-3 w-3 rounded-full border border-black/15"
-              style={{ backgroundColor: shape.labelColor || '#ffffff' }}
-            />
-            Label
-          </button>
+          <ColourButton
+            shape={shape}
+            role="label"
+            text="Label"
+            panel="Label colour"
+            colour={shape.labelColor || '#ffffff'}
+            className="self-end"
+          />
         </div>
+      </Card>
+
+      <Card
+        title="Diagram"
+        hint="Adds a step to the right of this one — same shape, size, fill and frame — joined by an arrow that follows both when you move them."
+      >
+        <button
+          type="button"
+          onClick={() => addConnectedDiagramStep('elbow')}
+          className={`${CHIP(false)} flex h-8 w-full items-center justify-center gap-1.5`}
+          title="Add a connected diagram step with an auto-following arrow"
+        >
+          <Workflow size={12} /> Add connected step
+        </button>
       </Card>
     </>
   );

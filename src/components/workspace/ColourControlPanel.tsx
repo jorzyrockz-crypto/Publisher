@@ -5,8 +5,9 @@ import { resolveWordArtConfig } from '../../utils/wordArt';
 import { wordArtConfigPatch } from '../../utils/wordArtConfigWrite';
 import { wordArtColourPatch } from '../../types/colourControl';
 import { IMAGE_COLOUR_ROLES, QR_COLOUR_ROLES, TABLE_COLOUR_ROLES } from '../../types/colourControl';
+import { buildTextEffectPainter, textEffectSwatch, textEffectUsesAccent } from '../../utils/textEffects';
 import type { ColorTarget } from '../../utils/documentPalette';
-import type { ShapeColourRole } from '../../types/colourControl';
+import type { ShapeColourRole, TextColourRole } from '../../types/colourControl';
 import type {
   ImageElement,
   PublisherElement,
@@ -20,28 +21,122 @@ const TEXT_ROLES = [
   { id: 'fill', label: 'Fill', glyph: 'Aa' },
   { id: 'highlight', label: 'Highlight', glyph: 'Ab' },
   { id: 'stroke', label: 'Stroke', glyph: 'Ao' },
+  { id: 'effect', label: 'Effect', glyph: '✦' },
+  { id: 'shadow', label: 'Shadow', glyph: '◐' },
+  { id: 'border', label: 'Border', glyph: '▢' },
 ] as const;
+
+/** Which field each text role writes. One table, for the same reason as the shape one: a role can never point at a field it does not own. */
+const TEXT_COLOUR_FIELD: Record<TextColourRole, keyof TextElement> = {
+  fill: 'color',
+  highlight: 'backgroundColor',
+  stroke: 'textStrokeColor',
+  effect: 'textEffectColor',
+  shadow: 'shadowColor',
+  border: 'borderColor',
+};
+
+/**
+ * The text roles worth a tab for *this* box right now — the shape panel's rule, for the same reasons. Six tabs
+ * in a drawer are 57 px each, and a tab that writes a field nothing draws is the failure this panel exists to
+ * avoid: an Effect tab on plain text, or a Shadow tab under Neon, would be a swatch that looks live and changes
+ * nothing. Fill, Highlight and Stroke are always there; the rest appear when the box is wearing them, so a box
+ * shows three to five. The role the panel was opened on always stays, so a request never opens on a tab that is
+ * not there.
+ */
+const textRolesFor = (text: TextElement, current: TextColourRole) => {
+  const effect = buildTextEffectPainter(text).id;
+  return TEXT_ROLES.filter(({ id }) => {
+    if (id === current) return true;
+    switch (id) {
+      case 'effect':
+        return textEffectUsesAccent(effect);
+      case 'shadow':
+        return effect === 'shadow';
+      case 'border':
+        return Boolean(text.borderWidth);
+      default:
+        return true;
+    }
+  });
+};
+
+/** What the panel is titled for each text role. The first three are the names the bar's chips have always used. */
+const TEXT_ROLE_TITLE: Record<TextColourRole, string> = {
+  fill: 'Text fill',
+  highlight: 'Text highlight',
+  stroke: 'Text stroke',
+  effect: 'Effect colour',
+  shadow: 'Shadow colour',
+  border: 'Border colour',
+};
 
 const SHAPE_ROLES = [
   { id: 'fill', label: 'Fill', glyph: '◼' },
+  { id: 'gradientEnd', label: 'End', glyph: '◨' },
   { id: 'stroke', label: 'Frame', glyph: '▢' },
   { id: 'patternInk', label: 'Pattern ink', glyph: '▨' },
   { id: 'patternGround', label: 'Ground', glyph: '▧' },
   { id: 'patternGround2', label: 'Ground 2', glyph: '◧' },
   { id: 'label', label: 'Label', glyph: 'Aa' },
+  { id: 'glow', label: 'Glow', glyph: '◉' },
 ] as const;
 
 /** Which field each shape role writes. One table, so a role can never point at a field it does not own. */
 const SHAPE_COLOUR_FIELD: Record<ShapeColourRole, keyof ShapeElement> = {
   fill: 'fillColor',
+  gradientEnd: 'gradientColor2',
   stroke: 'strokeColor',
   patternInk: 'patternColor',
   patternGround: 'patternBgColor',
   patternGround2: 'patternBgColor2',
   label: 'labelColor',
+  glow: 'glowColor',
 };
 
-const TEXT_TARGET: Record<string, ColorTarget> = { fill: 'text', highlight: 'fill', stroke: 'stroke' };
+/**
+ * The shape roles that mean something for *this* shape right now.
+ *
+ * Eight tabs in a drawer are 37 px each, and "Pattern ink" already wraps at six. More to the point, a tab
+ * that writes a field nothing draws is the failure this panel was built to avoid — a pattern has no `fill`
+ * showing, a solid has no gradient end, a glow that is off has no colour. So the row shows the colours the
+ * shape is actually wearing, and never fewer than three.
+ *
+ * The role the panel was opened on always stays, so a request can never open on a tab that is not there.
+ * `fill` reads "Start" over a gradient, because that is what it is.
+ */
+const shapeRolesFor = (shape: ShapeElement, current: ShapeColourRole) => {
+  const fillType = shape.fillType ?? 'solid';
+  return SHAPE_ROLES.filter(({ id }) => {
+    if (id === current) return true;
+    switch (id) {
+      case 'fill':
+        return fillType !== 'pattern';
+      case 'gradientEnd':
+        return fillType === 'linear-gradient';
+      case 'patternInk':
+      case 'patternGround':
+        return fillType === 'pattern';
+      case 'patternGround2':
+        return fillType === 'pattern' && shape.patternBgType === 'gradient';
+      case 'glow':
+        return Boolean(shape.glow);
+      default:
+        return true;
+    }
+  }).map((role) => (role.id === 'fill' && fillType === 'linear-gradient' ? { ...role, label: 'Start' } : role));
+};
+
+// A shadow or an effect accent only has to be seen against the page, so it is judged as a fill (the loosest
+// test); a border is an outline round the box, so it is judged as one.
+const TEXT_TARGET: Record<TextColourRole, ColorTarget> = {
+  fill: 'text',
+  highlight: 'fill',
+  stroke: 'stroke',
+  effect: 'fill',
+  shadow: 'fill',
+  border: 'stroke',
+};
 
 /**
  * The Smart Colour panel's host: it answers "what colour is this, and who writes it".
@@ -172,41 +267,66 @@ export const ColourControlPanel: React.FC = () => {
 
   if (request.kind === 'text') {
     const text = element as TextElement;
-    const writable =
-      request.role === 'fill' ? 'color' : request.role === 'highlight' ? 'backgroundColor' : 'textStrokeColor';
-    const raw = (text as unknown as Record<string, unknown>)[writable];
+    const role = request.role;
+    const field = TEXT_COLOUR_FIELD[role];
+    // What the panel shows is what the renderers paint, not just what is stored — an unset colour is a colour too
+    // (see `textEffectSwatch`). The Inspector's swatches guessed: one fixed purple for every effect, a pale grey
+    // for a border that paints black.
+    const painted = buildTextEffectPainter(text);
+    const shown: Record<TextColourRole, string> = {
+      fill: text.color || 'transparent',
+      highlight: text.backgroundColor || 'transparent',
+      // The painter's answer while a stroke is on the page: Outline, Hollow and Neon fall back to the effect's
+      // colour for an unset stroke, and treat a stored #000000 as unset, so the field alone can disagree with
+      // the page. With no stroke painted it is the stored colour, else the "no colour" checkerboard.
+      stroke: painted.strokeWidth > 0 ? painted.strokeColor : text.textStrokeColor || 'transparent',
+      effect: textEffectSwatch(text),
+      shadow: text.shadowColor || textEffectSwatch(text),
+      border: text.borderColor || '#000000',
+    };
     return (
       <SmartColourPanel
-        value={typeof raw === 'string' && raw ? raw : 'transparent'}
-        target={TEXT_TARGET[request.role] ?? 'text'}
-        roles={TEXT_ROLES}
-        role={request.role}
-        onRole={(role) =>
-          openColourControl({ ...request, role: role as typeof request.role, label: `Text ${role}` })
+        value={shown[role]}
+        target={TEXT_TARGET[role]}
+        roles={textRolesFor(text, role)}
+        role={role}
+        onRole={(next) =>
+          openColourControl({ ...request, role: next as TextColourRole, label: TEXT_ROLE_TITLE[next as TextColourRole] })
         }
         onPick={(hex) => {
-          const patch: Partial<TextElement> = { [writable]: hex } as Partial<TextElement>;
-          if (request.role === 'stroke' && !text.textStrokeWidth) patch.textStrokeWidth = 2;
+          const patch: Partial<TextElement> = { [field]: hex } as Partial<TextElement>;
+          // A stroke colour on text with no stroke would change nothing visible, so it brings a width. But if an
+          // effect is already painting one (Outline paints 3 px with no `textStrokeWidth` at all), the pick must
+          // keep that width — `!text.textStrokeWidth` alone thinned a 3 px outline to 2 px on the first colour.
+          if (role === 'stroke' && painted.strokeWidth <= 0) patch.textStrokeWidth = 2;
+          // The same for a border: a colour on a box with no border is a border you cannot see.
+          if (role === 'border') patch.borderWidth = text.borderWidth || 1;
           updateElement(text.id, patch);
         }}
       />
     );
   }
 
-  // Shapes: one panel, five roles — the paint, the frame around it, and the three colours a patterned or
-  // labelled shape carries. Each role names the field it writes in SHAPE_COLOUR_FIELD, so the panel always
-  // edits the colour the user pressed.
+  // Shapes: one panel, a role per colour a shape can wear — the paint (and a gradient's far end), the frame
+  // around it, a pattern's ink and grounds, the centre label and the outer glow. Each role names the field it
+  // writes in SHAPE_COLOUR_FIELD, so the panel always edits the colour the user pressed, and shapeRolesFor
+  // decides which of them are worth a tab for this shape.
   const shape = element as ShapeElement;
   const isShape = element.type === 'shape';
   const image = element as ImageElement;
   const field = request.role === 'stroke' ? 'strokeColor' : SHAPE_COLOUR_FIELD[request.role] ?? 'fillColor';
+  // What an *unset* field is drawn as. These have to be the renderers' own defaults (ElementRenderer's
+  // ShapeRenderer and canvasRenderer's drawShapeElement) — a swatch that shows a different colour from the one
+  // on the page is a swatch that lies.
   const fallback: Record<string, string> = {
     fillColor: '#6e56cf',
+    gradientColor2: '#38bdf8',
     strokeColor: '#5c4bb8',
-    patternColor: '#6e56cf',
+    patternColor: '#4f46e5',
     patternBgColor: '#ffffff',
-    patternBgColor2: '#efeafd',
+    patternBgColor2: '#e0f2fe',
     labelColor: '#ffffff',
+    glowColor: '#38bdf8',
   };
   const rawValue = isShape ? shape[field] : image.borderColor ?? '#cbd5e1';
   const value = String((rawValue as string | undefined) || fallback[field as string] || '#ffffff');
@@ -215,13 +335,14 @@ export const ColourControlPanel: React.FC = () => {
     <SmartColourPanel
       value={value}
       target={request.role === 'stroke' ? 'stroke' : request.role === 'label' ? 'text' : 'fill'}
-      roles={isShape ? SHAPE_ROLES : undefined}
+      roles={isShape ? shapeRolesFor(shape, request.role) : undefined}
       role={request.role === 'fill' ? 'fill' : request.role}
       onRole={(role) =>
         openColourControl({
           ...request,
           role: role as typeof request.role,
-          label: `${SHAPE_ROLES.find((r) => r.id === role)?.label ?? role} colour`,
+          // Titled from the tab as it reads for this shape — "Start" over a gradient — not from SHAPE_ROLES.
+          label: `${shapeRolesFor(shape, role as ShapeColourRole).find((r) => r.id === role)?.label ?? role} colour`,
         })
       }
       onPick={(hex) =>

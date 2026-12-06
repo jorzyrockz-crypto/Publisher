@@ -58,6 +58,9 @@ const PicturePanel = React.lazy(() =>
 const TypographyPanel = React.lazy(() =>
   import('./TypographyPanel').then((m) => ({ default: m.TypographyPanel }))
 );
+const TextEffectsPanel = React.lazy(() =>
+  import('./TextEffectsPanel').then((m) => ({ default: m.TextEffectsPanel }))
+);
 const TablePanel = React.lazy(() => import('./TablePanel').then((m) => ({ default: m.TablePanel })));
 const QrPanel = React.lazy(() => import('./QrPanel').then((m) => ({ default: m.QrPanel })));
 const ShapePanel = React.lazy(() => import('./ShapePanel').then((m) => ({ default: m.ShapePanel })));
@@ -512,10 +515,17 @@ export const DesignerEditPanel: React.FC = () => {
    */
   const bodyText =
     primary?.type === 'text' && !(primary as TextElement).isWordArt ? (primary as TextElement) : null;
+  /**
+   * Effects, curve and frame go to *every* text box, a WordArt headline included — the Inspector's Effects tab
+   * did, and a headline can wear an outline or sit in a coloured box like any other text. (The panel drops its
+   * own Curve card for a headline, which has a Curve section of its own.)
+   */
+  const textBox = primary?.type === 'text' ? (primary as TextElement) : null;
   const qr = primary?.type === 'qr' ? (primary as QRElement) : null;
   /**
-   * The shape in hand. `ShapePanel` owns geometry, paint, outline and label; the Inspector keeps shadow, glow
-   * and the diagram tools, which are once-per-project decisions rather than something you do while arranging.
+   * The shape in hand. `ShapePanel` owns all of it — geometry, paint, outline, shadow and glow, label, and the
+   * diagram step — and it is the only place a shape is formatted: the Inspector's shape card is deleted, and
+   * the canvas bar's Effects button opens this panel on its Effects card.
    */
   const shape = primary?.type === 'shape' ? (primary as ShapeElement) : null;
 
@@ -948,6 +958,7 @@ export const DesignerEditPanel: React.FC = () => {
       <React.Suspense fallback={null}>
         {mode === 'selection' && picture && <PicturePanel image={picture} />}
         {mode === 'selection' && bodyText && <TypographyPanel text={bodyText} />}
+        {mode === 'selection' && textBox && <TextEffectsPanel text={textBox} />}
         {mode === 'selection' && table && <TablePanel table={table} />}
         {mode === 'selection' && qr && <QrPanel qr={qr} />}
         {mode === 'selection' && shape && <ShapePanel shape={shape} />}
