@@ -1798,6 +1798,15 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                     );
                     return;
                   }
+                  // A crop carries more than a frame: `imageScale` and `panX`/`panY` are what hold
+                  // the picture still while the frame moves. Rebuilding this as `{ x, y, width,
+                  // height }` — which is how it was written — threw all three away, so every side
+                  // drag landed in the editor as a plain resize. The gesture owns the patch; the
+                  // canvas applies it whole.
+                  if (meta?.patch) {
+                    updateElement(element.id, meta.patch, { transient: true });
+                    return;
+                  }
                   updateElement(
                     element.id,
                     { x: nx, y: ny, width: nw, height: nh },

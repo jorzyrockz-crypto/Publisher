@@ -15,6 +15,14 @@ export interface ResizeMeta {
   startWidth: number;
   startHeight: number;
   startFontSize?: number;
+  /**
+   * A crop's full patch, when this drag is a crop.
+   *
+   * A crop is not expressible as four numbers: it also carries `imageScale` and `panX`/`panY`, and
+   * dropping those is exactly what made side drags behave like resizes in the editor while the
+   * maths was right. So the gesture hands the whole patch over and the canvas applies it as-is.
+   */
+  patch?: Partial<ImageElement>;
 }
 
 interface SelectionBoxProps {
@@ -98,6 +106,14 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
     // press time, so a screenshot taken mid-drag cannot show the two behaviours half-applied.
     const cropping = cropsOnSide(element, handle);
 
+    // Declared before the crop branch reads any of them: the crop path falls back to these when a
+    // patch omits a field, and a `let` referenced above its declaration is a temporal-dead-zone
+    // crash rather than a wrong number.
+    let nextX = startX;
+    let nextY = startY;
+    let nextW = startW;
+    let nextH = startH;
+
     const handleMouseMove = (moveEvent: MouseEvent) => {
       const deltaX = (moveEvent.clientX - startMouseX) / zoom;
       const deltaY = (moveEvent.clientY - startMouseY) / zoom;
@@ -112,21 +128,16 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
           handle as CropSide,
           handle === 'e' || handle === 'w' ? deltaX : deltaY
         );
-        const next = croppedImage(element as ImageElement, frame, handle as CropSide, imageNatural);
+        const patch = croppedImage(element as ImageElement, frame, handle as CropSide, imageNatural);
         onResize(
-          Math.round(next.x ?? nextX),
-          Math.round(next.y ?? nextY),
-          Math.round(next.width ?? nextW),
-          Math.round(next.height ?? nextH),
-          { handle, startWidth: startW, startHeight: startH, startFontSize }
+          Math.round(patch.x ?? startX),
+          Math.round(patch.y ?? startY),
+          Math.round(patch.width ?? startW),
+          Math.round(patch.height ?? startH),
+          { handle, startWidth: startW, startHeight: startH, startFontSize, patch }
         );
         return;
       }
-
-      let nextX = startX;
-      let nextY = startY;
-      let nextW = startW;
-      let nextH = startH;
 
       if (handle.includes('e')) {
         nextW = Math.max(20, startW + deltaX);
