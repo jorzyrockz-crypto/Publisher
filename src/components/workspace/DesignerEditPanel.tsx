@@ -515,7 +515,8 @@ export const DesignerEditPanel: React.FC = () => {
   const qr = primary?.type === 'qr' ? (primary as QRElement) : null;
   /**
    * The shape in hand. `ShapePanel` owns all of it — geometry, paint, outline, shadow and glow, label, and the
-   * diagram step — so the Inspector's "Shape Formatting" card is now a duplicate rather than the only way in.
+   * diagram step — and it is the only place a shape is formatted: the Inspector's shape card is deleted, and
+   * the canvas bar's Effects button opens this panel on its Effects card.
    */
   const shape = primary?.type === 'shape' ? (primary as ShapeElement) : null;
 

@@ -421,7 +421,7 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     surface: 'Edit drawer (one shape selected)',
     designer: { file: 'src/components/workspace/ShapePanel.tsx', symbol: 'ShapePanel' },
     origin: 'Inspector · Case 3 (Shape Formatting)',
-    note: 'Step 4 of docs/inspector-map.md. The eighteen glyphs fit in one grid instead of a floating dropdown, so swapping a shape is one press. Paint, gradient end, frame, pattern ink, both grounds, the centre label and the glow each open the Smart Colour panel on a role of their own — pointing them all at `fill` would have written fillColor and changed nothing visible. Drop shadow, outer glow and the connected diagram step are here too, so the Inspector card is a duplicate that can be deleted.',
+    note: 'Step 4 of docs/inspector-map.md. The eighteen glyphs fit in one grid instead of a floating dropdown, so swapping a shape is one press. Paint, gradient end, frame, pattern ink, both grounds, the centre label and the glow each open the Smart Colour panel on a role of their own — pointing them all at `fill` would have written fillColor and changed nothing visible. Drop shadow, outer glow and the connected diagram step are here too, and the Inspector card is deleted: the canvas bar’s Effects button opens this panel, scrolled to its Effects card, for a selected shape.',
   },
   {
     id: 'batch-pictures',

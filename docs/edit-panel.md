@@ -46,7 +46,7 @@ first, and every keystroke is an undo step. The arrows step and commit at once.
 
 ## The Inspector is now "Advanced"
 
-The legacy right-hand panel (5,376 lines) still holds the long tail: text effects, precise padding, per-side
+The legacy right-hand panel (about 3,400 lines, down from 5,376) still holds the long tail: text effects, precise padding, per-side
 margins, print checks, the page-cost readout. It is reachable from the drawer's footer
 (**Advanced**), and **Design ideas** sits beside it — both deliberate, neither automatic. Nothing in the Edit
 drawer opens the right panel on its own; a panel that follows the selection is a panel you have to close again
@@ -81,12 +81,21 @@ Inspector once its replacement is in and used:
    `glow` joined `fill` and `stroke` as real `ShapeColourRole`s, because the panel writes one named field per role
    and pointing "pattern ink" at `fill` would have written `fillColor` and changed nothing visible. The colour
    panel only tabs the colours a shape is wearing, so a solid shows three tabs rather than eight. The Inspector's
-   "Shape Formatting" card is untouched and is now a duplicate: `check:inspector-map` holds the drawer to writing
-   every field that card writes, which is what makes deleting it the next, separate step.
-7. **Done — retired:** the Inspector's table and QR cards are deleted, not disabled. `TablePanel` and `QrPanel`
-   cover every control those cards had, and two live copies of "Banded Rows" was the exact problem the
-   migration exists to fix. `check:inspector-map` now asserts the headings are *gone* rather than merely
-   present in a range, so a copy left behind fails the build. That is 270 lines off the Inspector.
+   "Shape Formatting" card was kept as a duplicate for the length of this step — `check:inspector-map` held the
+   drawer to writing every field it wrote — and is deleted in step 7.
+7. **Done — retired:** the Inspector's table, QR and shape cards are deleted, not disabled. `TablePanel`,
+   `QrPanel` and `ShapePanel` cover every control those cards had, and two live copies of "Banded Rows" — or of
+   "Drop shadow" — was the exact problem the migration exists to fix. `check:inspector-map` now asserts the
+   headings are *gone* rather than merely present in a range, so a copy left behind fails the build. That is 270
+   lines off the Inspector for the table and QR cards and another 818 for the shape card, which took the panel
+   from 4,271 lines to 3,448. The shape card cost one more change than the others did. The canvas bar's
+   **Effects** button opened the Inspector for every kind of element, and for a shape that would now be a panel
+   with nothing of the shape's in it — so for a single shape it opens the Edit drawer instead, closing any Smart
+   Colour, text or collage pane that was standing in for it, and scrolls to the Effects card
+   (`revealDrawerCard`) rather than stopping at the top of a long panel. And with no Inspector copy left to
+   compare against, the parity check became a coverage one: every field of `ShapeElement` needs a control in the
+   panel or a stated reason it has none, so a control that quietly disappears from the drawer fails the build
+   instead of going unnoticed.
 8. **Done:** multi-selection — two panels. `BatchPicturePanel` (two or more pictures): crop to one ratio, one
    filter, one BorderArt, export as a single PNG, match them to one size. `BatchArrangePanel` (any selection):
    group opacity, layer order, clip to a shape. Every press is one `updateElementsBatch` map, so a batch is one
@@ -107,13 +116,18 @@ the registry and the code cannot drift apart silently.
 - The drawer is 296 px wide: it fits two numeric fields across, not four. A per-side margin editor lands here when
   there is room for it.
 - The Inspector still duplicates page margins and view; both write the same state, so they cannot disagree, but
-  two homes for one control is exactly what step 2 above is for. The same goes for the whole shape card now.
+  two homes for one control is exactly what step 2 above is for.
 - Drop shadow and outer glow stack on screen, but the exporter (`canvasRenderer.ts`) draws the shadow *or* the
-  glow — the shadow wins — so a shape with both switched on loses its glow in a PNG or PDF. The Inspector's
-  switches already behaved that way; the drawer exposes the same state and does not change the renderer.
-- The canvas bar's **Effects** button still opens the Inspector for a shape, because the shape card is still
-  there. Deleting the card means re-pointing that button at the drawer first, the way the bar already hands
-  pictures to the Picture panel — otherwise it opens an Inspector with no shape card in it.
+  glow — the shadow wins — so a shape with both switched on loses its glow in a PNG or PDF. They also export
+  *smaller* than they look: a canvas shadow's blur and offset are in device pixels and ignore the export's
+  scale, so a 20 px shadow reaches 21 px at 1×, 10.5 px at 2× (the PDF) and 6.6 px at the default 3.125× PNG —
+  measured through the real exporter, for a shape. WordArt compensates for this; the image and sticker paths
+  use the same fixed pixel values as the shape path does. The old Inspector card behaved identically, and the
+  drawer exposes the same state without changing the renderer.
+- The canvas bar's **Effects** button opens the drawer for a single shape, but it still opens the Inspector for a
+  table or a QR code, whose Inspector cards went in step 7 — it lands on the common geometry block and nothing
+  of theirs. Handing those two to their own drawer panels is the same few lines as the shape's, and has not
+  been done.
 - No browser here: the mode split, the wiring and the arithmetic are checked; how the panel *looks* with a
   long layer name in it is not.
 - The picture panel is 296 px wide, so its seven tone sliders are stacked, and five cards is a long scroll in a

@@ -1,7 +1,8 @@
 /**
  * What still needs the Inspector, element by element.
  *
- * `PropertiesPanel.tsx` is 5,376 lines and `DesignerEditPanel.tsx` is 895. The drawer is meant to grow and the
+ * `PropertiesPanel.tsx` was 5,376 lines when this map was written and `DesignerEditPanel.tsx` was 895; the one has
+ * shrunk to roughly 3,400 and the other grown past 990. The drawer is meant to grow and the
  * Inspector is meant to shrink, but "move the next thing across" needs an answer to *which* thing — and the
  * honest answer changes with the element: page basics are already in the drawer twice, a picture has nothing
  * on the left at all, and a table has one card on the right and no home anywhere else.
@@ -39,6 +40,9 @@ const SHAPE_PANEL = readFile(new URL('../src/components/workspace/ShapePanel.tsx
 const TYPES_SRC = readFile(new URL('../src/types/publisher.ts', import.meta.url), 'utf8');
 const BATCH_PICTURE = readFile(new URL('../src/components/workspace/BatchPicturePanel.tsx', import.meta.url), 'utf8');
 const BATCH_ARRANGE = readFile(new URL('../src/components/workspace/BatchArrangePanel.tsx', import.meta.url), 'utf8');
+const CONTEXT_BAR = readFile(new URL('../src/components/workspace/DesignerContextBar.tsx', import.meta.url), 'utf8');
+const REVEAL = readFile(new URL('../src/utils/revealDrawerCard.ts', import.meta.url), 'utf8');
+const DRAWER_CARD_SRC = readFile(new URL('../src/components/workspace/DrawerCard.tsx', import.meta.url), 'utf8');
 const APP = readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const TEXT_PANE = readFile(new URL('../src/components/canvas/TextControlsPanel.tsx', import.meta.url), 'utf8');
 const PANEL_LINES = PANEL.split('\n');
@@ -86,7 +90,7 @@ const CASES = [
   {
     id: 'multi',
     element: 'Several selected',
-    range: [516, 1012],
+    range: [505, 1001],
     probe: 'Multi-Picture Tools',
     owns: [
       'Export selection as a transparent PNG',
@@ -109,7 +113,7 @@ const CASES = [
   {
     id: 'page',
     element: 'Page (nothing selected)',
-    range: [1007, 1213],
+    range: [996, 1202],
     probe: 'Seamless Background Pattern Generator',
     // Only what the drawer should not own: the print pre-flight, brand kit management, and the gradient and
     // pattern libraries. Size, orientation, margin presets and fill are the drawer's now — this card used to
@@ -132,7 +136,7 @@ const CASES = [
   {
     id: 'text',
     element: 'Text',
-    range: [1214, 2719],
+    range: [1203, 2708],
     probe: 'Tab stops with leaders',
     owns: [
       'Character / Paragraph / Effects switcher',
@@ -167,12 +171,14 @@ const CASES = [
   {
     id: 'shape',
     element: 'Shape',
-    range: [2720, 3538],
+    // The card is deleted, not emptied — about 800 lines. `ShapePanel` writes every field it wrote (the parity
+    // check below held it to that until the day the card went), and `retired` turns the usual "the probe is
+    // still there" check into "it stayed gone".
+    retired: 'Shape Formatting',
+    range: null,
     probe: 'Wavy Side Edge',
-    // Step 4, finished: the drawer writes every field this card writes, so the Inspector is no longer the only
-    // home for any of it. The card itself is deliberately still here, unchanged, as a duplicate — deleting it is
-    // a step of its own. That deletion is recorded by giving this entry `retired:` (the way the table and QR
-    // entries have it), which turns the probe check into "it stayed gone" and switches the field-parity check off.
+    // Step 4, finished and cut over. The canvas bar's Effects button opens the drawer for a shape now, on its
+    // Effects card, so nothing still sends a shape's owner to the right-hand panel for a shape's own controls.
     owns: [],
     moved: [
       'Fill and frame colour (Smart Colour panel)',
@@ -197,7 +203,7 @@ const CASES = [
   {
     id: 'sticker',
     element: 'Sticker',
-    range: [3539, 3938],
+    range: [2716, 3115],
     probe: 'Double Contour Ring',
     owns: [
       'Die-cut contour border',
@@ -212,7 +218,7 @@ const CASES = [
   {
     id: 'image',
     element: 'Picture',
-    range: [3939, 4110],
+    range: [3116, 3287],
     probe: 'PrintResolution element',
     owns: [
       'Print resolution at the placed size',
@@ -278,7 +284,7 @@ const CASES = [
   {
     id: 'common',
     element: 'Any selection',
-    range: [4111, 4272],
+    range: [3288, 3449],
     probe: 'Blend Mode',
     // Step 5: opacity and layer order are here now; blend mode and rotation stay.
     owns: ['Blend mode'],
@@ -645,10 +651,16 @@ check(
   `no button for: ${Object.keys(ROLE_FIELD).filter((role) => !usedRoles.includes(role)).join(', ') || '—'}`
 );
 
-// The check that makes deleting the Inspector's card safe: every field of a shape that the card writes is a
-// field this panel can write too. "Writes" is read narrowly — a key inside an `updateElement(` / `patch(` call,
-// or the field a colour role maps to — because `label` is also a prop name on the panel's own Slider, and
-// counting that would hide the one real write. It is skipped once the card is retired: nothing to compare.
+// Until the Inspector's card was deleted, this was a *parity* check: every field of a shape that the card wrote
+// had to be a field this panel could write too, which is what made deleting the card safe. With the card gone
+// there is nothing to compare against, so the question changes from "does the drawer do what the card did" to
+// "does the drawer do everything a shape can be asked to do" — and the answer has to survive someone adding a
+// field to `ShapeElement` and forgetting that a field with no control is a field nobody can change.
+//
+// "Writes" is read narrowly — a key inside an `updateElement(` / `patch(` call, or the field a colour role maps
+// to — because `label` is also a prop name on the panel's own Slider, and counting that would hide the one real
+// write. (The parity version of this check, and the mutation test that proved it could fail, are in the history
+// of this file.)
 const callArguments = (source, callee) => {
   const found = [];
   const open = new RegExp(`\\b${callee}\\(`, 'g');
@@ -675,27 +687,76 @@ const fieldsWritten = (source, ...callees) => {
 };
 const SHAPE_TYPE = TYPES_SRC.slice(TYPES_SRC.indexOf('export interface ShapeElement'));
 const SHAPE_FIELDS = [...SHAPE_TYPE.slice(0, SHAPE_TYPE.indexOf('\n}')).matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
-const shapeCase = CASES.find((entry) => entry.id === 'shape');
-if (!shapeCase.retired) {
-  const [from, to] = shapeCase.range;
-  const card = PANEL_LINES.slice(from - 1, to).join('\n');
-  const cardWrites = [...fieldsWritten(card, 'updateElement')].filter((field) => SHAPE_FIELDS.includes(field));
-  const panelWrites = new Set([
-    ...fieldsWritten(SHAPE_PANEL, 'patch', 'updateElement'),
-    ...usedRoles.map((role) => ROLE_FIELD[role]),
-  ]);
-  const missing = cardWrites.filter((field) => !panelWrites.has(field));
-  check(
-    'the shape panel writes every shape field the Inspector card writes',
-    missing.length === 0,
-    `the card writes these and the panel does not: ${missing.join(', ')}`
-  );
-  check(
-    '…and that comparison read the card (a scan that finds nothing proves nothing)',
-    SHAPE_FIELDS.length >= 30 && cardWrites.length >= 20,
-    `${SHAPE_FIELDS.length} shape fields, ${cardWrites.length} written by the card`
-  );
-}
+// The fields no panel is meant to write, and why. This list is short on purpose: a field belongs here only if a
+// number box for it would be wrong or has never existed — not because nobody got round to it.
+const NOT_A_PANEL_SETTING = {
+  type: 'the discriminant, not a setting',
+  adjustValue: 'the yellow handle on the canvas drags it — a number box would fight the drag',
+  mergeOp: 'the record of a boolean operation (Arrange, or the bar for several shapes)',
+  mergedPath: 'the baked result of that operation',
+  mergedBaseWidth: 'the frame the baked path was drawn for',
+  mergedBaseHeight: 'the frame the baked path was drawn for',
+  mergedParts: 'the pieces the baked path was made from',
+  shadowColor: 'set by templates only — no control, here or in the old card, has ever offered it (a known gap)',
+  shadowBlur: 'set by templates only — no control, here or in the old card, has ever offered it (a known gap)',
+};
+const panelWrites = new Set([
+  ...fieldsWritten(SHAPE_PANEL, 'patch', 'updateElement'),
+  ...usedRoles.map((role) => ROLE_FIELD[role]),
+]);
+const noControl = SHAPE_FIELDS.filter((field) => !panelWrites.has(field) && !(field in NOT_A_PANEL_SETTING));
+check(
+  'every shape field has a control in the shape panel, or a stated reason it has none',
+  noControl.length === 0,
+  `no control writes: ${noControl.join(', ')} — add one to ShapePanel, or list the field in NOT_A_PANEL_SETTING with why`
+);
+check(
+  '…and nothing on that list is secretly written by the panel (a stale reason is a wrong reason)',
+  Object.keys(NOT_A_PANEL_SETTING).every((field) => SHAPE_FIELDS.includes(field) && !panelWrites.has(field)),
+  Object.keys(NOT_A_PANEL_SETTING).filter((field) => !SHAPE_FIELDS.includes(field) || panelWrites.has(field)).join(', ')
+);
+check(
+  '…and that comparison read the panel (a scan that finds nothing proves nothing)',
+  SHAPE_FIELDS.length >= 30 && panelWrites.size >= 20,
+  `${SHAPE_FIELDS.length} shape fields, ${panelWrites.size} written by the panel`
+);
+
+// The way into the drawer. Deleting the card means nothing on the Inspector side answers "Effects" for a shape,
+// so the canvas bar has to hand a shape to the drawer — and to the card that answers it, because a button with
+// that name that stops at the top of a long panel has not done what it said. The attribute the card writes and
+// the attribute the bar looks for are spelled in two files; this is what keeps them one word.
+check(
+  'the canvas bar hands a single shape to the drawer, not to the Inspector',
+  /onClick=\{isSingleShape \? openShapeEffects : toggleEffectsInspector\}/.test(CONTEXT_BAR) &&
+    /const openShapeEffects = \(\) => \{[\s\S]{0,700}requestStudioPanel\('edit'\)[\s\S]{0,200}revealDrawerCard\(SHAPE_EFFECTS_CARD\)/.test(
+      CONTEXT_BAR
+    ),
+  'with the Inspector card deleted, an Effects button that opens the Inspector opens a panel with no shape controls in it'
+);
+check(
+  '…after closing any pane that stands in for the Edit pane',
+  /const openShapeEffects = \(\) => \{\s*closeColourControl\(\);\s*closeTextControl\(\);\s*closeCollageControl\(\);/.test(
+    CONTEXT_BAR
+  ),
+  'Smart Colour replaces the Edit pane while it is open; asking for the Edit pane behind it shows nothing'
+);
+check(
+  'the Effects card carries the id the bar asks for',
+  /<Card\s+id=\{SHAPE_EFFECTS_CARD\}\s+title="Effects"/.test(SHAPE_PANEL) &&
+    /export const SHAPE_EFFECTS_CARD = '([\w-]+)'/.test(REVEAL),
+  'the bar reveals a card by id; a card without it is a button that scrolls nowhere'
+);
+check(
+  'the card id is written and read as the same attribute',
+  /data-drawer-card=\{id\}/.test(DRAWER_CARD_SRC) && /export const DRAWER_CARD_ATTR = 'data-drawer-card'/.test(REVEAL),
+  'DrawerCard writes it, revealDrawerCard looks for it — one spelling, two files'
+);
+check(
+  'revealing a card scrolls the drawer, not every ancestor',
+  !/scrollIntoView/.test(REVEAL.replace(/\/\*[\s\S]*?\*\//g, '')),
+  'scrollIntoView also moves overflow:hidden shells, which a user cannot'
+);
+
 // The element, not the word: the file's doc comment says why it avoids the popover.
 check(
   'the shape panel never opens a colour popover',
@@ -735,11 +796,10 @@ const render = () => {
   );
   lines.push('in the drawer must still be there by symbol. Edit the script, not this file.');
   lines.push('');
-  lines.push('The short version: **tables and QR codes are done — the drawer owns them outright.** Pictures have');
-  lines.push('a home now (crop, mask, style, tone, finish); what is left on the right is sheet-scale and gesture work.');
-  lines.push('Text still needs the Inspector for most of its typography, and a sticker for everything past its');
-  lines.push('colour. The page and plain objects are covered by the left drawer already, and so is a shape from end to');
-  lines.push('end — its Inspector card is a duplicate now, not the only way in.');
+  lines.push('The short version: **tables, QR codes and shapes are done — the drawer owns them outright.** Pictures');
+  lines.push('have a home now (crop, mask, style, tone, finish); what is left on the right is sheet-scale and gesture');
+  lines.push('work. Text still needs the Inspector for most of its typography, and a sticker for everything past its');
+  lines.push('colour. The page and plain objects are covered by the left drawer already.');
   lines.push('');
 
   lines.push('## Where each section should live');
@@ -777,7 +837,7 @@ const render = () => {
   const verdict = [
     ['Page', 'yes, for setup', 'gradients, patterns, brand kit card, per-side margins'],
     ['Text', 'half — typography is here', 'case/OpenType, script, drop cap, text effects, curved text, WordArt presets, frame'],
-    ['Shape', 'yes — geometry, paint, outline, shadow, glow, label, diagram steps', 'nothing — the Inspector card is a duplicate, waiting to be deleted'],
+    ['Shape', 'yes — geometry, paint, outline, shadow, glow, label, diagram steps', 'nothing — the Inspector card is retired, and the canvas bar’s Effects button opens the drawer'],
     ['Picture', 'source, crop, mask, fit/zoom/pan, outline, BorderArt, style, tone, shadow', 'print resolution, Smart Recolour'],
     ['Table', 'yes', 'nothing — the Inspector card is retired'],
     ['QR', 'yes', 'nothing — the Inspector card is retired, size and position are the drawer’s too'],
@@ -810,9 +870,11 @@ const render = () => {
   lines.push('   version pointed “pattern ink” at `fill`, which writes `fillColor` and would have looked live while');
   lines.push('   changing nothing visible.');
   lines.push('');
-  lines.push('   The Inspector’s “Shape Formatting” card is deliberately still there, unchanged, so it is a');
-  lines.push('   duplicate now. `check:inspector-map` holds the drawer to writing every field that card writes, which');
-  lines.push('   is what makes deleting it the next, separate step: mark the entry `retired` and that check stands down.');
+  lines.push('   **Cut over.** The Inspector’s shape card — about 800 lines — is deleted, not hidden. Before it went,');
+  lines.push('   `check:inspector-map` held the drawer to writing every field that card wrote; now the same script holds');
+  lines.push('   the card *gone*, and asks every field of a shape for a control in the drawer (or a stated reason it has');
+  lines.push('   none). The canvas bar’s Effects button, which used to open the Inspector, opens the drawer on the');
+  lines.push('   shape’s Effects card instead — the way it already hands a batch of pictures to the Picture panel.');
   lines.push('5. ~~**Multi-selection**~~ — **done** (`BatchPicturePanel.tsx`, `BatchArrangePanel.tsx`): crop the');
   lines.push('   batch to one ratio, one filter, one BorderArt, export as a single PNG, match every picture to one');
   lines.push('   size; and for any selection at all, group opacity, layer order and clip-to-shape. Colour stays');

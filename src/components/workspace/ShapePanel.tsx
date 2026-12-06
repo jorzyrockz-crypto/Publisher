@@ -4,6 +4,7 @@ import { usePublisher } from '../../context/PublisherContext';
 import { SHAPE_CATALOG } from '../../utils/shapePaths';
 import { PATTERN_CATALOG } from '../../utils/patternGenerator';
 import { GRADIENT_SWATCHES } from '../../constants/gradientSwatches';
+import { SHAPE_EFFECTS_CARD } from '../../utils/revealDrawerCard';
 import { ShapePreviewIcon } from '../common/ShapePreviewIcon';
 import { DrawerCard as Card } from './DrawerCard';
 import { drawerChip as CHIP } from '../../constants/drawerStyles';
@@ -19,7 +20,7 @@ import type { BackgroundPatternType, ShapeElement } from '../../types/publisher'
  * centre label all lived in the Inspector — a panel that starts collapsed, so "make this a hexagon" meant
  * opening something.
  *
- * This is now the whole of the Inspector's "Shape Formatting" card:
+ * This is everything the Inspector's shape card did, and now the only place a shape is formatted:
  *
  *   · **Shape** — the eighteen catalogue glyphs, as glyphs. The Inspector draws them in a 3-column floating
  *     dropdown; in a drawer, width is the scarce thing and height is free, so a 6-column grid can show the
@@ -32,14 +33,15 @@ import type { BackgroundPatternType, ShapeElement } from '../../types/publisher'
  *     over because they are the fastest way to a finished-looking shape.
  *   · **Effects** — drop shadow and outer glow (its colour and size). The last things only the Inspector could
  *     do to a shape. The quick styles above already switch them on from this panel, so it has to be able to
- *     switch them off again without applying a different style.
+ *     switch them off again without applying a different style. This is the card the canvas bar's Effects
+ *     button lands on (`SHAPE_EFFECTS_CARD`, through `revealDrawerCard`).
  *   · **Edge and label** — the wavy side edge for rectangles, the corner radius for rounded rectangles, and
  *     the centre label.
  *   · **Diagram** — one press adds the next step, joined to this one by a connector that follows both.
  *
- * The Inspector's card is still there, unchanged, writing the same fields through the same `updateElement`, so
- * the two cannot disagree. It is a duplicate now, waiting to be deleted deliberately: `check:inspector-map`
- * holds this panel to writing every field that card writes, which is what makes the deletion safe.
+ * The Inspector's card is deleted, not hidden. Before it went, `check:inspector-map` held this panel to writing
+ * every field that card wrote; now the same check holds the card *gone*, so a second live copy of "Drop
+ * shadow" cannot grow back. What is left here is checked by symbol — see `SHAPE_COVERAGE` in that script.
  *
  * Where a field is unset, the panel shows what the renderers draw — see `UNSET`. A control that opens at a
  * value the canvas is not using is worse than a missing control.
@@ -564,6 +566,7 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
       </Card>
 
       <Card
+        id={SHAPE_EFFECTS_CARD}
         title="Effects"
         hint="Both follow the shape's outline, so they suit a star as well as a box."
       >

@@ -7,6 +7,7 @@ import { useCollageSelection } from '../../hooks/useCollageSelection';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import type { ImageElement, ShapeElement, TableElement, QRElement } from '../../types/publisher';
 import { TABLE_THEMES } from '../../constants/tableThemes';
+import { revealDrawerCard, SHAPE_EFFECTS_CARD } from '../../utils/revealDrawerCard';
 import {
   ArrowUp,
   ArrowDown,
@@ -48,6 +49,9 @@ export const DesignerContextBar: React.FC = () => {
     isRightPanelOpen,
     setIsRightPanelOpen,
     openColourControl,
+    closeColourControl,
+    closeTextControl,
+    closeCollageControl,
     setRightPanelTab,
     requestStudioPanel,
     updateElement,
@@ -128,6 +132,23 @@ export const DesignerContextBar: React.FC = () => {
   const toggleEffectsInspector = () => {
     setRightPanelTab('inspector');
     setIsRightPanelOpen(!isRightPanelOpen);
+  };
+
+  /**
+   * A shape's effects are in the Edit drawer — the Inspector's shape card is deleted, so opening the Inspector
+   * for one would land on nothing it came for. The way pictures are handed to the Picture panel, a shape is
+   * handed to its own panel, and the drawer is scrolled to the Effects card because a button with that name
+   * that stops at the top of a long panel has not done what it said.
+   *
+   * A nested pane (Smart Colour, text, collage) stands in for the Edit pane while it is open, so it is closed
+   * first: otherwise the click would ask for a panel that is hidden behind the one that is showing.
+   */
+  const openShapeEffects = () => {
+    closeColourControl();
+    closeTextControl();
+    closeCollageControl();
+    requestStudioPanel('edit');
+    revealDrawerCard(SHAPE_EFFECTS_CARD);
   };
 
   const handleReplaceImage = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -375,8 +396,10 @@ export const DesignerContextBar: React.FC = () => {
         </>
       )}
 
-      {/* Keep the existing Effects entry for non-picture selections. For an image batch, this same
-          toolbar position opens the batch Picture Panel instead of sending users to the old Inspector. */}
+      {/* The Effects entry for non-picture selections. For an image batch, this same toolbar position opens the
+          batch Picture Panel instead of sending users to the old Inspector, and for a single shape it opens the
+          Edit drawer on its Effects card for the same reason: that is where the shape's controls are now. Text,
+          tables and QR codes still go to the Inspector. */}
       {isImageBatch ? (
         <button
           type="button"
@@ -390,13 +413,13 @@ export const DesignerContextBar: React.FC = () => {
       ) : !isPicturePanelImage && (
         <button
           type="button"
-          onClick={toggleEffectsInspector}
+          onClick={isSingleShape ? openShapeEffects : toggleEffectsInspector}
           className={`flex items-center gap-1.5 px-3 min-h-[36px] rounded-[10px] border text-xs font-semibold transition cursor-pointer whitespace-nowrap touch-manipulation ${
-            isRightPanelOpen
+            isRightPanelOpen && !isSingleShape
               ? 'border-[#6e56cf] bg-[#efeafd] text-[#5c4bb8]'
               : 'border-[#6e56cf]/70 bg-white hover:bg-[#f4f2ff] text-[#5c4bb8]'
           }`}
-          title="Toggle Effects & Full Inspector"
+          title={isSingleShape ? 'Effects — shadow and glow, in the Edit panel' : 'Toggle Effects & Full Inspector'}
         >
           <Sparkles size={14} />
           <span>Effects</span>
