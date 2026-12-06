@@ -25,6 +25,9 @@ export const DRAWER_CARD_ATTR = 'data-drawer-card';
 /** The shape panel's Effects card — the one the canvas bar's Effects button asks for. */
 export const SHAPE_EFFECTS_CARD = 'shape-effects';
 
+/** The text panel's Effects card — the same button's answer for a text box. */
+export const TEXT_EFFECTS_CARD = 'text-effects';
+
 const FRAMES_TO_WAIT = 40;
 /** A little air above the card's label, so it reads as the top of what you landed on rather than touching the edge. */
 const BREATHING_ROOM = 12;

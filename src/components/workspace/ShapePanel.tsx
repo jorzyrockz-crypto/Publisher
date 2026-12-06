@@ -7,7 +7,8 @@ import { GRADIENT_SWATCHES } from '../../constants/gradientSwatches';
 import { SHAPE_EFFECTS_CARD } from '../../utils/revealDrawerCard';
 import { ShapePreviewIcon } from '../common/ShapePreviewIcon';
 import { DrawerCard as Card } from './DrawerCard';
-import { drawerChip as CHIP } from '../../constants/drawerStyles';
+import { drawerChip as CHIP, drawerSwatch as swatchStyle } from '../../constants/drawerStyles';
+import { DrawerSlider as Slider } from './DrawerSlider';
 import type { GradientSwatch } from '../../constants/gradientSwatches';
 import type { ShapeColourRole } from '../../types/colourControl';
 import type { BackgroundPatternType, ShapeElement } from '../../types/publisher';
@@ -116,40 +117,6 @@ const QUICK_STYLES: { name: string; bg: string; border: string; apply: Partial<S
     apply: { fillType: 'linear-gradient', fillColor: '#facc15', gradientColor2: '#b45309', gradientAngle: 135, strokeColor: '#92400e', strokeWidth: 2, shadow: true, glow: false },
   },
 ];
-
-/** `transparent` is a real fill, so its swatch is a checkerboard — the same one the Smart Colour panel draws. */
-const CHECKER = 'repeating-conic-gradient(#e5e9ee 0% 25%, #ffffff 0% 50%) 50% / 6px 6px';
-const swatchStyle = (colour: string): React.CSSProperties =>
-  colour === 'transparent' ? { background: CHECKER } : { backgroundColor: colour };
-
-const Slider: React.FC<{
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step?: number;
-  format: (value: number) => string;
-  resetTo: number;
-  onChange: (value: number) => void;
-}> = ({ label, value, min, max, step = 1, format, resetTo, onChange }) => (
-  <div>
-    <div className="mb-0.5 flex justify-between text-[10px] font-semibold text-[#4a5661]">
-      <span>{label}</span>
-      <span className="tabular-nums text-[#161a22]">{format(value)}</span>
-    </div>
-    <input
-      type="range"
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      onChange={(event) => onChange(Number(event.target.value))}
-      onDoubleClick={() => onChange(resetTo)}
-      aria-label={label}
-      className="w-full cursor-pointer accent-[#6e56cf]"
-    />
-  </div>
-);
 
 /**
  * One colour, one button, one Smart Colour role. A colour in a drawer is never a popover — the panel is the
