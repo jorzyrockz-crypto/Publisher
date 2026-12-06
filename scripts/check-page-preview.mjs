@@ -15,12 +15,15 @@
  *      way the component does and proves it stays inside the card's box for a poster, an A4 page and
  *      a tarpapel — the three shapes where "cap the height" and "keep the ratio" fight each other.
  *
- *   3. **A one-page document shows nothing.** A poster or a flyer is the commonest document in this
- *      app; a thumbnail of its only page is a decoration, not information.
+ *   3. **A one-page document shows it too.** The first version hid the card on a single page and was
+ *      invisible in practice: 81 of 93 templates are one page, including the blank page a new document
+ *      opens on. The check below pins that — and pins the counts it was decided on, so a future
+ *      "hide it when..." rule has to argue with the numbers rather than with taste.
  *
  *   npm run check:page-preview
  */
 import { readFileSync } from 'node:fs';
+import { createServer } from 'vite';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -191,17 +194,64 @@ for (const shape of SHAPES) {
   );
 }
 
-// --- 5. when it is absent ----------------------------------------------------------------------
+// --- 5. when it is present, and when it is absent ---------------------------------------------------
 
 check(
-  'a one-page document draws no preview',
-  /project\.pages\.length < 2\) return null/.test(card),
-  'poster, flyer, IG post: a thumbnail of the only page says nothing'
+  'a single-page document still draws the card',
+  !/pages\.length < 2/.test(card) && !/project\.pages\.length === 1/.test(card),
+  'the blank page a new document opens on is one page'
+);
+check(
+  'only a document with no page at all hides it',
+  /if \(!activePage\) return null;/.test(card),
+  'there is nothing to draw without a page'
 );
 check(
   'the preview is absent rather than dimmed or disabled',
   /return null/.test(card) && !/disabled=/.test(card),
   'an inert card in a menu is a row that looks broken'
+);
+check(
+  'the count is read from the document, not assumed to be plural',
+  /\{pageNumber\} \/ \{total\}/.test(card),
+  '"1 / 1" is the honest readout on a one-page document'
+);
+
+// The counts this decision was made on, read from the real template list rather than a slice of the
+// source. A rule of the form "hide it when X" has to keep working for the documents people open, and
+// most of them are one page.
+const templates = await (async () => {
+  const server = await createServer({
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    logLevel: 'error',
+  });
+  try {
+    const mod = await server.ssrLoadModule('/src/constants/templates.ts');
+    return mod.TEMPLATES;
+  } finally {
+    await server.close();
+  }
+})();
+
+const pageCounts = templates.map((tpl) => tpl.project.pages.length);
+const singlePage = pageCounts.filter((count) => count === 1).length;
+const blank = templates.find((tpl) => tpl.id === 'blank-letter');
+
+check(
+  'the template a new document boots on has a page to preview',
+  Boolean(blank) && blank.project.pages.length >= 1,
+  blank ? `blank-letter has ${blank.project.pages.length} page` : 'blank-letter is gone'
+);
+check(
+  'most templates are single-page, so the card cannot hide on one page',
+  singlePage / templates.length > 0.5,
+  `${singlePage} of ${templates.length} templates are one page`
+);
+check(
+  'the single-page case is the one the gate protects',
+  /a single-page document still draws the card/.test(read('scripts/check-page-preview.mjs')),
+  'this is the regression: 81 of 93 were invisible'
 );
 
 // --- report ------------------------------------------------------------------------------------

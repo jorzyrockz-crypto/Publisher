@@ -29,9 +29,12 @@ const CARD_MAX_HEIGHT = 152;
  *      do anything about the page you just recognised. A preview you cannot act on is a decoration
  *      in a menu that only has room for controls.
  *
- *   3. **One page, no preview.** A poster, a flyer, an Instagram post — the app's most common
- *      documents are one page long, and a thumbnail of the only page says nothing. The card hides
- *      itself rather than making the menu taller for nothing.
+ *   3. **It shows on one page too.** The first version hid itself when a document had a single page,
+ *      on the reasoning that a preview of the only page says nothing. That was wrong by the numbers:
+ *      81 of the app's 93 templates are one page, including the blank page a new document opens on —
+ *      so the card was invisible in almost every session, which reads as a feature that does not
+ *      exist. On one page it still earns its place, because it answers "is my page still empty" and
+ *      the drawer it opens is where you add the second page.
  */
 export const PagePreviewCard: React.FC<{
   /** Called after the press, so the menu the card sits in can fold away behind the drawer it opened. */
@@ -39,8 +42,9 @@ export const PagePreviewCard: React.FC<{
 }> = ({ onOpenPages }) => {
   const { activePage, project, requestStudioPanel } = usePublisher();
 
-  // One page is not a choice. Hide entirely — not a dimmed card, not a placeholder.
-  if (!activePage || project.pages.length < 2) return null;
+  // Only a document with no page at all has nothing to show. A single-page document still does: it is
+  // what most of this app's documents are.
+  if (!activePage) return null;
 
   const page = activePage;
   const rawScale = CARD_WIDTH / page.width;

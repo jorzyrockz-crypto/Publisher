@@ -169,5 +169,9 @@ Still open, and worth a look before this is called done:
 - **Toggle vs. always-open.** The press currently *toggles* — if Pages is already open it closes, because
   it goes through the same handler as the rail tab. "Always open" may be the better promise for a door.
 - **Name length.** Truncation at `#8a8fa3`-weight 10 px holds about 18 characters. Long page names clip.
-- **Where it disappears.** Only on a one-page document. An argument can be made for hiding it in `artboard`
-  and `spread` views too, where every page is already on screen.
+- **Where it disappears.** Now only on a document with no page at all. The first build also hid it on a
+  single page — which turned out to hide it in nearly every session, because **81 of 93 templates are one
+  page** and the blank page a new document boots on (`blank-letter`) is one of them. The gate now reads the
+  real template list and fails if the card hides on one page again.
+- **Hiding in `artboard` and `spread` views.** Still an open question — every page is already on screen
+  there, though the preview also tells you *which* one is active, which the artboard does less clearly.
