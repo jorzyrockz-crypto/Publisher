@@ -156,9 +156,11 @@ check('the art ships no second render', (() => {
   // Counted from the source rather than by importing it: this script runs without the TypeScript loader, and
   // the release module's own imports are extensionless.
   const source = readFileSync('src/constants/whatsNewRelease.ts', 'utf8');
-  // The frozen December release is the boundary: only group declarations after it belong to this patch.
-  const currentStart = source.indexOf('const RELEASE_2026_12:');
-  const current = source.slice(currentStart, source.indexOf('export const CURRENT_RELEASE'));
+  // The boundary is the most recent *frozen* release before `CURRENT_RELEASE`, found rather than hard-coded:
+  // pinning a release id here meant the next patch silently measured the previous release's banners too.
+  const currentEnd = source.indexOf('export const CURRENT_RELEASE');
+  const currentStart = source.lastIndexOf('const RELEASE_', currentEnd);
+  const current = source.slice(currentStart, currentEnd);
   const banners = [...current.matchAll(/image: '\.\/whats-new\/([^']+)'/g)].map((m) => m[1]);
   return (
     currentStart >= 0 &&

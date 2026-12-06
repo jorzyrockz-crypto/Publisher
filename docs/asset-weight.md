@@ -99,7 +99,8 @@ CI runs `npm run check` on every push and pull request (`.github/workflows/check
 ## 4. What is *not* worth optimising
 
 Measured, so nobody has to wonder again: the 87-template baseline is 495 kB raw / **55 kB
-gzipped**. The 20-page professional school presentation suite adds 124.7 kB raw / 11.1 kB gzip;
+gzipped** — the 93-template catalogue today is 664.2 kB raw / **71.8 kB gzipped**, against a 686 kB /
+74 kB ceiling. The 20-page professional school presentation suite adds 124.7 kB raw / 11.1 kB gzip;
 its four photographic covers use high-quality JPEG plates (about 645 kB combined) with the same
 fresh WebP gallery renditions as every other bitmap. Cloning the heaviest template takes 0.5 ms and
 building a certificate through `enhanceProject` + `polishProject` takes 0.46 ms. The catalogue data
@@ -107,6 +108,8 @@ is not the problem, and it does not need code-splitting. Keep the art in shape a
 
 ## Related
 
-- [`docs/asset-packs.md`](asset-packs.md) — the same thumb/full split inside user-importable packs.
+- [`docs/asset-packs.md`](asset-packs.md) — the same thumb/full split inside user-importable packs,
+  including the `./asset-packs/<pack>/full/` → `thumbs/` mapping that keeps a kit-dressed template
+  card from pulling the full cut-out.
 - [`docs/remote-asset-packs.md`](remote-asset-packs.md) — CDN/Worker packs, cached in IndexedDB.
 - [`docs/canvas-performance.md`](canvas-performance.md) — zoom and drag, the other half of "feels fast".

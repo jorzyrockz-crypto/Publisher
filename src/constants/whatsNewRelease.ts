@@ -256,12 +256,75 @@ const GROUPS_2026_12_1_CLIPART: WhatsNewGroup = {
 
 const GROUPS_2026_12_1 = [GROUPS_2026_12_1_WORDART, GROUPS_2026_12_1_CLIPART];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+/** The editor fixes, kept intact now that a later patch is the current one. */
+const RELEASE_2026_12_1: WhatsNewRelease = {
+  id: '2026.12.1',
+  label: 'December 2026 · Editor fixes',
   groups: GROUPS_2026_12_1,
   items: GROUPS_2026_12_1.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 2 — the story spread, and lighter cards
+ * ------------------------------------------------------------------ */
+
+const GROUPS_2026_12_2_STORY: WhatsNewGroup = {
+  id: 'story-spread',
+  title: 'Story Spread',
+  // The easel again: this release is a new page to make, and the studio's own clay language for that.
+  image: './whats-new/features-clay.webp',
+  imageAlt: 'A clay easel holding a rainbow poster beside a stack of layered clay panels',
+  items: [
+    {
+      icon: 'type',
+      title: 'A story page for reading out loud',
+      detail:
+        'Home ▸ Reading Corner has a fourth sheet: the Read-Aloud Story Spread. Picture at the top, story underneath, on one A4 page printed as a page — cream margins, a double rule, and a title, three paragraphs and a line for who read it. Every word is a text box you can select and change.',
+    },
+    {
+      icon: 'fit',
+      title: 'The picture is set into the page, not behind it',
+      detail:
+        'A children\u2019s book prints its picture inside a border rather than pushing it to the edges, so this sheet does: the forest scene is clipped to an oval with the Shape mask, squared to the painting so nothing is cropped away, and the toadstool bookshop sits on the clearing\u2019s floor. Move the oval and the picture goes with it.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_2_CARDS: WhatsNewGroup = {
+  id: 'lighter-cards',
+  title: 'Lighter gallery cards',
+  // The monitor and magnifier already say "browsing a library" — the same art the clipart note uses.
+  image: './whats-new/improvements-clay.webp',
+  imageAlt: 'A clay monitor and magnifying glass for browsing the template gallery',
+  items: [
+    {
+      icon: 'screen',
+      title: 'Kit artwork no longer downloads twice',
+      detail:
+        'A template dressed from the built-in kits used to fetch its full-size cut-outs just to draw a 250 px card in the gallery — 1.4 MB for one story page. Cards now ask for the small rendition beside each piece, which is 242 kB for the same card, so Home stays quick on a school connection.',
+    },
+    {
+      icon: 'layers',
+      title: 'Tarpapel artwork stays where it was drawn',
+      detail:
+        'The readers on the Reading Corner banner and the bamboo band over the cultural tarpapel are part of the design, so they are locked now: clicking one selects the layer instead of dragging a reader off the banner when you meant to move the page. Text stays editable everywhere.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_2 = [GROUPS_2026_12_2_STORY, GROUPS_2026_12_2_CARDS];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_2,
+  items: GROUPS_2026_12_2.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12, RELEASE_2026_11];
+/*
+ * Three deep, newest first. November's notes stay in this file as a written record — the constant above is
+ * still what a reader of this file checks a sentence against — but the panel's history window is three, and
+ * the gate holds every release that is *in* the window to its vocabulary.
+ */
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_1, RELEASE_2026_12];

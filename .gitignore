@@ -30,3 +30,6 @@ dist-ssr
 # Source art for the eco kit and the unpacked build of any zip-only pack
 .pack-src-eco
 .pack-dist
+
+# Scratch render previews (npm run pack renders stay out of the repo)
+/story-*.png

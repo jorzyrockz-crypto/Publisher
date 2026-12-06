@@ -446,8 +446,8 @@ export const CHAMPS_TARPAPEL_BANNER: TarpapelTemplate = {
       editable: true,
     },
     // The readers, perched on the ends of the board, drawn at their own pixels.
-    { id: 'sticker-boy', type: 'asset', assetId: 'sticker-cartoon-boy', layerRole: 'sticker', x: 0.172, y: 0.53, w: 0.108, h: 0.378 },
-    { id: 'sticker-girl', type: 'asset', assetId: 'sticker-cartoon-girl', layerRole: 'sticker', x: 0.72, y: 0.53, w: 0.108, h: 0.378 },
+    { id: 'sticker-boy', type: 'asset', assetId: 'sticker-cartoon-boy', layerRole: 'sticker', x: 0.172, y: 0.53, w: 0.108, h: 0.378, locked: true },
+    { id: 'sticker-girl', type: 'asset', assetId: 'sticker-cartoon-girl', layerRole: 'sticker', x: 0.72, y: 0.53, w: 0.108, h: 0.378, locked: true },
     // A hem at the foot of the banner, carrying the two blanks a school actually fills in.
     { id: 'footer-bar', type: 'shape', fill: '#0f766e', x: 0, y: 0.936, w: 1, h: 0.064 },
     {
@@ -516,6 +516,8 @@ export const CHAMPS_TARPAPEL_TREE: TarpapelTemplate = {
       w: 1.02,
       h: 0.075,
       repeatX: 2,
+      // An overlay band above the ground: authored art, so it stays where it was composed.
+      locked: true,
     },
     { id: 'header-pill', type: 'shape', fill: '#fdfaf2', radius: 26, opacity: 0.95, x: 0.03, y: 0.052, w: 0.94, h: 0.1 },
     // Two words, one per sheet — the seam falls in the gap between them and never through a letter.
@@ -823,6 +825,8 @@ export const CHAMPS_TARPAPEL_WORD_WALL: TarpapelTemplate = {
       w: 1.02,
       h: 0.075,
       repeatX: 2,
+      // An overlay band above the ground: authored art, so it stays where it was composed.
+      locked: true,
     },
     { id: 'header-pill', type: 'shape', fill: '#fdfaf2', radius: 26, opacity: 0.95, x: 0.08, y: 0.042, w: 0.84, h: 0.096 },
     {

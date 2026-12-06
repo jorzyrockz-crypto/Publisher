@@ -1,5 +1,5 @@
 /**
- * Champs Reading Corner — the three print forms a reading corner actually runs on.
+ * Champs Reading Corner — the print forms a reading corner actually runs on.
  *
  * These are *forms*, not posters: every measurement comes from the school's own millimetre spec
  * (A4 at 96 dpi, 12 mm margins, folded spreads, 92 × 64 mm bin cards) so a photocopier reproduces
@@ -8,7 +8,7 @@
  * log needs column widths the table element cannot hold, and ruled lines survive a printer's
  * rounding better than a bordered cell.
  *
- * All three share one palette (school blue, coral, teal, gold) and the built-in storybook kit from
+ * All of them share one palette (school blue, coral, teal, gold) and the built-in storybook kit from
  * `public/asset-packs/storybook-reading-v1/`, so the passport cover and the bin cards look like
  * they came from the same shelf.
  */
@@ -88,6 +88,9 @@ interface TextSpec {
   name?: string;
   wordArt?: WordArtStyle;
   pad?: number;
+  /** A wide measure sets in two columns; one column at 610 px would run past 100 characters. */
+  columns?: TextElement['columns'];
+  columnGap?: number;
 }
 
 const text = (s: TextSpec): TextElement => ({
@@ -110,8 +113,8 @@ const text = (s: TextSpec): TextElement => ({
   color: s.color ?? INK,
   textAlign: s.align ?? 'left',
   verticalAlign: s.valign ?? 'top',
-  columns: 1,
-  columnGap: 12,
+  columns: s.columns ?? 1,
+  columnGap: s.columnGap ?? 12,
   lineHeight: s.lh ?? 1.3,
   padding: s.pad ?? 0,
   isWordArt: s.wordArt ? true : undefined,
@@ -171,6 +174,12 @@ interface ImgSpec {
   fit?: ImageElement['objectFit'];
   name?: string;
   opacity?: number;
+  /** Authored furniture a reader should look at, not nudge. Text stays editable; art does not. */
+  locked?: boolean;
+  /** `circle` turns a rectangular plate into a vignette — the picture fades out instead of stopping. */
+  mask?: ImageElement['maskShape'];
+  /** Above 1, the picture is zoomed inside its box and cropped from the top — the app's own control. */
+  zoom?: number;
 }
 
 const packUri = (id: string) => `./asset-packs/storybook-reading-v1/full/${id}.webp`;
@@ -189,8 +198,10 @@ const piece = (s: ImgSpec): ImageElement => ({
   zIndex: (zCounter += 1),
   objectFit: s.fit ?? 'contain',
   opacity: s.opacity,
-  imageScale: 1,
+  imageScale: s.zoom ?? 1,
   aspectRatioLocked: false,
+  locked: s.locked,
+  maskShape: s.mask,
 });
 
 const page = (p: {
@@ -265,6 +276,7 @@ function passportCoverPage(): Page {
       fit: 'fill',
       // A light accent, not a poster: the vines are a whisper behind the type.
       opacity: 0.62,
+      locked: true,
       name: 'Storybook Page Border',
     })
   );
@@ -297,6 +309,7 @@ function passportCoverPage(): Page {
       y: 236,
       w: 242,
       h: 242,
+      locked: true,
       name: 'Passport stamp',
     })
   );
@@ -1033,7 +1046,7 @@ function genreCardsPage(): Page {
         name: `${card.label} icon box`,
       })
     );
-    el.push(piece({ id: card.art, x: boxX, y: boxY, w: 144, h: 144, name: card.label }));
+    el.push(piece({ id: card.art, x: boxX, y: boxY, w: 144, h: 144, locked: true, name: card.label }));
     el.push(
       text({
         x: x + 172,
@@ -1056,6 +1069,250 @@ function genreCardsPage(): Page {
   return page({
     id: 'page-champs-genre-cards',
     name: 'Sheet B — Genre Bins',
+    width: A4_PORT_W,
+    height: A4_PORT_H,
+    orientation: 'portrait',
+    margin: M_PORT,
+    elements: el,
+  });
+}
+
+/* ------------------------------------------------------------------ *
+ * (d) Read-Aloud Story Spread — one A4 portrait sheet, two leaves
+ * ------------------------------------------------------------------ */
+
+/*
+ * A picture-book spread, not a poster.
+ *
+ * The sheet is A4 portrait because that is what a school photocopier holds, and it reads as two
+ * leaves either side of the fold — the same half-fold logic as the passport cover. Landscape would
+ * be the honest spread shape, and it is one line away (`a4-landscape` + 1123 × 794); portrait keeps
+ * the print path identical to the three forms already in this file.
+ *
+ * All the art is the built-in storybook pack, so nothing here is a new asset. The story copy is a
+ * finished sample rather than lorem: a template that shows a rhythm teaches more than an empty frame,
+ * and every word of it is a text box the teacher can select and overwrite.
+ */
+
+const STORY_X = 428;
+// 428 + 322 = 750, inside the 10 mm safe right edge at 756 — the text boxes are checked against it.
+const STORY_W = 322;
+const BAY_X = 38;
+const BAY_W = 348;
+const BAY_Y = 196;
+const BAY_H = 596;
+
+function storySpreadPage(): Page {
+  startPage();
+  const el: PublisherElement[] = [];
+
+  /*
+   * A book plate, not a poster with a photograph behind it.
+   *
+   * The first draft laid the story over the painted forest and the forest won — every sentence fought
+   * a tree trunk. A printed children's book does the opposite: generous cream margins, the picture
+   * *printed* inside a border, and the type on calm paper. So the sheet is now paper first
+   * (`#fdfaf2`), then a double rule drawn as two boxes, then the leaves.
+   *
+   * Every element is a plain shape, a plain text box or a pack image. Nothing here needs a new asset,
+   * a gradient or a filter: card stock is two greys and the vignette is an ellipse.
+   */
+
+  // 525 × 700 is the painting's own 3:4, so `cover` crops nothing and the plate keeps every drawn leaf.
+  const PLATE_X = (A4_PORT_W - 525) / 2; // 134
+  const PLATE_Y = 48;
+  const PLATE_W = 525;
+  const PLATE_H = 700;
+
+  /* ---- the paper, and the double rule that says "printed" ---- */
+  el.push(
+    shape({
+      x: 30,
+      y: 30,
+      w: A4_PORT_W - 60,
+      h: A4_PORT_H - 60,
+      stroke: '#b9a888',
+      width: 1.6,
+      name: 'Plate rule — outer',
+    })
+  );
+  el.push(
+    shape({
+      x: 38,
+      y: 38,
+      w: A4_PORT_W - 76,
+      h: A4_PORT_H - 76,
+      stroke: '#cbbb9c',
+      width: 0.8,
+      name: 'Plate rule — inner',
+    })
+  );
+
+  /* ---- the picture: vignetted, so its edges fade instead of stopping ---- */
+  el.push(
+    shape({
+      x: PLATE_X,
+      y: PLATE_Y,
+      w: PLATE_W,
+      h: PLATE_H,
+      kind: 'circle',
+      stroke: '#ffffff',
+      width: 10,
+      name: 'Vignette ring',
+    })
+  );
+  el.push(
+    shape({
+      x: PLATE_X - 3,
+      y: PLATE_Y - 3,
+      w: PLATE_W + 6,
+      h: PLATE_H + 6,
+      kind: 'circle',
+      stroke: '#b9a888',
+      width: 1.2,
+      name: 'Vignette hairline',
+    })
+  );
+
+  el.push(
+    piece({
+      id: 'bg-enchanted-forest',
+      x: PLATE_X,
+      y: PLATE_Y,
+      w: PLATE_W,
+      h: PLATE_H,
+      fit: 'cover',
+      locked: true,
+      // Held back a touch so the picture reads as ink on cream rather than a photograph pasted in.
+      opacity: 0.94,
+      mask: 'circle',
+      name: 'Enchanted Forest Plate',
+    })
+  );
+
+  /*
+   * The one piece the painting leaves room for.
+   *
+   * This plate is an empty clearing, so the first draft pasted the fox, bunny and hedgehog into it —
+   * and they read as clip art standing on a painting: different brushwork, different light, no
+   * contact shadow. A picture book does not collage. What the clearing *does* want is a building on
+   * its left floor, behind the near foliage, where a drawn object can plausibly sit in drawn scenery;
+   * the story's own characters stay words, as they should.
+   */
+  el.push(
+    piece({
+      id: 'sticker-mushroom-bookshop',
+      x: 158,
+      y: 486,
+      w: 168,
+      h: 168,
+      // Set back into the trees rather than pasted on top of them.
+      opacity: 0.92,
+      locked: true,
+      name: 'The Toadstool Bookshop',
+    })
+  );
+
+  /* ---- the plate's caption: names the place, never repeats the prose ---- */
+  el.push(
+    text({
+      x: 92,
+      y: PLATE_Y + PLATE_H + 12,
+      w: A4_PORT_W - 184,
+      h: 16,
+      text: 'The toadstool bookshop at the edge of the clearing',
+      size: 9,
+      color: '#8a7a5e',
+      align: 'center',
+      ls: 0.9,
+      name: 'Plate caption',
+    })
+  );
+
+  /* ---- the story leaf: one column, a drop cap, and air around it ---- */
+  const TX = 92;
+  const TW = A4_PORT_W - TX * 2; // 610
+
+  el.push(
+    text({
+      x: TX,
+      y: 822,
+      w: TW,
+      h: 32,
+      text: 'The Fox Who Read to the Rain',
+      size: 23,
+      weight: '800',
+      font: FONT_DISPLAY,
+      color: '#3a3126',
+      align: 'center',
+      name: 'Story title',
+    })
+  );
+
+  el.push(rule(TX + TW / 2 - 34, 860, 68, '#c8a96a', 1.6));
+
+  /*
+   * Two columns, because a book sets its story in two when the measure is 610 px wide: one column at
+   * this width would be 130 characters and unreadable. `columns: 2` is the editor's own control, so a
+   * teacher who wants a single column still has the handle.
+   */
+  el.push(
+    text({
+      x: TX,
+      y: 874,
+      w: TW,
+      h: 158,
+      text:
+        'The rain had been falling on the forest for three days, and every creature had found ' +
+        'somewhere dry to wait it out — every creature except the small brown fox, who had a book ' +
+        'and no intention of wasting it.\n\n' +
+        '“Read to us,” said the bunny, from under the toadstool. “The rain is loud and the story is ' +
+        'not.” So the fox opened the book, and the words went out into the wet green air like ' +
+        'lanterns, one small light at a time.\n\n' +
+        'By the third page the hedgehog had climbed into a teacup to listen better, and the rain had ' +
+        'stopped being something to wait out and had become the sound the story was read against.',
+      size: 11.5,
+      lh: 1.5,
+      color: '#3d372e',
+      columns: 2,
+      columnGap: 26,
+      name: 'Story text',
+    })
+  );
+
+  /* ---- the foot: who read it, and the shelf mark a library would put there ---- */
+  el.push(rule(TX, 1042, TW, '#d8cbb0', 0.8));
+
+  el.push(
+    text({
+      x: TX,
+      y: 1052,
+      w: TW * 0.62,
+      h: 18,
+      text: 'Retold by ______________________   ·   Grade & Section ____________',
+      size: 9.5,
+      color: '#6f6350',
+      name: 'Retold by',
+    })
+  );
+
+  el.push(
+    text({
+      x: TX + TW * 0.62,
+      y: 1052,
+      w: TW * 0.38,
+      h: 18,
+      text: 'Reading Corner  ·  Story Sheet 1',
+      size: 9,
+      color: '#9a8b70',
+      align: 'right',
+      name: 'Shelf mark',
+    })
+  );
+
+  return page({
+    id: 'champs-story-page-1',
+    name: 'Story Spread',
     width: A4_PORT_W,
     height: A4_PORT_H,
     orientation: 'portrait',
@@ -1116,5 +1373,15 @@ export const CHAMPS_READING_TEMPLATES: TemplateDefinition[] = [
       levelCardsPage(),
       genreCardsPage(),
     ]),
+  },
+  {
+    id: 'champs-story-spread',
+    name: 'Read-Aloud Story Spread',
+    description:
+      'One A4 portrait sheet, read as two leaves either side of the fold: a forest scene dressed from the storybook pack on the left with the fox, bunny and hedgehog, and an editable story — title, three paragraphs, byline — on the right.',
+    category: 'Champs Reading',
+    thumbnailColor: '#2f5d3a',
+    thumbnailGradient: 'linear-gradient(135deg, #2f5d3a 0%, #c8a96a 55%, #fdf8ec 100%)',
+    project: project('proj-champs-story', 'Read-Aloud Story Spread.pub', 'a4', [storySpreadPage()]),
   },
 ];

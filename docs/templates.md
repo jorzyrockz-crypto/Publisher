@@ -103,7 +103,7 @@ for a form. A reading log's millimetre margins, its fifteen 9 mm rows and its pe
 *are* the design; a pass that "improves the rhythm" by nudging a text frame 4px down silently moves the
 row rules off the printing baseline, and the page is then no longer the document the school asked for.
 
-So `category: 'Champs Reading'` returns the authored project untouched, and the three forms live in
+So `category: 'Champs Reading'` returns the authored project untouched, and the four sheets live in
 `src/constants/champsReadingTemplates.ts`:
 
 | template | paper | what it is |
@@ -111,6 +111,16 @@ So `category: 'Champs Reading'` returns the authored project untouched, and the 
 | `champs-passport-a4` — Learner Reading Passport (Half-Fold) | A4 landscape, 2 sheets | folded cover + pupil details, home reflection on the back, 20-book log inside |
 | `champs-circulation-log` — Book Circulation & ARAL Usage Log | A4 landscape, 1 sheet | gold ribbon, School/Grade/Month/Teacher strip, 15 borrow rows with session checkboxes, totals and signatures |
 | `champs-level-labels` — Color-Coded Leveling & Bin Labels (8-Up) | A4 portrait, 2 sheets | 8-up 92 × 64 mm cards on dashed cut lines: green/blue/gold level bands, then picture-labelled genre bins |
+| `champs-story-spread` — Read-Aloud Story Spread | A4 portrait, 1 sheet | a book plate: cream margins and a double rule, the forest scene printed as a vignetted oval with the toadstool bookshop set into its floor, then the story in one measure — title, three paragraphs, byline, shelf mark |
+
+The story spread is the one sheet here that is not a form: it is a *page*, so the reason it skips the
+design passes is the opposite one. Nothing about it may be re-flowed — the vignette, the caption and
+the story measure are one composition, and a pass that "improved the rhythm" would move the plate off
+its rule. Its first draft printed the story over the painted forest and lost: every sentence fought a
+tree trunk. The lesson is in the template — a children's book puts the picture *inside* a border and
+the type on calm paper, which is two greys, an ellipse and an empty text box, not a new asset. Its art is the built-in `storybook-reading-v1` pack by id
+(`packUri()` in that file), which is why the template audit checks every pack piece for existence, a
+rendition beside it, a layer name and a lock.
 
 The legend inside each form is part of the form, not decoration: the log's four `F B A H` checkboxes sit
 under the letters that name them, and the passport's `G B O` dots sit under the letters that name them, so

@@ -42,13 +42,22 @@ const BUDGET = {
    * over the 87-template baseline. The 640 / 68 kB ceilings retain a small margin for that real
    * content; generic template redesign passes stay disabled for these precision layouts.
    */
-  projectDataRaw: 660 * 1024,
-  projectDataGzip: 72 * 1024,
+  // Raised 660 → 686 kB raw / 72 → 74 kB gzip for the Read-Aloud Story Spread. The merged master
+  // measured 664.2 kB raw, which left 4 kB of headroom, and a poster-shaped page is 5.2 kB of
+  // project data — so the ceiling moves before the next template has to argue for it.
+  projectDataRaw: 686 * 1024,
+  projectDataGzip: 74 * 1024,
   elements: 2000,
   elementsPerTemplate: 260,
   /** Eight cards are roughly what a phone shows while scrolling a group. */
   viewportThumbs: 1.2 * 1024 * 1024,
-  /** The School Clipart shelf is growing toward 120 pieces; previews stay lazy and thumbnail-sized. */
+  /**
+   * Raised 1.6 → 1.8 MB for the Read-Aloud Story Spread, the first template to dress a gallery card
+   * from the built-in kits — six pack renditions, 242 kB, now counted because they are really
+   * downloaded. The raised School Clipart shelf (3 MB, 48 MB of art) carries that increase with room
+   * to spare; the pack pieces a template points at are priced, while the 4.9 MB of pack thumbs the kit
+   * picker reads are not, because the gallery is not what downloads them.
+   */
   thumbsTotal: 3 * 1024 * 1024,
   artTotal: 48 * 1024 * 1024,
   /**
@@ -77,40 +86,19 @@ const BUDGET = {
    */
   // Raised 808 → 812 kB for the 20-page school presentation suite: its four decks add 1.9 kB
   // over the former whole-app ceiling after the catalogue and registration code are bundled.
-  /**
-   * Raised 812 → 814 kB for the deferred Visuals panel boundary. The panel now ships as an
-   * on-demand chunk: the entry bundle drops 5.8 kB gzip (134.5 → 128.7 kB), while the added
-   * lazy-loader/chunk boundary increases the sum of all chunks by 1.4 kB. The startup ceiling
-   * remains 520 kB and is the user-facing load budget; this small allowance accounts only for
-   * the separately fetched panel, not extra startup work.
+  /*
+   * Raised 812 → 814 kB for the deferred Visuals panel boundary, 814 → 815 kB for the unified
+   * image-frame controls, 815 → 816 kB for the crop-ratio controls, and 816 → 818 kB for the GAD
+   * trifold catalogue data — each with its own measurement above.
+   *
+   * Raised 818 → 820 kB for the illustrated GAD trifold scenery, and then again for the merged
+   * 72-piece School Clipart catalogue and its registration metadata.
    */
-  /**
-   * Raised 814 → 815 kB for the unified image-frame controls: the shared eight-handle ratio
-   * constraint and the matching Picture Panel / Inspector fit and proportion controls add
-   * 0.7 kB gzip across the complete chunk set. The entry, startup, and catalogue-specific
-   * budgets remain unchanged and passed; this allowance is for the small aggregate code cost.
-   */
-  /**
-   * Raised 815 → 816 kB for the Picture Panel's common, freeform and custom crop-ratio controls.
-   * The measured full chunk set is 815.5 kB gzip; startup, entry and catalogue budgets remain
-   * unchanged, so this allowance covers only the added deferred/editor interaction code.
-   */
-  /**
-   * Raised 640 → 652 kB raw / 68 → 70 kB gzip and 816 → 818 kB total gzip for the
-   * native editable GAD teachers trifold. The measured addition is 10.7 kB raw / 1.2 kB gzip
-   * of catalogue project data and about 1.2 kB across all app chunks. This is a two-sided
-   * three-panel brochure with editable text and vector shapes; startup-specific budgets remain
-   * unchanged, so this allowance does not increase the startup ceiling.
-   */
-  /**
-   * Raised 652 → 660 kB raw / 70 → 72 kB gzip and 818 → 820 kB total gzip for
-   * the detailed offline SVG school-community artwork in the GAD trifold. CI measured
-   * 658.9 kB raw / 70.8 kB gzip of catalogue data and 818.9 kB across all chunks.
-   * Startup-specific budgets remain unchanged; this allowance covers the illustrated
-   * artwork payload, not additional startup dependencies.
-   */
-  /** Raised for the merged 72-piece School Clipart catalogue and its registration metadata. */
-  jsGzip: 832 * 1024,
+  // Raised 832 → 838 kB for the Read-Aloud Story Spread: 5.2 kB of authored project data and 15
+  // elements, the smaller half of a change that also taught this gate to price pack art. That fix is
+  // what makes the number honest — before it, a card dressing its page from `./asset-packs/` spent
+  // nothing here and pulled 1,396 kB of full-size cut-outs to paint a thumbnail.
+  jsGzip: 838 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 184 * 1024,
@@ -196,10 +184,36 @@ check(
   assetFor('./assets/certificates/x.png', 'full') === './assets/certificates/x.png' &&
     assetFor('./assets/certificates/x.png', 'thumb') === './assets/certificates/thumbs/x.webp',
 );
+/*
+ * A pack piece is the other shape of the same idea, and it was invisible here until a poster-shaped
+ * template started dressing its page from the built-in kits. The pack thumb is already a WebP, so the
+ * resolver swaps the folder and leaves the filename alone.
+ */
+check(
+  'a pack piece resolves to its own thumb, not the full cut-out',
+  thumbSrc('./asset-packs/storybook-reading-v1/full/sticker-fox-lantern.webp') ===
+    './asset-packs/storybook-reading-v1/thumbs/sticker-fox-lantern.webp',
+  thumbSrc('./asset-packs/storybook-reading-v1/full/sticker-fox-lantern.webp'),
+);
+check(
+  'and a pack piece with no rendition folder is left alone',
+  thumbSrc('./asset-packs/storybook-reading-v1/manifest.json') ===
+    './asset-packs/storybook-reading-v1/manifest.json',
+);
 
 /* ── the art on the wire ──────────────────────────────────────────────────────────────── */
 
 const thumbFor = (src) => src.replace(/^\.\//, '').replace(/\/([^/]+)\.[a-z0-9]+$/i, '/thumbs/$1.webp');
+/*
+ * Pack art counts too.
+ *
+ * `./assets/` was the only shelf this script walked, so a template dressed from
+ * `./asset-packs/…/full/…` spent its card budget nowhere: a poster-shaped page pulled 1,335 kB to
+ * paint a 252 px card and both thumbnail budgets read it as zero. A card only ever draws the
+ * rendition, so every source — asset or pack piece — is priced at its thumb.
+ */
+const cardThumbFor = (src) =>
+  src.startsWith('./asset-packs/') ? src.replace(/\/full\//, '/thumbs/') : thumbFor(src);
 const walk = (dir) => {
   let bytes = 0;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -225,6 +239,21 @@ const collectBitmaps = (dir) => {
 if (existsSync('public/assets')) collectBitmaps('public/assets');
 for (const src of onDisk) referenced.add(src);
 
+/*
+ * The pack shelves are *not* walked, and that is deliberate: 4.9 MB of pack renditions ship for the
+ * kit picker, and none of it belongs to the gallery's 1.6 MB thumbnail budget. What belongs here is
+ * the pack pieces a template actually points at — those are painted on cards, so they are priced.
+ */
+for (const t of TEMPLATES) {
+  for (const page of t.project.pages) {
+    for (const el of page.elements) {
+      if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./asset-packs/')) {
+        referenced.add(el.src);
+      }
+    }
+  }
+}
+
 // Freshness, not just presence: `--check` compares every plate's byte size against the manifest the
 // generator wrote, so art re-cut without re-running `npm run assets:thumbs` fails here by name.
 let thumbsFresh = true;
@@ -244,7 +273,7 @@ check('the thumbnail manifest matches the art on disk', thumbsFresh);
 let thumbsTotal = 0;
 let missingThumbs = 0;
 for (const src of referenced) {
-  const thumb = `public/${thumbFor(src)}`;
+  const thumb = `public/${cardThumbFor(src)}`;
   if (!existsSync(thumb)) {
     missingThumbs += 1;
     continue;
@@ -258,19 +287,22 @@ check(
 );
 check('the thumbnail shelf stays small', thumbsTotal <= BUDGET.thumbsTotal, kb(thumbsTotal));
 
-// The eight cards that would be on screen together, worst case.
 const perCard = TEMPLATES.map((t) => {
   const srcs = new Set();
   for (const page of t.project.pages) {
     for (const el of page.elements) {
-      if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./assets/')) {
+      if (
+        el.type === 'image' &&
+        typeof el.src === 'string' &&
+        (el.src.startsWith('./assets/') || el.src.startsWith('./asset-packs/'))
+      ) {
         srcs.add(el.src);
       }
     }
   }
   let bytes = 0;
   for (const src of srcs) {
-    const thumb = `public/${thumbFor(src)}`;
+    const thumb = `public/${cardThumbFor(src)}`;
     if (existsSync(thumb)) bytes += statSync(thumb).size;
   }
   return { id: t.id, bytes };

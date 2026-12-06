@@ -12,7 +12,7 @@ Four independently usable templates, each with exactly five native editable 1280
 - General PTA Meeting
 - LAC Session
 
-The live catalogue contains **91 templates and 118 pages**; `Presentations` is one gallery group with four landscape results. All 20 authored and processed pages are checked by `scripts/check-slideshows.mjs` for page names, unique IDs, dimensions, safe margins, local fonts, editable text/placeholders, locked named artwork, asset existence and current thumbnails. Realistic content checks include 20 award recipients, six PTA agenda items, four separately editable financial amounts, the PTA records disclaimer, and LAC strategies, owners, dates and evaluation prompts.
+The live catalogue contains **93 templates and 121 pages**; `Presentations` is one gallery group with four landscape results. All 20 authored and processed pages are checked by `scripts/check-slideshows.mjs` for page names, unique IDs, dimensions, safe margins, local fonts, editable text/placeholders, locked named artwork, asset existence and current thumbnails. Realistic content checks include 20 award recipients, six PTA agenda items, four separately editable financial amounts, the PTA records disclaimer, and LAC strategies, owners, dates and evaluation prompts.
 
 ## Chromium interaction evidence
 
@@ -69,7 +69,7 @@ Individual 1280 × 720 review images are in `images/slideshows/pages/`. Exported
 ## Automated gates
 
 - `npm run check:slideshows` — pass.
-- `npm run check:templates` — 91 templates / 118 pages, zero safe-margin violations.
+- `npm run check:templates` — 93 templates / 121 pages, zero safe-margin violations.
 - `npm run check:home` — 638 assertions passed.
 - `npm run assets:thumbs:check` — all 63 bitmap assets have fresh thumbnails.
 - `npm run check` — full suite passed, including 127 performance checks.
