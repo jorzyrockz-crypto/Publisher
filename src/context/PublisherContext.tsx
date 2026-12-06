@@ -178,6 +178,12 @@ export interface PublisherContextType {
   isRightPanelOpen: boolean;
   rightPanelTab: 'inspector' | 'design-ideas';
   /** The pinned Layers panel — open until the user closes it, not until the next click. */
+  /**
+   * Whether the page preview above the canvas pill is showing — a remembered preference, not a
+   * transient, following `isLayersPanelOpen`. See `PagePreviewCard` for the chevron that sets it.
+   */
+  isPagePreviewOpen: boolean;
+  setIsPagePreviewOpen: (open: boolean) => void;
   isLayersPanelOpen: boolean;
   isLayersPanelCollapsed: boolean;
 
@@ -848,6 +854,24 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setIsLayersPanelOpenState(open);
     try {
       localStorage.setItem('studiopress_layers_open', open ? 'true' : 'false');
+    } catch {
+      // ignore
+    }
+  };
+  // The page preview above the canvas pill. A preference, like the Layers panel: it survives a
+  // reload and it does not survive being clicked past. Default off — the card is an aid, not chrome
+  // everyone asked for, and a first run should be the editor and nothing else.
+  const [isPagePreviewOpen, setIsPagePreviewOpenState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('studiopress_page_preview_open') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const setIsPagePreviewOpen = (open: boolean) => {
+    setIsPagePreviewOpenState(open);
+    try {
+      localStorage.setItem('studiopress_page_preview_open', open ? 'true' : 'false');
     } catch {
       // ignore
     }
@@ -3679,6 +3703,8 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isLeftPanelOpen,
         isRightPanelOpen,
         rightPanelTab,
+        isPagePreviewOpen,
+        setIsPagePreviewOpen,
         isLayersPanelOpen,
         isLayersPanelCollapsed,
 

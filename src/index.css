@@ -2666,6 +2666,30 @@ html.dark .home-blooms {
   animation: spNotifyCard 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* The page preview arriving above the canvas pill: a small panel sliding out to the right, away
+   from the edge it hides into. Arriving is an animation (it runs from the moment the element
+   exists); leaving is the transition in `PagePreviewDock`. */
+@keyframes spPagePreviewIn {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.sp-page-preview-in {
+  animation: spPagePreviewIn 170ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-page-preview-in {
+    animation: none;
+  }
+}
+
 @keyframes spNotifyScrim {
   from {
     opacity: 0;

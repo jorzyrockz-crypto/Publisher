@@ -30,6 +30,7 @@ const FIT_PAD_Y = 96;
 import { DesignerContextBar } from '../workspace/DesignerContextBar';
 import { ArtboardCardChrome } from './ArtboardCardChrome';
 import { CanvasLayoutMenu } from './CanvasLayoutMenu';
+import { PagePreviewDock } from './PagePreviewDock';
 import { PageCanvas } from './PageCanvas';
 import { HorizontalRuler, VerticalRuler } from './Ruler';
 import { useCanvasTouchGestures } from '../../hooks/useCanvasTouchGestures';
@@ -70,6 +71,8 @@ export const CanvasArea: React.FC = () => {
     canAddPage,
     pageLimitReason,
     theme,
+    isPagePreviewOpen,
+    setIsPagePreviewOpen,
   } = usePublisher();
 
   const [isPanning, setIsPanning] = useState(false);
@@ -1400,14 +1403,40 @@ export const CanvasArea: React.FC = () => {
             Zoom used to sit here too — a copy of the status bar's cluster, 34 px away, with
             fewer affordances (no typed value, no slider). One home for zoom: the status bar.
             A sibling of the scrolling viewport, not a child: `position: absolute` inside a
-            scroll container anchors to the content, so it would scroll away with the page. */}
+            scroll container anchors to the content, so it would scroll away with the page.
+
+            `group` on this wrapper is what lets the page preview above the pill react to the pill
+            being hovered — one hover target spanning the card and the pill it belongs to. */}
         {/* No `overflow-x-auto` on this container. It used to carry four view-mode buttons and
             needed to scroll on narrow screens; now it carries two controls and nothing to scroll.
             More importantly, `overflow` clips absolutely positioned children — and `overflow-x:
             auto` computes `overflow-y` to `auto` too — so the layout menu rendered inside it was
             invisible. The menu opens *above* the pill, which requires the pill to stay bleeding. */}
+        {/* The page you are on, above the pill: a compact panel that folds away to the left.
+
+            The control is its own handle (`PagePreviewDock`) — a small pill on the card's right
+            edge, the same family as the studio drawer's `‹`/`›` tab — rather than a button in the
+            pill. The pill is the canvas's toolbar; something that is not about the canvas does not
+            belong in it. Keeping the handle OUT of the card also means it never moves: the card
+            grows to the left of it, so nothing shifts under the pointer as it opens and closes.
+
+            Shown by a remembered preference, not by hover — the pill's corner is where the pointer
+            passes, not rests, so hover-reveal flashed in and out and could not be used deliberately.
+
+            Hidden below `lg`: the pill already crowds a small canvas and the Pages drawer is a tap
+            away on the rail there.
+
+            It sits in the same absolutely-positioned cluster as the pill, which is a sibling of the
+            scrolling viewport — a card anchored inside the scroll container would scroll away with
+            the page. */}
+        <div className="absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2">
+        <PagePreviewDock
+          open={isPagePreviewOpen}
+          onToggle={() => setIsPagePreviewOpen(!isPagePreviewOpen)}
+        />
+
         <div
-          className="absolute bottom-3 right-3 z-20 max-w-[calc(100%-24px)] flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] text-xs text-[#202833] transition-all"
+          className="max-w-[calc(100%-24px)] flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] text-xs text-[#202833] transition-all"
         >
           {/* Select vs Hand/Pan Tool Switcher */}
           <div className="flex items-center bg-slate-100 p-0.5 rounded-full mr-0.5">
@@ -1437,6 +1466,8 @@ export const CanvasArea: React.FC = () => {
 
           {/* One control for "how many pages am I looking at", not four buttons. */}
           <CanvasLayoutMenu />
+
+        </div>
         </div>
       </div>
 
