@@ -46,35 +46,55 @@ const context = read('src/context/PublisherContext.tsx');
 
 check(
   'the preview floats above the canvas pill, not inside a menu',
-  /<PagePreviewDock open=\{isPagePreviewOpen\} \/>/.test(canvasArea),
+  /<PagePreviewDock[\s\S]{0,120}open=\{isPagePreviewOpen\}/.test(canvasArea),
   'inside the chevron popover it only appeared after opening a menu — not what was asked for'
 );
 check(
   'the card is stacked above the pill, not beside it',
-  /absolute bottom-3 right-3 z-20 flex flex-col items-end gap-1\.5/.test(canvasArea),
+  /absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2/.test(canvasArea),
   'the card rises out of the pill it belongs to'
 );
 check(
-  'it is shown or hidden by a chevron, not by hover',
-  !/group-hover:opacity-100/.test(canvasArea) && /setIsPagePreviewOpen\(!isPagePreviewOpen\)/.test(canvasArea),
+  'the pill carries no chevron of its own',
+  // Scoped to the pill block: the dock is given a toggle callback from the canvas, and that is not
+  // a control inside the toolbar.
+  (() => {
+    const pill = canvasArea.slice(canvasArea.indexOf('max-w-[calc(100%-24px)] flex items-center gap-1'));
+    const end = pill.indexOf('</div>\n        </div>');
+    const block = end > 0 ? pill.slice(0, end) : pill.slice(0, 3000);
+    return !/aria-controls="page-preview-card"/.test(block) && !/Chevron(Left|Right|Up)/.test(block);
+  })(),
+  'the pill is the canvas\'s toolbar; the handle belongs to the card'
+);
+check(
+  'it is shown or hidden by a handle, not by hover',
+  !/group-hover:opacity-100/.test(canvasArea) && /onToggle=\{/ .test(canvasArea),
   'hover-reveal flashed in and out as the pointer crossed the corner'
 );
+// Same shape as the studio drawer's tab, one size down: `check:drawer-handle` keeps the rail's
+// `‹`/`›` in the drawer's own component, and this keeps the preview's in its own dock, so the two
+// behave alike without sharing state.
 check(
-  'the latch is one chevron at the leading edge of the pill, not a pair',
-  /{isPagePreviewOpen \? <ChevronLeft size=\{12\} \/> : <ChevronRight size=\{12\} \/>}/.test(canvasArea),
-  'a down arrow here and an up arrow there implied two mechanisms for one thing'
+  'the handle is a compact pill on the card edge, the drawer\'s language at half the size',
+  /rounded-full border border-\[#e5e9ee\] bg-white text-\[#6a7682\] shadow-sm/.test(dock) &&
+    /h-12 w-\[18px\]/.test(dock),
+  'the rail uses h-14 w-6 rounded-full with the same hairline and shadow'
 );
 check(
-  'the card carries no chevron of its own',
-  !/onCollapse/.test(card) && !/ChevronDown/.test(card) && !/ChevronUp/.test(card),
-  'the latch in the pill is the only handle, and it is visible either way'
-);
-// The card is stacked again, so "points at the card" is no longer a position claim — the chevron's
-// job is to say which way the card goes, and the slide in `PagePreviewDock` has to agree with it.
-check(
-  'the chevron points at the card it owns',
-  /isPagePreviewOpen \? <ChevronLeft/.test(canvasArea) && /: <ChevronRight/.test(canvasArea),
+  'the chevron points the way the card moves',
+  /open \? <ChevronLeft size=\{11\} \/> : <ChevronRight size=\{11\} \/>/.test(dock),
   'left while open (fold back), right while folded (slide out)'
+);
+check(
+  'the handle sits outside the card, so it never moves',
+  dock.indexOf('{mounted && (') < dock.indexOf('onClick={onToggle}') &&
+    dock.indexOf('</div>\n      )}') > 0,
+  'the card grows to the left of a handle that stays put'
+);
+check(
+  'the handle is there whether the card is out or folded',
+  !/\{open && \(\s*<button/.test(dock),
+  'a handle that disappears with the thing it opens has no way back'
 );
 check(
   'hiding is a slide to the left, not a pop',
@@ -94,11 +114,6 @@ check(
   'from left of its slot to its slot'
 );
 check(
-  'the card stays mounted for the slide, then leaves the tree',
-  /setMounted\(false\), SLIDE_MS/.test(dock) && /if \(!mounted\) return null/.test(dock),
-  'a folded preview must cost nothing once it has finished leaving'
-);
-check(
   'the entrance does not wait on requestAnimationFrame',
   !/requestAnimationFrame\(/.test(dock),
   'a keyframe needs no second paint; a rAF entrance could leave the card invisible'
@@ -114,19 +129,14 @@ check(
   'a sliding card is decoration'
 );
 check(
-  'the chevron reports and controls the card it toggles',
-  /aria-expanded=\{isPagePreviewOpen\}/.test(canvasArea) && /aria-controls="page-preview-card"/.test(canvasArea),
+  'the handle reports and controls the card it toggles',
+  /aria-expanded=\{open\}/.test(dock) && /aria-controls="page-preview-card"/.test(dock),
   'and the card carries that id'
 );
 check(
-  'the dock carries the id the chevron controls',
+  'the dock carries the id the handle controls',
   /id="page-preview-card"/.test(dock),
   'aria-controls has to resolve to something, and the dock is what is shown and hidden'
-);
-check(
-  'the chevron has a real thumb target',
-  /h-6 w-6 flex-shrink-0/.test(canvasArea),
-  '24 px, in the same family as the pill\'s other round controls'
 );
 check(
   'the preference is remembered across reloads, like the Layers panel',
@@ -137,8 +147,8 @@ check(
 // lives one slide, and is removed. Both halves matter — the first for nothing to pay for, the second
 // for something to animate.
 check(
-  'the preview is unmounted once folded, after its slide',
-  /if \(!mounted\) return null/.test(dock),
+  'the card is unmounted once folded, after its slide',
+  /\{mounted && \(/.test(dock) && /setMounted\(false\), SLIDE_MS/.test(dock),
   'a folded card must not keep a full element tree mounted behind a hidden box'
 );
 check(

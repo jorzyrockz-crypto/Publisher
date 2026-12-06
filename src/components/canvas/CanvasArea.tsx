@@ -41,8 +41,6 @@ import {
   Hand,
   MousePointer2,
   Sparkles,
-  ChevronLeft,
-  ChevronRight,
 } from 'lucide-react';
 
 export const CanvasArea: React.FC = () => {
@@ -1414,14 +1412,16 @@ export const CanvasArea: React.FC = () => {
             More importantly, `overflow` clips absolutely positioned children — and `overflow-x:
             auto` computes `overflow-y` to `auto` too — so the layout menu rendered inside it was
             invisible. The menu opens *above* the pill, which requires the pill to stay bleeding. */}
-        {/* The page you are on, sitting above the pill.
+        {/* The page you are on, above the pill: a compact panel that folds away to the left.
 
-            It is **shown or hidden by its own chevron**, not by hover. Hover-reveal was wrong twice
-            over: on a canvas you are constantly moving the pointer across, the pill's corner is
-            somewhere the pointer passes rather than rests, so the card flashed in and out; and a
-            control that only exists while a hover lasts cannot be used deliberately. The preference
-            is remembered (`Page preview` in the canvas menu), so someone who wants it always on gets
-            it on every document.
+            The control is its own handle (`PagePreviewDock`) — a small pill on the card's right
+            edge, the same family as the studio drawer's `‹`/`›` tab — rather than a button in the
+            pill. The pill is the canvas's toolbar; something that is not about the canvas does not
+            belong in it. Keeping the handle OUT of the card also means it never moves: the card
+            grows to the left of it, so nothing shifts under the pointer as it opens and closes.
+
+            Shown by a remembered preference, not by hover — the pill's corner is where the pointer
+            passes, not rests, so hover-reveal flashed in and out and could not be used deliberately.
 
             Hidden below `lg`: the pill already crowds a small canvas and the Pages drawer is a tap
             away on the rail there.
@@ -1429,33 +1429,15 @@ export const CanvasArea: React.FC = () => {
             It sits in the same absolutely-positioned cluster as the pill, which is a sibling of the
             scrolling viewport — a card anchored inside the scroll container would scroll away with
             the page. */}
-        <div className="absolute bottom-3 right-3 z-20 flex flex-col items-end gap-1.5">
-        <PagePreviewDock open={isPagePreviewOpen} />
+        <div className="absolute bottom-3 right-3 z-20 flex flex-col items-end gap-2">
+        <PagePreviewDock
+          open={isPagePreviewOpen}
+          onToggle={() => setIsPagePreviewOpen(!isPagePreviewOpen)}
+        />
 
         <div
           className="max-w-[calc(100%-24px)] flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] text-xs text-[#202833] transition-all"
         >
-          {/* The preview's latch, at the leading edge of the pill and pointing at the card it owns:
-              `‹` folds the page back into the bar, `›` slides it back out. One control that says
-              which way the thing goes, instead of a pair of up/down arrows implying two mechanisms.
-              Always present, so folding the card away never leaves you without a way back.
-
-              Hidden below `lg`, where the card itself is hidden. */}
-          <button
-            type="button"
-            onClick={() => setIsPagePreviewOpen(!isPagePreviewOpen)}
-            aria-expanded={isPagePreviewOpen}
-            aria-controls="page-preview-card"
-            title={isPagePreviewOpen ? 'Hide the page preview' : 'Show the page preview'}
-            aria-label={isPagePreviewOpen ? 'Hide the page preview' : 'Show the page preview'}
-            className={`hidden lg:flex h-6 w-6 flex-shrink-0 touch-manipulation items-center justify-center rounded-full transition ${
-              isPagePreviewOpen
-                ? 'bg-[#efeafd] text-[#5c4bb8]'
-                : 'text-[#8a8fa3] hover:bg-[#f4f2ff] hover:text-[#5c4bb8]'
-            }`}
-          >
-            {isPagePreviewOpen ? <ChevronLeft size={12} /> : <ChevronRight size={12} />}
-          </button>
           {/* Select vs Hand/Pan Tool Switcher */}
           <div className="flex items-center bg-slate-100 p-0.5 rounded-full mr-0.5">
             <button
