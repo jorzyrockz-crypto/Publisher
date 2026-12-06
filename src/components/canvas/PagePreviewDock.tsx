@@ -8,11 +8,10 @@ const SLIDE_MS = 170;
 /**
  * The card's dock: a page preview that behaves like a small panel with a handle on its edge.
  *
- * The shape is the studio drawer's, at a smaller size — `DesignerToolRail` puts a
- * `rounded-full border bg-white shadow-sm` tab on the drawer's edge, `‹` to fold it away and `›` to
- * bring it back, and `check:drawer-handle` exists to keep it to exactly one. This is that idea stood
- * on end and shrunk: a compact tab pinned at the corner above the canvas pill, with the card tucked
- * to its left.
+ * The idea is the studio drawer's — `DesignerToolRail` puts a handle on the drawer's edge, `‹` to
+ * fold it away and `›` to bring it back, and `check:drawer-handle` exists to keep it to exactly one.
+ * This is that idea where it has to float over a page instead of sitting on a panel edge: a circle
+ * of glass with the card tucked to its left.
  *
  * Why a handle rather than a chevron in the pill: the pill is a toolbar for the canvas, and a control
  * that is not about the canvas does not belong in it. The handle also stays in one place — it never
@@ -47,25 +46,37 @@ export const PagePreviewDock: React.FC<{ open: boolean; onToggle: () => void }> 
   return (
     <div className="hidden items-center gap-1 lg:flex">
       {mounted && (
-        <div
-          id="page-preview-card"
-          data-page-preview="true"
-          aria-hidden={!open}
-          className={`origin-bottom-right ${
-            open
-              ? 'sp-page-preview-in'
-              : // Leaving: a transition rather than the reverse animation, so pressing the handle
-                // again half-way through does not make the card jump.
-                'pointer-events-none -translate-x-4 opacity-0 transition-[transform,opacity] duration-[170ms] ease-out motion-reduce:transition-none'
-          }`}
-        >
-          <PagePreviewCard />
+        <div id="page-preview-card" data-page-preview="true" aria-hidden={!open}>
+          {/* The motion lives on a wrapper inside the dock, never on the dock itself.
+              `animation-fill-mode: both` keeps the keyframe's final `translateX(0)` applied for as
+              long as the card is up, and the handle is a sibling *inside* this element — so
+              animating this box dragged the handle 16 px to the left with it and left the chevron
+              sitting off its centre. The handle must not be inside anything that moves. */}
+          <div
+            className={`origin-bottom-right ${
+              open
+                ? 'sp-page-preview-in'
+                : // Leaving: a transition rather than the reverse animation, so pressing the handle
+                  // again half-way through does not make the card jump.
+                  'pointer-events-none -translate-x-4 opacity-0 transition-[transform,opacity] duration-[170ms] ease-out motion-reduce:transition-none'
+            }`}
+          >
+            <PagePreviewCard />
+          </div>
         </div>
       )}
 
-      {/* The handle. Same family as the drawer's — rounded pill, hairline, one shadow, a chevron that
-          points the way the card will move — just shorter. It is here whether the card is out or
-          folded, so the way back is always visible. */}
+      {/* The handle: a circle of glass over the page, with a chevron that points the way the card
+          moves — `‹` while it is out (fold back), `›` while it is folded (slide out). Round rather
+          than the drawer's pill because this one floats over artwork rather than living on a panel
+          edge, and a circle over a page is the shape that reads as a handle at 32 px.
+
+          Glass: translucent white, `backdrop-blur`, and a hairline. It is the same treatment the
+          canvas pill beside it already carries, and on a lite profile `index.css` turns the blur
+          off for every `backdrop-blur-*` utility at once — the circle stays legible as plain
+          translucent white, which is why the tint does not depend on the blur to be readable.
+
+          It is here whether the card is out or folded, so the way back is always visible. */}
       <button
         type="button"
         onClick={onToggle}
@@ -73,9 +84,9 @@ export const PagePreviewDock: React.FC<{ open: boolean; onToggle: () => void }> 
         aria-controls="page-preview-card"
         title={open ? 'Hide the page preview' : 'Show the page preview'}
         aria-label={open ? 'Hide the page preview' : 'Show the page preview'}
-        className="flex h-12 w-[18px] touch-manipulation items-center justify-center rounded-full border border-[#e5e9ee] bg-white text-[#6a7682] shadow-sm transition hover:border-[#d9d0f7] hover:text-[#5c4bb8] active:scale-95"
+        className="flex h-8 w-8 flex-shrink-0 touch-manipulation items-center justify-center rounded-full border border-white/70 bg-white/55 text-[#6a7682] shadow-[0_4px_16px_rgba(28,44,58,0.16)] backdrop-blur-md transition hover:bg-white/80 hover:text-[#5c4bb8] active:scale-95"
       >
-        {open ? <ChevronLeft size={11} /> : <ChevronRight size={11} />}
+        {open ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
       </button>
     </div>
   );

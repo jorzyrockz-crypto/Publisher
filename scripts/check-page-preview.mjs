@@ -75,14 +75,36 @@ check(
 // `‹`/`›` in the drawer's own component, and this keeps the preview's in its own dock, so the two
 // behave alike without sharing state.
 check(
-  'the handle is a compact pill on the card edge, the drawer\'s language at half the size',
-  /rounded-full border border-\[#e5e9ee\] bg-white text-\[#6a7682\] shadow-sm/.test(dock) &&
-    /h-12 w-\[18px\]/.test(dock),
-  'the rail uses h-14 w-6 rounded-full with the same hairline and shadow'
+  'the handle is a circle of glass',
+  /rounded-full/.test(dock) && /h-8 w-8/.test(dock) && /bg-white\/55/.test(dock) && /backdrop-blur-md/.test(dock),
+  'translucent white + backdrop blur + hairline, the same treatment as the pill beside it'
 );
 check(
-  'the chevron points the way the card moves',
-  /open \? <ChevronLeft size=\{11\} \/> : <ChevronRight size=\{11\} \/>/.test(dock),
+  'the glass keeps its hairline, so it reads as an edge without the blur',
+  /border-white\/70/.test(dock),
+  'on a lite profile the blur is switched off app-wide; the ring is what is left'
+);
+// The bug this replaced: `animation-fill-mode: both` keeps the keyframe's final `translateX(0)`
+// applied while the card is up, and the handle was a sibling *inside* the animated element — so it
+// was dragged 16 px left and the chevron sat off its centre.
+check(
+  'the animated box never contains the handle',
+  (() => {
+    const anim = dock.indexOf('sp-page-preview-in');
+    const handle = dock.indexOf('onClick={onToggle}');
+    const animClose = dock.indexOf('</div>', dock.indexOf('</PagePreviewCard>'));
+    return anim > -1 && handle > animClose;
+  })(),
+  'a transform on a wrapper moves everything inside it, including a centred chevron'
+);
+check(
+  'the motion is applied to a wrapper inside the dock, not to the dock itself',
+  !/id="page-preview-card"[\s\S]{0,200}sp-page-preview-in/.test(dock),
+  'the dock holds the id and the handle; the card holds the motion'
+);
+check(
+  'left means hide, right means show',
+  /open \? <ChevronLeft size=\{15\} \/> : <ChevronRight size=\{15\} \/>/.test(dock),
   'left while open (fold back), right while folded (slide out)'
 );
 check(
@@ -90,6 +112,11 @@ check(
   dock.indexOf('{mounted && (') < dock.indexOf('onClick={onToggle}') &&
     dock.indexOf('</div>\n      )}') > 0,
   'the card grows to the left of a handle that stays put'
+);
+check(
+  'the handle cannot be shrunk by a wide card',
+  /flex-shrink-0/.test(dock),
+  'a row that is tight on a narrow window must not squash the circle'
 );
 check(
   'the handle is there whether the card is out or folded',
