@@ -424,6 +424,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'Step 4 of docs/inspector-map.md. The eighteen glyphs fit in one grid instead of a floating dropdown, so swapping a shape is one press. Paint, gradient end, frame, pattern ink, both grounds, the centre label and the glow each open the Smart Colour panel on a role of their own — pointing them all at `fill` would have written fillColor and changed nothing visible. Drop shadow, outer glow and the connected diagram step are here too, and the Inspector card is deleted: the canvas bar’s Effects button opens this panel, scrolled to its Effects card, for a selected shape.',
   },
   {
+    id: 'text-effects-panel',
+    label: 'Text effects: the ten looks, curve, WordArt row, shadow, stroke, frame',
+    surface: 'Edit drawer (one text box selected)',
+    designer: { file: 'src/components/workspace/TextEffectsPanel.tsx', symbol: 'TextEffectsPanel' },
+    origin: 'Inspector · Case 2 (the Effects tab)',
+    note: 'Step 8 of docs/edit-panel.md, after typography (step 5) and shapes. The ten looks, the colour each is painted in, the shadow’s blur and colour, a stroke’s colour and width, the arc (a slider and six presets), and the frame behind the words — inset, highlight, border, border width, corner radius — are here, and the Inspector’s Effects tab is deleted. Colours open the Smart Colour panel on roles of their own (effect, shadow, border), and a tab is offered only for a box that wears it. The 50-style WordArt dropdown is not rebuilt: its row opens the style pickers that already exist. The canvas bar’s Effects button opens this panel, scrolled to its Effects card, for a single text box. Known gap, unchanged by the move: on an ordinary page a glow is cut off by the text box, because updateElement does not re-fit the box.',
+  },
+  {
     id: 'batch-pictures',
     label: 'Several pictures: one ratio, one filter, one frame, one export',
     surface: 'Edit drawer (two or more pictures selected)',

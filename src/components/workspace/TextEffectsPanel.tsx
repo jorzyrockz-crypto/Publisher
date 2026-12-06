@@ -20,7 +20,7 @@ import type { TextElement } from '../../types/publisher';
 /**
  * A text box's effects, curve and frame, in the drawer.
  *
- * The second half of step 5 of `docs/inspector-map.md`; `TypographyPanel` was the first. The Inspector's text
+ * Step 8 of `docs/edit-panel.md` ("Text, part three" in `docs/inspector-map.md`); `TypographyPanel` was part two. The Inspector's text
  * card had three tabs — Character, Paragraph and Effects — and only Effects was left holding things nobody could
  * do from the left: a neon glow, an outline, an arc, a coloured box behind the words. This is the whole of that
  * tab, and now the only place those are set: the Inspector's Effects tab is deleted, and the canvas bar's Effects

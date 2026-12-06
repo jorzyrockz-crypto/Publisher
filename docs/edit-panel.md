@@ -46,8 +46,8 @@ first, and every keystroke is an undo step. The arrows step and commit at once.
 
 ## The Inspector is now "Advanced"
 
-The legacy right-hand panel (about 3,400 lines, down from 5,376) still holds the long tail: text effects, precise padding, per-side
-margins, print checks, the page-cost readout. It is reachable from the drawer's footer
+The legacy right-hand panel (about 2,900 lines, down from 5,376) still holds the long tail: the Character and Paragraph
+extras (case and OpenType, tab stops, drop cap, gradient fill), per-side margins, print checks, the page-cost readout. It is reachable from the drawer's footer
 (**Advanced**), and **Design ideas** sits beside it — both deliberate, neither automatic. Nothing in the Edit
 drawer opens the right panel on its own; a panel that follows the selection is a panel you have to close again
 before you can see the page.
@@ -73,7 +73,7 @@ Inspector once its replacement is in and used:
    underline and the size stepper stay on the contextual bar (visible at the same time, so a second control
    would be two things to reconcile); a WordArt headline keeps the five WordArt sections; and any change that
    moves the measure — columns, gap, indent, size — goes through `resizeTextBox`, so the frame is re-measured
-   with the handles' own arithmetic rather than grown by a guess. **Next:** text effects → the text panel.
+   with the handles' own arithmetic rather than grown by a guess. Text effects followed it (step 8).
 6. **Done:** shapes → `ShapePanel`: the eighteen catalogue glyphs in one grid, the six quick styles, solid (or no
    fill) / gradient / pattern paint, outline width and dash, drop shadow, outer glow (colour and size), corner
    radius, the wavy edge for rectangles, the centre label, and `Add connected step` for diagrams. Its colour
@@ -96,14 +96,34 @@ Inspector once its replacement is in and used:
    compare against, the parity check became a coverage one: every field of `ShapeElement` needs a control in the
    panel or a stated reason it has none, so a control that quietly disappears from the drawer fails the build
    instead of going unnoticed.
-8. **Done:** multi-selection — two panels. `BatchPicturePanel` (two or more pictures): crop to one ratio, one
+8. **Done:** text effects → `TextEffectsPanel`, mounted after Typography for every single text box (a WordArt
+   headline included). Four cards. **Effects**: the ten looks, the colour the chosen one is painted in, the
+   shadow's blur and colour, a stroke's colour and width. **Curve**: the arc as a slider and six presets (hidden for
+   WordArt, whose own Curve section writes `wordArtConfig`, so a second slider would be a rival writing another
+   field). **WordArt**: one row that names the style and opens the pickers that already exist — the Text tab's
+   *Apply Style Preset*, or the WordArt Presets section — rather than a third copy of the fifty-style dropdown.
+   **Frame**: inset, highlight (the box's fill — it is called Highlight because that is what the Smart Colour panel
+   calls the same field), border, border width and corner radius. Colour goes through Smart Colour on three new
+   text roles, `effect`, `shadow` and `border`, each a field of its own, and a tab is offered only for a box that
+   wears it: Effect for lift, echo, splice, neon and fire; Shadow only on Shadow; Border only with a border.
+   The Inspector's **Effects tab is deleted** — about 490 lines, and the card keeps its Character and Paragraph
+   tabs — and `check:inspector-map` now holds every field that tab wrote to a control in the drawer, and holds the
+   tab gone. As with the shape, the canvas bar's **Effects** button hands a single text box to the drawer, on its
+   Effects card; a selection of several things, a table and a QR code still open the Inspector. Where the drawer
+   deliberately differs from the tab it replaced — each a place the tab was wrong, not a feature: a swatch shows
+   what is painted (the tab's effect swatch was one fixed purple over every effect); the Shadow tile is the
+   switch, so its blur and colour are never hidden behind a second one; a stroke width writes only a width (the
+   tab turned a plain stroke dragged to 0 into a 3 px Outline); a stroke colour on an Outline no longer thins it
+   from 3 px to 2; and Inset is the user's share of the padding, so a box fitted to its effect does not show the
+   effect's room as if it were yours.
+9. **Done:** multi-selection — two panels. `BatchPicturePanel` (two or more pictures): crop to one ratio, one
    filter, one BorderArt, export as a single PNG, match them to one size. `BatchArrangePanel` (any selection):
    group opacity, layer order, clip to a shape. Every press is one `updateElementsBatch` map, so a batch is one
    undo step. Per-kind colour stays per-kind. **And the migration paid its own bill:** moving these in pushed
    the entry chunk past its budget, so `PropertiesPanel` is now lazy — 5.1k lines that render nothing while the
    panel is closed. Entry went from 690 kB raw / 174 gzipped to 505 / 135, and the Inspector arrives when it is
    opened.
-9. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
+10. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 `docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`
 fails if a claim in it stops being true.
@@ -124,10 +144,25 @@ the registry and the code cannot drift apart silently.
   measured through the real exporter, for a shape. WordArt compensates for this; the image and sticker paths
   use the same fixed pixel values as the shape path does. The old Inspector card behaved identically, and the
   drawer exposes the same state without changing the renderer.
-- The canvas bar's **Effects** button opens the drawer for a single shape, but it still opens the Inspector for a
-  table or a QR code, whose Inspector cards went in step 7 — it lands on the common geometry block and nothing
-  of theirs. Handing those two to their own drawer panels is the same few lines as the shape's, and has not
-  been done.
+- The canvas bar's **Effects** button opens the drawer for a single shape or a single text box, but it still opens
+  the Inspector for a table or a QR code, whose Inspector cards went in step 7 — it lands on the common geometry
+  block and nothing of theirs. Handing those two to their own drawer panels is the same few lines as the shape's,
+  and has not been done. A selection of several text boxes gets the Inspector's multi-selection cards, which have
+  no text effects in them — as before; the old Effects tab was for one box too.
+- **A glow is cut off by its text box on an ordinary page.** Neon, Fire and Echo paint outside the words, and
+  `updateElement` commits straight to the project without re-fitting the box (`projectTextGeometry` runs only on
+  the `commitCurrentElements` and `commitElementsAndGroups` paths), so choosing the effect does not make room for
+  it. Measured at 2× on a fresh heading, as how far the nearest ink is from the box edge (0 means the glow runs
+  into the edge and is cut flat): Neon 0 px on the left and top, Fire 0 on the left, Neon, Fire and Echo all touch
+  the bottom edge, and a Shadow just fits with 2 px to spare. The Inspector's tab did exactly the same, so the
+  move loses nothing, and the Effects card makes no promise about room. `docs/text-box-growth.md` calls `projectTextGeometry` the
+  single funnel; for this path it is not. The fix is small and has not been made: run it over the page's
+  elements in the non-transient branches of `updateElement` and `updateElementsBatch`.
+- The WordArt dropdown became one row that opens the style pickers that already exist, and they are not the
+  dropdown. Neither has its note that a style which paints its own colours ignores the text colour. The Text tab's
+  gallery (the route for plain text) has no search box and marks new styles in a tile's caption; the WordArt
+  Presets section (the route for a headline) has a search box and only sorts new styles first. And
+  `choosePreset` there clears `wordArtConfig` when it applies a style, which the dropdown did not.
 - No browser here: the mode split, the wiring and the arithmetic are checked; how the panel *looks* with a
   long layer name in it is not.
 - The picture panel is 296 px wide, so its seven tone sliders are stacked, and five cards is a long scroll in a
