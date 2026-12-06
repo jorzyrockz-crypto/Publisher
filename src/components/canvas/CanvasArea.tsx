@@ -41,6 +41,7 @@ import {
   Hand,
   MousePointer2,
   Sparkles,
+  ChevronUp,
 } from 'lucide-react';
 
 export const CanvasArea: React.FC = () => {
@@ -71,6 +72,8 @@ export const CanvasArea: React.FC = () => {
     canAddPage,
     pageLimitReason,
     theme,
+    isPagePreviewOpen,
+    setIsPagePreviewOpen,
   } = usePublisher();
 
   const [isPanning, setIsPanning] = useState(false);
@@ -1410,25 +1413,27 @@ export const CanvasArea: React.FC = () => {
             More importantly, `overflow` clips absolutely positioned children — and `overflow-x:
             auto` computes `overflow-y` to `auto` too — so the layout menu rendered inside it was
             invisible. The menu opens *above* the pill, which requires the pill to stay bleeding. */}
-        {/* The page you are on, sitting above the pill. Shown while the cluster is hovered or holding
-            keyboard focus, and only from `lg` up: below that the pill already crowds the canvas and
-            the Pages drawer is a tap away on the rail. Rendered by `group-hover`/`group-focus-within`
-            rather than state so hovering it cannot be lost to a re-render mid-gesture.
+        {/* The page you are on, sitting above the pill.
+
+            It is **shown or hidden by its own chevron**, not by hover. Hover-reveal was wrong twice
+            over: on a canvas you are constantly moving the pointer across, the pill's corner is
+            somewhere the pointer passes rather than rests, so the card flashed in and out; and a
+            control that only exists while a hover lasts cannot be used deliberately. The preference
+            is remembered (`Page preview` in the canvas menu), so someone who wants it always on gets
+            it on every document.
+
+            Hidden below `lg`: the pill already crowds a small canvas and the Pages drawer is a tap
+            away on the rail there.
 
             It sits in the same absolutely-positioned cluster as the pill, which is a sibling of the
             scrolling viewport — a card anchored inside the scroll container would scroll away with
-            the page.
-
-            It folds away while the layout menu is open: that menu also opens upward from the pill,
-            so the two would otherwise overlap, with the taller card peeking out above the menu.
-            `:has()` on the cluster's own `aria-expanded` trigger keeps that stateless. */}
-        <div className="group absolute bottom-3 right-3 z-20 flex flex-col items-end gap-1.5">
-        <div
-          data-page-preview="true"
-          className="pointer-events-none hidden opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 lg:block group-has-[[aria-expanded='true']]:hidden"
-        >
-          <PagePreviewCard />
-        </div>
+            the page. */}
+        <div className="absolute bottom-3 right-3 z-20 flex flex-col items-end gap-1.5">
+        {isPagePreviewOpen && (
+          <div id="page-preview-card" data-page-preview="true" className="hidden lg:block">
+            <PagePreviewCard onCollapse={() => setIsPagePreviewOpen(false)} />
+          </div>
+        )}
 
         <div
           className="max-w-[calc(100%-24px)] flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] text-xs text-[#202833] transition-all"
@@ -1461,6 +1466,25 @@ export const CanvasArea: React.FC = () => {
 
           {/* One control for "how many pages am I looking at", not four buttons. */}
           <CanvasLayoutMenu />
+
+          {/* The preview's own latch. Always here, so folding the card away never leaves you without
+              a way to bring it back — a toggle you can only turn off is a trap. Hidden below `lg`,
+              where the card itself is hidden. */}
+          <button
+            type="button"
+            onClick={() => setIsPagePreviewOpen(!isPagePreviewOpen)}
+            aria-expanded={isPagePreviewOpen}
+            aria-controls="page-preview-card"
+            title={isPagePreviewOpen ? 'Hide the page preview' : 'Show the page preview'}
+            aria-label={isPagePreviewOpen ? 'Hide the page preview' : 'Show the page preview'}
+            className={`hidden lg:flex h-[26px] touch-manipulation items-center rounded-full px-1.5 transition ${
+              isPagePreviewOpen
+                ? 'bg-[#efeafd] text-[#5c4bb8]'
+                : 'text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8]'
+            }`}
+          >
+            <ChevronUp size={11} className={`transition-transform ${isPagePreviewOpen ? 'rotate-180' : ''}`} />
+          </button>
         </div>
         </div>
       </div>

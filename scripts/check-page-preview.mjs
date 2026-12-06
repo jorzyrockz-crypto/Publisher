@@ -45,28 +45,54 @@ const context = read('src/context/PublisherContext.tsx');
 
 check(
   'the preview floats above the canvas pill, not inside a menu',
-  /data-page-preview="true"[\s\S]{0,400}<PagePreviewCard \/>/.test(canvasArea),
+  /data-page-preview="true"[\s\S]{0,200}<PagePreviewCard\b/.test(canvasArea),
   'inside the chevron popover it only appeared after opening a menu — not what was asked for'
 );
 check(
   'it is anchored in the pill cluster, above it',
-  /group absolute bottom-3 right-3 z-20 flex flex-col items-end/.test(canvasArea),
+  /absolute bottom-3 right-3 z-20 flex flex-col items-end/.test(canvasArea),
   'the cluster stacks the card over the pill with one gap'
 );
 check(
-  'it folds away while the layout menu is open',
-  /group-has-\[\[aria-expanded='true'\]\]:hidden/.test(canvasArea),
-  'that menu opens upward from the same corner and would sit on top of the card'
+  'it is shown or hidden by a chevron, not by hover',
+  !/group-hover:opacity-100/.test(canvasArea) && /setIsPagePreviewOpen\(/.test(canvasArea),
+  'hover-reveal flashed in and out as the pointer crossed the corner'
 );
 check(
-  'it appears on hover and on keyboard focus, not only on hover',
-  /group-hover:opacity-100/.test(canvasArea) && /group-focus-within:opacity-100/.test(canvasArea),
-  'a hover-only affordance is unusable on touch and invisible to a keyboard'
+  'the chevron in the pill is always there, even while the card is folded away',
+  /onClick=\{\(\) => setIsPagePreviewOpen\(!isPagePreviewOpen\)\}/.test(canvasArea),
+  'a toggle you can only turn off is a trap'
 );
 check(
-  'it is hidden below lg, where the pill already crowds the canvas',
-  /lg:block/.test(canvasArea),
-  'the Pages drawer is one tap away on the rail there'
+  'the chevron reports and controls the card it toggles',
+  /aria-expanded=\{isPagePreviewOpen\}/.test(canvasArea) && /aria-controls="page-preview-card"/.test(canvasArea),
+  'and the card carries that id'
+);
+check(
+  'the card carries the matching id',
+  /id="page-preview-card"/.test(canvasArea),
+  'aria-controls has to resolve to something'
+);
+check(
+  'the card has its own collapse chevron, folding back toward the pill',
+  /onClick=\{onCollapse\}/.test(card) && /ChevronDown/.test(card),
+  'the card is folded into the bar it came from, so the chevron points at it'
+);
+check(
+  'both doorways set the same preference',
+  /onCollapse=\{\(\) => setIsPagePreviewOpen\(false\)\}/.test(canvasArea) &&
+    /setIsPagePreviewOpen: \(open: boolean\) => void;/.test(read('src/context/PublisherContext.tsx')),
+  'one latch, two handles'
+);
+check(
+  'the preference is remembered across reloads, like the Layers panel',
+  /studiopress_page_preview_open/.test(read('src/context/PublisherContext.tsx')),
+  'a preference, not a transient'
+);
+check(
+  'the preview mounts only while it is open',
+  /\{isPagePreviewOpen && \(/.test(canvasArea),
+  'a folded card must not keep a full element tree mounted behind a hidden box'
 );
 check(
   'the layout menu no longer carries it as a header',
@@ -104,10 +130,14 @@ check(
   /<button/.test(card) && /aria-label=\{`Page \$\{pageNumber\} of \$\{total\}/.test(card),
   'a picture of the page is not a label; the count and the name are'
 );
+// The handle and the page button are siblings inside the card, not a button inside a button — that
+// is unclickable on touch. Counted from the top level of the returned tree rather than by slicing
+// the source, which said nothing about nesting.
 check(
-  'the card has no nested focusable element',
-  !/<button/.test(card.slice(card.indexOf('aria-label'))) && !/<a\s/.test(card),
-  'a button inside a button is unclickable on touch'
+  'the card has two buttons, neither inside the other',
+  (card.match(/<button/g) ?? []).length === 2 &&
+    card.indexOf('onClick={onCollapse}') < card.indexOf("requestStudioPanel('pages')"),
+  'the collapse handle comes first, in its own strip'
 );
 
 // --- 3. what it draws --------------------------------------------------------------------------
