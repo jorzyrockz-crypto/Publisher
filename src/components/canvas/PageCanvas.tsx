@@ -671,6 +671,22 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     return unionBounds(picked);
   }, [displayedElements, selectedElementIds]);
 
+  /**
+   * A side drag on a picture crops it, and a crop needs the picture's own size — `cover` fits the
+   * picture to the frame, so the frame changing is the picture changing, and the slide has to be
+   * recomputed from the picture's real dimensions.
+   *
+   * Measured here rather than inside the element map because this is a hook: the map is not a
+   * component, so a `useImageAspect` in there would be a variable hook count. It is a cache read for
+   * any picture the renderer has already drawn.
+   */
+  const selectedPicture = useMemo(() => {
+    if (selectedElementIds.length !== 1) return undefined;
+    const only = displayedElements.find((el) => el.id === selectedElementIds[0]);
+    return only?.type === 'image' ? (only as ImageElement) : undefined;
+  }, [displayedElements, selectedElementIds]);
+  const selectedPictureNatural = useImageAspect(selectedPicture?.src);
+
   const photoEditingElement = editingPhotoId
     ? (displayedElements.find((el) => el.id === editingPhotoId) as ImageElement | undefined)
     : undefined;
@@ -1772,6 +1788,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                   setEditingTextId(null);
                   handleElementMouseDown(element, e);
                 }}
+                imageNatural={selectedPictureNatural}
                 onResize={(nx, ny, nw, nh, meta) => {
                   if (element.type === 'text') {
                     updateElement(

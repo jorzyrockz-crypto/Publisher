@@ -45,6 +45,14 @@ interface SelectionBoxProps {
   onAdjustShape?: (adjustValue: number) => void;
   onInteractionStart?: () => void;
   onInteractionEnd?: () => void;
+  /**
+   * The picture's intrinsic size, for a side-crop drag.
+   *
+   * Only read when `cropsOnSide` says this handle crops. A crop keeps the picture still while the
+   * frame's edge moves, which means the picture's own fitted size has to be known — `cover` fits it
+   * to the frame, so moving the frame changes it, and the slide has to be recomputed from it.
+   */
+  imageNatural?: { width: number; height: number } | null;
 }
 
 export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
@@ -58,6 +66,7 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
   onAdjustShape,
   onInteractionStart,
   onInteractionEnd,
+  imageNatural = null,
 }) => {
   const [isRotating, setIsRotating] = useState(false);
   const [isAdjusting, setIsAdjusting] = useState(false);
@@ -83,9 +92,34 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
     const startH = element.height;
     const startFontSize = element.type === 'text' ? element.fontSize : undefined;
 
+    // A picture's four sides crop; its corners resize (see `utils/imageCrop`). Decided once, at
+    // press time, so a screenshot taken mid-drag cannot show the two behaviours half-applied.
+    const cropping = cropsOnSide(element, handle);
+
     const handleMouseMove = (moveEvent: MouseEvent) => {
       const deltaX = (moveEvent.clientX - startMouseX) / zoom;
       const deltaY = (moveEvent.clientY - startMouseY) / zoom;
+
+      if (cropping) {
+        // Crop: the frame's near edge follows the pointer, the far edge does not move, and the
+        // picture keeps its own scale and its distance from the far edge. Snapping is deliberately
+        // not applied — a crop edge is a composition, not a layout line, and quantising it would
+        // move the picture against the frame on every step.
+        const frame = cropFrame(
+          { x: startX, y: startY, width: startW, height: startH },
+          handle as CropSide,
+          handle === 'e' || handle === 'w' ? deltaX : deltaY
+        );
+        const next = croppedImage(element as ImageElement, frame, handle as CropSide, imageNatural);
+        onResize(
+          Math.round(next.x ?? nextX),
+          Math.round(next.y ?? nextY),
+          Math.round(next.width ?? nextW),
+          Math.round(next.height ?? nextH),
+          { handle, startWidth: startW, startHeight: startH, startFontSize }
+        );
+        return;
+      }
 
       let nextX = startX;
       let nextY = startY;
