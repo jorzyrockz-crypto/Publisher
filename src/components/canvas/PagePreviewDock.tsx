@@ -44,7 +44,7 @@ export const PagePreviewDock: React.FC<{ open: boolean; onToggle: () => void }> 
   }, [open]);
 
   return (
-    <div className="hidden items-center gap-1 lg:flex">
+    <div className="hidden flex-col items-end gap-1 lg:flex">
       {mounted && (
         <div id="page-preview-card" data-page-preview="true" aria-hidden={!open}>
           {/* The motion lives on a wrapper inside the dock, never on the dock itself.
@@ -66,15 +66,18 @@ export const PagePreviewDock: React.FC<{ open: boolean; onToggle: () => void }> 
         </div>
       )}
 
-      {/* The handle: a circle of glass over the page, with a chevron that points the way the card
-          moves — `‹` while it is out (fold back), `›` while it is folded (slide out). Round rather
-          than the drawer's pill because this one floats over artwork rather than living on a panel
-          edge, and a circle over a page is the shape that reads as a handle at 32 px.
+      {/* The handle: a circle of glass under the card, with a chevron that says what pressing it
+          does — `‹` opens the preview, `›` closes it. That reading matches the studio drawer's `›`
+          tab, which opens a drawer folded to its left; here it is turned through 90°.
 
-          Glass: translucent white, `backdrop-blur`, and a hairline. It is the same treatment the
-          canvas pill beside it already carries, and on a lite profile `index.css` turns the blur
-          off for every `backdrop-blur-*` utility at once — the circle stays legible as plain
-          translucent white, which is why the tint does not depend on the blur to be readable.
+          Stacked under the card rather than beside it: the bottom-right corner already has a shape
+          (the pill under everything), and a circle tucked in a column above it reads as part of
+          that stack. Round because this one floats over artwork rather than living on a panel edge.
+
+          Glass: translucent white, `backdrop-blur`, a white hairline. Same treatment the pill beside
+          it carries. On a lite profile `index.css` turns the blur off for every `backdrop-blur-*`
+          utility at once — the circle stays legible as plain translucent white, which is why the
+          tint does not depend on the blur to be readable.
 
           It is here whether the card is out or folded, so the way back is always visible. */}
       <button
@@ -86,7 +89,7 @@ export const PagePreviewDock: React.FC<{ open: boolean; onToggle: () => void }> 
         aria-label={open ? 'Hide the page preview' : 'Show the page preview'}
         className="flex h-8 w-8 flex-shrink-0 touch-manipulation items-center justify-center rounded-full border border-white/70 bg-white/55 text-[#6a7682] shadow-[0_4px_16px_rgba(28,44,58,0.16)] backdrop-blur-md transition hover:bg-white/80 hover:text-[#5c4bb8] active:scale-95"
       >
-        {open ? <ChevronLeft size={15} /> : <ChevronRight size={15} />}
+        {open ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
       </button>
     </div>
   );

@@ -103,9 +103,15 @@ check(
   'the dock holds the id and the handle; the card holds the motion'
 );
 check(
-  'left means hide, right means show',
-  /open \? <ChevronLeft size=\{15\} \/> : <ChevronRight size=\{15\} \/>/.test(dock),
-  'left while open (fold back), right while folded (slide out)'
+  'left means open, right means close',
+  /open \? <ChevronRight size=\{15\} \/> : <ChevronLeft size=\{15\} \/>/.test(dock),
+  'the same reading as the drawer\'s reopening tab: `›` closes, `‹` opens'
+);
+check(
+  'the handle is stacked under the card, not beside it',
+  /hidden flex-col items-end gap-1 lg:flex/.test(dock) &&
+    dock.indexOf('onClick={onToggle}') > dock.indexOf('</PagePreviewCard>'),
+  'a column in the bottom-right corner reads as part of the pill stack'
 );
 check(
   'the handle sits outside the card, so it never moves',
@@ -122,6 +128,11 @@ check(
   'the handle is there whether the card is out or folded',
   !/\{open && \(\s*<button/.test(dock),
   'a handle that disappears with the thing it opens has no way back'
+);
+check(
+  'the card and the handle share the card\'s width, so the column is flush',
+  /items-end/.test(dock),
+  'right-aligned, so the circle sits under the card\'s right edge'
 );
 check(
   'hiding is a slide to the left, not a pop',
