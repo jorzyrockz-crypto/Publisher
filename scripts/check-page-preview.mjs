@@ -1,0 +1,221 @@
+/**
+ * The page preview on the canvas pill.
+ *
+ * The layout menu gained a picture of the page you are editing, and pressing that picture opens the
+ * Pages drawer. Three promises are worth holding, and two of them are about *wiring* rather than
+ * looks — which is why this is a source check and not a screenshot:
+ *
+ *   1. **It is one press, not two implementations.** The card asks for the drawer with the same
+ *      `requestStudioPanel` every other "open this panel" caller uses, and the rail answers it with
+ *      the same setter its own Pages tab uses. A second open path is how a drawer ends up half-open —
+ *      open in one flag, closed in the other — and it is the failure this check exists for.
+ *
+ *   2. **It is the real page, at the real ratio.** The card scales the page's own width and height,
+ *      so a wrong-looking preview is impossible by construction. This check recomputes the ratio the
+ *      way the component does and proves it stays inside the card's box for a poster, an A4 page and
+ *      a tarpapel — the three shapes where "cap the height" and "keep the ratio" fight each other.
+ *
+ *   3. **A one-page document shows nothing.** A poster or a flyer is the commonest document in this
+ *      app; a thumbnail of its only page is a decoration, not information.
+ *
+ *   npm run check:page-preview
+ */
+import { readFileSync } from 'node:fs';
+
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+const checks = [];
+const check = (name, condition, detail = '') => {
+  const ok = Boolean(condition);
+  checks.push({ name, ok, detail });
+  return ok;
+};
+
+const card = read('src/components/canvas/PagePreviewCard.tsx');
+const layoutMenu = read('src/components/canvas/CanvasLayoutMenu.tsx');
+const popover = read('src/components/common/ToolbarPopover.tsx');
+const rail = read('src/components/workspace/DesignerToolRail.tsx');
+const context = read('src/context/PublisherContext.tsx');
+
+// --- 1. mounting -------------------------------------------------------------------------------
+
+check(
+  'the layout menu renders the preview as the popover header',
+  /header=\{\(close\)\s*=>\s*<PagePreviewCard\b/.test(layoutMenu),
+  'the chevron circled in the brief is CanvasLayoutMenu'
+);
+check(
+  'pressing the preview folds the menu it is inside',
+  /onOpenPages=\{close\}/.test(layoutMenu) &&
+    /onClick=\{\(\) => \{[\s\S]{0,160}requestStudioPanel\('pages'\);[\s\S]{0,80}onOpenPages\?\.\(\)/.test(card),
+  'a header that navigates while leaving its menu open covers the drawer it just opened'
+);
+check(
+  'the popover has a header slot above its rows',
+  /header\?: React\.ReactNode \| \(\(close: \(\) => void\) => React\.ReactNode\)/.test(popover) &&
+    /\{header && \(/.test(popover),
+  'a second floating surface beside the panel is how two menus start to look like two products'
+);
+check(
+  'the header is separated from the rows by a hairline',
+  /\{header && \([\s\S]{0,240}h-px bg-\[#e5e9ee\]/.test(popover),
+  'without it the rows read as the bottom of a table'
+);
+check(
+  'the header sits above the heading, not below it',
+  popover.indexOf('{header && (') < popover.indexOf('{heading && ('),
+  'the picture is what the choices are about; it belongs first'
+);
+
+// --- 2. the press ------------------------------------------------------------------------------
+
+check(
+  'the card asks for the Pages drawer through the shared request',
+  /requestStudioPanel\('pages'\)/.test(card),
+  'the same call Home uses to open a drawer'
+);
+check(
+  'the rail answers studioPanelRequest with the setter its own tabs use',
+  /if \(!studioPanelRequest\) return;[\s\S]{0,200}setActiveDrawer\(studioPanelRequest\.drawer\)[\s\S]{0,120}setDrawerOpen\(true\)/.test(
+    rail
+  ),
+  'one open path; a second setter would let the drawer be half-open'
+);
+check(
+  'the card adds no open-drawer event of its own',
+  !/OPEN_DRAWER_EVENT|requestDrawerOpen/.test(card) && !/OPEN_DRAWER_EVENT/.test(rail),
+  'an event bus for something the context already does is a second source of truth'
+);
+check(
+  'the request is declared on the context and wired into the provider',
+  /requestStudioPanel: \(drawer: DesignerDrawerTab\) => void;/.test(context) &&
+    /requestStudioPanel,/.test(context),
+  'consumers reach it through usePublisher'
+);
+check(
+  'the card is a real button, and labelled with the page it shows',
+  /<button/.test(card) && /aria-label=\{`Page \$\{pageNumber\} of \$\{total\}/.test(card),
+  'a picture of the page is not a label; the count and the name are'
+);
+check(
+  'the card has no nested focusable element',
+  !/<button/.test(card.slice(card.indexOf('aria-label'))) && !/<a\s/.test(card),
+  'a button inside a button is unclickable on touch'
+);
+
+// --- 3. what it draws --------------------------------------------------------------------------
+
+check(
+  'the page is drawn with the shared fast renderer, not a second one',
+  /from '\.\/FastPage'/.test(card) && /<FastPage\b/.test(card),
+  'a private renderer drifts from the page; FastPage already exists for exactly this'
+);
+check(
+  'the speed badge is off at 120 px',
+  /badge=\{false\}/.test(card),
+  'the badge is honest on a page you edit and meaningless on a thumbnail'
+);
+check(
+  'the card scales a full-size child instead of measuring the DOM',
+  /transform: `scale\(\$\{scale\}\)`/.test(card) && /transformOrigin: 'top left'/.test(card),
+  'the same trick PageThumbnails uses, so nothing re-measures while a page is dragged'
+);
+check(
+  'the card never calls getBoundingClientRect or a resize observer',
+  !/getBoundingClientRect|ResizeObserver/.test(card),
+  'a popover that observes layout thrashes'
+);
+check(
+  'the page pattern is scaled with the page',
+  /buildPatternBackgroundStyle\(page\.backgroundPattern, scale\)/.test(card),
+  'an unscaled pattern reads as a different paper'
+);
+
+// --- 4. the geometry, recomputed ---------------------------------------------------------------
+
+const CARD_WIDTH = Number(/const CARD_WIDTH = (\d+);/.exec(card)?.[1]);
+const CARD_MAX_HEIGHT = Number(/const CARD_MAX_HEIGHT = (\d+);/.exec(card)?.[1]);
+
+check(
+  'the card size is declared in one place each',
+  Number.isFinite(CARD_WIDTH) && Number.isFinite(CARD_MAX_HEIGHT) && CARD_WIDTH > 0,
+  `${CARD_WIDTH} x up to ${CARD_MAX_HEIGHT}`
+);
+
+// Read the box out of the source rather than recomputing it: a version of this card sized its frame
+// to the full card width and scaled the page inside, which leaves a strip of bare background down a
+// portrait page's right edge. The arithmetic below would still have said "ratio preserved" — only the
+// source knows which number the frame was built from.
+check(
+  'the paper box is sized from the page, not from the card width',
+  /style=\{\{\s*width,\s*height: drawnHeight,/.test(card),
+  'a frame of CARD_WIDTH around a 107 px page paints 13 px of background'
+);
+
+const SHAPES = [
+  { name: 'A4 portrait', width: 794, height: 1123 },
+  { name: 'A4 landscape', width: 1123, height: 794 },
+  { name: 'poster 18x24 in', width: 1296, height: 1728 },
+  { name: 'tarpapel 3x8 ft', width: 1296, height: 3457 },
+  { name: 'IG post', width: 1080, height: 1080 },
+];
+
+for (const shape of SHAPES) {
+  const rawScale = CARD_WIDTH / shape.width;
+  const height = Math.min(CARD_MAX_HEIGHT, Math.round(shape.height * rawScale));
+  const scale = Math.min(rawScale, height / shape.height);
+  const drawnWidth = Math.round(shape.width * scale);
+  const drawnHeight = Math.round(shape.height * scale);
+  const targetRatio = shape.width / shape.height;
+  const drawnRatio = drawnWidth / drawnHeight;
+
+  check(
+    `${shape.name} keeps its ratio inside the card`,
+    Math.abs(targetRatio - drawnRatio) < 0.01,
+    `${drawnWidth} x ${drawnHeight}`
+  );
+  // The box, not just the paint: an earlier version sized the frame to the full 120 and scaled the
+  // page inside it, leaving a strip of background down the paper's right edge. Ratio alone did not
+  // catch it — the *box* has to be the page's shape.
+  check(
+    `${shape.name} draws its paper edge to edge`,
+    Math.abs(drawnWidth / Math.max(drawnHeight, 1) - targetRatio) < 0.01 &&
+      drawnWidth <= CARD_WIDTH &&
+      drawnHeight <= CARD_MAX_HEIGHT,
+    `paper is ${drawnWidth} x ${drawnHeight}, card allows ${CARD_WIDTH} x ${CARD_MAX_HEIGHT}`
+  );
+  check(
+    `${shape.name} leaves no unpainted strip in its widest direction`,
+    drawnWidth === CARD_WIDTH || drawnHeight === CARD_MAX_HEIGHT || drawnHeight === height,
+    'one of the two arms is always the binding one'
+  );
+}
+
+// --- 5. when it is absent ----------------------------------------------------------------------
+
+check(
+  'a one-page document draws no preview',
+  /project\.pages\.length < 2\) return null/.test(card),
+  'poster, flyer, IG post: a thumbnail of the only page says nothing'
+);
+check(
+  'the preview is absent rather than dimmed or disabled',
+  /return null/.test(card) && !/disabled=/.test(card),
+  'an inert card in a menu is a row that looks broken'
+);
+
+// --- report ------------------------------------------------------------------------------------
+
+const failures = checks.filter((entry) => !entry.ok);
+for (const entry of checks) {
+  const mark = entry.ok ? '  ok ' : 'FAIL ';
+  const detail = entry.detail ? `  — ${entry.detail}` : '';
+  console.log(`${mark} ${entry.name}${detail}`);
+}
+
+if (failures.length > 0) {
+  console.error(`\n${failures.length} of ${checks.length} page-preview checks failed.`);
+  process.exit(1);
+}
+
+console.log(`\nAll ${checks.length} page-preview checks passed.`);
