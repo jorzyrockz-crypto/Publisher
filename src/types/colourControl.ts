@@ -18,8 +18,19 @@ export const WORDART_COLOUR_KEYS: WordArtColourKey[] = [
   'shadowColor',
 ];
 
-/** A text box can be coloured three ways; a shape has a paint and a frame. */
-export type TextColourRole = 'fill' | 'highlight' | 'stroke';
+/**
+ * A text box can be coloured three ways from its bar — the letters (`fill`), the box behind them (`highlight`) and
+ * an outline (`stroke`) — and three more from its Effects and Frame cards in the drawer:
+ *
+ *   · `effect` — the accent of a Lift, Echo, Splice, Neon or Fire (`textEffectColor`);
+ *   · `shadow` — the Shadow effect's own colour (`shadowColor`, which the painter reads before the accent);
+ *   · `border` — the frame's border (`borderColor`).
+ *
+ * Each is a field of its own, so each is a role of its own: pointing "Shadow" at `effect` would have written
+ * `textEffectColor`, which a Shadow with a `shadowColor` of its own never reads — a swatch that looks live and
+ * changes nothing. The same lesson as the shape roles below.
+ */
+export type TextColourRole = 'fill' | 'highlight' | 'stroke' | 'effect' | 'shadow' | 'border';
 /**
  * `fill` and `stroke` are the paint and the frame and are what a shape's own colour card offers. `patternInk`,
  * `patternGround` and `label` are the other colours a shape can carry — a pattern's ink, the ground beneath it,
@@ -73,6 +84,9 @@ export const ROLE_LABELS: Record<
   fill: 'Fill',
   highlight: 'Highlight',
   stroke: 'Stroke',
+  effect: 'Effect',
+  shadow: 'Shadow',
+  border: 'Border',
   gradientEnd: 'Gradient end',
   patternInk: 'Pattern ink',
   patternGround: 'Pattern ground',

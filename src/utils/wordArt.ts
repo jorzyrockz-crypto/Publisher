@@ -209,15 +209,6 @@ export function wordArtClassName(style?: WordArtStyle): string {
   return BY_ID.get(style)?.className ?? '';
 }
 
-/** Every style the UI offers, with "none" first. */
-export function wordArtPickerOptions(): WordArtOption[] {
-  // New styles first, then the catalogue order. "Standard Text" stays at the very top: it is the
-  // way out of a style, not a style.
-  const fresh = WORD_ART_GALLERY_STYLES.filter((style) => style.isNew);
-  const rest = WORD_ART_GALLERY_STYLES.filter((style) => !style.isNew);
-  return [{ id: 'none', label: 'Standard Text', className: 'text-slate-700' }, ...fresh, ...rest];
-}
-
 /* ------------------------------------------------------------------ *
  * Paint specs — the same numbers the CSS uses, so the canvas exporter
  * and the DOM paint identically. src/index.css keeps the rules only for

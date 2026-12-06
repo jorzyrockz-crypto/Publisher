@@ -7,6 +7,7 @@ import { useCollageSelection } from '../../hooks/useCollageSelection';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import type { ImageElement, ShapeElement, TableElement, QRElement } from '../../types/publisher';
 import { TABLE_THEMES } from '../../constants/tableThemes';
+import { revealDrawerCard, SHAPE_EFFECTS_CARD, TEXT_EFFECTS_CARD } from '../../utils/revealDrawerCard';
 import {
   ArrowUp,
   ArrowDown,
@@ -48,6 +49,9 @@ export const DesignerContextBar: React.FC = () => {
     isRightPanelOpen,
     setIsRightPanelOpen,
     openColourControl,
+    closeColourControl,
+    closeTextControl,
+    closeCollageControl,
     setRightPanelTab,
     requestStudioPanel,
     updateElement,
@@ -95,6 +99,7 @@ export const DesignerContextBar: React.FC = () => {
   }
 
   const isSingleShape = selectedElements.length === 1 && primary?.type === 'shape';
+  const isSingleText = selectedElements.length === 1 && primary?.type === 'text';
   const isSingleImage = selectedElements.length === 1 && primary?.type === 'image';
   const isSingleTable = selectedElements.length === 1 && primary?.type === 'table';
   const isSingleQr = selectedElements.length === 1 && primary?.type === 'qr';
@@ -129,6 +134,28 @@ export const DesignerContextBar: React.FC = () => {
     setRightPanelTab('inspector');
     setIsRightPanelOpen(!isRightPanelOpen);
   };
+
+  /**
+   * A shape's or a text box's effects are in the Edit drawer — the Inspector's shape card is deleted, and so is
+   * the text card's Effects tab, so opening the Inspector for either would land on nothing it came for. The way
+   * pictures are handed to the Picture panel, a shape and a text box are handed to their own panels, and the
+   * drawer is scrolled to the Effects card because a button with that name that stops at the top of a long
+   * panel has not done what it said.
+   *
+   * A nested pane (Smart Colour, text, collage) stands in for the Edit pane while it is open, so it is closed
+   * first: otherwise the click would ask for a panel that is hidden behind the one that is showing.
+   */
+  const openDrawerEffects = (card: string) => {
+    closeColourControl();
+    closeTextControl();
+    closeCollageControl();
+    requestStudioPanel('edit');
+    revealDrawerCard(card);
+  };
+  const openShapeEffects = () => openDrawerEffects(SHAPE_EFFECTS_CARD);
+  const openTextEffects = () => openDrawerEffects(TEXT_EFFECTS_CARD);
+  /** Where the Effects button goes. A multi-selection, a table and a QR code still use the Inspector's common block. */
+  const effectsInDrawer = isSingleShape || isSingleText;
 
   const handleReplaceImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -375,8 +402,10 @@ export const DesignerContextBar: React.FC = () => {
         </>
       )}
 
-      {/* Keep the existing Effects entry for non-picture selections. For an image batch, this same
-          toolbar position opens the batch Picture Panel instead of sending users to the old Inspector. */}
+      {/* The Effects entry for non-picture selections. For an image batch, this same toolbar position opens the
+          batch Picture Panel instead of sending users to the old Inspector, and for a single shape or a single
+          text box it opens the Edit drawer on its Effects card for the same reason: that is where their controls
+          are now. Tables, QR codes and a selection of several things still go to the Inspector. */}
       {isImageBatch ? (
         <button
           type="button"
@@ -390,13 +419,19 @@ export const DesignerContextBar: React.FC = () => {
       ) : !isPicturePanelImage && (
         <button
           type="button"
-          onClick={toggleEffectsInspector}
+          onClick={isSingleShape ? openShapeEffects : isSingleText ? openTextEffects : toggleEffectsInspector}
           className={`flex items-center gap-1.5 px-3 min-h-[36px] rounded-[10px] border text-xs font-semibold transition cursor-pointer whitespace-nowrap touch-manipulation ${
-            isRightPanelOpen
+            isRightPanelOpen && !effectsInDrawer
               ? 'border-[#6e56cf] bg-[#efeafd] text-[#5c4bb8]'
               : 'border-[#6e56cf]/70 bg-white hover:bg-[#f4f2ff] text-[#5c4bb8]'
           }`}
-          title="Toggle Effects & Full Inspector"
+          title={
+            isSingleShape
+              ? 'Effects — shadow and glow, in the Edit panel'
+              : isSingleText
+                ? 'Effects — glow, outline, curve and frame, in the Edit panel'
+                : 'Toggle Effects & Full Inspector'
+          }
         >
           <Sparkles size={14} />
           <span>Effects</span>

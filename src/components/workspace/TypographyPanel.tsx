@@ -4,6 +4,7 @@ import { usePublisher } from '../../context/PublisherContext';
 import { resizeTextBox } from '../../utils/textResize';
 import { DrawerCard as Card } from './DrawerCard';
 import { drawerChip as CHIP } from '../../constants/drawerStyles';
+import { DrawerSlider as Slider } from './DrawerSlider';
 import type { TextElement } from '../../types/publisher';
 
 /**
@@ -44,36 +45,6 @@ const ALIGNMENTS = [
   { value: 'right', label: 'Align text right', Icon: AlignRight },
   { value: 'justify', label: 'Justify text', Icon: AlignJustify },
 ] as const satisfies ReadonlyArray<{ value: TextElement['textAlign']; label: string; Icon: typeof AlignLeft }>;
-
-const Slider: React.FC<{
-  label: string;
-  title?: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  format: (value: number) => string;
-  resetTo: number;
-  onChange: (value: number) => void;
-}> = ({ label, title, value, min, max, step, format, resetTo, onChange }) => (
-  <div>
-    <div className="mb-0.5 flex justify-between text-[10px] font-semibold text-[#4a5661]">
-      <span title={title}>{label}</span>
-      <span className="tabular-nums text-[#161a22]">{format(value)}</span>
-    </div>
-    <input
-      type="range"
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      onChange={(event) => onChange(Number(event.target.value))}
-      onDoubleClick={() => onChange(resetTo)}
-      aria-label={title ?? label}
-      className="w-full cursor-pointer accent-[#6e56cf]"
-    />
-  </div>
-);
 
 export const TypographyPanel: React.FC<{ text: TextElement; mode?: 'full' | 'styles' }> = ({
   text,

@@ -103,6 +103,35 @@ export function resolveTextEffectId(el: Pick<TextElement, 'textEffect' | 'shadow
 }
 
 /**
+ * The effects whose look `textEffectColor` drives — the ones a single "Effect colour" control is honest about.
+ *
+ * The others read a colour of their own first, so an effect swatch on them would write a field the painter
+ * ignores or overrides: Shadow reads `shadowColor` before the accent, Outline and Hollow read `textStrokeColor`
+ * (the accent is only their *default* stroke), and Glitch paints two fixed channel colours and never reads it.
+ * `buildTextEffectPainter` below is the authority; this is its table, written down so a panel can ask.
+ */
+const ACCENT_EFFECTS: ReadonlySet<TextEffectId> = new Set<TextEffectId>(['lift', 'echo', 'splice', 'neon', 'fire']);
+
+export const textEffectUsesAccent = (id: TextEffectId): boolean => ACCENT_EFFECTS.has(id);
+
+/** `#rrggbb` for a colour that may be a hex or an `rgb()`/`rgba()` string; anything else comes back untouched. */
+function opaqueHex(color: string): string {
+  const rgb = color.trim().match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+  if (!rgb) return color;
+  return `#${[rgb[1], rgb[2], rgb[3]].map((part) => Math.min(255, Number(part)).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * The colour a swatch should show for an effect's accent: the element's own `textEffectColor`, else the effect's
+ * default — as an opaque hex, because a swatch and the Smart Colour panel's hex field both want one, and the
+ * defaults for Shadow, Lift and Echo are translucent. A control that shows a colour the page is not painting
+ * is a control that lies, and the Inspector's swatch did: it showed one fixed purple for every effect.
+ */
+export function textEffectSwatch(el: Pick<TextElement, 'textEffect' | 'shadow' | 'textEffectColor'>): string {
+  return el.textEffectColor || opaqueHex(DEFAULT_EFFECT_COLORS[resolveTextEffectId(el)]);
+}
+
+/**
  * Turns the effect name on an element into concrete paint instructions.
  */
 export function buildTextEffectPainter(el: TextElement): TextEffectPaint {

@@ -29,6 +29,8 @@ const check = (name, condition, detail = '') => {
   }
 };
 const read = (p) => readFileSync(p, 'utf8').replace(/\r\n?/g, '\n');
+/** Source without its comments — for "this must not appear" checks, which would otherwise trip on an explanation that quotes the old code. */
+const code = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((name) => {
@@ -125,8 +127,46 @@ check(
   'the field is chosen from the table, not guessed from the role name',
   host.includes('SHAPE_COLOUR_FIELD[request.role]')
 );
-check('text keeps three roles', host.includes('TEXT_ROLES') && host.includes("'highlight'"));
-check('a stroke gets a width when it had none', host.includes('textStrokeWidth = 2'));
+
+// The same promise for text, and six roles now: the bar's three (the letters, the box behind them, an outline)
+// and the Effects and Frame cards' three (an effect's accent, the Shadow's own colour, the border). The same
+// failure is waiting too — "Shadow" pointed at `textEffectColor` would write a field a Shadow with a colour of
+// its own never reads, a swatch that looks live and changes nothing. So: one table, a role per entry, a field
+// per role, and every field one that exists on TextElement.
+const textRoleType = (types.match(/export type TextColourRole = ([^;]+);/) || [])[1] || '';
+const textRoleIds = [...textRoleType.matchAll(/'(\w+)'/g)].map((m) => m[1]);
+const textTable = host.slice(host.indexOf('const TEXT_COLOUR_FIELD'), host.indexOf('};', host.indexOf('const TEXT_COLOUR_FIELD')));
+const textMapped = [...textTable.matchAll(/^\s{2}(\w+): '(\w+)',/gm)].map((m) => ({ role: m[1], field: m[2] }));
+const textTabBlock = host.slice(host.indexOf('const TEXT_ROLES'), host.indexOf('] as const;', host.indexOf('const TEXT_ROLES')));
+const textTabIds = [...textTabBlock.matchAll(/\{ id: '(\w+)', label: '/g)].map((m) => m[1]);
+const publisherTypes = read('src/types/publisher.ts');
+const textInterface = publisherTypes.slice(publisherTypes.indexOf('export interface TextElement'));
+const textFields = textInterface.slice(0, textInterface.indexOf('\n}\n'));
+const sameSet = (a, b) => a.length === b.length && a.every((item) => b.includes(item));
+check('text has six colour roles', textRoleIds.length === 6, textRoleIds.join(', '));
+check('every text colour role has a tab', sameSet(textTabIds, textRoleIds), `${textTabIds.join(',')} vs ${textRoleIds.join(',')}`);
+check('every text colour role is in the field table', sameSet(textMapped.map((m) => m.role), textRoleIds), textMapped.map((m) => m.role).join(','));
+check('…each one writing a field of its own', new Set(textMapped.map((m) => m.field)).size === textMapped.length, textMapped.map((m) => `${m.role}→${m.field}`).join(', '));
+check(
+  '…and every one of those fields exists on TextElement',
+  textMapped.length > 0 && textMapped.every((entry) => new RegExp(`\\b${entry.field}\\??:`).test(textFields)),
+  textMapped.map((m) => `${m.role}→${m.field}`).join(', ')
+);
+check('the text field is chosen from the table, not guessed from the role name', host.includes('TEXT_COLOUR_FIELD[role]'));
+// A tab per role would be six 57 px tabs on a plain heading — and an Effect tab on plain text, or a Shadow tab
+// under Neon, a swatch that changes nothing. The panel offers the roles a box is wearing.
+check(
+  'the Effect, Shadow and Border tabs appear only on a box that wears them',
+  host.includes('textEffectUsesAccent(effect)') && host.includes("effect === 'shadow'") && host.includes('Boolean(text.borderWidth)')
+);
+// A stroke colour on text with no stroke changes nothing you can see, so it brings a width — but only when
+// nothing is painting one. Outline paints 3 px with no `textStrokeWidth` at all, and `!textStrokeWidth` alone
+// thinned it to 2 px on the first colour picked.
+check(
+  'a stroke colour brings a width only when no stroke is painted',
+  host.includes('painted.strokeWidth <= 0') && host.includes('patch.textStrokeWidth = 2') && !code(host).includes('!text.textStrokeWidth')
+);
+check('a border colour brings a width when the box had none', host.includes('patch.borderWidth = text.borderWidth || 1'));
 check('the role is part of the request, not local state', host.includes('openColourControl({') && !host.includes('useState'));
 
 // ── One writer for WordArt ─────────────────────────────────────────────────────────────────────
@@ -149,6 +189,20 @@ check('the Edit drawer colours the selection', edit.includes("{ kind: 'text', el
 check('the Edit drawer opens the page fill in the panel', edit.includes("{ kind: 'page-fill', label: 'Page fill' }"));
 const text = read('src/components/canvas/TextControlsPanel.tsx');
 check('the text panel reuses the same panel body', text.includes('<SmartColourPanel') && !text.includes('<SmartPalette'));
+check(
+  '…and its stroke pick keeps the width an Outline already paints',
+  text.includes('buildTextEffectPainter(primary).strokeWidth <= 0') && !code(text).includes('!primary.textStrokeWidth')
+);
+// Every role is a button somewhere a person can reach: the Colour group names the bar's three, the Effects card
+// and the Frame card name the rest. A role with no button is a tab you can only land on by switching.
+const textEffects = read('src/components/workspace/TextEffectsPanel.tsx');
+const hasDrawerButton = (role) => textEffects.includes(`role="${role}"`) || edit.includes(`'${role}'`);
+check(
+  'every text colour role has a button in the drawer',
+  textRoleIds.length > 0 && textRoleIds.every(hasDrawerButton),
+  textRoleIds.filter((role) => !hasDrawerButton(role)).join(', ')
+);
+check('the text colour buttons open the panel, not a popover', textEffects.includes("openColourControl({ kind: 'text'") && !code(textEffects).includes('<ColorInput'));
 
 console.log(`colour panel: ${total - failures}/${total} checks passed`);
 if (failures > 0) {

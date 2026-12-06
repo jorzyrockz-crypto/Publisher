@@ -1,7 +1,8 @@
 /**
  * What still needs the Inspector, element by element.
  *
- * `PropertiesPanel.tsx` is 5,376 lines and `DesignerEditPanel.tsx` is 895. The drawer is meant to grow and the
+ * `PropertiesPanel.tsx` was 5,376 lines when this map was written and `DesignerEditPanel.tsx` was 895; the one has
+ * shrunk to roughly 2,900 and the other grown past 990. The drawer is meant to grow and the
  * Inspector is meant to shrink, but "move the next thing across" needs an answer to *which* thing — and the
  * honest answer changes with the element: page basics are already in the drawer twice, a picture has nothing
  * on the left at all, and a table has one card on the right and no home anywhere else.
@@ -36,9 +37,13 @@ const COLOUR_PANEL = readFile(new URL('../src/components/workspace/ColourControl
 const COLOUR_TYPES = readFile(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
 const TYPO_PANEL = readFile(new URL('../src/components/workspace/TypographyPanel.tsx', import.meta.url), 'utf8');
 const SHAPE_PANEL = readFile(new URL('../src/components/workspace/ShapePanel.tsx', import.meta.url), 'utf8');
+const TEXT_EFFECTS_PANEL = readFile(new URL('../src/components/workspace/TextEffectsPanel.tsx', import.meta.url), 'utf8');
 const TYPES_SRC = readFile(new URL('../src/types/publisher.ts', import.meta.url), 'utf8');
 const BATCH_PICTURE = readFile(new URL('../src/components/workspace/BatchPicturePanel.tsx', import.meta.url), 'utf8');
 const BATCH_ARRANGE = readFile(new URL('../src/components/workspace/BatchArrangePanel.tsx', import.meta.url), 'utf8');
+const CONTEXT_BAR = readFile(new URL('../src/components/workspace/DesignerContextBar.tsx', import.meta.url), 'utf8');
+const REVEAL = readFile(new URL('../src/utils/revealDrawerCard.ts', import.meta.url), 'utf8');
+const DRAWER_CARD_SRC = readFile(new URL('../src/components/workspace/DrawerCard.tsx', import.meta.url), 'utf8');
 const APP = readFile(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const TEXT_PANE = readFile(new URL('../src/components/canvas/TextControlsPanel.tsx', import.meta.url), 'utf8');
 const PANEL_LINES = PANEL.split('\n');
@@ -86,7 +91,7 @@ const CASES = [
   {
     id: 'multi',
     element: 'Several selected',
-    range: [516, 1012],
+    range: [479, 975],
     probe: 'Multi-Picture Tools',
     owns: [
       'Export selection as a transparent PNG',
@@ -109,7 +114,7 @@ const CASES = [
   {
     id: 'page',
     element: 'Page (nothing selected)',
-    range: [1007, 1213],
+    range: [970, 1176],
     probe: 'Seamless Background Pattern Generator',
     // Only what the drawer should not own: the print pre-flight, brand kit management, and the gradient and
     // pattern libraries. Size, orientation, margin presets and fill are the drawer's now — this card used to
@@ -132,10 +137,12 @@ const CASES = [
   {
     id: 'text',
     element: 'Text',
-    range: [1214, 2719],
+    range: [1178, 2179],
     probe: 'Tab stops with leaders',
+    // What is left is the Character and Paragraph tabs' long tail. The third tab, Effects, is deleted — about 490
+    // lines — and everything it wrote is in `TextEffectsPanel`; the coverage check below holds it to that.
     owns: [
-      'Character / Paragraph / Effects switcher',
+      'Character / Paragraph switcher',
       'Quick styles bound to the brand kit',
       'Universal type (make every box like this one)',
       'Case & OpenType toggles, small caps, ordinals',
@@ -144,14 +151,10 @@ const CASES = [
       'Vertical frame alignment',
       'Tab stops with leaders',
       'Drop cap',
-      'Canva-style text effects',
-      'Curved / circular text',
-      'WordArt style picker',
-      'Text drop shadow',
-      'Frame inset, fill & border',
     ],
     // Step 3: the typography block. The bar keeps bold/italic/underline, the alignments and the size stepper —
     // duplicating a control that is on screen at the same time would be two things to reconcile.
+    // Step 6, text part three: the Effects tab — the ten looks, curve, the WordArt row, shadow, and the frame.
     moved: [
       'Font family (Text pane)',
       'Text colour, highlight, stroke (Smart Colour panel)',
@@ -162,17 +165,24 @@ const CASES = [
       'First-line indent',
       'Columns & gap',
       'Hyphenation, shrink to fit',
+      'Text effects: the ten looks, effect and stroke colour, stroke width',
+      'Curved / circular text (slider and presets)',
+      'WordArt style (a row that opens the existing pickers)',
+      'Text drop shadow, blur and colour',
+      'Frame inset, highlight, border and corner radius',
     ],
   },
   {
     id: 'shape',
     element: 'Shape',
-    range: [2720, 3538],
+    // The card is deleted, not emptied — about 800 lines. `ShapePanel` writes every field it wrote (the parity
+    // check below held it to that until the day the card went), and `retired` turns the usual "the probe is
+    // still there" check into "it stayed gone".
+    retired: 'Shape Formatting',
+    range: null,
     probe: 'Wavy Side Edge',
-    // Step 4, finished: the drawer writes every field this card writes, so the Inspector is no longer the only
-    // home for any of it. The card itself is deliberately still here, unchanged, as a duplicate — deleting it is
-    // a step of its own. That deletion is recorded by giving this entry `retired:` (the way the table and QR
-    // entries have it), which turns the probe check into "it stayed gone" and switches the field-parity check off.
+    // Step 4, finished and cut over. The canvas bar's Effects button opens the drawer for a shape now, on its
+    // Effects card, so nothing still sends a shape's owner to the right-hand panel for a shape's own controls.
     owns: [],
     moved: [
       'Fill and frame colour (Smart Colour panel)',
@@ -197,7 +207,7 @@ const CASES = [
   {
     id: 'sticker',
     element: 'Sticker',
-    range: [3539, 3938],
+    range: [2187, 2586],
     probe: 'Double Contour Ring',
     owns: [
       'Die-cut contour border',
@@ -212,7 +222,7 @@ const CASES = [
   {
     id: 'image',
     element: 'Picture',
-    range: [3939, 4110],
+    range: [2587, 2758],
     probe: 'PrintResolution element',
     owns: [
       'Print resolution at the placed size',
@@ -278,7 +288,7 @@ const CASES = [
   {
     id: 'common',
     element: 'Any selection',
-    range: [4111, 4272],
+    range: [2759, 2920],
     probe: 'Blend Mode',
     // Step 5: opacity and layer order are here now; blend mode and rotation stay.
     owns: ['Blend mode'],
@@ -645,10 +655,16 @@ check(
   `no button for: ${Object.keys(ROLE_FIELD).filter((role) => !usedRoles.includes(role)).join(', ') || '—'}`
 );
 
-// The check that makes deleting the Inspector's card safe: every field of a shape that the card writes is a
-// field this panel can write too. "Writes" is read narrowly — a key inside an `updateElement(` / `patch(` call,
-// or the field a colour role maps to — because `label` is also a prop name on the panel's own Slider, and
-// counting that would hide the one real write. It is skipped once the card is retired: nothing to compare.
+// Until the Inspector's card was deleted, this was a *parity* check: every field of a shape that the card wrote
+// had to be a field this panel could write too, which is what made deleting the card safe. With the card gone
+// there is nothing to compare against, so the question changes from "does the drawer do what the card did" to
+// "does the drawer do everything a shape can be asked to do" — and the answer has to survive someone adding a
+// field to `ShapeElement` and forgetting that a field with no control is a field nobody can change.
+//
+// "Writes" is read narrowly — a key inside an `updateElement(` / `patch(` call, or the field a colour role maps
+// to — because `label` is also a prop name on the panel's own Slider, and counting that would hide the one real
+// write. (The parity version of this check, and the mutation test that proved it could fail, are in the history
+// of this file.)
 const callArguments = (source, callee) => {
   const found = [];
   const open = new RegExp(`\\b${callee}\\(`, 'g');
@@ -675,27 +691,93 @@ const fieldsWritten = (source, ...callees) => {
 };
 const SHAPE_TYPE = TYPES_SRC.slice(TYPES_SRC.indexOf('export interface ShapeElement'));
 const SHAPE_FIELDS = [...SHAPE_TYPE.slice(0, SHAPE_TYPE.indexOf('\n}')).matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
-const shapeCase = CASES.find((entry) => entry.id === 'shape');
-if (!shapeCase.retired) {
-  const [from, to] = shapeCase.range;
-  const card = PANEL_LINES.slice(from - 1, to).join('\n');
-  const cardWrites = [...fieldsWritten(card, 'updateElement')].filter((field) => SHAPE_FIELDS.includes(field));
-  const panelWrites = new Set([
-    ...fieldsWritten(SHAPE_PANEL, 'patch', 'updateElement'),
-    ...usedRoles.map((role) => ROLE_FIELD[role]),
-  ]);
-  const missing = cardWrites.filter((field) => !panelWrites.has(field));
-  check(
-    'the shape panel writes every shape field the Inspector card writes',
-    missing.length === 0,
-    `the card writes these and the panel does not: ${missing.join(', ')}`
-  );
-  check(
-    '…and that comparison read the card (a scan that finds nothing proves nothing)',
-    SHAPE_FIELDS.length >= 30 && cardWrites.length >= 20,
-    `${SHAPE_FIELDS.length} shape fields, ${cardWrites.length} written by the card`
-  );
-}
+// The fields no panel is meant to write, and why. This list is short on purpose: a field belongs here only if a
+// number box for it would be wrong or has never existed — not because nobody got round to it.
+const NOT_A_PANEL_SETTING = {
+  type: 'the discriminant, not a setting',
+  adjustValue: 'the yellow handle on the canvas drags it — a number box would fight the drag',
+  mergeOp: 'the record of a boolean operation (Arrange, or the bar for several shapes)',
+  mergedPath: 'the baked result of that operation',
+  mergedBaseWidth: 'the frame the baked path was drawn for',
+  mergedBaseHeight: 'the frame the baked path was drawn for',
+  mergedParts: 'the pieces the baked path was made from',
+  shadowColor: 'set by templates only — no control, here or in the old card, has ever offered it (a known gap)',
+  shadowBlur: 'set by templates only — no control, here or in the old card, has ever offered it (a known gap)',
+};
+const panelWrites = new Set([
+  ...fieldsWritten(SHAPE_PANEL, 'patch', 'updateElement'),
+  ...usedRoles.map((role) => ROLE_FIELD[role]),
+]);
+const noControl = SHAPE_FIELDS.filter((field) => !panelWrites.has(field) && !(field in NOT_A_PANEL_SETTING));
+check(
+  'every shape field has a control in the shape panel, or a stated reason it has none',
+  noControl.length === 0,
+  `no control writes: ${noControl.join(', ')} — add one to ShapePanel, or list the field in NOT_A_PANEL_SETTING with why`
+);
+check(
+  '…and nothing on that list is secretly written by the panel (a stale reason is a wrong reason)',
+  Object.keys(NOT_A_PANEL_SETTING).every((field) => SHAPE_FIELDS.includes(field) && !panelWrites.has(field)),
+  Object.keys(NOT_A_PANEL_SETTING).filter((field) => !SHAPE_FIELDS.includes(field) || panelWrites.has(field)).join(', ')
+);
+check(
+  '…and that comparison read the panel (a scan that finds nothing proves nothing)',
+  SHAPE_FIELDS.length >= 30 && panelWrites.size >= 20,
+  `${SHAPE_FIELDS.length} shape fields, ${panelWrites.size} written by the panel`
+);
+
+// The way into the drawer. Deleting a card (the shape's) or a tab (the text card's Effects) means nothing on the
+// Inspector side answers "Effects" for that element, so the canvas bar has to hand it to the drawer — and to the
+// card that answers it, because a button with that name that stops at the top of a long panel has not done what
+// it said. The attribute a card writes and the attribute the bar looks for are spelled in two files; this is what
+// keeps them one word.
+check(
+  'the canvas bar hands a single shape, and a single text box, to the drawer — not to the Inspector',
+  /onClick=\{isSingleShape \? openShapeEffects : isSingleText \? openTextEffects : toggleEffectsInspector\}/.test(CONTEXT_BAR) &&
+    /const isSingleText = selectedElements\.length === 1 && primary\?\.type === 'text';/.test(CONTEXT_BAR) &&
+    /const openDrawerEffects = \(card: string\) => \{[\s\S]{0,400}requestStudioPanel\('edit'\)[\s\S]{0,200}revealDrawerCard\(card\)/.test(
+      CONTEXT_BAR
+    ) &&
+    /const openShapeEffects = \(\) => openDrawerEffects\(SHAPE_EFFECTS_CARD\)/.test(CONTEXT_BAR) &&
+    /const openTextEffects = \(\) => openDrawerEffects\(TEXT_EFFECTS_CARD\)/.test(CONTEXT_BAR),
+  'with the shape card and the text Effects tab deleted, an Effects button that opens the Inspector opens a panel with none of their controls in it'
+);
+check(
+  '…after closing any pane that stands in for the Edit pane',
+  /const openDrawerEffects = \(card: string\) => \{\s*closeColourControl\(\);\s*closeTextControl\(\);\s*closeCollageControl\(\);/.test(
+    CONTEXT_BAR
+  ),
+  'Smart Colour replaces the Edit pane while it is open; asking for the Edit pane behind it shows nothing'
+);
+check(
+  '…and the button is lit only when it opened the Inspector',
+  /isRightPanelOpen && !effectsInDrawer/.test(CONTEXT_BAR) &&
+    /const effectsInDrawer = isSingleShape \|\| isSingleText;/.test(CONTEXT_BAR),
+  'a button that lights up because the Inspector happens to be open, when it opened the drawer, is a button that lies'
+);
+check(
+  'the shape and text Effects cards carry the ids the bar asks for',
+  /<Card\s+id=\{SHAPE_EFFECTS_CARD\}\s+title="Effects"/.test(SHAPE_PANEL) &&
+    /<Card id=\{TEXT_EFFECTS_CARD\} title="Effects"/.test(TEXT_EFFECTS_PANEL) &&
+    /export const SHAPE_EFFECTS_CARD = '([\w-]+)'/.test(REVEAL) &&
+    /export const TEXT_EFFECTS_CARD = '([\w-]+)'/.test(REVEAL),
+  'the bar reveals a card by id; a card without it is a button that scrolls nowhere'
+);
+check(
+  '…and they are two different words',
+  REVEAL.match(/SHAPE_EFFECTS_CARD = '([\w-]+)'/)?.[1] !== REVEAL.match(/TEXT_EFFECTS_CARD = '([\w-]+)'/)?.[1],
+  'one id for both would reveal whichever card the page happened to render first'
+);
+check(
+  'the card id is written and read as the same attribute',
+  /data-drawer-card=\{id\}/.test(DRAWER_CARD_SRC) && /export const DRAWER_CARD_ATTR = 'data-drawer-card'/.test(REVEAL),
+  'DrawerCard writes it, revealDrawerCard looks for it — one spelling, two files'
+);
+check(
+  'revealing a card scrolls the drawer, not every ancestor',
+  !/scrollIntoView/.test(REVEAL.replace(/\/\*[\s\S]*?\*\//g, '')),
+  'scrollIntoView also moves overflow:hidden shells, which a user cannot'
+);
+
 // The element, not the word: the file's doc comment says why it avoids the popover.
 check(
   'the shape panel never opens a colour popover',
@@ -706,6 +788,136 @@ check(
   'the Edit drawer shows the shape panel for a selected shape',
   /mode === 'selection' && shape && <ShapePanel/.test(EDIT_PANEL),
   ''
+);
+
+/* ── step 6: text effects ───────────────────────────────────────────────────────────── */
+
+// The Inspector's text card had three tabs and only the third, Effects, held anything the left side could not do.
+// That tab is deleted (about 490 lines), and this is the same two-part argument the shape card got: the drawer
+// has a control for each thing the tab did, and the tab stays gone.
+const TEXT_EFFECTS_COVERAGE = [
+  ['the ten looks', /TEXT_EFFECTS\.map/],
+  ['an effect colour', /role="effect"/],
+  ['shadow blur', /label="Shadow blur"/],
+  ['shadow colour', /role="shadow"/],
+  ['stroke colour', /role="stroke"/],
+  ['stroke width', /label="Stroke width"/],
+  ['the curve slider', /label="Curve"[\s\S]{0,400}patch\(\{ textCurve \}\)/],
+  ['the curve presets', /TEXT_CURVE_PRESETS\.map/],
+  ['the WordArt row', /openTextControl\('wordart-presets'\)[\s\S]{0,200}requestStudioPanel\('text'\)/],
+  ['frame inset', /title="Frame inset \(padding\)"/],
+  ['the frame highlight', /role="highlight"/],
+  ['clearing the highlight', /aria-label="Clear highlight"/],
+  ['border colour', /role="border"/],
+  ['border width', /label="Border width"/],
+  ['corner radius', /label="Corner radius"/],
+];
+for (const [label, pattern] of TEXT_EFFECTS_COVERAGE) {
+  check(`the text effects panel covers ${label}`, pattern.test(TEXT_EFFECTS_PANEL), label);
+}
+
+// Every role is a button, and every button names a role the colour host maps to a field of its own: the same
+// argument as the shape panel's, read from `ColourControlPanel` rather than listed here.
+const TEXT_ROLE_FIELD = Object.fromEntries(
+  [
+    ...COLOUR_PANEL.match(/const TEXT_COLOUR_FIELD[^=]*=\s*\{([\s\S]*?)\n\};/)[1].matchAll(/^\s{2}(\w+):\s*'(\w+)'/gm),
+  ].map((m) => [m[1], m[2]])
+);
+const textRolesUsed = [...TEXT_EFFECTS_PANEL.matchAll(/\brole="(\w+)"/g)].map((m) => m[1]);
+check(
+  'every colour button in the text effects panel opens Smart Colour on a real role',
+  textRolesUsed.length >= 5 && textRolesUsed.every((role) => role in TEXT_ROLE_FIELD),
+  textRolesUsed.join(', ')
+);
+
+// The explicit list is what the deleted tab wrote. It cannot be derived any more — there is no tab to read — so
+// it is written down once, here, and `TextElement` is deliberately not the yardstick: it has fields (typography,
+// columns, tab stops) that belong to other panels, and a check that asked this one to own them would be wrong.
+// `isWordArt` and `wordArtStyle` are in the next check: the card's fifty-style dropdown was one row's worth of
+// controls in the drawer, and the styles live where they were already offered.
+const EFFECTS_TAB_WROTE = [
+  'textEffect',
+  'shadow',
+  'textEffectColor',
+  'textStrokeColor',
+  'textStrokeWidth',
+  'textCurve',
+  'shadowColor',
+  'shadowBlur',
+  'padding',
+  'backgroundColor',
+  'borderColor',
+  'borderWidth',
+  'borderRadius',
+];
+// Read as code: a comment between two keys of one `patch({ ... })` would otherwise hide the second from the scan.
+const stripComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const textPanelWrites = new Set([
+  ...fieldsWritten(stripComments(TEXT_EFFECTS_PANEL), 'patch', 'updateElement'),
+  ...textRolesUsed.map((role) => TEXT_ROLE_FIELD[role]),
+]);
+const cannotWrite = EFFECTS_TAB_WROTE.filter((field) => !textPanelWrites.has(field));
+check(
+  'every field the Inspector’s Effects tab wrote can be written from the drawer',
+  cannotWrite.length === 0,
+  `no control writes: ${cannotWrite.join(', ')} — the tab is deleted, so a field with no control here has none anywhere`
+);
+check(
+  '…and that comparison read the panel (a scan that finds nothing proves nothing)',
+  textPanelWrites.size >= 12,
+  `${textPanelWrites.size} fields written by the panel`
+);
+const WORDART_PICKERS = [
+  readFile(new URL('../src/components/workspace/DesignerToolRail.tsx', import.meta.url), 'utf8'),
+  readFile(new URL('../src/components/canvas/WordArtRailPanel.tsx', import.meta.url), 'utf8'),
+];
+check(
+  'the WordArt row opens pickers that write the style, the flag and the face',
+  /openTextControl\('wordart-presets'\)/.test(TEXT_EFFECTS_PANEL) &&
+    /requestStudioPanel\('text'\)/.test(TEXT_EFFECTS_PANEL) &&
+    WORDART_PICKERS.every((src) => /isWordArt: true,\s*wordArtStyle: [\w.]+,[\s\S]{0,200}\.\.\.wordArtFacePatch\(/.test(src)),
+  'the row is a pointer, so what it points at must write what the dropdown wrote: isWordArt, wordArtStyle and the style’s face'
+);
+
+check(
+  'the Edit drawer shows the effects panel for every single text box — a WordArt headline included',
+  /mode === 'selection' && textBox && <TextEffectsPanel/.test(EDIT_PANEL) &&
+    /const textBox = primary\?\.type === 'text' \? \(primary as TextElement\) : null;/.test(EDIT_PANEL),
+  'a headline can wear an outline or sit in a coloured box like any other text; gating the panel on !isWordArt would take that away'
+);
+check(
+  'a WordArt headline gets no second Curve card (it has a Curve section of its own)',
+  /\{!text\.isWordArt && \(\s*<Card\s+title="Curve"/.test(TEXT_EFFECTS_PANEL),
+  'two sliders for one arc, writing two fields, would disagree'
+);
+check(
+  'the stroke slider writes the width and nothing else',
+  /onChange=\{\(textStrokeWidth\) => patch\(\{ textStrokeWidth \}\)\}/.test(TEXT_EFFECTS_PANEL),
+  'the card wrote textEffect: outline with it, which turned a plain stroke dragged to 0 into a 3 px Outline'
+);
+check(
+  'Inset is the user’s share of the padding, not the padding the effect needs',
+  /text\.effectInset/.test(TEXT_EFFECTS_PANEL) &&
+    /\(text\.padding \?\? 8\) - room/.test(TEXT_EFFECTS_PANEL) &&
+    /patch\(\{ padding: inset \+ room \}\)/.test(TEXT_EFFECTS_PANEL),
+  'a box fitted to its effect keeps the effect’s room inside padding; writing raw padding moves the letters into it'
+);
+
+// The way round that matters: a copy left behind is the bug this map exists to prevent.
+const EFFECTS_TAB_GONE = [
+  "typoTab === 'effects'",
+  'Text Drop Shadow',
+  'Frame Inset (Padding)',
+  'Frame Corner Radius',
+  'WordArt Styling',
+  'TEXT_CURVE_PRESETS',
+  'wordArtPickerOptions',
+  'isWordArtPickerOpen',
+];
+check(
+  'the Inspector’s text card has no Effects tab, and none of its pieces came back',
+  EFFECTS_TAB_GONE.every((needle) => !PANEL.includes(needle)) && /grid-cols-2[^\n]*\n\s*\{\(\s*\[\s*\{ id: 'character'/.test(PANEL),
+  `still there: ${EFFECTS_TAB_GONE.filter((needle) => PANEL.includes(needle)).join(', ') || 'the two-tab bar is missing'}`
 );
 
 /* ── every element type has a row ─────────────────────────────────────────────────────── */
@@ -735,11 +947,11 @@ const render = () => {
   );
   lines.push('in the drawer must still be there by symbol. Edit the script, not this file.');
   lines.push('');
-  lines.push('The short version: **tables and QR codes are done — the drawer owns them outright.** Pictures have');
-  lines.push('a home now (crop, mask, style, tone, finish); what is left on the right is sheet-scale and gesture work.');
-  lines.push('Text still needs the Inspector for most of its typography, and a sticker for everything past its');
-  lines.push('colour. The page and plain objects are covered by the left drawer already, and so is a shape from end to');
-  lines.push('end — its Inspector card is a duplicate now, not the only way in.');
+  lines.push('The short version: **tables, QR codes and shapes are done — the drawer owns them outright.** Pictures');
+  lines.push('have a home now (crop, mask, style, tone, finish); what is left on the right is sheet-scale and gesture');
+  lines.push('work. Text has its typography, effects, curve and frame on the left; the Inspector keeps only a long tail of');
+  lines.push('Character and Paragraph extras (case and OpenType, tab stops, drop cap, gradient fill). A sticker still needs it');
+  lines.push('for everything past its colour. The page and plain objects are covered by the left drawer already.');
   lines.push('');
 
   lines.push('## Where each section should live');
@@ -776,8 +988,8 @@ const render = () => {
   lines.push(row('---', '---', '---'));
   const verdict = [
     ['Page', 'yes, for setup', 'gradients, patterns, brand kit card, per-side margins'],
-    ['Text', 'half — typography is here', 'case/OpenType, script, drop cap, text effects, curved text, WordArt presets, frame'],
-    ['Shape', 'yes — geometry, paint, outline, shadow, glow, label, diagram steps', 'nothing — the Inspector card is a duplicate, waiting to be deleted'],
+    ['Text', 'mostly — typography, effects, curve and frame are here', 'case/OpenType, script, gradient fill, tab stops, drop cap, quick styles, universal type'],
+    ['Shape', 'yes — geometry, paint, outline, shadow, glow, label, diagram steps', 'nothing — the Inspector card is retired, and the canvas bar’s Effects button opens the drawer'],
     ['Picture', 'source, crop, mask, fit/zoom/pan, outline, BorderArt, style, tone, shadow', 'print resolution, Smart Recolour'],
     ['Table', 'yes', 'nothing — the Inspector card is retired'],
     ['QR', 'yes', 'nothing — the Inspector card is retired, size and position are the drawer’s too'],
@@ -810,9 +1022,11 @@ const render = () => {
   lines.push('   version pointed “pattern ink” at `fill`, which writes `fillColor` and would have looked live while');
   lines.push('   changing nothing visible.');
   lines.push('');
-  lines.push('   The Inspector’s “Shape Formatting” card is deliberately still there, unchanged, so it is a');
-  lines.push('   duplicate now. `check:inspector-map` holds the drawer to writing every field that card writes, which');
-  lines.push('   is what makes deleting it the next, separate step: mark the entry `retired` and that check stands down.');
+  lines.push('   **Cut over.** The Inspector’s shape card — about 800 lines — is deleted, not hidden. Before it went,');
+  lines.push('   `check:inspector-map` held the drawer to writing every field that card wrote; now the same script holds');
+  lines.push('   the card *gone*, and asks every field of a shape for a control in the drawer (or a stated reason it has');
+  lines.push('   none). The canvas bar’s Effects button, which used to open the Inspector, opens the drawer on the');
+  lines.push('   shape’s Effects card instead — the way it already hands a batch of pictures to the Picture panel.');
   lines.push('5. ~~**Multi-selection**~~ — **done** (`BatchPicturePanel.tsx`, `BatchArrangePanel.tsx`): crop the');
   lines.push('   batch to one ratio, one filter, one BorderArt, export as a single PNG, match every picture to one');
   lines.push('   size; and for any selection at all, group opacity, layer order and clip-to-shape. Colour stays');
@@ -824,6 +1038,15 @@ const render = () => {
   lines.push('   budget, so `PropertiesPanel` — 5.1k lines that render nothing while the panel is closed — is now');
   lines.push('   lazy, along with the seven kind panels. The entry is 505 kB raw / 135 kB gzipped, down from 690 /');
   lines.push('   174 at the start of this step, and the Inspector arrives only when it is opened.');
+  lines.push('');
+  lines.push('6. ~~**Text, part three**~~ — **done** (`TextEffectsPanel.tsx`): the ten looks with the colour each is');
+  lines.push('   painted in, the shadow’s blur and colour, a stroke’s colour and width, the curve (a slider and six');
+  lines.push('   presets), a row that opens the WordArt styles where they already live, and the frame — inset,');
+  lines.push('   highlight, border, border width and corner radius. Colour goes through Smart Colour on three new text');
+  lines.push('   roles — `effect`, `shadow` and `border`, each a field of its own — and a tab is offered only for a box');
+  lines.push('   that wears it. The Inspector’s Effects tab is deleted, not hidden: `check:inspector-map` holds every');
+  lines.push('   field it wrote to a control in the drawer, and holds the tab gone. The canvas bar’s Effects button opens');
+  lines.push('   the drawer on the Effects card for a single text box, the way it does for a single shape.');
   lines.push('');
 
   lines.push('## Deliberately not moving');
