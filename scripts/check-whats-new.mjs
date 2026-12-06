@@ -223,6 +223,31 @@ const RELEASE_TOPICS = [
     ],
   },
   {
+    release: '2026.12.2',
+    topics: [
+      {
+        topic: 'the story spread',
+        pattern: /\bstory\b[\s\S]{0,60}\b(?:spread|page)\b|\bRead-Aloud\b/i,
+        why: 'a new sheet in Reading Corner is the whole point of this patch',
+      },
+      {
+        topic: 'the picture set into the page',
+        pattern: /\b(?:oval|mask)\b/i,
+        why: 'the vignette is what makes it read as a book rather than a poster',
+      },
+      {
+        topic: 'lighter gallery cards',
+        pattern: /\b(?:card|gallery)\b[\s\S]{0,120}\b(?:kB|MB|small|light|quick)\b/i,
+        why: 'the pack-thumbnail fix is a speed users feel on Home, not a refactor',
+      },
+      {
+        topic: 'locked tarpapel artwork',
+        pattern: /\block(?:ed)?\b/i,
+        why: 'art that stayed put is the visible half of the locking fix',
+      },
+    ],
+  },
+  {
     release: '2026.12.1',
     topics: [
       {
@@ -275,14 +300,26 @@ const RELEASE_TOPICS = [
   },
 ];
 
+/*
+ * A release that has fallen out of the three-deep window is still in `whatsNewRelease.ts` as a written
+ * record, but demanding its sentences would be demanding an edit to history. So the vocabulary check runs
+ * over the window: every release *in* the history must be described, and a topic list for an id that is no
+ * longer shipped is skipped rather than failed.
+ */
+check(
+  'every release in the window has a vocabulary to be held to',
+  RELEASE_HISTORY.every((entry) => RELEASE_TOPICS.some((row) => row.release === entry.id)),
+  RELEASE_HISTORY.filter((entry) => !RELEASE_TOPICS.some((row) => row.release === entry.id)).map((e) => e.id).join(', ')
+);
+
 for (const { release: releaseId, topics } of RELEASE_TOPICS) {
   const release = RELEASE_HISTORY.find((entry) => entry.id === releaseId);
+  if (!release) continue;
   check(
     `release ${releaseId} is in the history, so its notes can be held to their topics`,
     release !== undefined,
     RELEASE_HISTORY.map((entry) => entry.id).join(', ')
   );
-  if (!release) continue;
   const copy = release.items.map((item) => `${item.title} ${item.detail}`).join(' ');
   for (const { topic, pattern, why } of topics) {
     check(`${releaseId} mentions ${topic}`, pattern.test(copy), why);
