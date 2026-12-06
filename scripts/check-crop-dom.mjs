@@ -25,21 +25,38 @@ const check = (name, condition, detail = '') => {
   checks.push({ name, ok: Boolean(condition), detail });
 };
 
-/** The base stylesheet rule that broke the crop, taken from the file that actually ships. */
-function preflightImageRule() {
+/**
+ * The base stylesheet rule that broke the crop.
+ *
+ * Read from the built CSS when there is a build, and otherwise compiled from the same stylesheet the
+ * app imports — CI runs `npm run check` *before* `npm run build`, so depending on `dist/` existing
+ * would make this gate fail for a reason that has nothing to do with cropping.
+ */
+async function preflightImageRule() {
   const dir = new URL('../dist/assets/', import.meta.url);
   let css = '';
   try {
     const files = readdirSync(dir).filter((f) => f.endsWith('.css'));
     css = files.map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
   } catch {
-    return null;
+    css = '';
   }
-  const match = css.match(/img\s*,\s*video\s*\{[^}]*\}/);
-  return match ? match[0] : null;
+  if (css.includes('max-width:100%')) return css.match(/img\s*,\s*video\s*\{[^}]*\}/)?.[0] ?? null;
+
+  // No build: compile the same stylesheet through Vite, which is where it comes from anyway.
+  const { createServer } = await import('vite');
+  const server = await createServer({
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    logLevel: 'error',
+  });
+  const compiled = (await server.transformRequest('/src/index.css'))?.code ?? '';
+  await server.close();
+  css = compiled;
+  return css.match(/img\s*,\s*video\s*\{[^}]*\}/)?.[0] ?? null;
 }
 
-const baseRule = preflightImageRule();
+const baseRule = await preflightImageRule();
 check(
   'the shipped stylesheet still carries a global img rule (which is why this gate exists)',
   baseRule !== null,
