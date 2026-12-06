@@ -3,6 +3,8 @@ import type { PublisherElement, ShapeElement } from '../../types/publisher';
 import { RotateCw } from 'lucide-react';
 import { CANVAS_CHROME, chrome } from '../../constants/canvasChrome';
 import { resizeImageFrame } from '../../utils/imageFrame';
+import { cropFrame, croppedImage, cropsOnSide, type CropSide } from '../../utils/imageCrop';
+import type { ImageElement } from '../../types/publisher';
 
 /** Selected = emerald. It is the one colour in the app that does not mean "brand". */
 export const SELECTION_RING = '#059669';
