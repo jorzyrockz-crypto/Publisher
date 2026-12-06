@@ -36,6 +36,7 @@ const check = (name, condition, detail = '') => {
 
 const card = read('src/components/canvas/PagePreviewCard.tsx');
 const canvasArea = read('src/components/canvas/CanvasArea.tsx');
+const dock = read('src/components/canvas/PagePreviewDock.tsx');
 const layoutMenu = read('src/components/canvas/CanvasLayoutMenu.tsx');
 const popover = read('src/components/common/ToolbarPopover.tsx');
 const rail = read('src/components/workspace/DesignerToolRail.tsx');
@@ -44,14 +45,14 @@ const context = read('src/context/PublisherContext.tsx');
 // --- 1. mounting, and where it floats ----------------------------------------------------------
 
 check(
-  'the preview floats beside the canvas pill, not inside a menu',
-  /data-page-preview="true"[\s\S]{0,200}<PagePreviewCard\b/.test(canvasArea),
+  'the preview floats above the canvas pill, not inside a menu',
+  /<PagePreviewDock open=\{isPagePreviewOpen\} \/>/.test(canvasArea),
   'inside the chevron popover it only appeared after opening a menu — not what was asked for'
 );
 check(
-  'the card sits beside the pill, not stacked over it',
-  /absolute bottom-3 right-3 z-20 flex items-end gap-2/.test(canvasArea),
-  'a row, so the card and the pill share a baseline'
+  'the card is stacked above the pill, not beside it',
+  /absolute bottom-3 right-3 z-20 flex flex-col items-end gap-1\.5/.test(canvasArea),
+  'the card rises out of the pill it belongs to'
 );
 check(
   'it is shown or hidden by a chevron, not by hover',
@@ -68,15 +69,49 @@ check(
   !/onCollapse/.test(card) && !/ChevronDown/.test(card) && !/ChevronUp/.test(card),
   'the latch in the pill is the only handle, and it is visible either way'
 );
-check(
-  'the launch chevron sits to the LEFT of the card it reveals',
-  canvasArea.indexOf('id="page-preview-card"') < canvasArea.indexOf('setIsPagePreviewOpen(!isPagePreviewOpen)'),
-  'the arrow points at the card, so the card is beside it'
-);
+// The card is stacked again, so "points at the card" is no longer a position claim — the chevron's
+// job is to say which way the card goes, and the slide in `PagePreviewDock` has to agree with it.
 check(
   'the chevron points at the card it owns',
   /isPagePreviewOpen \? <ChevronLeft/.test(canvasArea) && /: <ChevronRight/.test(canvasArea),
   'left while open (fold back), right while folded (slide out)'
+);
+check(
+  'hiding is a slide to the left, not a pop',
+  /-translate-x-4 opacity-0/.test(dock),
+  'the direction of the motion has to match the direction the chevron points'
+);
+check(
+  'arriving is an animation, so it cannot depend on a second paint',
+  /sp-page-preview-in/.test(dock) && /@keyframes spPagePreviewIn/.test(read('src/index.css')),
+  'a transition between a mount and a class applied in the same paint never runs'
+);
+check(
+  'the arrival keyframe starts off the edge and ends in place',
+  /@keyframes spPagePreviewIn \{[\s\S]{0,160}translateX\(-16px\)[\s\S]{0,120}translateX\(0\)/.test(
+    read('src/index.css')
+  ),
+  'from left of its slot to its slot'
+);
+check(
+  'the card stays mounted for the slide, then leaves the tree',
+  /setMounted\(false\), SLIDE_MS/.test(dock) && /if \(!mounted\) return null/.test(dock),
+  'a folded preview must cost nothing once it has finished leaving'
+);
+check(
+  'the entrance does not wait on requestAnimationFrame',
+  !/requestAnimationFrame\(/.test(dock),
+  'a keyframe needs no second paint; a rAF entrance could leave the card invisible'
+);
+check(
+  'a leaving card cannot be clicked or read',
+  /aria-hidden=\{!open\}/.test(dock) && /pointer-events-none/.test(dock),
+  'half-gone is not gone'
+);
+check(
+  'the slide respects a reduced-motion preference',
+  /motion-reduce:transition-none/.test(dock),
+  'a sliding card is decoration'
 );
 check(
   'the chevron reports and controls the card it toggles',
@@ -84,9 +119,9 @@ check(
   'and the card carries that id'
 );
 check(
-  'the card carries the matching id',
-  /id="page-preview-card"/.test(canvasArea),
-  'aria-controls has to resolve to something'
+  'the dock carries the id the chevron controls',
+  /id="page-preview-card"/.test(dock),
+  'aria-controls has to resolve to something, and the dock is what is shown and hidden'
 );
 check(
   'the chevron has a real thumb target',
@@ -98,9 +133,12 @@ check(
   /studiopress_page_preview_open/.test(read('src/context/PublisherContext.tsx')),
   'a preference, not a transient'
 );
+// Now enforced by the dock rather than by a `{open && ...}` in the canvas: the card mounts on open,
+// lives one slide, and is removed. Both halves matter — the first for nothing to pay for, the second
+// for something to animate.
 check(
-  'the preview mounts only while it is open',
-  /\{isPagePreviewOpen && \(/.test(canvasArea),
+  'the preview is unmounted once folded, after its slide',
+  /if \(!mounted\) return null/.test(dock),
   'a folded card must not keep a full element tree mounted behind a hidden box'
 );
 check(

@@ -30,7 +30,7 @@ const FIT_PAD_Y = 96;
 import { DesignerContextBar } from '../workspace/DesignerContextBar';
 import { ArtboardCardChrome } from './ArtboardCardChrome';
 import { CanvasLayoutMenu } from './CanvasLayoutMenu';
-import { PagePreviewCard } from './PagePreviewCard';
+import { PagePreviewDock } from './PagePreviewDock';
 import { PageCanvas } from './PageCanvas';
 import { HorizontalRuler, VerticalRuler } from './Ruler';
 import { useCanvasTouchGestures } from '../../hooks/useCanvasTouchGestures';
@@ -1429,15 +1429,11 @@ export const CanvasArea: React.FC = () => {
             It sits in the same absolutely-positioned cluster as the pill, which is a sibling of the
             scrolling viewport — a card anchored inside the scroll container would scroll away with
             the page. */}
-        <div className="absolute bottom-3 right-3 z-20 flex items-end gap-2">
-        {isPagePreviewOpen && (
-          <div id="page-preview-card" data-page-preview="true" className="hidden lg:block">
-            <PagePreviewCard />
-          </div>
-        )}
+        <div className="absolute bottom-3 right-3 z-20 flex flex-col items-end gap-1.5">
+        <PagePreviewDock open={isPagePreviewOpen} />
 
         <div
-          className="max-w-[calc(100%-24px)] flex items-center gap-1 bg-white/95 backdrop-blur-sm pl-1 pr-2.5 py-1.5 rounded-full border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] text-xs text-[#202833] transition-all"
+          className="max-w-[calc(100%-24px)] flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] text-xs text-[#202833] transition-all"
         >
           {/* The preview's latch, at the leading edge of the pill and pointing at the card it owns:
               `‹` folds the page back into the bar, `›` slides it back out. One control that says
@@ -1460,8 +1456,6 @@ export const CanvasArea: React.FC = () => {
           >
             {isPagePreviewOpen ? <ChevronLeft size={12} /> : <ChevronRight size={12} />}
           </button>
-          <div className="mr-0.5 h-4 w-[1px] flex-shrink-0 bg-[#e9edf2]" aria-hidden="true" />
-
           {/* Select vs Hand/Pan Tool Switcher */}
           <div className="flex items-center bg-slate-100 p-0.5 rounded-full mr-0.5">
             <button
