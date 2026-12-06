@@ -77,7 +77,7 @@ interface ToolbarPopoverProps {
    * call `close()` when it is pressed. A header that navigates while leaving its own menu open puts
    * the menu on top of the panel it just opened.
    */
-  header?: React.ReactNode | ((close: () => void) => React.ReactNode);
+  header?: React.ReactNode;
   /** Quiet count on the trigger — how many of the items are on. */
   badge?: number;
   /** Extra classes on the trigger, for the two different bars. */
@@ -157,9 +157,7 @@ export const ToolbarPopover: React.FC<ToolbarPopoverProps> = ({
         >
           {header && (
             <>
-              {typeof header === 'function'
-                ? (header as (close: () => void) => React.ReactNode)(() => setOpen(false))
-                : header}
+              {header}
               <div className="mx-0.5 my-1 h-px bg-[#e5e9ee]" />
             </>
           )}

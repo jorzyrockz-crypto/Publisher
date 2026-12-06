@@ -35,39 +35,43 @@ const check = (name, condition, detail = '') => {
 };
 
 const card = read('src/components/canvas/PagePreviewCard.tsx');
+const canvasArea = read('src/components/canvas/CanvasArea.tsx');
 const layoutMenu = read('src/components/canvas/CanvasLayoutMenu.tsx');
 const popover = read('src/components/common/ToolbarPopover.tsx');
 const rail = read('src/components/workspace/DesignerToolRail.tsx');
 const context = read('src/context/PublisherContext.tsx');
 
-// --- 1. mounting -------------------------------------------------------------------------------
+// --- 1. mounting, and where it floats ----------------------------------------------------------
 
 check(
-  'the layout menu renders the preview as the popover header',
-  /header=\{\(close\)\s*=>\s*<PagePreviewCard\b/.test(layoutMenu),
-  'the chevron circled in the brief is CanvasLayoutMenu'
+  'the preview floats above the canvas pill, not inside a menu',
+  /data-page-preview="true"[\s\S]{0,400}<PagePreviewCard \/>/.test(canvasArea),
+  'inside the chevron popover it only appeared after opening a menu — not what was asked for'
 );
 check(
-  'pressing the preview folds the menu it is inside',
-  /onOpenPages=\{close\}/.test(layoutMenu) &&
-    /onClick=\{\(\) => \{[\s\S]{0,160}requestStudioPanel\('pages'\);[\s\S]{0,80}onOpenPages\?\.\(\)/.test(card),
-  'a header that navigates while leaving its menu open covers the drawer it just opened'
+  'it is anchored in the pill cluster, above it',
+  /group absolute bottom-3 right-3 z-20 flex flex-col items-end/.test(canvasArea),
+  'the cluster stacks the card over the pill with one gap'
 );
 check(
-  'the popover has a header slot above its rows',
-  /header\?: React\.ReactNode \| \(\(close: \(\) => void\) => React\.ReactNode\)/.test(popover) &&
-    /\{header && \(/.test(popover),
-  'a second floating surface beside the panel is how two menus start to look like two products'
+  'it folds away while the layout menu is open',
+  /group-has-\[\[aria-expanded='true'\]\]:hidden/.test(canvasArea),
+  'that menu opens upward from the same corner and would sit on top of the card'
 );
 check(
-  'the header is separated from the rows by a hairline',
-  /\{header && \([\s\S]{0,240}h-px bg-\[#e5e9ee\]/.test(popover),
-  'without it the rows read as the bottom of a table'
+  'it appears on hover and on keyboard focus, not only on hover',
+  /group-hover:opacity-100/.test(canvasArea) && /group-focus-within:opacity-100/.test(canvasArea),
+  'a hover-only affordance is unusable on touch and invisible to a keyboard'
 );
 check(
-  'the header sits above the heading, not below it',
-  popover.indexOf('{header && (') < popover.indexOf('{heading && ('),
-  'the picture is what the choices are about; it belongs first'
+  'it is hidden below lg, where the pill already crowds the canvas',
+  /lg:block/.test(canvasArea),
+  'the Pages drawer is one tap away on the rail there'
+);
+check(
+  'the layout menu no longer carries it as a header',
+  !/PagePreviewCard/.test(layoutMenu),
+  'the popover header was the first, wrong placement'
 );
 
 // --- 2. the press ------------------------------------------------------------------------------
@@ -109,14 +113,34 @@ check(
 // --- 3. what it draws --------------------------------------------------------------------------
 
 check(
-  'the page is drawn with the shared fast renderer, not a second one',
-  /from '\.\/FastPage'/.test(card) && /<FastPage\b/.test(card),
-  'a private renderer drifts from the page; FastPage already exists for exactly this'
+  'the page is painted with the real element renderer, the same one the drawer uses',
+  /from '\.\/ElementRenderer'/.test(card) && /<ElementRenderer\b/.test(card),
+  'FastPage drops shapes, accents, tables and WordArt — that is what made it look nothing like the thumbnail'
 );
 check(
-  'the speed badge is off at 120 px',
-  /badge=\{false\}/.test(card),
-  'the badge is honest on a page you edit and meaningless on a thumbnail'
+  'it does not fall back to the reduced renderer',
+  !/<FastPage\b/.test(card) && !/from '\.\/FastPage'/.test(card),
+  'a preview that omits half the page is worse than none'
+);
+check(
+  'the master page is drawn under the page, as in the drawer',
+  /getMasterElementsForPage\(page\)/.test(card) && /\[\.\.\.getMasterElementsForPage/.test(card),
+  'a page with a master looked wrong without it'
+);
+check(
+  'hidden elements are filtered out',
+  /\.filter\([\s\S]{0,60}visible !== false/.test(card),
+  'the drawer hides them; so must the preview'
+);
+check(
+  'pictures load the thumbnail variant, not the full file',
+  /assetVariant="thumb"/.test(card),
+  'the full-size art would be a second download for a 148 px card'
+);
+check(
+  'the paint is not interactive',
+  /pointer-events-none absolute left-0 top-0/.test(card),
+  'every press belongs to the card that opens Pages'
 );
 check(
   'the card scales a full-size child instead of measuring the DOM',
@@ -126,7 +150,7 @@ check(
 check(
   'the card never calls getBoundingClientRect or a resize observer',
   !/getBoundingClientRect|ResizeObserver/.test(card),
-  'a popover that observes layout thrashes'
+  'a floating card that observes layout thrashes'
 );
 check(
   'the page pattern is scaled with the page',
@@ -137,7 +161,7 @@ check(
 // --- 4. the geometry, recomputed ---------------------------------------------------------------
 
 const CARD_WIDTH = Number(/const CARD_WIDTH = (\d+);/.exec(card)?.[1]);
-const CARD_MAX_HEIGHT = Number(/const CARD_MAX_HEIGHT = (\d+);/.exec(card)?.[1]);
+const CARD_MAX_HEIGHT = Number(/const PAPER_MAX_HEIGHT = (\d+);/.exec(card)?.[1]);
 
 check(
   'the card size is declared in one place each',
@@ -151,8 +175,8 @@ check(
 // source knows which number the frame was built from.
 check(
   'the paper box is sized from the page, not from the card width',
-  /style=\{\{\s*width,\s*height: drawnHeight,/.test(card),
-  'a frame of CARD_WIDTH around a 107 px page paints 13 px of background'
+  /style=\{\{\s*width,\s*height,\s*backgroundColor: page\.backgroundColor,/.test(card),
+  'a frame of CARD_WIDTH around a 147 px page paints a strip of background'
 );
 
 const SHAPES = [

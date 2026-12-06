@@ -2,7 +2,6 @@ import React from 'react';
 import { BookOpen, File, Files, LayoutDashboard } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { ToolbarPopover } from '../common/ToolbarPopover';
-import { PagePreviewCard } from './PagePreviewCard';
 
 type ViewMode = 'artboard' | 'single' | 'continuous' | 'spread';
 
@@ -55,10 +54,6 @@ export const CanvasLayoutMenu: React.FC = () => {
       // Same height, type, chevron and panel as the status-bar menus; only the radius follows the
       // pill it sits in.
       triggerClassName="rounded-full px-2"
-      // The page you are on, above the four ways to look at it. Pressing it opens the Pages drawer —
-      // see `PagePreviewCard` for why it is a door and not just a picture. A single-page document
-      // draws nothing here, so the menu still opens straight onto its rows.
-      header={(close) => <PagePreviewCard onOpenPages={close} />}
       items={LAYOUTS.map((layout) => ({
         key: layout.id,
         label: layout.label,

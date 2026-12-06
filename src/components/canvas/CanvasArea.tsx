@@ -30,6 +30,7 @@ const FIT_PAD_Y = 96;
 import { DesignerContextBar } from '../workspace/DesignerContextBar';
 import { ArtboardCardChrome } from './ArtboardCardChrome';
 import { CanvasLayoutMenu } from './CanvasLayoutMenu';
+import { PagePreviewCard } from './PagePreviewCard';
 import { PageCanvas } from './PageCanvas';
 import { HorizontalRuler, VerticalRuler } from './Ruler';
 import { useCanvasTouchGestures } from '../../hooks/useCanvasTouchGestures';
@@ -1400,14 +1401,37 @@ export const CanvasArea: React.FC = () => {
             Zoom used to sit here too — a copy of the status bar's cluster, 34 px away, with
             fewer affordances (no typed value, no slider). One home for zoom: the status bar.
             A sibling of the scrolling viewport, not a child: `position: absolute` inside a
-            scroll container anchors to the content, so it would scroll away with the page. */}
+            scroll container anchors to the content, so it would scroll away with the page.
+
+            `group` on this wrapper is what lets the page preview above the pill react to the pill
+            being hovered — one hover target spanning the card and the pill it belongs to. */}
         {/* No `overflow-x-auto` on this container. It used to carry four view-mode buttons and
             needed to scroll on narrow screens; now it carries two controls and nothing to scroll.
             More importantly, `overflow` clips absolutely positioned children — and `overflow-x:
             auto` computes `overflow-y` to `auto` too — so the layout menu rendered inside it was
             invisible. The menu opens *above* the pill, which requires the pill to stay bleeding. */}
+        {/* The page you are on, sitting above the pill. Shown while the cluster is hovered or holding
+            keyboard focus, and only from `lg` up: below that the pill already crowds the canvas and
+            the Pages drawer is a tap away on the rail. Rendered by `group-hover`/`group-focus-within`
+            rather than state so hovering it cannot be lost to a re-render mid-gesture.
+
+            It sits in the same absolutely-positioned cluster as the pill, which is a sibling of the
+            scrolling viewport — a card anchored inside the scroll container would scroll away with
+            the page.
+
+            It folds away while the layout menu is open: that menu also opens upward from the pill,
+            so the two would otherwise overlap, with the taller card peeking out above the menu.
+            `:has()` on the cluster's own `aria-expanded` trigger keeps that stateless. */}
+        <div className="group absolute bottom-3 right-3 z-20 flex flex-col items-end gap-1.5">
         <div
-          className="absolute bottom-3 right-3 z-20 max-w-[calc(100%-24px)] flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] text-xs text-[#202833] transition-all"
+          data-page-preview="true"
+          className="pointer-events-none hidden opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 lg:block group-has-[[aria-expanded='true']]:hidden"
+        >
+          <PagePreviewCard />
+        </div>
+
+        <div
+          className="max-w-[calc(100%-24px)] flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] text-xs text-[#202833] transition-all"
         >
           {/* Select vs Hand/Pan Tool Switcher */}
           <div className="flex items-center bg-slate-100 p-0.5 rounded-full mr-0.5">
@@ -1437,6 +1461,7 @@ export const CanvasArea: React.FC = () => {
 
           {/* One control for "how many pages am I looking at", not four buttons. */}
           <CanvasLayoutMenu />
+        </div>
         </div>
       </div>
 
