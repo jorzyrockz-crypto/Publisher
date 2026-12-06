@@ -115,15 +115,22 @@ const geometry = (el) => {
 };
 
 /**
- * Inward drags: the frame's near edge moves in, and the picture must not move or resize at all.
- * This is the gesture people will judge — pull an edge in to trim — so it is held to the strict
- * standard: identical painted size, identical position, only the frame changed.
+ * The one rule, in every direction: **the picture does not move and does not resize**.
+ *
+ * The picture's painted rectangle is the invariant. A crop is a window sliding over a fixed
+ * painting, so the rect before and after a drag must be identical — inward or outward, on all four
+ * sides. This is the assertion the user actually made ("it should crop without resizing"), and it
+ * is checked against the rect the renderer paints, not against the numbers we passed in.
  */
-for (const [side, delta] of [
-  ['e', -60],
-  ['w', 60],
-  ['s', -40],
-  ['n', 40],
+for (const [side, delta, label] of [
+  ['e', 60, 'out'],
+  ['e', -60, 'in'],
+  ['w', 60, 'in'],
+  ['w', -60, 'out'],
+  ['s', 40, 'out'],
+  ['s', -40, 'in'],
+  ['n', 40, 'in'],
+  ['n', -40, 'out'],
 ]) {
   const before = geometry({ ...ELEMENT, ...base });
   const frame = cropFrame(base, side, delta);
@@ -131,84 +138,117 @@ for (const [side, delta] of [
   const after = geometry({ ...ELEMENT, ...base, ...patch });
 
   check(
-    `cropping the ${side} in leaves the picture the same size and place`,
-    Math.abs(before.width - after.width) < 0.5 &&
-      Math.abs(before.height - after.height) < 0.5 &&
-      Math.abs(before.left - after.left) < 0.5 &&
-      Math.abs(before.top - after.top) < 0.5,
+    `cropping the ${side} ${label} leaves the picture exactly where it was`,
+    Math.abs(before.left - after.left) < 0.5 &&
+      Math.abs(before.top - after.top) < 0.5 &&
+      Math.abs(before.width - after.width) < 0.5 &&
+      Math.abs(before.height - after.height) < 0.5,
     `${before.width.toFixed(0)}x${before.height.toFixed(0)} @ ${before.left.toFixed(0)},${before.top.toFixed(0)} → ` +
       `${after.width.toFixed(0)}x${after.height.toFixed(0)} @ ${after.left.toFixed(0)},${after.top.toFixed(0)}`
   );
+
+  // The frame may only move the edge the drag names.
+  if (side === 'e') {
+    check(`cropping the ${side} keeps the frames left edge`, Math.abs(patch.x - base.x) < 0.5, `${base.x} → ${patch.x}`);
+  } else if (side === 'w') {
+    check(
+      `cropping the ${side} keeps the frames right edge`,
+      Math.abs(patch.x + patch.width - (base.x + base.width)) < 0.5,
+      `${base.x + base.width} → ${patch.x + patch.width}`
+    );
+  } else if (side === 's') {
+    check(`cropping the ${side} keeps the frames top edge`, Math.abs(patch.y - base.y) < 0.5, `${base.y} → ${patch.y}`);
+  } else {
+    check(
+      `cropping the ${side} keeps the frames bottom edge`,
+      Math.abs(patch.y + patch.height - (base.y + base.height)) < 0.5,
+      `${base.y + base.height} → ${patch.y + patch.height}`
+    );
+  }
+
+  // No gap: the frame may never be wider or taller than the picture it shows.
   check(
-    `cropping the ${side} in actually changes the frame`,
-    side === 'e' || side === 'w' ? frame.width !== base.width : frame.height !== base.height,
-    JSON.stringify(frame)
-  );
-  check(
-    `cropping the ${side} in hides picture on that side`,
-    side === 'e' || side === 's'
-      ? after.right <= before.right + 0.5
-      : after.left >= before.left - 0.5,
-    'the frame closed over the picture'
+    `cropping the ${side} ${label} leaves no gap`,
+    after.width >= patch.width - 0.5 && after.height >= patch.height - 0.5,
+    `picture ${after.width.toFixed(0)}x${after.height.toFixed(0)} vs frame ${patch.width}x${patch.height}`
   );
 }
 
 /**
- * Outward drags: geometry forbids holding the picture still — a bigger frame needs a bigger picture
- * to keep covering it — so they are held to the weaker, honest standard: no zoom is ever written by
- * hand, the anchored edge is the one the picture stays pinned to, and the picture never ends up
- * smaller than the frame it must cover.
+ * Dragging an edge out stops at the picture's edge instead of growing the picture. That is the
+ * visible difference between a crop tool and a resize handle, so it is pinned here with numbers a
+ * person can read: the frame stops exactly where the painting ends.
  */
-for (const [side, delta] of [
-  ['e', 60],
-  ['w', -60],
-  ['s', 40],
-  ['n', -40],
-]) {
+{
   const before = geometry({ ...ELEMENT, ...base });
-  const frame = cropFrame(base, side, delta);
-  const patch = croppedImage({ ...ELEMENT, ...base }, frame, side, NATURAL);
-  const after = geometry({ ...ELEMENT, ...base, ...patch });
-
+  const patch = croppedImage({ ...ELEMENT, ...base }, cropFrame(base, 'e', 400), 'e', NATURAL);
   check(
-    `dragging the ${side} out still covers the frame`,
-    after.width >= frame.width - 0.5 && after.height >= frame.height - 0.5,
-    `picture ${after.width.toFixed(0)}x${after.height.toFixed(0)} vs frame ${frame.width}x${frame.height}`
-  );
-  // No pin here, on purpose. Holding the far edge needs the zoom to *fall*, which a picture that
-  // must cover its frame cannot do, so the slide saturates at the slider's limit and the picture
-  // ends up flush with the edge that moved. The pin is asserted above for inward drags, which is
-  // where the gesture is judged.
-  check(
-    `dragging the ${side} out keeps the zoom inside the app's own range`,
-    patch.imageScale >= 1 && patch.imageScale <= 2.5,
-    `imageScale=${patch.imageScale}`
+    'dragging the right edge far out stops the frame at the paintings right edge',
+    Math.abs(patch.x + patch.width - before.right) < 1,
+    `frame ends at ${(patch.x + patch.width).toFixed(1)}, picture ends at ${before.right.toFixed(1)}`
   );
   check(
-    `dragging the ${side} out leaves no gap on the edge that moved`,
-    side === 'e'
-      ? Math.abs(after.right - (frame.x + frame.width)) < 0.5
-      : side === 'w'
-      ? Math.abs(after.left - frame.x) < 0.5
-      : side === 's'
-      ? Math.abs(after.bottom - (frame.y + frame.height)) < 0.5
-      : Math.abs(after.top - frame.y) < 0.5,
-    'a crop that leaves a gap is a crop that lost the picture'
+    'and the picture still did not grow',
+    Math.abs(geometry({ ...ELEMENT, ...base, ...patch }).width - before.width) < 0.5,
+    `${before.width.toFixed(0)} → ${geometry({ ...ELEMENT, ...base, ...patch }).width.toFixed(0)}`
+  );
+  check(
+    'the frame did grow, up to that edge',
+    patch.width > base.width,
+    `frame ${base.width} → ${patch.width}`
   );
 }
 
-// Exposed as evidence rather than a pass/fail, because it is a fact about `cover` and it is the one
-// behaviour that does not match "a crop does not resize".
-const wideBefore = geometry({ ...ELEMENT, ...base });
-const wideAfter = geometry({
-  ...ELEMENT,
-  ...base,
-  ...croppedImage({ ...ELEMENT, ...base }, cropFrame(base, 'e', 60), 'e', NATURAL),
-});
-console.log(
-  `  note  dragging the right edge out on a 2:1 picture: ${wideBefore.width.toFixed(0)}px → ${wideAfter.width.toFixed(0)}px wide · ` +
-    'outward crops must grow the picture to keep covering (see utils/imageCrop.ts)'
-);
+{
+  const before = geometry({ ...ELEMENT, ...base });
+  const patch = croppedImage({ ...ELEMENT, ...base }, cropFrame(base, 'w', -400), 'w', NATURAL);
+  check(
+    'dragging the left edge far out stops the frame at the paintings left edge',
+    Math.abs(patch.x - before.left) < 1,
+    `frame starts at ${patch.x}, picture starts at ${before.left.toFixed(1)}`
+  );
+  const down = croppedImage({ ...ELEMENT, ...base }, cropFrame(base, 's', 400), 's', NATURAL);
+  check(
+    'dragging the bottom edge far down stops at the paintings bottom edge',
+    Math.abs(down.y + down.height - before.bottom) < 1,
+    `frame ends at ${(down.y + down.height).toFixed(1)}, picture ends at ${before.bottom.toFixed(1)}`
+  );
+}
+
+/**
+ * The case that matters most in practice: a photo the user has already zoomed into. There is hidden
+ * picture on every side, so an outward drag must *reveal* it — bigger frame, same painting — and an
+ * inward drag must hide it. Both are real crops, and the painting is frozen through both.
+ */
+{
+  const zoomed = { ...ELEMENT, ...base, imageScale: 1.5 };
+  const before = geometry(zoomed);
+  for (const [side, delta, expect] of [
+    ['e', 120, 'reveal'],
+    ['w', -120, 'reveal'],
+    ['s', 80, 'reveal'],
+    ['n', -80, 'reveal'],
+    ['e', -60, 'hide'],
+    ['w', 60, 'hide'],
+  ]) {
+    const patch = croppedImage(zoomed, cropFrame(base, side, delta), side, NATURAL);
+    const after = geometry({ ...zoomed, ...patch });
+    const grew = side === 'e' || side === 's' ? patch.height > base.height || patch.width > base.width : patch.width > base.width || patch.height > base.height;
+    check(
+      `a zoomed photo ${expect}s picture when the ${side} edge is dragged ${expect === 'reveal' ? 'out' : 'in'}`,
+      expect === 'reveal' ? grew : !grew,
+      `frame ${base.width}x${base.height} → ${patch.width}x${patch.height}`
+    );
+    check(
+      `a zoomed photo is frozen during that ${side} ${expect}`,
+      Math.abs(before.left - after.left) < 0.5 &&
+        Math.abs(before.top - after.top) < 0.5 &&
+        Math.abs(before.width - after.width) < 0.5 &&
+        Math.abs(before.height - after.height) < 0.5,
+      `${before.width.toFixed(0)}x${before.height.toFixed(0)} → ${after.width.toFixed(0)}x${after.height.toFixed(0)}`
+    );
+  }
+}
 
 // --- 4. the slide actually holds the picture still, not just the frame --------------------------
 

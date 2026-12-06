@@ -17,16 +17,25 @@ import { fittedSize } from './imageFrame';
  * The four sides now crop. The four corners still resize exactly as they did, because a corner is
  * how you size the frame and it has to stay the gesture people know.
  *
- * **One honest limit, and it is geometry, not a shortcut.** Cropping *inward* — making the frame
- * smaller — can always hold the picture still: `cover` re-fits a smaller picture and `imageScale`
- * absorbs the difference (upward, which is always allowed). Cropping *outward* cannot: a larger
- * frame needs a larger picture to keep covering, and a picture cannot be drawn smaller than the
- * frame it has to cover without leaving a gap. So dragging a side out still grows the picture. That
- * is not the crop leaking; it is what `cover` means. The gesture people will judge — pull an edge
- * in to trim a photo — is the one that holds still.
+ * **The picture is frozen; the frame is a window over it.** A crop freezes the picture's painted
+ * rectangle — its size *and* its position on the page — and moves the frame over it. So:
  *
- * The visible consequence, and why it feels like a mask: on every inward drag the picture does not
- * move or scale. Only the frame's edge does, and the frame's edge is what you are holding.
+ *   · Dragging an edge **in** hides that part of the picture.
+ *   · Dragging an edge **out** reveals more, until the frame reaches the picture's own edge — and
+ *     then it stops, exactly like a crop box dragged out until it meets the edge of the photograph.
+ *     The pointer keeps going; the window does not.
+ *
+ * The picture never scales in either direction. That is the whole difference between this and the
+ * four corner handles, which resize the frame *and* re-fit the picture with it.
+ *
+ * Two consequences worth knowing:
+ *
+ *   · `imageScale` is still written, because `cover` re-fits a picture to whatever rectangle it is
+ *     told to fill — so the zoom has to absorb that re-fit for the painting to stay the same size.
+ *     The Inspector's slider reflects it honestly rather than being bypassed.
+ *   · On a picture that already fills its frame edge to edge there is nothing outside the frame to
+ *     reveal, so an outward drag does nothing but move the window's other side. That is not a bug:
+ *     the crop is showing you everything there is.
  */
 
 /** Which sides crop. A corner handle is two sides at once, which is exactly why corners are excluded. */
@@ -107,82 +116,112 @@ export function croppedImage(
   natural: { width: number; height: number } | null
 ): Partial<ImageElement> {
   if (!natural || natural.width <= 0 || natural.height <= 0) {
-    // No measured picture: the frame moves and nothing else is invented. Better a frame-only crop
-    // than a picture jumping because its size arrived late.
+    // No measured picture: the frame moves and nothing else is invented.
     return { ...frame };
   }
 
   const fit = element.objectFit ?? (element.isSticker || element.effectPreset === 'sticker' ? 'contain' : 'cover');
-  const fittedBefore = fittedSize({ width: element.width, height: element.height }, natural, fit);
   const scaleBefore = element.imageScale && element.imageScale > 0 ? element.imageScale : 1;
-  const pictureWidth = fittedBefore.width * scaleBefore;
-  const pictureHeight = fittedBefore.height * scaleBefore;
 
   /**
-   * `cover` re-fits the picture to whatever the frame is, so keeping the picture **the same size on
-   * the page** while the frame changes means the zoom has to absorb the difference. That is the
-   * whole trick: `imageScale` alone changes, the painted picture does not. Without it the picture
-   * would shrink as the frame shrank, and a crop would read as a zoom — which is how a side drag
-   * behaved before this file existed.
-   */
-  const fittedAfter = fittedSize(frame, natural, fit);
-  const rawScale = pictureWidth / Math.max(1e-6, fittedAfter.width);
-  // The app's own zoom range. Outside it the frame wins and the picture moves a little; better a
-  // bounded surprise than a slider that can no longer describe the picture.
-  const imageScale = Math.max(1, Math.min(2.5, Number(rawScale.toFixed(4))));
-  const drawnWidth = fittedAfter.width * imageScale;
-  const drawnHeight = fittedAfter.height * imageScale;
-
-  /**
-   * How far the picture runs past each edge of its frame, before this drag.
+   * The model is a **fixed painting with a sliding window**.
    *
-   * Signs matter here and were wrong first time round: `panX` is positive when the picture is
-   * pulled **left**, so the left overhang is `(pictureW - w) * (50 + panX) / 100` and the right one
-   * is `(pictureH…) * (50 - panX) / 100`. Getting that backwards slid the picture the wrong way on
-   * every drag.
-   */
-  const before = pictureSurface(element, pictureWidth, pictureHeight);
-
-  /**
-   * The edge a drag does not move is the one the picture stays pinned to.
+   * The picture's painted rectangle is frozen — its size *and* its position on the page — and the
+   * frame is a window that moves over it. That is the whole gesture: a crop changes where the window
+   * looks, never what is painted.
    *
-   * Both axes are recomputed, not just the one the handle names: with the aspect ratio locked,
-   * dragging a side changes *both* dimensions of the frame, so keeping the picture still needs both
-   * slides corrected. Only recomputing one is what made the picture jump diagonally.
+   * So the window is clamped to the painting's own edges. Dragging the right edge out stops when the
+   * window reaches the picture's right edge, exactly like dragging a crop box out until it meets the
+   * edge of the photograph. The pointer keeps going; the window does not. That is the difference
+   * between a crop tool and a resize handle, and it is why the picture can stay the same size in
+   * both directions.
    */
-  const keepLeft = !handle.includes('w'); // 'w' anchors the right edge, everything else the left
-  const keepTop = !handle.includes('n'); // 'n' anchors the bottom edge, everything else the top
+  const rectBefore = pictureRectOnPage(element, natural, fit, scaleBefore);
+  const pictureLeft = rectBefore.left;
+  const pictureTop = rectBefore.top;
+  const pictureRight = rectBefore.left + rectBefore.width;
+  const pictureBottom = rectBefore.top + rectBefore.height;
 
-  const panForLeft = (overhangLeft: number): number => {
-    if (drawnWidth - frame.width <= 0) return 0;
-    return Number(
-      Math.max(-50, Math.min(50, (100 * overhangLeft) / (drawnWidth - frame.width) - 50)).toFixed(3)
-    );
-  };
-  const panForRight = (overhangRight: number): number => {
-    if (drawnWidth - frame.width <= 0) return 0;
-    return Number(
-      Math.max(-50, Math.min(50, 50 - (100 * overhangRight) / (drawnWidth - frame.width))).toFixed(3)
-    );
-  };
-  const panForTop = (overhangTop: number): number => {
-    if (drawnHeight - frame.height <= 0) return 0;
-    return Number(
-      Math.max(-50, Math.min(50, (100 * overhangTop) / (drawnHeight - frame.height) - 50)).toFixed(3)
-    );
-  };
-  const panForBottom = (overhangBottom: number): number => {
-    if (drawnHeight - frame.height <= 0) return 0;
-    return Number(
-      Math.max(-50, Math.min(50, 50 - (100 * overhangBottom) / (drawnHeight - frame.height))).toFixed(3)
-    );
+  // Clamp only the edge the drag moves; the opposite edge is never touched, so nothing the user has
+  // already framed shifts.
+  let x = frame.x;
+  let y = frame.y;
+  let width = frame.width;
+  let height = frame.height;
+
+  if (handle === 'e') {
+    const limit = Math.max(MIN_WIDTH, Math.floor(pictureRight - x));
+    if (width > limit) {
+      width = limit;
+    }
+  } else if (handle === 'w') {
+    const right = frame.x + frame.width;
+    const left = Math.max(frame.x, Math.ceil(pictureLeft));
+    if (left > frame.x) {
+      x = left;
+      width = Math.max(MIN_WIDTH, right - left);
+    }
+  } else if (handle === 's') {
+    const limit = Math.max(MIN_HEIGHT, Math.floor(pictureBottom - y));
+    if (height > limit) {
+      height = limit;
+    }
+  } else {
+    const bottom = frame.y + frame.height;
+    const top = Math.max(frame.y, Math.ceil(pictureTop));
+    if (top > frame.y) {
+      y = top;
+      height = Math.max(MIN_HEIGHT, bottom - top);
+    }
+  }
+
+  /** Zoom that paints the picture at exactly the size it already was. */
+  const fittedAtWindow = fittedSize({ width, height }, natural, fit);
+  const imageScale = Math.max(
+    1,
+    Math.min(2.5, Number((rectBefore.width / Math.max(1e-6, fittedAtWindow.width)).toFixed(4)))
+  );
+
+  const drawn = fittedSize({ width, height }, natural, fit);
+  const drawnWidth = drawn.width * imageScale;
+  const drawnHeight = drawn.height * imageScale;
+
+  /** Slide that puts the painted picture back where it was on the page. */
+  const panTo = (offset: number, room: number): number => {
+    if (room <= 0.5) return 0;
+    return Number(Math.max(-50, Math.min(50, -50 - (100 * offset) / room)).toFixed(3));
   };
 
   return {
-    ...frame,
+    x,
+    y,
+    width,
+    height,
     imageScale,
-    panX: keepLeft ? panForLeft(before.overhangLeft) : panForRight(before.overhangRight),
-    panY: keepTop ? panForTop(before.overhangTop) : panForBottom(before.overhangBottom),
+    panX: panTo(pictureLeft - x, drawnWidth - width),
+    panY: panTo(pictureTop - y, drawnHeight - height),
+  };
+}
+
+/** The painted picture's rectangle in page coordinates, before any change. */
+function pictureRectOnPage(
+  element: { x: number; y: number; width: number; height: number; panX?: number; panY?: number },
+  natural: { width: number; height: number },
+  fit: 'cover' | 'contain' | 'fill',
+  scale: number
+): { left: number; top: number; width: number; height: number } {
+  const fitted = fittedSize({ width: element.width, height: element.height }, natural, fit);
+  const pictureWidth = fitted.width * scale;
+  const pictureHeight = fitted.height * scale;
+  const roomX = pictureWidth - element.width;
+  const roomY = pictureHeight - element.height;
+  const panX = element.panX || 0;
+  const panY = element.panY || 0;
+  return {
+    left: element.x + -roomX * ((50 + panX) / 100),
+    top: element.y + -roomY * ((50 + panY) / 100),
+    width: pictureWidth,
+    height: pictureHeight,
   };
 }
 
@@ -191,13 +230,15 @@ function pictureSurface(
   element: { width: number; height: number; panX?: number; panY?: number },
   pictureWidth: number,
   pictureHeight: number
-): { overhangLeft: number; overhangRight: number; overhangTop: number; overhangBottom: number } {
+): { left: number; right: number; top: number; bottom: number } {
   const panX = element.panX || 0;
   const panY = element.panY || 0;
+  const roomX = pictureWidth - element.width;
+  const roomY = pictureHeight - element.height;
   return {
-    overhangLeft: (pictureWidth - element.width) * ((50 + panX) / 100),
-    overhangRight: (pictureWidth - element.width) * ((50 - panX) / 100),
-    overhangTop: (pictureHeight - element.height) * ((50 + panY) / 100),
-    overhangBottom: (pictureHeight - element.height) * ((50 - panY) / 100),
+    left: Math.max(0, roomX * ((50 + panX) / 100)),
+    right: Math.max(0, roomX * ((50 - panX) / 100)),
+    top: Math.max(0, roomY * ((50 + panY) / 100)),
+    bottom: Math.max(0, roomY * ((50 - panY) / 100)),
   };
 }
