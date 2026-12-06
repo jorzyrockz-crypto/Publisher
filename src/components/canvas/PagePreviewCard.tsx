@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, ChevronRight, Files } from 'lucide-react';
+import { ChevronRight, Files } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { ElementRenderer } from './ElementRenderer';
 import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
@@ -34,9 +34,7 @@ const PAPER_MAX_HEIGHT = 196;
 export const PagePreviewCard: React.FC<{
   /** Called after the press, so the floating card can fold away behind the drawer it opened. */
   onOpenPages?: () => void;
-  /** Folds the card away. The same preference the pill's chevron sets, so both doors are one latch. */
-  onCollapse?: () => void;
-}> = ({ onOpenPages, onCollapse }) => {
+}> = ({ onOpenPages }) => {
   const { activePage, project, requestStudioPanel, getMasterElementsForPage } = usePublisher();
 
   if (!activePage) return null;
@@ -59,23 +57,9 @@ export const PagePreviewCard: React.FC<{
 
   return (
     <div className="pointer-events-auto flex w-[188px] flex-col overflow-hidden rounded-[12px] border border-[#e5e9ee] bg-white shadow-[0_10px_30px_rgba(28,44,58,0.18)]">
-      {/* The handle. A chevron pointing down onto the pill, because that is where the card goes when
-          you press it — the card is not closed, it is folded back into the bar it came from. */}
-      <div className="flex items-center justify-between border-b border-[#eef1f5] pl-2.5 pr-1 py-0.5">
-        <span className="text-[9px] font-bold uppercase tracking-[0.07em] text-[#8a8fa3]">
-          Page preview
-        </span>
-        <button
-          type="button"
-          onClick={onCollapse}
-          title="Hide the page preview"
-          aria-label="Hide the page preview"
-          aria-expanded="true"
-          className="flex h-6 w-6 touch-manipulation items-center justify-center rounded-[6px] text-[#8a8fa3] transition hover:bg-[#f4f2ff] hover:text-[#5c4bb8]"
-        >
-          <ChevronDown size={13} />
-        </button>
-      </div>
+      {/* No chevron here: the latch lives at the leading edge of the pill, pointing left at this
+          card. Two arrows for one thing — a down here and an up there — said there were two
+          mechanisms. One control, and it is the one you can see whether the card is open or not. */}
 
       <button
         type="button"

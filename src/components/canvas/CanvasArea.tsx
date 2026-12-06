@@ -41,7 +41,8 @@ import {
   Hand,
   MousePointer2,
   Sparkles,
-  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 export const CanvasArea: React.FC = () => {
@@ -1428,16 +1429,39 @@ export const CanvasArea: React.FC = () => {
             It sits in the same absolutely-positioned cluster as the pill, which is a sibling of the
             scrolling viewport — a card anchored inside the scroll container would scroll away with
             the page. */}
-        <div className="absolute bottom-3 right-3 z-20 flex flex-col items-end gap-1.5">
+        <div className="absolute bottom-3 right-3 z-20 flex items-end gap-2">
         {isPagePreviewOpen && (
           <div id="page-preview-card" data-page-preview="true" className="hidden lg:block">
-            <PagePreviewCard onCollapse={() => setIsPagePreviewOpen(false)} />
+            <PagePreviewCard />
           </div>
         )}
 
         <div
-          className="max-w-[calc(100%-24px)] flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] text-xs text-[#202833] transition-all"
+          className="max-w-[calc(100%-24px)] flex items-center gap-1 bg-white/95 backdrop-blur-sm pl-1 pr-2.5 py-1.5 rounded-full border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] text-xs text-[#202833] transition-all"
         >
+          {/* The preview's latch, at the leading edge of the pill and pointing at the card it owns:
+              `‹` folds the page back into the bar, `›` slides it back out. One control that says
+              which way the thing goes, instead of a pair of up/down arrows implying two mechanisms.
+              Always present, so folding the card away never leaves you without a way back.
+
+              Hidden below `lg`, where the card itself is hidden. */}
+          <button
+            type="button"
+            onClick={() => setIsPagePreviewOpen(!isPagePreviewOpen)}
+            aria-expanded={isPagePreviewOpen}
+            aria-controls="page-preview-card"
+            title={isPagePreviewOpen ? 'Hide the page preview' : 'Show the page preview'}
+            aria-label={isPagePreviewOpen ? 'Hide the page preview' : 'Show the page preview'}
+            className={`hidden lg:flex h-6 w-6 flex-shrink-0 touch-manipulation items-center justify-center rounded-full transition ${
+              isPagePreviewOpen
+                ? 'bg-[#efeafd] text-[#5c4bb8]'
+                : 'text-[#8a8fa3] hover:bg-[#f4f2ff] hover:text-[#5c4bb8]'
+            }`}
+          >
+            {isPagePreviewOpen ? <ChevronLeft size={12} /> : <ChevronRight size={12} />}
+          </button>
+          <div className="mr-0.5 h-4 w-[1px] flex-shrink-0 bg-[#e9edf2]" aria-hidden="true" />
+
           {/* Select vs Hand/Pan Tool Switcher */}
           <div className="flex items-center bg-slate-100 p-0.5 rounded-full mr-0.5">
             <button
@@ -1467,24 +1491,6 @@ export const CanvasArea: React.FC = () => {
           {/* One control for "how many pages am I looking at", not four buttons. */}
           <CanvasLayoutMenu />
 
-          {/* The preview's own latch. Always here, so folding the card away never leaves you without
-              a way to bring it back — a toggle you can only turn off is a trap. Hidden below `lg`,
-              where the card itself is hidden. */}
-          <button
-            type="button"
-            onClick={() => setIsPagePreviewOpen(!isPagePreviewOpen)}
-            aria-expanded={isPagePreviewOpen}
-            aria-controls="page-preview-card"
-            title={isPagePreviewOpen ? 'Hide the page preview' : 'Show the page preview'}
-            aria-label={isPagePreviewOpen ? 'Hide the page preview' : 'Show the page preview'}
-            className={`hidden lg:flex h-[26px] touch-manipulation items-center rounded-full px-1.5 transition ${
-              isPagePreviewOpen
-                ? 'bg-[#efeafd] text-[#5c4bb8]'
-                : 'text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8]'
-            }`}
-          >
-            <ChevronUp size={11} className={`transition-transform ${isPagePreviewOpen ? 'rotate-180' : ''}`} />
-          </button>
         </div>
         </div>
       </div>

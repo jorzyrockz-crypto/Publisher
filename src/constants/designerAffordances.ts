@@ -370,9 +370,9 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     id: 'page-preview-on-canvas',
     label: 'See the current page above the layout pill, and open Pages from it',
     surface: 'Canvas pill · layout menu',
-    designer: { file: 'src/components/canvas/PagePreviewCard.tsx', symbol: 'onCollapse' },
+    designer: { file: 'src/components/canvas/CanvasArea.tsx', symbol: 'isPagePreviewOpen' },
     origin: 'Pages drawer · page thumbnails',
-    note: 'The page drawn small with the same renderer the Pages drawer uses, floating above the pill. Pressing it asks for the Pages drawer through the same request Home uses, so there is still one open path. Shown by a chevron latch in the pill and folded by its own downward chevron; the preference is remembered, like the Layers panel.',
+    note: 'The page drawn small with the same renderer the Pages drawer uses, floating to the left of the pill. Pressing it asks for the Pages drawer through the same request Home uses, so there is still one open path. One chevron at the leading edge of the pill slides it in and out — pointing left while it is open, right while it is folded — and the preference is remembered, like the Layers panel.',
   },
   {
     id: 'page-operations',

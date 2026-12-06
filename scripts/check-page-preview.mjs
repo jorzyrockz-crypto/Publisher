@@ -44,24 +44,39 @@ const context = read('src/context/PublisherContext.tsx');
 // --- 1. mounting, and where it floats ----------------------------------------------------------
 
 check(
-  'the preview floats above the canvas pill, not inside a menu',
+  'the preview floats beside the canvas pill, not inside a menu',
   /data-page-preview="true"[\s\S]{0,200}<PagePreviewCard\b/.test(canvasArea),
   'inside the chevron popover it only appeared after opening a menu — not what was asked for'
 );
 check(
-  'it is anchored in the pill cluster, above it',
-  /absolute bottom-3 right-3 z-20 flex flex-col items-end/.test(canvasArea),
-  'the cluster stacks the card over the pill with one gap'
+  'the card sits beside the pill, not stacked over it',
+  /absolute bottom-3 right-3 z-20 flex items-end gap-2/.test(canvasArea),
+  'a row, so the card and the pill share a baseline'
 );
 check(
   'it is shown or hidden by a chevron, not by hover',
-  !/group-hover:opacity-100/.test(canvasArea) && /setIsPagePreviewOpen\(/.test(canvasArea),
+  !/group-hover:opacity-100/.test(canvasArea) && /setIsPagePreviewOpen\(!isPagePreviewOpen\)/.test(canvasArea),
   'hover-reveal flashed in and out as the pointer crossed the corner'
 );
 check(
-  'the chevron in the pill is always there, even while the card is folded away',
-  /onClick=\{\(\) => setIsPagePreviewOpen\(!isPagePreviewOpen\)\}/.test(canvasArea),
-  'a toggle you can only turn off is a trap'
+  'the latch is one chevron at the leading edge of the pill, not a pair',
+  /{isPagePreviewOpen \? <ChevronLeft size=\{12\} \/> : <ChevronRight size=\{12\} \/>}/.test(canvasArea),
+  'a down arrow here and an up arrow there implied two mechanisms for one thing'
+);
+check(
+  'the card carries no chevron of its own',
+  !/onCollapse/.test(card) && !/ChevronDown/.test(card) && !/ChevronUp/.test(card),
+  'the latch in the pill is the only handle, and it is visible either way'
+);
+check(
+  'the launch chevron sits to the LEFT of the card it reveals',
+  canvasArea.indexOf('id="page-preview-card"') < canvasArea.indexOf('setIsPagePreviewOpen(!isPagePreviewOpen)'),
+  'the arrow points at the card, so the card is beside it'
+);
+check(
+  'the chevron points at the card it owns',
+  /isPagePreviewOpen \? <ChevronLeft/.test(canvasArea) && /: <ChevronRight/.test(canvasArea),
+  'left while open (fold back), right while folded (slide out)'
 );
 check(
   'the chevron reports and controls the card it toggles',
@@ -74,15 +89,9 @@ check(
   'aria-controls has to resolve to something'
 );
 check(
-  'the card has its own collapse chevron, folding back toward the pill',
-  /onClick=\{onCollapse\}/.test(card) && /ChevronDown/.test(card),
-  'the card is folded into the bar it came from, so the chevron points at it'
-);
-check(
-  'both doorways set the same preference',
-  /onCollapse=\{\(\) => setIsPagePreviewOpen\(false\)\}/.test(canvasArea) &&
-    /setIsPagePreviewOpen: \(open: boolean\) => void;/.test(read('src/context/PublisherContext.tsx')),
-  'one latch, two handles'
+  'the chevron has a real thumb target',
+  /h-6 w-6 flex-shrink-0/.test(canvasArea),
+  '24 px, in the same family as the pill\'s other round controls'
 );
 check(
   'the preference is remembered across reloads, like the Layers panel',
@@ -133,11 +142,12 @@ check(
 // The handle and the page button are siblings inside the card, not a button inside a button — that
 // is unclickable on touch. Counted from the top level of the returned tree rather than by slicing
 // the source, which said nothing about nesting.
+// One button: the page itself. The latch that folds the card lives in the pill, so there is nothing
+// to nest — and a nested button is unclickable on touch, which is how this check started.
 check(
-  'the card has two buttons, neither inside the other',
-  (card.match(/<button/g) ?? []).length === 2 &&
-    card.indexOf('onClick={onCollapse}') < card.indexOf("requestStudioPanel('pages')"),
-  'the collapse handle comes first, in its own strip'
+  'the whole card is one button, with nothing focusable inside it',
+  (card.match(/<button/g) ?? []).length === 1 && !/<a\s/.test(card),
+  'the page, its count and its name are one target'
 );
 
 // --- 3. what it draws --------------------------------------------------------------------------
