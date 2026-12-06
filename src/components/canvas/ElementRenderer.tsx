@@ -25,7 +25,13 @@ import {
 } from '../../utils/textLayout';
 import type { GlyphBox } from '../../utils/textLayout';
 import { buildTextEffectPainter } from '../../utils/textEffects';
-import { imageContentRect, imageFit, imageMaskClip, maskOutlinePath } from '../../utils/imageFrame';
+import {
+  imageBoxStyle,
+  imageContentRect,
+  imageFit,
+  imageMaskClip,
+  maskOutlinePath,
+} from '../../utils/imageFrame';
 import {
   placeholderInk,
   placeholderOpening,
@@ -1631,6 +1637,17 @@ const ImageRenderer: React.FC<{
       )
     : null;
 
+  /*
+   * The picture before its intrinsic size is known.
+   *
+   * This used to be the `object-fit` fallback: `width: 100%`, `height: 100%`, `object-fit: cover`.
+   * That is the *same* bug as the base stylesheet, wearing a different hat — `cover` recomputes its
+   * own box whenever the frame changes, so a crop made before the image decoded scaled the picture
+   * instead of moving the window over it. Deriving the box from the frame's own ratio at 1x keeps
+   * the geometry explicit and keeps `max-width` from getting a say.
+   */
+  const pendingRect = { left: 0, top: 0, width: innerBox.width, height: innerBox.height };
+
   const getStickerContourFilter = (): string => {
     if (!isStickerMode) return '';
     const w1 = element.stickerOutlineWidth ?? 5;
@@ -1938,28 +1955,14 @@ const ImageRenderer: React.FC<{
               // lazy full-res image would flash in on first paint of the sheet being edited.
               loading={assetVariant === 'thumb' ? 'lazy' : undefined}
               style={{
-                // Known intrinsic size: place the picture exactly (this is what
-                // lets a zoomed picture be panned). Until it loads, fall back
-                // to plain object-fit, which matches the same box at 1x.
-                ...(picture
-                  ? {
-                      position: 'absolute' as const,
-                      left: picturePad + picture.left,
-                      top: picturePad + picture.top,
-                      width: picture.width,
-                      height: picture.height,
-                      objectFit: 'fill' as const,
-                      // rotate/flip about the centre of the frame, like the exporter
-                      transformOrigin: `${innerBox.width / 2 - picture.left}px ${
-                        innerBox.height / 2 - picture.top
-                      }px`,
-                    }
-                  : {
-                      width: '100%',
-                      height: '100%',
-                      objectFit: imageFit(element),
-                      objectPosition: `${50 + panX}% ${50 + panY}%`,
-                    }),
+                // The picture is placed by explicit pixels, computed once in `imageContentRect` and
+                // emitted by `imageBoxStyle` — the same function the crop gesture solves against, so
+                // what a crop promises and what the browser paints cannot drift apart.
+                ...imageBoxStyle(picture ?? pendingRect, picturePad),
+                // rotate/flip about the centre of the frame, like the exporter
+                transformOrigin: `${innerBox.width / 2 - (picture ?? pendingRect).left}px ${
+                  innerBox.height / 2 - (picture ?? pendingRect).top
+                }px`,
                 transform:
                   [
                     !picture && imgScale !== 1 ? `scale(${imgScale})` : '',
