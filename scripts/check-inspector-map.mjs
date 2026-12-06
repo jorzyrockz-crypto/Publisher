@@ -38,6 +38,7 @@ const COLOUR_TYPES = readFile(new URL('../src/types/colourControl.ts', import.me
 const TYPO_PANEL = readFile(new URL('../src/components/workspace/TypographyPanel.tsx', import.meta.url), 'utf8');
 const SHAPE_PANEL = readFile(new URL('../src/components/workspace/ShapePanel.tsx', import.meta.url), 'utf8');
 const TEXT_EFFECTS_PANEL = readFile(new URL('../src/components/workspace/TextEffectsPanel.tsx', import.meta.url), 'utf8');
+const STICKER_PANEL = readFile(new URL('../src/components/workspace/StickerPanel.tsx', import.meta.url), 'utf8');
 const TYPES_SRC = readFile(new URL('../src/types/publisher.ts', import.meta.url), 'utf8');
 const BATCH_PICTURE = readFile(new URL('../src/components/workspace/BatchPicturePanel.tsx', import.meta.url), 'utf8');
 const BATCH_ARRANGE = readFile(new URL('../src/components/workspace/BatchArrangePanel.tsx', import.meta.url), 'utf8');
@@ -209,15 +210,20 @@ const CASES = [
     element: 'Sticker',
     range: [2187, 2586],
     probe: 'Double Contour Ring',
-    owns: [
-      'Die-cut contour border',
+    // Step 10. `StickerPanel` carries every control the card has — the parity check below holds it to every field
+    // the card writes — so nothing here is load-bearing any more. The card stays for one more commit, as a
+    // duplicate; deleting it is the commit after, as it was for the shape and the text card's Effects tab.
+    owns: [],
+    moved: [
+      'Fill colour (Smart Colour panel)',
+      'Geometry, rotation, opacity, arrange',
+      'Die-cut contour border and its colour',
       'Double contour ring',
-      'Sticker finish',
+      'Sticker finish and the neon glow colour',
       'Peel / tilt & flip',
       'Recolour the SVG artwork',
       'Background removal for sticker art',
     ],
-    moved: ['Fill colour (Smart Colour panel)', 'Geometry, rotation, opacity, arrange'],
   },
   {
     id: 'image',
@@ -403,9 +409,10 @@ check(
   'a picture with no panel is a picture with no home'
 );
 check(
-  'a sticker keeps its own Inspector card',
-  /!\(primary as ImageElement\)\.isSticker/.test(EDIT_PANEL),
-  'stickers are image elements and have a different set of controls'
+  'a sticker has a panel of its own on the left — it is an image element with a different set of controls',
+  /mode === 'selection' && sticker && <StickerPanel sticker=\{sticker\} \/>/.test(EDIT_PANEL) &&
+    /const sticker = image && isStickerImage\(image\) \? image : null;/.test(EDIT_PANEL),
+  'a sticker the drawer hands to nobody is a sticker with no home on the left'
 );
 // The panel writes through the same writer the Inspector uses, or a document edited from the left would not
 // match one edited from the right.
@@ -920,6 +927,112 @@ check(
   `still there: ${EFFECTS_TAB_GONE.filter((needle) => PANEL.includes(needle)).join(', ') || 'the two-tab bar is missing'}`
 );
 
+/* ── step 10: stickers ─────────────────────────────────────────────────────────────── */
+
+// A sticker is an image element, and the drawer handed every image to the Picture panel *except* one — so the left
+// side had nothing for it, and the Inspector's "Sticker Studio" card held the rim, the finish, the tilt, the
+// artwork's colours and the background. `StickerPanel` is the card's replacement. While the card stands the
+// argument is parity: every field the card writes is a field the panel can write, which is what makes deleting
+// the card safe. Once it is gone the same script asks the panel for the sticker's fields instead.
+const STICKER_COVERAGE = [
+  // Each pattern names the control *and* the write it makes — a chip that stopped writing would otherwise still be
+  // "covered" by the slider that writes the same field, and the field-level check below could not tell.
+  ['turning back into a picture', /isSticker: false, effectPreset: 'none'/],
+  ['the rim presets', /STICKER_OUTLINE_PRESETS\.map[\s\S]{0,500}patch\(\{ stickerOutlineWidth: preset\.width \}\)/],
+  ['the rim width', /label="Outline width"[\s\S]{0,300}patch\(\{ stickerOutlineWidth \}\)/],
+  ['the six quick rim colours', /STICKER_OUTLINE_SWATCHES\.map[\s\S]{0,600}patch\(stickerOutlineColourPatch\(sticker, colour\)\)/],
+  ['the double ring switch', /onChange=\{\(\) => patch\(\{ stickerOutlineWidth2: ringOn \? 0 : STICKER_RING_ON_WIDTH \}\)\}[\s\S]{0,200}aria-label="Double ring"/],
+  ['the ring width', /label="Ring width"[\s\S]{0,300}patch\(\{ stickerOutlineWidth2 \}\)/],
+  ['the four finishes', /STICKER_FINISHES\.map[\s\S]{0,500}patch\(\{ stickerFinish: finish\.id \}\)/],
+  ['the five peel angles', /STICKER_PEEL_ANGLES\.map[\s\S]{0,500}patch\(\{ rotation: degrees \}\)/],
+  ['flip', /patch\(\{ flipH: !sticker\.flipH \}\)[\s\S]*patch\(\{ flipV: !sticker\.flipV \}\)/],
+  ['the artwork palette', /extractSvgPalette\(sticker\.src\)[\s\S]*openColourControl\(\{ kind: 'artwork'/],
+  ['Brand, Mono and Soft', /smartRecolorSvg\(baseSrc[\s\S]*onClick=\{\(\) => applyMode\(mode\.id\)\}/],
+  ['resetting the artwork', /patch\(\{ src: sticker\.originalSrc, originalSrc: undefined \}\)[\s\S]{0,300}Reset colours/],
+  ['background removal', /removeImageBackground\(source\)[\s\S]*onClick=\{removeBackground\}/],
+  ['restoring the background', /patch\(\{ src: sticker\.originalSrc, originalSrc: undefined, bgRemoved: false \}\)/],
+  ['saying so when a cut-out fails', /catch \{\s*setNotice\(/],
+];
+for (const [label, pattern] of STICKER_COVERAGE) {
+  check(`the sticker panel covers ${label}`, pattern.test(STICKER_PANEL), label);
+}
+
+// Colour is three roles and three fields, read from the host rather than listed here — the same argument as the
+// shape and text panels'. The sticker's roles are not the picture's `frame` and `accent`: those colour a BorderArt
+// frame a sticker never draws, which is how a swatch ends up looking live and changing nothing.
+const STICKER_ROLE_FIELD = Object.fromEntries(
+  [
+    ...COLOUR_PANEL.match(/const STICKER_COLOUR_FIELD[^=]*=\s*\{([\s\S]*?)\n\};/)[1].matchAll(/^\s{2}(\w+):\s*'(\w+)'/gm),
+  ].map((m) => [m[1], m[2]])
+);
+const stickerRolesUsed = [...STICKER_PANEL.matchAll(/\brole="(\w+)"/g)].map((m) => m[1]);
+check(
+  'every colour button in the sticker panel opens Smart Colour on a real role',
+  stickerRolesUsed.length >= 3 && stickerRolesUsed.every((role) => role in STICKER_ROLE_FIELD),
+  stickerRolesUsed.join(', ')
+);
+
+// The parity check. The card is read from the range this map already holds for it; "writes" is the narrow reading
+// the shape check uses (a key inside an `updateElement(` / `patch(` call, or the field a colour role maps to).
+const stickerCase = CASES.find((entry) => entry.id === 'sticker');
+const stickerCardWrites = stickerCase.range
+  ? fieldsWritten(stripComments(PANEL_LINES.slice(stickerCase.range[0] - 1, stickerCase.range[1]).join('\n')), 'updateElement')
+  : null;
+const stickerPanelWrites = new Set([
+  ...fieldsWritten(stripComments(STICKER_PANEL), 'patch', 'updateElement'),
+  ...stickerRolesUsed.map((role) => STICKER_ROLE_FIELD[role]),
+]);
+if (stickerCardWrites) {
+  const stickerCannotWrite = [...stickerCardWrites].filter((field) => !stickerPanelWrites.has(field));
+  check(
+    'every field the Inspector’s sticker card writes can be written from the drawer',
+    stickerCannotWrite.length === 0,
+    `no control writes: ${stickerCannotWrite.join(', ')} — the card is about to be deleted, so a field with no control here would have none anywhere`
+  );
+  check(
+    '…and that comparison read both sides (a scan that finds nothing proves nothing)',
+    stickerCardWrites.size >= 12 && stickerPanelWrites.size >= 12,
+    `${stickerCardWrites.size} fields written by the card, ${stickerPanelWrites.size} by the panel`
+  );
+}
+check(
+  'the sticker panel writes through updateElement, as the card did',
+  /updateElement\(sticker\.id, values\)/.test(STICKER_PANEL),
+  'a document edited from the left has to match one edited from the right'
+);
+
+// The way into the panel. The bar's "Adjustments" button for a sticker opened the Inspector; its card is the thing
+// being replaced, so the button — and the fallback when a quick Remove BG fails — must hand over to the drawer, on
+// a card that exists. The attribute a card writes and the one the bar asks for are spelled in two files.
+check(
+  'the canvas bar hands a single sticker to its drawer panel — the button it had opened the Inspector',
+  /const isSingleSticker = isSingleImage && isStickerImage\(primary as ImageElement\);/.test(CONTEXT_BAR) &&
+    /const openStickerPanel = \(\) => openDrawerEffects\(STICKER_CARD\);/.test(CONTEXT_BAR) &&
+    /onClick=\{isPicturePanelImage \? openPicturePanel : openStickerPanel\}/.test(CONTEXT_BAR),
+  'with the card deleted, a button that opens the Inspector opens a panel with none of the sticker in it'
+);
+check(
+  '…and so does a failed Remove BG on a sticker, to the Background card',
+  /if \(isStickerImage\(imgEl\)\) openDrawerEffects\(STICKER_BACKGROUND_CARD\);/.test(CONTEXT_BAR),
+  'the old fallback was the Inspector, where the card’s own Remove button was'
+);
+check(
+  '…and a single picture or sticker has no Effects button of its own (its panel is all of it)',
+  /\) : !isSingleImage && \(\s*<button/.test(CONTEXT_BAR),
+  'an Effects button that toggles the Inspector for a sticker would toggle a panel with nothing of its own'
+);
+check(
+  'the sticker cards carry the ids the bar asks for, and every id is its own word',
+  /<Card\s+id=\{STICKER_CARD\}\s+title="Sticker"/.test(STICKER_PANEL) &&
+    /<Card\s+id=\{STICKER_BACKGROUND_CARD\}\s+title="Background"/.test(STICKER_PANEL) &&
+    new Set(
+      ['SHAPE_EFFECTS_CARD', 'TEXT_EFFECTS_CARD', 'STICKER_CARD', 'STICKER_BACKGROUND_CARD'].map(
+        (name) => REVEAL.match(new RegExp(`${name} = '([\\w-]+)'`))?.[1] ?? name
+      )
+    ).size === 4,
+  'one id for two cards would reveal whichever the page happened to render first'
+);
+
 /* ── every element type has a row ─────────────────────────────────────────────────────── */
 
 const TYPES = ['text', 'shape', 'image', 'table', 'qr'];
@@ -950,8 +1063,9 @@ const render = () => {
   lines.push('The short version: **tables, QR codes and shapes are done — the drawer owns them outright.** Pictures');
   lines.push('have a home now (crop, mask, style, tone, finish); what is left on the right is sheet-scale and gesture');
   lines.push('work. Text has its typography, effects, curve and frame on the left; the Inspector keeps only a long tail of');
-  lines.push('Character and Paragraph extras (case and OpenType, tab stops, drop cap, gradient fill). A sticker still needs it');
-  lines.push('for everything past its colour. The page and plain objects are covered by the left drawer already.');
+  lines.push('Character and Paragraph extras (case and OpenType, tab stops, drop cap, gradient fill). A sticker has its own');
+  lines.push('panel on the left now, and its Inspector card stays one more commit as a duplicate. The page and plain objects');
+  lines.push('are covered by the left drawer already.');
   lines.push('');
 
   lines.push('## Where each section should live');
@@ -993,7 +1107,7 @@ const render = () => {
     ['Picture', 'source, crop, mask, fit/zoom/pan, outline, BorderArt, style, tone, shadow', 'print resolution, Smart Recolour'],
     ['Table', 'yes', 'nothing — the Inspector card is retired'],
     ['QR', 'yes', 'nothing — the Inspector card is retired, size and position are the drawer’s too'],
-    ['Sticker', 'colour only', 'contour border, finish, tilt, recolour, background removal'],
+    ['Sticker', 'yes — outline and ring, finish, peel and flip, artwork colours, background removal', 'nothing — the Inspector card is a duplicate until it is deleted, and the canvas bar’s Sticker button opens the drawer'],
     ['Several', 'arrange, batch crop / filter / frame, opacity, layer order', 'blend, batch tone sliders, diagram connect'],
   ];
   for (const [element, alone, why] of verdict) lines.push(row(element, alone, why));
@@ -1047,6 +1161,14 @@ const render = () => {
   lines.push('   that wears it. The Inspector’s Effects tab is deleted, not hidden: `check:inspector-map` holds every');
   lines.push('   field it wrote to a control in the drawer, and holds the tab gone. The canvas bar’s Effects button opens');
   lines.push('   the drawer on the Effects card for a single text box, the way it does for a single shape.');
+  lines.push('7. **Sticker** — **panel built, card still standing** (`StickerPanel.tsx`): the die-cut outline (four');
+  lines.push('   presets, a slider, six quick colours) and the second ring, the four finishes, the five peel angles and');
+  lines.push('   flip, the artwork’s own colours with Brand, Mono and Soft, and background removal with Restore. A sticker');
+  lines.push('   had no home on the left at all — the drawer handed every picture to the Picture panel but one, and a');
+  lines.push('   picture given the Sticker look was painted as a sticker, shown the Picture panel, and offered nothing.');
+  lines.push('   Colour goes through Smart Colour on three roles of their own — `outline`, `ring` and `glow` — and the');
+  lines.push('   canvas bar’s Sticker button opens the panel. `check:inspector-map` holds the panel to every field the card');
+  lines.push('   writes; the next commit deletes the card.');
   lines.push('');
 
   lines.push('## Deliberately not moving');

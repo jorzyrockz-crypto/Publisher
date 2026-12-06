@@ -1,4 +1,5 @@
 import { elementClipPath } from './shapeClip';
+import { isStickerImage } from './stickerStyle';
 
 /**
  * Frames: an image can be cropped to a preset mask or to any shape. Everything
@@ -208,8 +209,7 @@ export function imageFit(el: {
   effectPreset?: string;
 }): 'cover' | 'contain' | 'fill' {
   if (el.objectFit) return el.objectFit;
-  const sticker = Boolean(el.isSticker) || el.effectPreset === 'sticker';
-  return sticker ? 'contain' : 'cover';
+  return isStickerImage(el) ? 'contain' : 'cover';
 }
 
 export interface ContentRect {

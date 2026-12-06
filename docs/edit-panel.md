@@ -123,7 +123,32 @@ Inspector once its replacement is in and used:
    the entry chunk past its budget, so `PropertiesPanel` is now lazy — 5.1k lines that render nothing while the
    panel is closed. Entry went from 690 kB raw / 174 gzipped to 505 / 135, and the Inspector arrives when it is
    opened.
-10. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
+10. **Done:** stickers → `StickerPanel`, mounted for a single picture the renderers treat as a sticker. Six cards.
+    **Sticker**: turn it back into a picture. **Die-cut outline**: None / Thin / Classic / Bold (0, 3, 6, 10 px),
+    a 0–14 px slider, six quick colours and a Smart Colour button, and a **Double ring** switch that brings a second
+    ring's width (1–10 px) and colour. **Finish**: matte, glossy, puffy or neon, and neon's glow colour. **Peel
+    angle**: −12° to 12°, and flip left-right / top-bottom. **Artwork colours** (SVG artwork only): a dot for each
+    colour in the drawing, the Brand, Mono and Soft recolours, and Reset. **Background**: auto-remove, and Restore.
+    Colour goes through Smart Colour on three sticker roles — `outline`, `ring` and `glow`, writing
+    `stickerOutlineColor`, `stickerOutlineColor2` and `stickerGlowColor` — and a tab is offered only for what the
+    sticker is wearing, so a plain sticker shows one and a ringed, neon one shows three. What a sticker *is*, and what
+    an unset field is painted as, now lives in one file, `stickerStyle.ts`, which the screen renderer, the exporter
+    and the panel all read. The test used to be spelled out in eight places and two of them — the drawer and the
+    canvas bar — had drifted: they asked `isSticker` alone, while the renderers also count
+    `effectPreset === 'sticker'`, the flag the Picture panel's **Sticker** look sets. A picture given that look was
+    painted as a die-cut sticker and handed the *Picture* panel, whose frame and outline controls do nothing in
+    sticker mode, and no sticker controls at all (reproduced on the code before this step; fixed here). On the canvas
+    bar, **Adjustments** on a sticker (it opened the Inspector) is now **Sticker**, which opens the drawer on this
+    panel; **Effects** is gone for a single sticker; and a failed **Remove BG** lands on the Background card rather
+    than the Inspector. `check:sticker-panel` holds the panel's arithmetic and wiring, `check:colour-panel` holds the
+    three roles, and `check:inspector-map` holds every field the card wrote to a control in the drawer. The
+    Inspector's **Sticker Studio** card is still there for this step, as the shape's was for step 6. Where the panel
+    deliberately differs from the card — each a place the card was wrong, not a feature: a colour on a sticker with
+    no rim brings the default 5 px with it (the card's swatches wrote the colour and nothing changed on the page); a
+    cut-out that fails says so (the card awaited it in a `try`/`finally` with no `catch`, so a picture it could not
+    clean was an unhandled rejection and a button that quietly did nothing); and Restore is a button that is always
+    there but disabled until there is an original to put back.
+11. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 `docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`
 fails if a claim in it stops being true.
@@ -148,7 +173,8 @@ the registry and the code cannot drift apart silently.
   the Inspector for a table or a QR code, whose Inspector cards went in step 7 — it lands on the common geometry
   block and nothing of theirs. Handing those two to their own drawer panels is the same few lines as the shape's,
   and has not been done. A selection of several text boxes gets the Inspector's multi-selection cards, which have
-  no text effects in them — as before; the old Effects tab was for one box too.
+  no text effects in them — as before; the old Effects tab was for one box too. A single picture or sticker has no
+  Effects button at all: a picture's tools are behind its **Picture** button, a sticker's behind **Sticker**.
 - **A glow is cut off by its text box on an ordinary page.** Neon, Fire and Echo paint outside the words, and
   `updateElement` commits straight to the project without re-fitting the box (`projectTextGeometry` runs only on
   the `commitCurrentElements` and `commitElementsAndGroups` paths), so choosing the effect does not make room for
@@ -158,6 +184,33 @@ the registry and the code cannot drift apart silently.
   move loses nothing, and the Effects card makes no promise about room. `docs/text-box-growth.md` calls `projectTextGeometry` the
   single funnel; for this path it is not. The fix is small and has not been made: run it over the page's
   elements in the non-transient branches of `updateElement` and `updateElementsBatch`.
+- **Flip does nothing to an image.** Flip H and Flip V — on the canvas bar, in the Inspector's common block and in
+  the sticker panel's Peel card — write `flipH` / `flipV`, and neither the screen nor the export shows it, for a
+  picture or a sticker. `ElementRenderer` mirrors the whole element and then mirrors the image inside it, and the
+  exporter does the same (`ctx.scale` for the element, then again in `drawImageElement`), so the two cancel.
+  Measured: an image drawn with `flipH`, `flipV` or both is byte-identical to the same image unflipped through
+  `renderPageModelToCanvas`, and on the page the `<img>` carries `scaleX(-1)` inside a wrapper that also carries
+  `scale(-1, 1)`. The drag-to-pan code (`panFromDrag`) already assumes the image alone is mirrored, which is what a
+  fix would restore: skip the wrapper's flip for images in both renderers. Tried on a scratch copy of the code
+  before this step: a lopsided test image then mirrors in the export (a picture and a sticker, each of flipH, flipV
+  and both) and, for a sticker, on the page. It has not been made in the repository, because it also changes how
+  every image that already carries a stray `flipH` in a saved document looks, and one template — the slideshow
+  cover's corner ornament, a top-left piece placed at the top-right — sets `flipH` on purpose, so it is drawn
+  unmirrored today.
+- **A glossy sticker prints as a matte one.** The sheen is an overlay in `ElementRenderer`; `canvasRenderer.ts` has
+  no path for it, so a PNG or a PDF carries none. The Inspector's card had the same gap, and the Finish card does
+  not say so.
+- **Every drawer slider is an undo step per tick.** A `DrawerSlider` calls `updateElement` on each change, which
+  commits one history entry per call, and the history keeps about thirty, so one drag across a slider can push
+  everything before it off the undo stack. The Inspector's sliders did the same; the WordArt rail's `SliderRow` batches a drag into one step,
+  and the drawer's slider does not.
+- **The Smart Colour panel's hex field takes a paste and nothing else.** It is a controlled input that ignores any
+  value that is not a complete `#rrggbb`, so the first key typed is put back and typing a colour digit by digit does
+  nothing; a value that arrives whole, pasted, works. It is `SmartColourPanel`, which every colour pane in the app
+  shares, so the text and shape panes do the same.
+- The Design ideas seal layout (`designRecommendations.ts`, two places) still asks `isSticker` alone, so a picture
+  that has the Sticker look is not counted as a seal there. Whether it should be is a product call that was not made
+  here.
 - The WordArt dropdown became one row that opens the style pickers that already exist, and they are not the
   dropdown. Neither has its note that a style which paints its own colours ignores the text colour. The Text tab's
   gallery (the route for plain text) has no search box and marks new styles in a tile's caption; the WordArt

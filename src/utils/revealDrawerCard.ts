@@ -28,6 +28,12 @@ export const SHAPE_EFFECTS_CARD = 'shape-effects';
 /** The text panel's Effects card — the same button's answer for a text box. */
 export const TEXT_EFFECTS_CARD = 'text-effects';
 
+/** The sticker panel's first card — where the canvas bar's Sticker button lands, since the whole panel is a sticker's effects. */
+export const STICKER_CARD = 'sticker';
+
+/** The sticker panel's Background card — where a failed Remove BG from the canvas bar sends you, in place of the deleted Inspector card. */
+export const STICKER_BACKGROUND_CARD = 'sticker-background';
+
 const FRAMES_TO_WAIT = 40;
 /** A little air above the card's label, so it reads as the top of what you landed on rather than touching the edge. */
 const BREATHING_ROOM = 12;

@@ -82,7 +82,7 @@ check('the applied scheme is visibly identified', /active && \(/.test(brand) && 
 
 // ── The request covers every kind of colour ────────────────────────────────────────────────────
 const types = read('src/types/colourControl.ts');
-for (const kind of ['page-fill', 'shape', 'text', 'wordart']) {
+for (const kind of ['page-fill', 'shape', 'text', 'wordart', 'sticker', 'artwork']) {
   check(`the request can name a ${kind}`, types.includes(`kind: '${kind}'`));
 }
 check('the six WordArt colour keys are enumerated once', WORDART_COLOUR_KEYS.length === 6);
@@ -169,6 +169,47 @@ check(
 check('a border colour brings a width when the box had none', host.includes('patch.borderWidth = text.borderWidth || 1'));
 check('the role is part of the request, not local state', host.includes('openColourControl({') && !host.includes('useState'));
 
+// The same promise for a sticker: three roles — the die-cut rim, the ring outside it and the neon glow — each a
+// field of its own. They are not the picture's `frame` and `accent`: those colour a BorderArt frame a sticker never
+// draws, so "Outline" pointed at `frame` would write a field the sticker painters do not read, a swatch that looks
+// live and changes nothing. So: a role per entry, a field per role, and every field one that exists on ImageElement.
+const stickerRoleType = (types.match(/export type StickerColourRole = ([^;]+);/) || [])[1] || '';
+const stickerRoleIds = [...stickerRoleType.matchAll(/'(\w+)'/g)].map((m) => m[1]);
+const stickerTable = host.slice(host.indexOf('const STICKER_COLOUR_FIELD'), host.indexOf('};', host.indexOf('const STICKER_COLOUR_FIELD')));
+const stickerMapped = [...stickerTable.matchAll(/^\s{2}(\w+): '(\w+)',/gm)].map((m) => ({ role: m[1], field: m[2] }));
+const stickerTabBlock = host.slice(host.indexOf('const STICKER_ROLES'), host.indexOf('] as const;', host.indexOf('const STICKER_ROLES')));
+const stickerTabIds = [...stickerTabBlock.matchAll(/\{ id: '(\w+)', label: '/g)].map((m) => m[1]);
+const imageInterface = publisherTypes.slice(publisherTypes.indexOf('export interface ImageElement'));
+const imageFields = imageInterface.slice(0, imageInterface.indexOf('\n}\n'));
+check('a sticker has three colour roles', stickerRoleIds.length === 3, stickerRoleIds.join(', '));
+check('every sticker colour role has a tab', sameSet(stickerTabIds, stickerRoleIds), `${stickerTabIds.join(',')} vs ${stickerRoleIds.join(',')}`);
+check('every sticker colour role is in the field table', sameSet(stickerMapped.map((m) => m.role), stickerRoleIds), stickerMapped.map((m) => m.role).join(','));
+check('…each one writing a field of its own', new Set(stickerMapped.map((m) => m.field)).size === stickerMapped.length, stickerMapped.map((m) => `${m.role}→${m.field}`).join(', '));
+check(
+  '…and every one of those fields exists on ImageElement, and none is a BorderArt colour',
+  stickerMapped.length > 0 &&
+    stickerMapped.every((entry) => new RegExp(`\\b${entry.field}\\??:`).test(imageFields) && !/^borderArt/.test(entry.field)),
+  stickerMapped.map((m) => `${m.role}→${m.field}`).join(', ')
+);
+check('the sticker field is chosen from the table, not guessed from the role name', host.includes('STICKER_COLOUR_FIELD[role]'));
+// A tab per role would be a Ring tab on a sticker with no ring and a Glow tab on a matte one.
+check(
+  'the Ring and Glow tabs appear only on a sticker that wears them, and a lone tab is not a row of tabs',
+  host.includes('paint.ringWidth > 0') && host.includes("paint.finish === 'neon'") && host.includes('tabs.length > 1 ? tabs : undefined')
+);
+check('the panel shows the painted sticker colour, not the stored one', host.includes('stickerPaint(sticker)') && host.includes('outline: paint.outlineColour'));
+// One artwork colour is a *colour in the art*, not a field: the panel is pointed at a hex, and that hex stops
+// existing the moment it is replaced, so the request has to follow the colour or the second pick replaces nothing.
+check(
+  'an artwork colour follows itself: after a pick the request is re-opened on the new colour',
+  host.includes('openColourControl({ ...request, from: next })')
+);
+check(
+  '…replaces it through the one recolour function, and keeps the first untouched art for Reset',
+  host.includes('recolorSvgDataUri(art.src, { [request.from]: next })') && host.includes('originalSrc: art.originalSrc || art.src')
+);
+check('…and a pick of the colour it already is writes nothing', host.includes('next === request.from.toLowerCase()'));
+
 // ── One writer for WordArt ─────────────────────────────────────────────────────────────────────
 check('the shared writer exists', read('src/utils/wordArtConfigWrite.ts').includes('export function wordArtConfigPatch'));
 check('the WordArt panel uses it', rail.includes('wordArtConfigPatch(selected, patch)'));
@@ -203,6 +244,20 @@ check(
   textRoleIds.filter((role) => !hasDrawerButton(role)).join(', ')
 );
 check('the text colour buttons open the panel, not a popover', textEffects.includes("openColourControl({ kind: 'text'") && !code(textEffects).includes('<ColorInput'));
+
+// Every sticker role is a button somewhere a person can reach, and none of them is a popover.
+const stickerPanel = read('src/components/workspace/StickerPanel.tsx');
+check(
+  'every sticker colour role has a button in the drawer',
+  stickerRoleIds.length > 0 && stickerRoleIds.every((role) => stickerPanel.includes(`role="${role}"`)),
+  stickerRoleIds.filter((role) => !stickerPanel.includes(`role="${role}"`)).join(', ')
+);
+check(
+  'the sticker colour buttons open the panel, not a popover',
+  stickerPanel.includes("openColourControl({ kind: 'sticker'") &&
+    stickerPanel.includes("openColourControl({ kind: 'artwork'") &&
+    !code(stickerPanel).includes('<ColorInput')
+);
 
 console.log(`colour panel: ${total - failures}/${total} checks passed`);
 if (failures > 0) {

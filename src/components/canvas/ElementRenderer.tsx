@@ -26,6 +26,7 @@ import {
 import type { GlyphBox } from '../../utils/textLayout';
 import { buildTextEffectPainter } from '../../utils/textEffects';
 import { imageContentRect, imageFit, imageMaskClip, maskOutlinePath } from '../../utils/imageFrame';
+import { isStickerImage, stickerPaint } from '../../utils/stickerStyle';
 import {
   placeholderInk,
   placeholderOpening,
@@ -1609,7 +1610,7 @@ const ImageRenderer: React.FC<{
       ? 6
       : 0);
   const effect = element.effectPreset || 'none';
-  const isStickerMode = effect === 'sticker' || Boolean(element.isSticker);
+  const isStickerMode = isStickerImage(element);
 
   // Candy-stripe art insets the picture by its padding; everything else fills
   // the box. Absolute placement is measured from the padding box, so the
@@ -1633,11 +1634,8 @@ const ImageRenderer: React.FC<{
 
   const getStickerContourFilter = (): string => {
     if (!isStickerMode) return '';
-    const w1 = element.stickerOutlineWidth ?? 5;
-    const c1 = element.stickerOutlineColor || '#ffffff';
-    const w2 = element.stickerOutlineWidth2 ?? 0;
-    const c2 = element.stickerOutlineColor2 || '#4f46e5';
-    const finish = element.stickerFinish || 'matte';
+    // What is painted is `stickerPaint`'s answer — the same one the drawer's sticker panel shows.
+    const { outlineWidth: w1, outlineColour: c1, ringWidth: w2, ringColour: c2, finish, glowColour } = stickerPaint(element);
     const parts: string[] = [];
 
     if (w1 > 0) {
@@ -1676,8 +1674,7 @@ const ImageRenderer: React.FC<{
     }
 
     if (finish === 'neon') {
-      const glowCol = element.stickerGlowColor || '#38bdf8';
-      parts.push(`drop-shadow(0px 0px 10px ${glowCol})`, `drop-shadow(0px 0px 18px ${glowCol})`);
+      parts.push(`drop-shadow(0px 0px 10px ${glowColour})`, `drop-shadow(0px 0px 18px ${glowColour})`);
     } else if (finish === 'puffy') {
       parts.push('drop-shadow(0px 8px 12px rgba(15,23,42,0.34))');
     } else {

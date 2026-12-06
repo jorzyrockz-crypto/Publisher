@@ -6,8 +6,10 @@ import { wordArtConfigPatch } from '../../utils/wordArtConfigWrite';
 import { wordArtColourPatch } from '../../types/colourControl';
 import { IMAGE_COLOUR_ROLES, QR_COLOUR_ROLES, TABLE_COLOUR_ROLES } from '../../types/colourControl';
 import { buildTextEffectPainter, textEffectSwatch, textEffectUsesAccent } from '../../utils/textEffects';
+import { stickerOutlineColourPatch, stickerPaint } from '../../utils/stickerStyle';
+import { recolorSvgDataUri } from '../../utils/svgRecolor';
 import type { ColorTarget } from '../../utils/documentPalette';
-import type { ShapeColourRole, TextColourRole } from '../../types/colourControl';
+import type { ShapeColourRole, StickerColourRole, TextColourRole } from '../../types/colourControl';
 import type {
   ImageElement,
   PublisherElement,
@@ -125,6 +127,55 @@ const shapeRolesFor = (shape: ShapeElement, current: ShapeColourRole) => {
         return true;
     }
   }).map((role) => (role.id === 'fill' && fillType === 'linear-gradient' ? { ...role, label: 'Start' } : role));
+};
+
+const STICKER_ROLES = [
+  { id: 'outline', label: 'Outline', glyph: '▢' },
+  { id: 'ring', label: 'Ring', glyph: '◎' },
+  { id: 'glow', label: 'Glow', glyph: '◉' },
+] as const;
+
+/** Which field each sticker role writes. One table, for the same reason as the shape and text ones. */
+const STICKER_COLOUR_FIELD: Record<StickerColourRole, keyof ImageElement> = {
+  outline: 'stickerOutlineColor',
+  ring: 'stickerOutlineColor2',
+  glow: 'stickerGlowColor',
+};
+
+/** What the panel is titled for each sticker role. */
+const STICKER_ROLE_TITLE: Record<StickerColourRole, string> = {
+  outline: 'Sticker outline',
+  ring: 'Outer ring',
+  glow: 'Neon glow',
+};
+
+// The rim and the ring sit against the page, so they are judged as outlines; a glow only has to be seen, so it
+// is judged as a fill — the loosest test, the same call the text and shape glows make.
+const STICKER_TARGET: Record<StickerColourRole, ColorTarget> = {
+  outline: 'stroke',
+  ring: 'stroke',
+  glow: 'fill',
+};
+
+/**
+ * The sticker roles worth a tab for *this* sticker right now — the text and shape panels' rule. The rim is
+ * always there; the ring only when it is switched on, and the glow only under the Neon finish, because a tab
+ * for a colour nothing paints is a swatch that looks live and changes nothing. The role the panel was opened
+ * on always stays. With one tab left there is nothing to switch between, so the caller shows none.
+ */
+const stickerRolesFor = (sticker: ImageElement, current: StickerColourRole) => {
+  const paint = stickerPaint(sticker);
+  return STICKER_ROLES.filter(({ id }) => {
+    if (id === current) return true;
+    switch (id) {
+      case 'ring':
+        return paint.ringWidth > 0;
+      case 'glow':
+        return paint.finish === 'neon';
+      default:
+        return true;
+    }
+  });
 };
 
 // A shadow or an effect accent only has to be seen against the page, so it is judged as a fill (the loosest
@@ -261,6 +312,62 @@ export const ColourControlPanel: React.FC = () => {
           })
         }
         onPick={(hex) => updateElement(image.id, { [field]: hex } as Partial<ImageElement>)}
+      />
+    );
+  }
+
+  if (request.kind === 'sticker') {
+    const sticker = element as ImageElement;
+    const role = request.role;
+    const field = STICKER_COLOUR_FIELD[role];
+    // The painted colour, not the stored one: an unset rim is white, an unset ring indigo, an unset glow sky blue
+    // (`stickerPaint`, which the renderers read too), and `sticker.stickerOutlineColor` alone is `undefined`.
+    const paint = stickerPaint(sticker);
+    const shown: Record<StickerColourRole, string> = {
+      outline: paint.outlineColour,
+      ring: paint.ringColour,
+      glow: paint.glowColour,
+    };
+    const tabs = stickerRolesFor(sticker, role);
+    return (
+      <SmartColourPanel
+        value={shown[role]}
+        target={STICKER_TARGET[role]}
+        roles={tabs.length > 1 ? tabs : undefined}
+        role={role}
+        onRole={(next) =>
+          openColourControl({ ...request, role: next as StickerColourRole, label: STICKER_ROLE_TITLE[next as StickerColourRole] })
+        }
+        onPick={(hex) =>
+          // A rim colour on a sticker with no rim would change nothing you can see, so it brings a width.
+          updateElement(
+            sticker.id,
+            role === 'outline'
+              ? stickerOutlineColourPatch(sticker, hex)
+              : ({ [field]: hex } as Partial<ImageElement>)
+          )
+        }
+      />
+    );
+  }
+
+  if (request.kind === 'artwork') {
+    const art = element as ImageElement;
+    return (
+      <SmartColourPanel
+        value={request.from}
+        target="fill"
+        onPick={(hex) => {
+          const next = hex.toLowerCase();
+          if (next === request.from.toLowerCase()) return;
+          const src = recolorSvgDataUri(art.src, { [request.from]: next });
+          // Not an SVG any more (or the colour is gone): nothing to replace, and nothing to write.
+          if (src === art.src) return;
+          // `originalSrc` keeps the first untouched art, so Reset can always get back to it.
+          updateElement(art.id, { originalSrc: art.originalSrc || art.src, src });
+          // Follow the colour: the next pick replaces *this* one, not the one that has just stopped existing.
+          openColourControl({ ...request, from: next });
+        }}
       />
     );
   }
