@@ -13,6 +13,8 @@
  * element's own coordinates before its transform, so a sticker's soft shadow and Glossy sheen are painted
  * mirrored to land where the export — whose canvas shadow offset ignores the transform — already puts them.
  *
+ * The buttons that write a flip are held here too: each wears the glyph that draws its own mirror (see "The buttons", below).
+ *
  * This gate pins that structure and the arithmetic under it. What it cannot do is look at pixels, which is how the
  * bug was found and how the fix was proved: a lopsided test picture, flipped on screen and in the export, compared
  * quadrant by quadrant and against its own mirror.
@@ -187,6 +189,65 @@ check(
   /flipH: slotState\.flipH,/.test(read('src/utils/collageBuild.ts')) && /slotState\.flipH \? 'scaleX\(-1\)' : ''/.test(read('src/components/modals/CollageModal.tsx')),
   'the preview mirrored the photo while the placed picture was drawn unmirrored'
 );
+
+// ── The buttons: each draws the mirror it makes ──────────────────────────────────────────────────────────────
+// Flip H mirrors across a vertical axis and Flip V across a horizontal one. lucide 1.x kept the old names
+// (`FlipHorizontal2`, `FlipVertical2`) as aliases for the *opposite* pictures, so for as long as the bar and the Inspector
+// have had a pair, the left-right button drew a top-bottom mirror. The glyphs are asked for by what they draw, and the
+// icon data is read so a release that moves a picture fails here instead of shipping the wrong one.
+{
+  const iconPaths = async (name) =>
+    (await import(`../node_modules/lucide-react/dist/esm/icons/${name}.mjs`)).__iconData.node.map(([, attrs]) => attrs.d);
+  const dashes = (paths) => paths.filter((d) => /^M[\d.]+ [\d.]+[hvHV]-?[\d.]+$/.test(d));
+  const verticalAxis = dashes(await iconPaths('carets-to-axis-dashed-vertical'));
+  const horizontalAxis = dashes(await iconPaths('carets-to-axis-dashed-horizontal'));
+  check(
+    'the glyph named Vertical draws a vertical dashed axis and the one named Horizontal a horizontal one',
+    verticalAxis.length >= 3 && verticalAxis.every((d) => /v/i.test(d.slice(-8)) && /^M12 /.test(d)) &&
+      horizontalAxis.length >= 3 && horizontalAxis.every((d) => /h/i.test(d.slice(-8)) && / 12[hH]/.test(d)),
+    `${verticalAxis.join(' | ')}  /  ${horizontalAxis.join(' | ')}`
+  );
+
+  const sourceFiles = (dir) =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = `${dir}/${entry.name}`;
+      return entry.isDirectory() ? sourceFiles(path) : /\.tsx?$/.test(entry.name) ? [path] : [];
+    });
+  const sources = sourceFiles('src').map((file) => ({ file, text: code(read(file)) }));
+
+  const aliasUses = sources.flatMap(({ file, text }) => (text.match(/\bFlip(?:Horizontal|Vertical)2?\b/g) ?? []).map((name) => `${file} ${name}`));
+  check(
+    'no source file names a lucide Flip icon — the old names draw the opposite mirror, so the glyph is asked for by its own name',
+    aliasUses.length === 0,
+    aliasUses.join(' | ')
+  );
+
+  // The glyph is tied to the write, not to the label: a button that writes flipH wears the vertical-axis glyph, whatever
+  // its title says. Every button in the app that writes a flip is looked at.
+  const buttons = sources.flatMap(({ file, text }) =>
+    [...text.matchAll(/<button\b[\s\S]*?<\/button>/g)].map((m) => ({ file, body: m[0] })).filter(({ body }) => /\bflip[HV]\s*:/.test(body))
+  );
+  const forH = buttons.filter(({ body }) => /\bflipH\s*:/.test(body) && !/\bflipV\s*:/.test(body));
+  const forV = buttons.filter(({ body }) => /\bflipV\s*:/.test(body) && !/\bflipH\s*:/.test(body));
+  const places = (list) => [...new Set(list.map(({ file }) => file.replace('src/components/', '')))].sort();
+  check(
+    'the buttons that write a flip are the ones known: the canvas bar, the Inspector, the sticker panel and the collage builder',
+    JSON.stringify(places(forH)) === JSON.stringify(['modals/CollageModal.tsx', 'sidebar/PropertiesPanel.tsx', 'workspace/DesignerContextBar.tsx', 'workspace/StickerPanel.tsx']) &&
+      JSON.stringify(places(forV)) === JSON.stringify(['sidebar/PropertiesPanel.tsx', 'workspace/DesignerContextBar.tsx', 'workspace/StickerPanel.tsx']) &&
+      buttons.length === forH.length + forV.length,
+    `H: ${places(forH).join(', ')} · V: ${places(forV).join(', ')} · ${buttons.length} buttons`
+  );
+  check(
+    'every button that writes flipH wears the vertical-axis glyph',
+    forH.length > 0 && forH.every(({ body }) => /<CaretsToAxisDashedVertical\b/.test(body) && !/<CaretsToAxisDashedHorizontal\b/.test(body)),
+    forH.filter(({ body }) => !/<CaretsToAxisDashedVertical\b/.test(body) || /<CaretsToAxisDashedHorizontal\b/.test(body)).map(({ file }) => file).join(', ')
+  );
+  check(
+    'every button that writes flipV wears the horizontal-axis glyph',
+    forV.length > 0 && forV.every(({ body }) => /<CaretsToAxisDashedHorizontal\b/.test(body) && !/<CaretsToAxisDashedVertical\b/.test(body)),
+    forV.filter(({ body }) => !/<CaretsToAxisDashedHorizontal\b/.test(body) || /<CaretsToAxisDashedVertical\b/.test(body)).map(({ file }) => file).join(', ')
+  );
+}
 
 console.log(failures === 0 ? `All ${total} flip checks passed.` : `${failures} of ${total} flip checks failed.`);
 process.exitCode = failures === 0 ? 0 : 1;

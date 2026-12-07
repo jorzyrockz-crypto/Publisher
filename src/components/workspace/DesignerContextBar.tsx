@@ -29,8 +29,8 @@ import {
   Trash2,
   Lock,
   Unlock,
-  FlipHorizontal2,
-  FlipVertical2,
+  CaretsToAxisDashedHorizontal,
+  CaretsToAxisDashedVertical,
   Sparkles,
   Group,
   Ungroup,
@@ -469,7 +469,7 @@ export const DesignerContextBar: React.FC = () => {
         className={iconBtn()}
         title="Flip Horizontal"
       >
-        <FlipHorizontal2 size={15} />
+        <CaretsToAxisDashedVertical size={15} />
       </button>
       <button
         type="button"
@@ -477,7 +477,7 @@ export const DesignerContextBar: React.FC = () => {
         className={iconBtn()}
         title="Flip Vertical"
       >
-        <FlipVertical2 size={15} />
+        <CaretsToAxisDashedHorizontal size={15} />
       </button>
 
       <button

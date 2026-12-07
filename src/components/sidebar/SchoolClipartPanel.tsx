@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, CloudDownload, FlipHorizontal2, FlipVertical2, HardDriveDownload } from 'lucide-react';
+import { AlertTriangle, CaretsToAxisDashedHorizontal, CaretsToAxisDashedVertical, CloudDownload, HardDriveDownload } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { thumbSrc } from '../../utils/assetThumb';
 import { remoteClipartInsertOptions } from '../../utils/remoteAssetCache';
@@ -57,7 +57,7 @@ export const SchoolClipartPanel: React.FC<{ embedded?: boolean }> = () => {
             School &amp; Classroom
           </span>
           <span className="flex items-center gap-1 text-[9px] font-semibold text-[#8a94a0]">
-            <FlipHorizontal2 size={10} /> flip in Format
+            <CaretsToAxisDashedVertical size={10} /> flip in Format
           </span>
         </div>
         <input
@@ -187,7 +187,7 @@ export const SchoolClipartPanel: React.FC<{ embedded?: boolean }> = () => {
 
         <div className="mt-3 rounded-[10px] border border-[#e7e3f8] bg-[#faf8ff] p-2.5 text-[10px] leading-relaxed text-[#5c5470]">
           <span className="mb-1 flex items-center gap-1 font-bold text-[#5c4bb8]">
-            <FlipVertical2 size={11} /> One corner, four corners
+            <CaretsToAxisDashedHorizontal size={11} /> One corner, four corners
           </span>
           Every corner and side border is drawn for one edge. Select it, then use{' '}
           <span className="font-semibold">Format ▸ Flip H</span> /{' '}

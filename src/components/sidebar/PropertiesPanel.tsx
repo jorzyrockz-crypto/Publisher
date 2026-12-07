@@ -71,8 +71,8 @@ import {
   Download,
   Lock,
   Unlock,
-  FlipHorizontal2,
-  FlipVertical2,
+  CaretsToAxisDashedHorizontal,
+  CaretsToAxisDashedVertical,
   RotateCcw,
   PanelRightClose,
   PanelRightOpen,
@@ -2436,7 +2436,7 @@ export const PropertiesPanel: React.FC = () => {
                   }`}
                   title="Flip Horizontal"
                 >
-                  <FlipHorizontal2 size={13} />
+                  <CaretsToAxisDashedVertical size={13} />
                 </button>
                 <button
                   onClick={() =>
@@ -2449,7 +2449,7 @@ export const PropertiesPanel: React.FC = () => {
                   }`}
                   title="Flip Vertical"
                 >
-                  <FlipVertical2 size={13} />
+                  <CaretsToAxisDashedHorizontal size={13} />
                 </button>
                 <input
                   type="number"

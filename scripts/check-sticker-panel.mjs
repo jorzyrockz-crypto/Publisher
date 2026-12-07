@@ -289,26 +289,8 @@ check(
   !/<ColorInput/.test(code(panel)) && /openColourControl\(\{ kind: 'sticker'/.test(panel) && /openColourControl\(\{ kind: 'artwork'/.test(panel)
 );
 
-// Flip H mirrors across a vertical axis, Flip V across a horizontal one, and each button wears the glyph that draws
-// its own axis. lucide 1.x kept the old names (`FlipHorizontal2` / `FlipVertical2`) as aliases for the opposite
-// pictures, so the glyphs are asked for by what they draw and this reads the icon data to hold them to it: a
-// future release that moves a picture fails here instead of putting a left-right mirror on the top-bottom button.
-const iconPaths = async (name) =>
-  (await import(`../node_modules/lucide-react/dist/esm/icons/${name}.mjs`)).__iconData.node.map(([, attrs]) => attrs.d);
-const dashes = (paths) => paths.filter((d) => /^M[\d.]+ [\d.]+[hvHV]-?[\d.]+$/.test(d));
-const verticalAxis = dashes(await iconPaths('carets-to-axis-dashed-vertical'));
-const horizontalAxis = dashes(await iconPaths('carets-to-axis-dashed-horizontal'));
-check(
-  'the glyph named Vertical draws a vertical dashed axis and the one named Horizontal a horizontal one',
-  verticalAxis.length >= 3 && verticalAxis.every((d) => /v/i.test(d.slice(-8)) && /^M12 /.test(d)) &&
-    horizontalAxis.length >= 3 && horizontalAxis.every((d) => /h/i.test(d.slice(-8)) && / 12[hH]/.test(d)),
-  `${verticalAxis.join(' | ')}  /  ${horizontalAxis.join(' | ')}`
-);
-check(
-  'Flip H wears the vertical-axis glyph and Flip V the horizontal-axis one',
-  /<CaretsToAxisDashedVertical[^>]*\/>\s*Flip H/.test(panel) && /<CaretsToAxisDashedHorizontal[^>]*\/>\s*Flip V/.test(panel),
-  'a left-right mirror drawn as a top-bottom one is a button that looks wrong'
-);
+// The Peel card's Flip H / Flip V glyphs — which picture each wears, and the icon data under it — are held with every
+// other flip button in the app by `check:flip` ("The buttons"): the pair here used to be the only one named for what it draws.
 
 console.log(failures === 0 ? `All ${total} sticker-panel checks passed.` : `${failures} of ${total} sticker-panel checks failed.`);
 process.exitCode = failures === 0 ? 0 : 1;

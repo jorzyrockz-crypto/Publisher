@@ -189,11 +189,6 @@ the registry and the code cannot drift apart silently.
   move loses nothing, and the Effects card makes no promise about room. `docs/text-box-growth.md` calls `projectTextGeometry` the
   single funnel; for this path it is not. The fix is small and has not been made: run it over the page's
   elements in the non-transient branches of `updateElement` and `updateElementsBatch`.
-- **The flip buttons on the bar and in the Inspector wear each other's pictures.** lucide 1.x kept
-  `FlipHorizontal2` and `FlipVertical2` as aliases for the opposite glyphs (carets towards a horizontal axis and
-  towards a vertical one), so the left-right button draws a top-bottom mirror. The sticker panel's pair names the
-  glyphs for what they draw, and `check:sticker-panel` reads the icon data to hold them to it; the bar's and the
-  Inspector's are two lines each and have not been touched.
 - **A glossy sticker prints as a matte one.** The sheen is an overlay in `ElementRenderer`; `canvasRenderer.ts` has
   no path for it, so a PNG or a PDF carries none. The Inspector's card had the same gap, and the Finish card does
   not say so.
@@ -257,3 +252,18 @@ can be reverted alone.
   - **Held by** `check:flip`: which layer turns what (both renderers, the transform blocks pinned whole, including
     the order of the turn and the mirror), the light's arithmetic, `panFromDrag` for every flip state, and that the
     Awards corner is the only flip a template ships.
+
+- **The flip buttons drew each other's pictures.** lucide 1.x kept `FlipHorizontal2` and `FlipVertical2` as aliases
+  for the *opposite* glyphs (carets towards a horizontal axis, and towards a vertical one), so Flip H — a left-right
+  mirror, which is drawn across a vertical axis — wore a top-bottom mirror's picture, and Flip V the reverse. Read
+  from the rendered path data and from pixels: the canvas bar, the Inspector's Rotation & Flip row and the collage
+  builder's Flip were wrong; the sticker panel's pair already named its glyphs for what they draw and was right.
+  - **Asked for by what they draw.** Every site now uses `CaretsToAxisDashedVertical` for a left-right mirror and
+    `CaretsToAxisDashedHorizontal` for a top-bottom one. The two School Clipart hints are not buttons, but their
+    author asked for them by the same names (the first for a left-right mirror, the second for a top-bottom one), so
+    they swap with the rest and now draw those.
+  - **Held by** `check:flip`: no file in `src` names a lucide `Flip…` icon; every button that writes `flipH` wears
+    the vertical-axis glyph and every one that writes `flipV` the horizontal-axis one (tied to the write, not to the
+    label); the files that hold such a button are the known four, so a new one has to be added to the gate on
+    purpose; and the icon data itself is read, so a lucide release that moves a picture fails here instead of
+    shipping the wrong one.
