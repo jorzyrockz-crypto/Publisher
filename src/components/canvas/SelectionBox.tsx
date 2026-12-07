@@ -3,6 +3,8 @@ import type { PublisherElement, ShapeElement } from '../../types/publisher';
 import { RotateCw } from 'lucide-react';
 import { CANVAS_CHROME, chrome } from '../../constants/canvasChrome';
 import { resizeImageFrame } from '../../utils/imageFrame';
+import { cropFrame, croppedImage, cropsOnSide, type CropSide } from '../../utils/imageCrop';
+import type { ImageElement } from '../../types/publisher';
 
 /** Selected = emerald. It is the one colour in the app that does not mean "brand". */
 export const SELECTION_RING = '#059669';
@@ -13,6 +15,14 @@ export interface ResizeMeta {
   startWidth: number;
   startHeight: number;
   startFontSize?: number;
+  /**
+   * A crop's full patch, when this drag is a crop.
+   *
+   * A crop is not expressible as four numbers: it also carries `imageScale` and `panX`/`panY`, and
+   * dropping those is exactly what made side drags behave like resizes in the editor while the
+   * maths was right. So the gesture hands the whole patch over and the canvas applies it as-is.
+   */
+  patch?: Partial<ImageElement>;
 }
 
 interface SelectionBoxProps {
@@ -45,6 +55,14 @@ interface SelectionBoxProps {
   onAdjustShape?: (adjustValue: number) => void;
   onInteractionStart?: () => void;
   onInteractionEnd?: () => void;
+  /**
+   * The picture's intrinsic size, for a side-crop drag.
+   *
+   * Only read when `cropsOnSide` says this handle crops. A crop keeps the picture still while the
+   * frame's edge moves, which means the picture's own fitted size has to be known — `cover` fits it
+   * to the frame, so moving the frame changes it, and the slide has to be recomputed from it.
+   */
+  imageNatural?: { width: number; height: number } | null;
 }
 
 export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
@@ -58,6 +76,7 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
   onAdjustShape,
   onInteractionStart,
   onInteractionEnd,
+  imageNatural = null,
 }) => {
   const [isRotating, setIsRotating] = useState(false);
   const [isAdjusting, setIsAdjusting] = useState(false);
@@ -83,14 +102,42 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
     const startH = element.height;
     const startFontSize = element.type === 'text' ? element.fontSize : undefined;
 
+    // A picture's four sides crop; its corners resize (see `utils/imageCrop`). Decided once, at
+    // press time, so a screenshot taken mid-drag cannot show the two behaviours half-applied.
+    const cropping = cropsOnSide(element, handle);
+
+    // Declared before the crop branch reads any of them: the crop path falls back to these when a
+    // patch omits a field, and a `let` referenced above its declaration is a temporal-dead-zone
+    // crash rather than a wrong number.
+    let nextX = startX;
+    let nextY = startY;
+    let nextW = startW;
+    let nextH = startH;
+
     const handleMouseMove = (moveEvent: MouseEvent) => {
       const deltaX = (moveEvent.clientX - startMouseX) / zoom;
       const deltaY = (moveEvent.clientY - startMouseY) / zoom;
 
-      let nextX = startX;
-      let nextY = startY;
-      let nextW = startW;
-      let nextH = startH;
+      if (cropping) {
+        // Crop: the frame's near edge follows the pointer, the far edge does not move, and the
+        // picture keeps its own scale and its distance from the far edge. Snapping is deliberately
+        // not applied — a crop edge is a composition, not a layout line, and quantising it would
+        // move the picture against the frame on every step.
+        const frame = cropFrame(
+          { x: startX, y: startY, width: startW, height: startH },
+          handle as CropSide,
+          handle === 'e' || handle === 'w' ? deltaX : deltaY
+        );
+        const patch = croppedImage(element as ImageElement, frame, handle as CropSide, imageNatural);
+        onResize(
+          Math.round(patch.x ?? startX),
+          Math.round(patch.y ?? startY),
+          Math.round(patch.width ?? startW),
+          Math.round(patch.height ?? startH),
+          { handle, startWidth: startW, startHeight: startH, startFontSize, patch }
+        );
+        return;
+      }
 
       if (handle.includes('e')) {
         nextW = Math.max(20, startW + deltaX);

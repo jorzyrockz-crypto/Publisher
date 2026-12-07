@@ -264,6 +264,53 @@ export function imageContentRect(
 }
 
 /**
+ * The `<img>` box, in the frame's own pixels, as CSS — the only place that decision is made.
+ *
+ * **Why this exists.** The renderer used to place the picture with `position: absolute` + `left/top/
+ * width/height` and `object-fit: fill`, and it looked right. It was not: `@tailwindcss/base` ships
+ *
+ *     img, video { max-width: 100%; height: auto; }
+ *
+ * and `src/index.css` imports it. The inline `max-width` was never set, so the base rule applied.
+ * The moment a frame narrowed past the picture (which a crop does on every inward step) the browser
+ * clamped the `<img>` to `max-width: 100%`, then recomputed `height: auto` from the intrinsic ratio —
+ * so the picture shrank and its painted rectangle moved. Both numbers were in the DOM the whole time
+ * and no test read the DOM, so the maths stayed green while the picture jumped.
+ *
+ * `maxWidth`/`maxHeight` of `none` and an explicit `height` are therefore not tidying up: they are
+ * the fix. `objectFit: 'fill'` is kept as a belt-and-braces no-op — the width and height given here
+ * already are the painted size, so `fill` has nothing left to compute.
+ */
+export function imageBoxStyle(rect: ContentRect, pad = 0): {
+  position: 'absolute';
+  left: string;
+  top: string;
+  width: string;
+  height: string;
+  maxWidth: 'none';
+  maxHeight: 'none';
+  objectFit: 'fill';
+} {
+  return {
+    position: 'absolute',
+    left: `${round(rect.left + pad)}px`,
+    top: `${round(rect.top + pad)}px`,
+    width: `${round(rect.width)}px`,
+    height: `${round(rect.height)}px`,
+    // Both are load-bearing. `max-width` is the base stylesheet overriding the width above;
+    // `height` is what stops `height: auto` from re-deriving the picture's shape.
+    maxWidth: 'none',
+    maxHeight: 'none',
+    objectFit: 'fill',
+  };
+}
+
+/** Round to 1/1000 px — keeps style strings short without moving anything the eye can see. */
+function round(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
+/**
  * How far the picture can slide on each axis, in px. Zero means it already
  * fills the frame on that axis, so panning there cannot do anything — zooming
  * in is what creates room.

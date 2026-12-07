@@ -11,12 +11,6 @@ export interface WordArtOption {
   className: string;
   /** Preview needs a dark tile to read (glow styles). */
   dark?: boolean;
-  /**
-   * Added in the current release. The pickers float these to the top and tag them: a catalogue of
-   * fifty-three styles under a 288 px dropdown means a new style that lands in the middle of it is
-   * a style nobody finds.
-   */
-  isNew?: boolean;
 }
 
 export const WORD_ART_STYLES: WordArtOption[] = [
@@ -53,13 +47,11 @@ export const WORD_ART_STYLES: WordArtOption[] = [
     id: 'cartoon-bubble-blue',
     label: 'Bubble Sign Blue',
     className: 'wordart-cartoon-bubble-blue',
-    isNew: true,
   },
   {
     id: 'cartoon-bubble-pink',
     label: 'Bubble Sign Pink',
     className: 'wordart-cartoon-bubble-pink',
-    isNew: true,
   },
   // The rest of the pencil-playful sign set: the same white die-cut and ink keyline in magenta, cyan
   // and purple, so a colour-coded wall reads as one family — plus an ink-black one for the sub-line
@@ -69,25 +61,21 @@ export const WORD_ART_STYLES: WordArtOption[] = [
     id: 'cartoon-bubble-magenta',
     label: 'Bubble Sign Magenta',
     className: 'wordart-cartoon-bubble-magenta',
-    isNew: true,
   },
   {
     id: 'cartoon-bubble-cyan',
     label: 'Bubble Sign Cyan',
     className: 'wordart-cartoon-bubble-cyan',
-    isNew: true,
   },
   {
     id: 'cartoon-bubble-purple',
     label: 'Bubble Sign Purple',
     className: 'wordart-cartoon-bubble-purple',
-    isNew: true,
   },
   {
     id: 'cartoon-body-black',
     label: 'Bubble Sign Ink Black',
     className: 'wordart-cartoon-body-black',
-    isNew: true,
   },
   // Flat ink on a painted highlight — the brush-swipe and pastel-pill headline.
   { id: 'brush-sunshine', label: 'Sunshine Brush Swipe', className: 'wordart-brush-sunshine' },

@@ -881,11 +881,19 @@ const WORDART_PICKERS = [
   readFile(new URL('../src/components/workspace/DesignerToolRail.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/canvas/WordArtRailPanel.tsx', import.meta.url), 'utf8'),
 ];
+// The pickers now share one writer instead of each spelling out `isWordArt: true, wordArtStyle, ...face`.
+// The claim is unchanged — what the row points at must write the flag, the style and the face — so the
+// assertion reads the writer, and requires every picker to call it (a picker that re-inlines its own copy
+// is exactly the divergence this row is guarding).
+const WORDART_WRITE_SRC = readFile(new URL('../src/utils/wordArtConfigWrite.ts', import.meta.url), 'utf8');
 check(
   'the WordArt row opens pickers that write the style, the flag and the face',
   /openTextControl\('wordart-presets'\)/.test(TEXT_EFFECTS_PANEL) &&
     /requestStudioPanel\('text'\)/.test(TEXT_EFFECTS_PANEL) &&
-    WORDART_PICKERS.every((src) => /isWordArt: true,\s*wordArtStyle: [\w.]+,[\s\S]{0,200}\.\.\.wordArtFacePatch\(/.test(src)),
+    WORDART_PICKERS.every((src) => /wordArtPresetPatch\s*\(/.test(src)) &&
+    /export function wordArtPresetPatch[\s\S]{0,300}isWordArt: true[\s\S]{0,200}wordArtStyle[\s\S]{0,300}wordArtFacePatch\s*\(/.test(
+      WORDART_WRITE_SRC
+    ),
   'the row is a pointer, so what it points at must write what the dropdown wrote: isWordArt, wordArtStyle and the style’s face'
 );
 

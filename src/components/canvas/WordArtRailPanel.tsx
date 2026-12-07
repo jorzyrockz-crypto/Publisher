@@ -10,8 +10,8 @@ import {
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { WORD_ART_GALLERY_STYLES, WORD_ART_STYLES, resolveWordArtConfig, wordArtHasOverrides } from '../../utils/wordArt';
-import { wordArtFacePatch } from '../../constants/wordArtFonts';
-import { wordArtConfigPatch } from '../../utils/wordArtConfigWrite';
+import { wordArtConfigPatch, wordArtPresetPatch } from '../../utils/wordArtConfigWrite';
+import { WordArtPresetGrid } from '../common/WordArtPresetGrid';
 import type { TextElement, WordArtCustomConfig, WordArtCurveType } from '../../types/publisher';
 import type { WordArtColourKey } from '../../types/colourControl';
 
@@ -184,15 +184,10 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
   const liveValue = (key: keyof WordArtCustomConfig) => (value: number) =>
     apply({ [key]: value } as WordArtCustomConfig, { live: true });
 
-  // Picking a preset is picking its paint: the old overrides belonged to the old style.
+  // Picking a preset is picking its paint — one write, shared with the other two pickers.
   const choosePreset = (styleId: TextElement['wordArtStyle']) => {
     if (!styleId) return;
-    updateElement(selected.id, {
-      isWordArt: true,
-      wordArtStyle: styleId,
-      wordArtConfig: undefined,
-      ...wordArtFacePatch(styleId),
-    });
+    updateElement(selected.id, wordArtPresetPatch(styleId));
   };
 
   const curveTypes: { value: WordArtCurveType; label: string; Icon: typeof Spline }[] = [
@@ -230,43 +225,11 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
             aria-label="Search WordArt styles"
             className="h-8 w-full rounded-[8px] border border-[#e5e9ee] bg-white px-2.5 text-[11px] outline-none focus:border-[#b3a4f2] focus:ring-2 focus:ring-[#6e56cf]/10"
           />
-          <div className="grid grid-cols-2 gap-2">
-            {[...visiblePresets]
-              .sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew))
-              .map((style) => {
-                const active = style.id === selected.wordArtStyle;
-                return (
-                  <button
-                    key={style.id}
-                    type="button"
-                    onClick={() => choosePreset(style.id)}
-                    aria-pressed={active}
-                    className={`h-[68px] px-1.5 rounded-[10px] border flex flex-col items-center justify-center transition cursor-pointer overflow-hidden ${
-                      active
-                        ? 'border-[#6e56cf] ring-1 ring-[#6e56cf] bg-[#f4f2ff]'
-                        : style.dark
-                          ? 'border-[#e5e9ee] bg-[#111827] hover:bg-[#1e293b]'
-                          : 'border-[#e5e9ee] bg-[#f8fafb] hover:bg-[#f4f2ff]'
-                    }`}
-                    title={style.label}
-                  >
-                    <span
-                      className={`text-base font-extrabold leading-tight overflow-visible ${style.className}`}
-                      data-text="WordArt"
-                    >
-                      WordArt
-                    </span>
-                    <span
-                      className={`text-[9px] mt-0.5 truncate max-w-full ${
-                        style.dark ? 'text-slate-300' : 'text-[#6a7682]'
-                      }`}
-                    >
-                      {style.label}
-                    </span>
-                  </button>
-                );
-              })}
-          </div>
+          <WordArtPresetGrid
+            styles={visiblePresets}
+            activeId={selected.wordArtStyle}
+            onPick={choosePreset}
+          />
           {visiblePresets.length === 0 && (
             <p className="py-3 text-center text-[11px] text-[#89939e]">No styles match “{presetQuery}”.</p>
           )}

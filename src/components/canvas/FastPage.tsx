@@ -1,8 +1,8 @@
 import React from 'react';
 import type { ImageElement, Page, TextElement } from '../../types/publisher';
 import { fastPageElements, textBars, FAST_PAGE_BADGE } from '../../utils/pageFidelity';
-import { imageMaskClip } from '../../utils/imageFrame';
-import { imageFit } from '../../utils/imageFrame';
+import { imageBoxStyle, imageContentRect, imageFit, imageMaskClip } from '../../utils/imageFrame';
+import { useImageAspect } from '../../hooks/useImageAspect';
 
 /**
  * A page drawn light.
@@ -60,9 +60,23 @@ export const FastPage: React.FC<{
   );
 });
 
-/** A picture, held in its element box exactly as the real renderer holds it. */
+/**
+ * A picture, held in its element box exactly as the real renderer holds it.
+ *
+ * The `<img>` is placed by `imageBoxStyle` over the same `imageContentRect` the full renderer uses,
+ * so a cropped and zoomed picture looks the same in a thumbnail as it does on the page — and, more
+ * importantly, a thumbnail cannot be the one surface where the base stylesheet's `max-width` gets to
+ * resize a plate that the page holds still.
+ */
 const FastImage: React.FC<{ element: ImageElement }> = ({ element }) => {
   const clip = imageMaskClip(element);
+  const natural = useImageAspect(element.src);
+  const picture = imageContentRect(
+    { width: element.width, height: element.height },
+    natural ?? { width: element.width, height: element.height },
+    { fit: imageFit(element), scale: element.imageScale || 1 },
+    { panX: element.panX || 0, panY: element.panY || 0 }
+  );
   const radius = element.maskShape === 'rounded' || (!element.maskShape && element.borderRadius) ? `${element.borderRadius || 8}px` : undefined;
   return (
     <div
@@ -89,13 +103,7 @@ const FastImage: React.FC<{ element: ImageElement }> = ({ element }) => {
           alt=""
           loading="lazy"
           decoding="async"
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: imageFit(element),
-            // The same fit the real renderer uses; a pan/zoom inside the frame is not reproduced, because
-            // at this fidelity the frame is a few hundred pixels and the difference is a few.
-          }}
+          style={imageBoxStyle(picture)}
         />
       )}
     </div>

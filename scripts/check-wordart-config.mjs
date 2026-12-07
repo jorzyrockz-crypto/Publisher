@@ -381,8 +381,20 @@ check('shadow offset Y is −10…20', range('Offset Y', -10, 20));
 check('extrusion direction is 0–360°', range('Direction', 0, 360));
 check('four curve shapes', ['none', 'arch-up', 'arch-down', 'wave'].every((t) => panel.includes(`'${t}'`)));
 check('the panel resets to the preset', panel.includes('wordArtConfig: undefined') && panel.includes('Reset to preset'));
-check('picking a preset clears the overrides', /choosePreset[\s\S]{0,260}wordArtConfig: undefined/.test(panel));
-check('picking a preset applies its typeface', panel.includes('wordArtFacePatch(styleId)'));
+// The write moved into one shared function when all three pickers started using it (the Text drawer's own
+// copy was the one that forgot to clear overrides — see `check:wordart-presets`). The assertion follows the
+// behaviour rather than the old spelling: the panel calls the shared write, and the shared write is what
+// clears and refaces.
+const presetWrite = read('src/utils/wordArtConfigWrite.ts');
+check(
+  'picking a preset clears the overrides',
+  /choosePreset[\s\S]{0,260}wordArtPresetPatch\s*\(/.test(panel) &&
+    /export function wordArtPresetPatch[\s\S]{0,300}wordArtConfig: undefined/.test(presetWrite)
+);
+check(
+  'picking a preset applies its typeface',
+  /export function wordArtPresetPatch[\s\S]{0,300}wordArtFacePatch\s*\(/.test(presetWrite)
+);
 check('slider drags open one history step', panel.includes('beginInteraction()') && panel.includes('endInteraction()'));
 check('slider drags write transiently', panel.includes('transient: Boolean(options?.live)'));
 // The fit moved into the shared writer when the Smart Colour panel started using the same path:

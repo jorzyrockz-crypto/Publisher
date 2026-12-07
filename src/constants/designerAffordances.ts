@@ -129,7 +129,13 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     id: 'wordart',
     label: 'WordArt gallery and quick styles',
     surface: 'Left rail drawer',
-    designer: { file: 'src/components/workspace/DesignerToolRail.tsx', symbol: 'WORD_ART_STYLES' },
+    // The drawer used to map `WORD_ART_STYLES` itself and assemble its own preset write — the copy that
+    // kept the previous style's overrides. It now draws the shared grid and calls `wordArtPresetPatch`,
+    // so the affordance points at the control that actually exists rather than the array it replaced.
+    designer: {
+      file: 'src/components/workspace/DesignerToolRail.tsx',
+      symbol: 'WordArtPresetGrid',
+    },
     origin: 'HomeTab · WordArt Styles',
   },
   {
@@ -365,6 +371,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     designer: { file: 'src/components/canvas/ArtboardCardChrome.tsx', symbol: 'deletePageById' },
     origin: 'Artboard drag pill · trash',
     note: 'Moved out of the drag pill — a destructive control inside a drag surface is how drags get lost. Disabled, not hidden, at one page.',
+  },
+  {
+    id: 'page-preview-on-canvas',
+    label: 'See the current page above the layout pill, and open Pages from it',
+    surface: 'Canvas pill · layout menu',
+    designer: { file: 'src/components/canvas/PagePreviewDock.tsx', symbol: 'onToggle' },
+    origin: 'Pages drawer · page thumbnails',
+    note: 'The page drawn small with the same renderer the Pages drawer uses, above the pill. Pressing it asks for the Pages drawer through the same request Home uses, so there is still one open path. A compact pill handle on its right edge — the studio drawer tab one size down — folds it away to the left, and the preference is remembered, like the Layers panel.',
   },
   {
     id: 'page-operations',
