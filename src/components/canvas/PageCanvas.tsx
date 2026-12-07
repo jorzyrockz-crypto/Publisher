@@ -135,8 +135,11 @@ export const GuideLine: React.FC<{
       orientation: guide.orientation,
       zoom,
       pageSize: axisSize,
-      pagePositionAt: (e) =>
-        (horizontal ? e.clientY - rect.top : e.clientX - rect.left) / (scale || 1),
+      pagePositionAt: (e) => {
+        // The rect is read once at press time; the paper does not move under a drag, and re-reading it per
+        // move would cost a layout flush per frame.
+        return (horizontal ? e.clientY - rect.top : e.clientX - rect.left) / (scale || 1);
+      },
       // The cancel zone is the ruler, not the sheet's edge: dragging a guide back onto a ruler deletes it,
       // and a guide is otherwise free to sit on the pasteboard.
       isOutsidePage: (e) => isOverRuler(e.clientX, e.clientY, 0),

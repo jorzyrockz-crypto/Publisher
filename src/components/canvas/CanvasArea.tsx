@@ -590,6 +590,32 @@ export const CanvasArea: React.FC = () => {
   );
 
 
+  /**
+   * Pointer → design px on the **active sheet**, measured now.
+   *
+   * The rulers' own `origin` state is a cached measurement and it goes stale: the paper moves when a panel
+   * opens, when the window is resized, when the pasteboard is scrolled — and the origin kept reporting where
+   * the paper *had* been (269 px against an actual 251), so every guide landed off by the difference.
+   *
+   * Rather than chase every way the layout can move, the ruler asks for the answer at the moment it needs it.
+   * One `getBoundingClientRect` per pointer move on a sheet that is already painted, and the guide lands under
+   * the pointer by construction — no cached origin, no second source of truth to drift from the paper.
+   */
+  const measureGuide = useCallback(
+    (clientX: number, clientY: number, orientation: 'horizontal' | 'vertical'): number => {
+      const paper = activePaperEl();
+      if (!paper) return 0;
+      const rect = paper.getBoundingClientRect();
+      // `rect` is visual px and the page is authored in design px, so the scale is the rect over the page's
+      // own extent — the browser's real rendering, not an assumed zoom.
+      if (orientation === 'horizontal') {
+        return (clientY - rect.top) / (rect.height > 0 ? rect.height / Math.max(1, activePage.height) : 1);
+      }
+      return (clientX - rect.left) / (rect.width > 0 ? rect.width / Math.max(1, activePage.width) : 1);
+    },
+    [activePaperEl, activePage.width, activePage.height]
+  );
+
   const measureRulers = useCallback(() => {
     const top = topStripRef.current;
     const left = leftStripRef.current;
@@ -1138,6 +1164,7 @@ export const CanvasArea: React.FC = () => {
               theme={theme}
               trackLength={rulerTrack.w}
               pageLength={activePage.width}
+              pageCrossLength={activePage.height}
               zoom={zoom}
               inverseLayoutScale={1 / uiScale}
               pxPerInch={pxPerInchFor(activePage)}
@@ -1146,6 +1173,7 @@ export const CanvasArea: React.FC = () => {
               origin={rulerOrigin.x}
               cursorX={rulerCursor.x}
               guideSnap={() => guideSnapForRuler('horizontal')}
+              measureGuide={measureGuide}
               onGuideDraft={(pos, outside) =>
                 setDraftGuide(
                   pos === null ? null : { orientation: 'horizontal', position: pos, outside }
@@ -1177,6 +1205,7 @@ export const CanvasArea: React.FC = () => {
               theme={theme}
               trackLength={rulerTrack.h}
               pageLength={activePage.height}
+              pageCrossLength={activePage.width}
               zoom={zoom}
               inverseLayoutScale={1 / uiScale}
               pxPerInch={pxPerInchFor(activePage)}
@@ -1185,6 +1214,7 @@ export const CanvasArea: React.FC = () => {
               origin={rulerOrigin.y}
               cursorY={rulerCursor.y}
               guideSnap={() => guideSnapForRuler('vertical')}
+              measureGuide={measureGuide}
               onGuideDraft={(pos, outside) =>
                 setDraftGuide(pos === null ? null : { orientation: 'vertical', position: pos, outside })
               }

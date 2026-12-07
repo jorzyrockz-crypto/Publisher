@@ -34,6 +34,7 @@ globalThis.HTMLElement = window.HTMLElement;
 globalThis.Element = window.Element;
 globalThis.Node = window.Node;
 globalThis.MouseEvent = window.MouseEvent;
+globalThis.PointerEvent = window.PointerEvent ?? window.MouseEvent;
 globalThis.Event = window.Event;
 globalThis.KeyboardEvent = window.KeyboardEvent;
 globalThis.getComputedStyle = window.getComputedStyle.bind(window);
@@ -98,6 +99,10 @@ let probe = null;
 let snapConfig = {};
 let draft = null;
 let draftOutside = false;
+/** Recorded guide callbacks, in order — the *branch* a gesture took, before the document shows it. */
+let docEvents = [];
+/** The live snap config the guide reads, so a check can introduce a snap target mid-drag. */
+let docSnap = {};
 
 const Harness = () => {
   probe = usePublisher();
@@ -110,10 +115,19 @@ const Harness = () => {
       React.createElement(HorizontalRuler, {
       trackLength: 1000,
       pageLength: PAGE_W,
+      // The cross-axis extent: a horizontal guide lives in the page's *height*.
+      pageCrossLength: PAGE_H,
       zoom: 1,
       inverseLayoutScale: 1,
       pxPerInch: 96,
       origin: ORIGIN,
+      /**
+       * The workspace's measurement, as the app supplies it: clientX → page px through the pinned strip.
+       *
+       * The ruler no longer derives this itself, and a harness that left it out would be exercising a
+       * fallback the app never uses — which is how the axis bug survived 65 green checks.
+       */
+      measureGuide: (clientX) => (clientX - STRIP.left - ORIGIN) / 1,
       guideSnap: () => snapConfig,
       onGuideDraft: (pos, outside) => {
         draft = pos;
@@ -146,59 +160,26 @@ await act(async () => {
 });
 
 /**
- * The real `GuideLine`, mounted on its own surface.
+ * The guide under test, as the editor renders it: one `GuideLine` from the real context, on the real page.
  *
- * Moving a guide is driven through this component rather than through context calls, because the thing
- * under test is the *gesture* — pointer down, move back onto the ruler, release — and only the component
- * reads the ruler hit-test. Driving `moveGuide` directly would skip exactly the line that decides between
- * moving and deleting.
+ * There used to be a second host with recording callbacks, and it earned its place — it proved which branch a
+ * gesture took. But two mounts meant two sources of truth, and the recording one drifted into pressing with
+ * pointer events while listening for mouse ones. One component, one provider, one recording: the callbacks
+ * below both record *and* perform, so a check can assert the branch and the document in the same breath.
  */
-const PAGE_PX = 816;
-let guideEvents = [];
-const GuideHost = () => {
-  const context = usePublisher();
-  const surface = React.useRef(null);
-  const [, force] = React.useState(0);
-  React.useEffect(() => {
-    if (surface.current) {
-      surface.current.getBoundingClientRect = () => ({
-        left: 0, top: 0, width: PAGE_PX, height: PAGE_PX * 2,
-        right: PAGE_PX, bottom: PAGE_PX * 2, x: 0, y: 0, toJSON() {},
-      });
-      force((n) => n + 1);
-    }
-  }, []);
-  return React.createElement(
-    'div',
-    { ref: surface, id: 'guide-surface', style: { position: 'relative', width: PAGE_PX, height: PAGE_PX * 2 } },
-    React.createElement(GuideLine, {
-      guide: { id: 'g-under-test', orientation: 'vertical', position: 300 },
-      zoom: 1,
-      pageWidth: PAGE_PX,
-      pageHeight: PAGE_PX * 2,
-      selected: false,
-      surfaceRef: surface,
-      snap: () => ({}),
-      onMove: (...args) => guideEvents.push(['move', ...args]),
-      onRemove: (id) => guideEvents.push(['remove', id]),
-      onSelect: () => {},
-      onDragStart: () => guideEvents.push(['start']),
-      onDragEnd: () => guideEvents.push(['end']),
-      onDragCancel: () => guideEvents.push(['cancel']),
-    })
-  );
-};
-
-const guideNode = () => window.document.querySelector('[data-guide-id="g-under-test"]');
-
-const guideHost = window.document.createElement('div');
-window.document.getElementById('root').appendChild(guideHost);
-const guideRoot = createRoot(guideHost);
-await act(async () => {
-  guideRoot.render(React.createElement(PublisherProvider, null, React.createElement(GuideHost)));
-});
+const guideNode = () => window.document.querySelector('#guide-surface-real [data-guide-id]');
 
 const guides = () => probe.project.pages[probe.project.activePageIndex].guides ?? [];
+
+/** One guide on the page, through the real `addGuide` — the only kind a real drag can write to. */
+const seedOne = async () => {
+  await act(async () => {
+    if (guides().length) probe.clearGuides();
+  });
+  await act(async () => {
+    probe.addGuide('vertical', 300);
+  });
+};
 const clearAll = async () => {
   await act(async () => {
     if (guides().length) probe.clearGuides();
@@ -468,12 +449,13 @@ const createAt = async (fromPx, toPx, opts = {}) => {
 
 {
   await clearAll();
-  snapConfig = { otherGuides: [], margins: [72, PAGE_W - 72], gridStep: null };
-  await createAt(200, 410); // near the centre (408)
+  snapConfig = { otherGuides: [], margins: [72, PAGE_H - 72], gridStep: null };
+  // A horizontal guide lives in the page's height, so "the centre" is 528 on Letter, not 408.
+  await createAt(200, PAGE_H / 2 + 2);
   check(
     'creating snaps to the page centre',
-    guides()[0]?.position === PAGE_W / 2,
-    `${guides()[0]?.position}`
+    guides()[0]?.position === PAGE_H / 2,
+    `${guides()[0]?.position} (centre is ${PAGE_H / 2})`
   );
 
   await clearAll();
@@ -615,29 +597,39 @@ const createAt = async (fromPx, toPx, opts = {}) => {
 // ─── 4b. moving a REAL guide: canvas moves it, the ruler deletes it ──────────────────────────
 
 {
+  /**
+   * A real drag, in the event family the component actually starts with.
+   *
+   * `GuideLine` grabs with `pointerdown` and calls `preventDefault()`, which is a browser guarantee that no
+   * compatibility mouse events follow. So the drag must be driven with `pointer*` events — the old harness
+   * pressed with a pointer event and then dispatched `mousemove`/`mouseup`, which in jsdom *do* arrive (jsdom
+   * has no compatibility-event rule) and in a browser *never* do. That mismatch is why 65 green checks sat on
+   * top of a guide that could not be dragged at all.
+   */
   const dragGuide = async (steps) => {
-    guideEvents = [];
+    docEvents = [];
+    if (guides().length === 0) await seedOne();
     const node = guideNode();
     if (!node) return false;
     await act(async () => {
       node.dispatchEvent(
-        new window.MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 300, clientY: 500 })
+        new window.PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 300, clientY: 500 })
       );
     });
     for (const [x, y] of steps) {
       await act(async () => {
-        window.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true, clientX: x, clientY: y }));
+        window.dispatchEvent(new window.PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y }));
       });
     }
     const [lastX, lastY] = steps[steps.length - 1];
     await act(async () => {
-      window.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, clientX: lastX, clientY: lastY }));
+      window.dispatchEvent(new window.PointerEvent('pointerup', { bubbles: true, clientX: lastX, clientY: lastY }));
     });
     return true;
   };
 
-  const moves = () => guideEvents.filter((e) => e[0] === 'move');
-  const removed = () => guideEvents.filter((e) => e[0] === 'remove');
+  const moves = () => docEvents.filter((e) => e.kind === 'move');
+  const removed = () => docEvents.filter((e) => e.kind === 'remove');
 
   check('the real GuideLine mounted', Boolean(guideNode()), guideNode() ? 'found' : 'missing');
 
@@ -645,56 +637,58 @@ const createAt = async (fromPx, toPx, opts = {}) => {
   await dragGuide([[360, 500], [420, 500]]);
   check(
     'dragging a guide on the canvas moves it live',
-    moves().length >= 2 && moves().every((e) => e[3]?.transient === true),
+    moves().length >= 2 && moves().every((e) => e.transient === true),
     `${moves().length} transient moves`
   );
   check(
     'and it ends as one interaction (commit), not a delete',
-    guideEvents.some((e) => e[0] === 'end') && removed().length === 0,
-    `events: ${guideEvents.map((e) => e[0]).join(', ')}`
+    docEvents.some((e) => e.kind === 'end') && removed().length === 0,
+    `events: ${docEvents.map((e) => e.kind).join(', ')}`
   );
 
   // Drag back onto the ruler: deleted.
   await dragGuide([[360, 500], [300, 10]]);
   check(
     'dragging a guide back onto the ruler deletes it',
-    removed().length === 1 && removed()[0][1] === 'g-under-test',
+    removed().length === 1,
     `removed: ${JSON.stringify(removed())}`
   );
   check(
     'and that delete is one undo step (one end, one remove)',
-    guideEvents.filter((e) => e[0] === 'end').length === 1 &&
-      guideEvents.filter((e) => e[0] === 'start').length === 1,
-    `starts ${guideEvents.filter((e) => e[0] === 'start').length}, ends ${guideEvents.filter((e) => e[0] === 'end').length}`
+    docEvents.filter((e) => e.kind === 'end').length === 1 &&
+      docEvents.filter((e) => e.kind === 'start').length === 1,
+    `starts ${docEvents.filter((e) => e.kind === 'start').length}, ends ${docEvents.filter((e) => e.kind === 'end').length}`
   );
 
   // Escape mid-move: cancelled, not ended, not removed.
-  await dragGuide([[360, 500], [420, 500]]);
-  guideEvents = [];
+  // Seeded first: the drag above left the guide at 420, and "restored to where it started" is only a real
+  // assertion when the start is a known value that the drag actually leaves.
+  await seedOne();
+  docEvents = [];
   const node = guideNode();
   await act(async () => {
     node.dispatchEvent(
-      new window.MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 300, clientY: 500 })
+      new window.PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 300, clientY: 500 })
     );
   });
   await act(async () => {
-    window.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true, clientX: 500, clientY: 500 }));
+    window.dispatchEvent(new window.PointerEvent('pointermove', { bubbles: true, clientX: 500, clientY: 500 }));
   });
   await act(async () => {
     window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   });
   await act(async () => {
-    window.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, clientX: 500, clientY: 500 }));
+    window.dispatchEvent(new window.PointerEvent('pointerup', { bubbles: true, clientX: 500, clientY: 500 }));
   });
   check(
     'Escape mid-move cancels rather than committing',
-    guideEvents.some((e) => e[0] === 'cancel') && !guideEvents.some((e) => e[0] === 'end'),
-    `events: ${guideEvents.map((e) => e[0]).join(', ')}`
+    docEvents.some((e) => e.kind === 'cancel') && !docEvents.some((e) => e.kind === 'end'),
+    `events: ${docEvents.map((e) => e.kind).join(', ')}`
   );
   check(
     'and the guide is restored to where it started',
-    moves().some((e) => e[2] === 300),
-    `last move to ${moves()[moves().length - 1]?.[2]}`
+    moves().some((e) => e.position === 300),
+    `last move to ${moves()[moves().length - 1]?.position}`
   );
   check('and nothing was removed', removed().length === 0, `${removed().length}`);
 }
@@ -707,8 +701,6 @@ const createAt = async (fromPx, toPx, opts = {}) => {
  * see which branch ran and not enough to see what the user gets: whether one drag is one undo step, and
  * whether Escape leaves the document untouched. That needs the document itself, so this one writes to it.
  */
-let docEvents = [];
-let docSnap = {};
 export function DocGuide() {
   const context = usePublisher();
   const surface = React.useRef(null);
@@ -740,24 +732,24 @@ export function DocGuide() {
       // Reads a live config, exactly as the editor does, so a snap target can be introduced mid-drag.
       snap: () => docSnap,
       onMove: (id, pos, options) => {
-        docEvents.push(['move', pos, options?.transient === true]);
+        docEvents.push({ kind: 'move', id, position: pos, transient: options?.transient === true });
         context.moveGuide(id, pos, options);
       },
       onRemove: (id) => {
-        docEvents.push(['remove', id]);
+        docEvents.push({ kind: 'remove', id });
         context.removeGuide(id);
       },
       onSelect: () => {},
       onDragStart: () => {
-        docEvents.push(['start']);
+        docEvents.push({ kind: 'start' });
         context.beginInteraction();
       },
       onDragEnd: () => {
-        docEvents.push(['end']);
+        docEvents.push({ kind: 'end' });
         context.endInteraction();
       },
       onDragCancel: () => {
-        docEvents.push(['cancel']);
+        docEvents.push({ kind: 'cancel' });
         context.cancelInteraction();
       },
     })
@@ -787,7 +779,7 @@ const docGuideNode = () => window.document.querySelector('#guide-surface-real [d
       const [x, y, mods = {}] = step;
       await act(async () => {
         window.dispatchEvent(
-          new window.MouseEvent('mousemove', {
+          new window.PointerEvent('pointermove', {
             bubbles: true, clientX: x, clientY: y,
             altKey: Boolean(mods.alt), shiftKey: Boolean(mods.shift),
           })
@@ -801,7 +793,7 @@ const docGuideNode = () => window.document.querySelector('#guide-surface-real [d
     }
     const [lastX, lastY] = steps[steps.length - 1];
     await act(async () => {
-      window.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, clientX: lastX, clientY: lastY }));
+      window.dispatchEvent(new window.PointerEvent('pointerup', { bubbles: true, clientX: lastX, clientY: lastY }));
     });
   };
 
@@ -829,9 +821,9 @@ const docGuideNode = () => window.document.querySelector('#guide-surface-real [d
   );
   check(
     'every intermediate move of a drag is transient — no history per pixel',
-    docEvents.filter((e) => e[0] === 'move').length >= 2 &&
-      docEvents.filter((e) => e[0] === 'move').every((e) => e[2] === true),
-    `${docEvents.filter((e) => e[0] === 'move').length} live moves`
+    docEvents.filter((e) => e.kind === 'move').length >= 2 &&
+      docEvents.filter((e) => e.kind === 'move').every((e) => e.transient === true),
+    `${docEvents.filter((e) => e.kind === 'move').length} live moves`
   );
   await undo();
   check(

@@ -243,3 +243,44 @@ Three levels, because each can pass while the others lie:
 Break-probes, each confirmed to fail its named check: threshold deleted · create ignores the ruler · move
 ignores the ruler · Escape records a step · Escape keeps the move's writes · move writes each pixel to history ·
 snap dropped from move · Alt bypass dropped · snap chain never reaches the config.
+
+## 10. Two bugs that only a real browser could see
+
+65 green checks certified a gesture that could not be performed. Both bugs are invisible to jsdom and both
+were found by driving the built app in Chromium — the lesson is not "write more checks" but "the checks were
+driving an event sequence the browser never produces".
+
+### The top ruler placed guides by the pointer's x
+
+`beginGuideDrag(axis)` used one `axis` for two different questions: which way the ruler's ticks run, and which
+field of the pointer the guide's position comes from. A horizontal ruler ticks along **x**, so `axis = 'x'`
+read `clientX` — for a **horizontal guide**, which lives at a **y**. Pulling down therefore never changed the
+number: the draft froze at the x of the press and the release committed it there. The left ruler was
+coincidentally right, so the gesture "worked" in one direction and not the other.
+
+`pageSize` was the same confusion: the top ruler passed the page's **width** as the guide's bounds, so every
+horizontal guide was clamped to 816 px and snapped against the wrong axis' centre. On a Letter page that
+silently capped the guides at three-quarters of the sheet.
+
+Both are now stated as what they are — `guideAxis` is the guide's axis, `pageCrossLength`/`guideAxisSize` is
+the page's extent *across* it — and the ruler no longer does this arithmetic at all: the workspace hands it
+`measureGuide`, one `getBoundingClientRect()` of the active sheet per pointer move.
+
+### The guide could be grabbed but never dragged
+
+`GuideLine` starts its drag on `pointerdown` and calls `preventDefault()`. The default action of `pointerdown`
+includes firing the compatibility mouse events, so suppressing it suppresses `mousemove` and `mouseup` too.
+The gesture engine listened for `mousemove`/`mouseup`. Result: one move (the press), no release, no commit —
+press, drag, release, and nothing happens, which is exactly how it was reported.
+
+The engine now decides its event family from how the gesture started: pointer-down listens for
+`pointermove`/`pointerup`, mouse-down (the rulers) listens for the mouse pair. And the checks drive the same
+family the component does — the old harness pressed with a `PointerEvent` and moved with `MouseEvent`s, which
+jsdom happily delivers and no browser ever would.
+
+### Still worth knowing
+
+- The ruler's cached `origin` also goes stale (269 px against an actual 251) when the paper moves without a
+  resize event; `measureGuide` removes the dependence rather than chasing the cases.
+- A guide created exactly at the page's bottom edge is legitimately at the clamp — dragging it *up* works,
+  dragging it *down* correctly does nothing.
