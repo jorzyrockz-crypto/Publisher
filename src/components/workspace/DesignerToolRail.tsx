@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
-import { WORD_ART_STYLES } from '../../utils/wordArt';
-import { wordArtFacePatch } from '../../constants/wordArtFonts';
+import { WORD_ART_GALLERY_STYLES } from '../../utils/wordArt';
+import { wordArtPresetPatch } from '../../utils/wordArtConfigWrite';
+import { WordArtPresetGrid } from '../common/WordArtPresetGrid';
 import { PageThumbnails } from '../sidebar/PageThumbnails';
 import { StockArtPanel } from '../sidebar/StockArtPanel';
 import { SidebarTools } from '../sidebar/SidebarTools';
@@ -461,56 +462,27 @@ export const DesignerToolRail: React.FC = () => {
                             AI Ideas →
                           </button>
                         </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          {[...WORD_ART_STYLES]
-                            .sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew))
-                            .map((style) => (
-                            <button
-                              key={style.id}
-                              type="button"
-                              onClick={() => {
-                                if (selectedTextElement) {
-                                  updateElement(selectedTextElement.id, {
-                                    isWordArt: true,
-                                    wordArtStyle: style.id,
-                                    ...wordArtFacePatch(style.id),
-                                  });
-                                } else {
-                                  addTextBox({
-                                    text: 'HEADLINE',
-                                    fontSize: 38,
-                                    fontWeight: 'bold',
-                                    isWordArt: true,
-                                    wordArtStyle: style.id,
-                                    ...wordArtFacePatch(style.id),
-                                    width: 360,
-                                    height: 84,
-                                  });
-                                }
-                              }}
-                              className={`h-[72px] px-1.5 rounded-[10px] border border-[#e5e9ee] hover:border-[#6e56cf] flex flex-col items-center justify-center transition cursor-pointer overflow-hidden ${
-                                style.dark
-                                  ? 'bg-[#111827] hover:bg-[#1e293b]'
-                                  : 'bg-[#f8fafb] hover:bg-[#f4f2ff]'
-                              }`}
-                              title={style.label}
-                            >
-                              <span
-                                className={`text-lg font-extrabold leading-tight overflow-visible ${style.className}`}
-                                data-text="WordArt"
-                              >
-                                WordArt
-                              </span>
-                              <span
-                                className={`text-[9px] mt-1 truncate max-w-full ${
-                                  style.dark ? 'text-slate-300' : 'text-[#6a7682]'
-                                }`}
-                              >
-                                {style.isNew ? `${style.label} · new` : style.label}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
+                        <WordArtPresetGrid
+                          styles={WORD_ART_GALLERY_STYLES}
+                          activeId={selectedTextElement?.wordArtStyle}
+                          onPick={(styleId) => {
+                            // Same write as the rail panel and the ideas modal — this one used to keep the
+                            // old preset's overrides, so a 3D depth set on one style followed you to the
+                            // next. See `wordArtPresetPatch`.
+                            if (selectedTextElement) {
+                              updateElement(selectedTextElement.id, wordArtPresetPatch(styleId));
+                            } else {
+                              addTextBox({
+                                text: 'HEADLINE',
+                                fontSize: 38,
+                                fontWeight: 'bold',
+                                ...wordArtPresetPatch(styleId),
+                                width: 360,
+                                height: 84,
+                              });
+                            }
+                          }}
+                        />
                       </div>
                     </>
                   )}

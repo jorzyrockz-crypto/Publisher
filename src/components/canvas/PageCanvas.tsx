@@ -671,6 +671,22 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     return unionBounds(picked);
   }, [displayedElements, selectedElementIds]);
 
+  /**
+   * A side drag on a picture crops it, and a crop needs the picture's own size — `cover` fits the
+   * picture to the frame, so the frame changing is the picture changing, and the slide has to be
+   * recomputed from the picture's real dimensions.
+   *
+   * Measured here rather than inside the element map because this is a hook: the map is not a
+   * component, so a `useImageAspect` in there would be a variable hook count. It is a cache read for
+   * any picture the renderer has already drawn.
+   */
+  const selectedPicture = useMemo(() => {
+    if (selectedElementIds.length !== 1) return undefined;
+    const only = displayedElements.find((el) => el.id === selectedElementIds[0]);
+    return only?.type === 'image' ? (only as ImageElement) : undefined;
+  }, [displayedElements, selectedElementIds]);
+  const selectedPictureNatural = useImageAspect(selectedPicture?.src);
+
   const photoEditingElement = editingPhotoId
     ? (displayedElements.find((el) => el.id === editingPhotoId) as ImageElement | undefined)
     : undefined;
@@ -1772,6 +1788,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                   setEditingTextId(null);
                   handleElementMouseDown(element, e);
                 }}
+                imageNatural={selectedPictureNatural}
                 onResize={(nx, ny, nw, nh, meta) => {
                   if (element.type === 'text') {
                     updateElement(
@@ -1779,6 +1796,15 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                       resizeTextBox(element, { x: nx, y: ny, width: nw, height: nh }, meta),
                       { transient: true }
                     );
+                    return;
+                  }
+                  // A crop carries more than a frame: `imageScale` and `panX`/`panY` are what hold
+                  // the picture still while the frame moves. Rebuilding this as `{ x, y, width,
+                  // height }` — which is how it was written — threw all three away, so every side
+                  // drag landed in the editor as a plain resize. The gesture owns the patch; the
+                  // canvas applies it whole.
+                  if (meta?.patch) {
+                    updateElement(element.id, meta.patch, { transient: true });
                     return;
                   }
                   updateElement(

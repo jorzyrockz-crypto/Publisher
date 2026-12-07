@@ -64,6 +64,20 @@ interface ToolbarPopoverProps {
   items: PopoverItem[];
   /** Small uppercase heading inside the panel. Omit for a bare list. */
   heading?: string;
+  /**
+   * A block above the rows — a picture of the thing the rows are about.
+   *
+   * The layout menu is the only tenant so far: it shows the page you are editing, and pressing that
+   * preview opens the Pages drawer. It lives *inside* the panel rather than beside it so there is one
+   * card, one width and one shadow; a second floating surface half a centimetre away is how two menus
+   * start to look like two products. It gets a hairline underneath when it is present, so the rows
+   * still read as a list of choices and not as the bottom of a table.
+   *
+   * A block that *does* something (rather than showing state) needs the second half of the deal:
+   * call `close()` when it is pressed. A header that navigates while leaving its own menu open puts
+   * the menu on top of the panel it just opened.
+   */
+  header?: React.ReactNode;
   /** Quiet count on the trigger — how many of the items are on. */
   badge?: number;
   /** Extra classes on the trigger, for the two different bars. */
@@ -83,6 +97,7 @@ export const ToolbarPopover: React.FC<ToolbarPopoverProps> = ({
   triggerLabel,
   items,
   heading,
+  header,
   badge,
   triggerClassName = '',
   placement = 'up',
@@ -140,6 +155,13 @@ export const ToolbarPopover: React.FC<ToolbarPopoverProps> = ({
             placement === 'up' ? 'bottom-full right-0 mb-1.5' : 'top-full right-0 mt-1.5'
           }`}
         >
+          {header && (
+            <>
+              {header}
+              <div className="mx-0.5 my-1 h-px bg-[#e5e9ee]" />
+            </>
+          )}
+
           {heading && (
             <p className={POPOVER_HEADING}>{heading}</p>
           )}
