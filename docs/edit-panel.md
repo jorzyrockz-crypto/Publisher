@@ -266,6 +266,48 @@ can be reverted alone.
     the order of the turn and the mirror), the light's arithmetic, `panFromDrag` for every flip state, and that the
     Awards corner is the only flip a template ships.
 
+- **Making room for an effect moved the type.** `fitTextBoxToEffects` grows a box up and to the left by the reach of
+  its paint and puts the same amount into `padding`, on the promise that the letters stay where they were. They did
+  not. Measured through `layoutText` and `verticalOffset` — the two functions the canvas and the export both read —
+  on a heading at 100, 100 with padding 8: choosing Shadow moved the first line **up** by 15 px, Fire by 45 and Neon
+  by 53, which is the inset exactly, in all three vertical alignments, while it stayed put sideways; a wrapped
+  paragraph moved every line by the same 53. `padding` moves a straight block in from the left and right but never
+  down from the top, so the letters rode up with the box's top edge. A curve re-shaped instead: `buildCurveLayout`
+  and `buildWaveLayout` read the whole `padding` for how wide a row may be and how big the circle can get, so — with
+  the gate's headless text metrics — an arc and a wave of "Add a heading" each re-wrapped onto a second row (13
+  glyphs became 12: the curve layout drops the space where a row breaks) and a near-full ring's circle shrank, its
+  furthest letter 104 px from where it had been. Whether a real heading wraps depends on the width of its words in
+  the real font, so what a person saw depended on that. This was already true of every write that carries a fit: an
+  effect chosen on a master page (measured through the real `updateElement`: the box grows by the inset and the
+  letters ride up with it), a WordArt style added from the Text tab's gallery (`addTextBox` runs the fit, so the box
+  is born fitted — measured on a real save), and the WordArt panel's and Smart Colour panel's WordArt writes, which
+  carry the fit in their own patch (`wordArtConfigPatch`). An element added with a plain effect already on it is
+  not fitted at all (`effectInset` 0), so it was never affected.
+  - **The room is not part of the type.** `fitTextBoxToEffects` writes `effectRoom` beside `effectInset`: the part
+    of the inset the layout treats as room around the type. `verticalOffset` adds it above a straight block (a curve,
+    which already starts from `padding`, takes none), and the two curve builders take it as a separate argument and
+    shape the arc and the wave from the padding without it. It follows the growth (`room + grow`, never below 0)
+    rather than copying the inset, so it also goes down when the paint does.
+  - **Saved documents open as they were drawn.** The obvious fix — the layout adds `effectInset` — was built first
+    and measured on a real save: *Gold 3D Extrusion* added from the Text tab's gallery on the old build is stored
+    fitted (x 73, y 73, 402 × 126, padding 29, `effectInset` 21), and opened on the build with that fix its letters
+    sat 21 px lower with the box where it was (a text span's `top` went from 7.6 to 28.6 px). Every WordArt headline
+    from the gallery is born fitted (48 of the 56 styles have an inset: 10 to 51 px, median 17, at any type size),
+    so every saved one would have moved. That is why the layout reads a separate field: a box saved before
+    `effectRoom` existed has an inset and no room, and is laid out exactly as it always was — the straight
+    formula for every alignment, and an arc, a ring and a wave to four decimals. Shipped templates set no
+    `effectInset`, so they were never in question.
+  - **What it changes.** Boxes fitted from now on keep their letters still, and so does an edit to a saved box's
+    effect when the paint grows (only the growth is room). The two things a saved box still does as before, because
+    the old layout is what drew it: its type sits where the old layout put it, up by its inset, and taking its
+    effect away puts the letters down by that much, as it always did. Not migrated: nothing on an element says
+    which layout drew it except the room it carries, so no saved document is converted.
+  - **Held by** `check:wordart-config` §5b: the letters' positions before and after the geometry pass for every
+    alignment, a paragraph, an arc, a near-full ring and a wave; a walk through shadow, neon, fire and back that
+    leaves the letters where the plain heading had them; the room above and below the block; the saved box above as
+    a literal, its three arcs and the straight formula as numbers taken before the change; and an edit to a saved
+    box. Eight mutants of the room's arithmetic and ten of the layout all fail it.
+
 - **The flip buttons drew each other's pictures.** lucide 1.x kept `FlipHorizontal2` and `FlipVertical2` as aliases
   for the *opposite* glyphs (carets towards a horizontal axis, and towards a vertical one), so Flip H — a left-right
   mirror, which is drawn across a vertical axis — wore a top-bottom mirror's picture, and Flip V the reverse. Read

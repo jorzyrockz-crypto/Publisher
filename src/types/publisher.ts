@@ -236,6 +236,14 @@ export interface TextElement extends BaseElement {
    * extrusions). Kept separately so the box can shrink back when the effect is removed.
    */
   effectInset?: number;
+  /**
+   * The part of `effectInset` the layout treats as room around the type rather than as padding: a straight
+   * block is set down by it and a curve is shaped from the padding without it, so the letters stay where they
+   * were when the box grows for an effect. `fitTextBoxToEffects` writes it. A box saved before this field
+   * existed has none and is laid out exactly as it always was — setting the type of every saved WordArt
+   * headline down by its inset would have changed the document.
+   */
+  effectRoom?: number;
   isWordArt?: boolean;
   wordArtStyle?: WordArtStyle;
   dropCap?: boolean;
