@@ -1,7 +1,7 @@
 # Refine WordArt
 
-`/plan` — nothing built yet. This is what I found reading the subsystem, what I think is actually wrong, and
-three scopes to pick from.
+`/plan` — **Scope A is now built** (commit `c900de4`); B and C remain unbuilt proposals. This records what I
+found reading the subsystem, what was actually wrong, and the two scopes still on the table.
 
 Written against `dda3182`. The WordArt *engine* is in good shape: 2,395 lines of paint specs, a canvas exporter
 that reads the same numbers, and three gates (`check:wordart-parity`, `check:wordart-config`,
@@ -89,9 +89,9 @@ defer, because it is the only one that needs new geometry.
 
 ## 3. Three scopes
 
-### Scope A — "Make the three doors agree" (recommended)
+### Scope A — "Make the three doors agree" ✅ **built**
 
-Pure consistency, no new capability. Roughly one focused PR.
+Pure consistency, no new capability.
 
 1. **One `applyPreset`.** Extract the correct write (`isWordArt` + `wordArtStyle` + `wordArtConfig: undefined` +
    face patch) into `utils/wordArtConfigWrite.ts` beside `wordArtConfigPatch`, and call it from all three pickers.
@@ -107,6 +107,19 @@ Pure consistency, no new capability. Roughly one focused PR.
    and `isNew` appears nowhere.
 
 **Effort:** small. **Risk:** low. **Payoff:** removes a real "my WordArt has a 3D block I never asked for" bug.
+
+**Built**, with two things the reading had not caught:
+
+- `WordArtPickerModal.handleInsert` also assembled its own preset write, so the modal could insert a style the
+  rail would not have produced. It calls `wordArtPresetPatch` now.
+- Two existing gates (`check:wordart-config`, `check:inspector-map`) asserted the *old spelling* of the inline
+  write, and one affordance row pointed at `WORD_ART_STYLES` as the drawer's symbol. All three were asserting
+  a pattern that the refactor removes, while the claim they exist for is unchanged — they now read the shared
+  writer. That is worth noting for next time: a source-matching gate certifies spelling, not behaviour, and
+  will happily pass a lossy copy.
+
+New gate: `check:wordart-presets` (27). Proven by removing the clearing line — it fails with
+`still carrying {"extrusionDepth":12,"strokeWidth":9}`.
 
 ### Scope B — "Make the panel the front door"
 
