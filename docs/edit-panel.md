@@ -202,6 +202,15 @@ the registry and the code cannot drift apart silently.
   function; not reproduced through the UI, and not changed here. The same field is in the eight Inspector popovers
   that remain, the Brand panel and three modals; the Smart Colour panel's field no longer uses that rule (see
   *Fixed along the way*).
+- **A side crop slides a quarter-turned picture.** The Picture panel's **Rotate** writes `imageRotation`, and the crop
+  solver (`croppedImage`) never reads it; neither does a crop gate (`check:image-crop`, `check:crop-live` and
+  `check:crop-dom` set no `imageRotation`). Measured with the same real drags and pixel readings as the flip fix
+  below, on a square picture in a square frame, dragging each edge in by a fifth of the frame: at 180° every edge
+  moved the picture by a fifth of the frame (the same as turned both ways), and at 90° and 270° every edge moved it
+  by about a tenth on *both* axes and, on two of the four edges, it also grew (576 → 600 px of pink). A picture
+  turned 0° is steady. Not fixed here: 180° is the mirror's arithmetic, but a quarter turn swaps the picture's
+  axes, and why it grows has not been worked out, so what a crop of a quarter-turned picture should hold still is
+  a design question and not a one-line change.
 - The Design ideas seal layout (`designRecommendations.ts`, two places) still asks `isSticker` alone, so a picture
   that has the Sticker look is not counted as a seal there. Whether it should be is a product call that was not made
   here.
@@ -295,3 +304,23 @@ can be reverted alone.
     two texts are one colour), and the field's wiring — one `HexField`, handed the panel's own `pick` so a typed colour
     is a recent colour like any other; blur and Enter end an edit and apply only what is unapplied; a colour that
     arrives ends one; Escape.
+
+- **A side-handle crop dragged a turned picture along with the edge.** Found by merging master's crop-from-the-sides
+  with the flip fix above: neither existed on the other's side, and together they disagreed. `croppedImage` freezes
+  the picture's painted rectangle and moves the frame over it, but it solved for the *unturned* rectangle, and a
+  turned picture is mirrored about the middle of its frame — the middle a crop moves. Measured in Chromium on the
+  merged tree with real mouse drags on a pink square on white (the pink pixels' centre, read from two identical
+  screenshots in a row): dragging an edge in by a fifth of the frame moved the picture 33 or 34 px with it, for
+  every edge on a turned axis — left and right for Flip H, top and bottom for Flip V, all four for both — and not at
+  all for an unturned picture. That is 8 of the 16 crops.
+  - **The solver measures the picture where it is seen.** The rectangle is mirrored about the frame's middle on each
+    turned axis before the window is clamped to it and before the stay-still rule is applied, and the seen position
+    is turned back into the stored slide (`panX` and `panY`, which mean what they always meant). An unturned picture
+    takes the same path with the same numbers; no field is written that was not written before.
+  - **What it changes in saved documents.** Nothing that is stored. It changes what a crop gesture on a turned
+    picture writes from now on.
+  - **Held by** `check:flip` (*Cropping a turned picture*): for three pictures — filled, zoomed and slid, and a
+    drawing kept whole — in every flip state, in and out, on all four sides, the picture as seen is where it was,
+    the window stays on it, and an edge pulled far out stops at the picture's seen edge; 22 of its checks fail
+    against master's solver. And by a browser suite of 69 checks, 61 of which pass and 8 of which fail against
+    master's solver (the 8 above), and all 69 with the fix.

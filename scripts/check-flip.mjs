@@ -14,6 +14,8 @@
  * mirrored to land where the export — whose canvas shadow offset ignores the transform — already puts them.
  *
  * The buttons that write a flip are held here too: each wears the glyph that draws its own mirror (see "The buttons", below).
+ * So is the one place a flip meets the side-handle crop: the picture a person sees has to stay where it is while the frame's
+ * edge moves over it (see "Cropping a turned picture", below).
  *
  * This gate pins that structure and the arithmetic under it. What it cannot do is look at pixels, which is how the
  * bug was found and how the fix was proved: a lopsided test picture, flipped on screen and in the export, compared
@@ -23,6 +25,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { flipsWholeElement, imageContentRect, panFromDrag } from '../src/utils/imageFrame.ts';
+import { cropFrame, croppedImage } from '../src/utils/imageCrop.ts';
 import { STICKER_SHEEN_ANGLE, mirroredGradientAngle, stickerShadowDrop } from '../src/utils/stickerStyle.ts';
 
 let failures = 0;
@@ -167,6 +170,94 @@ check(
       `moved ${(after.x - before.x).toFixed(1)}, ${(after.y - before.y).toFixed(1)}`
     );
   }
+}
+
+// ── Cropping a turned picture ──────────────────────────────────────────────────────────────────────────
+// A side-handle crop freezes the picture and moves the frame over it. A turned picture is mirrored about the middle of the frame,
+// and the crop moves the frame — so the middle moves, and a crop that solved for the picture *unturned* kept that one still and let
+// the one on the screen slide a fifth of the frame's width along with the edge (measured in a browser, on every turned axis). The
+// maths below is the browser's, written down: where the picture is SEEN, in page px, before and after.
+{
+  const natural = { photo: { width: 4000, height: 2000 }, square: { width: 1000, height: 1000 } };
+  const pictures = [
+    ['a photo, fitted to fill', { x: 100, y: 100, width: 300, height: 200, objectFit: 'cover', imageScale: 1, panX: 0, panY: 0 }, natural.photo],
+    ['a photo zoomed 1.8× and slid off-centre', { x: 100, y: 100, width: 300, height: 200, objectFit: 'cover', imageScale: 1.8, panX: 20, panY: -15 }, natural.photo],
+    ['a drawing kept whole, zoomed 1.5× and slid', { x: 40, y: 60, width: 300, height: 200, objectFit: 'contain', imageScale: 1.5, panX: 10, panY: -10 }, natural.square],
+  ];
+  const states = [[false, false, 'unturned'], [true, false, 'turned left-right'], [false, true, 'turned top-bottom'], [true, true, 'turned both ways']];
+  /** Where the picture is seen on the page: its rectangle in the frame, mirrored about the frame's middle on each turned axis. */
+  const seenOnPage = (el, size) => {
+    const r = imageContentRect({ width: el.width, height: el.height }, size, { fit: el.objectFit, scale: el.imageScale }, { panX: el.panX, panY: el.panY });
+    return {
+      left: el.flipH ? el.x + el.width - r.left - r.width : el.x + r.left,
+      top: el.flipV ? el.y + el.height - r.top - r.height : el.y + r.top,
+      width: r.width,
+      height: r.height,
+    };
+  };
+  const crop = (el, side, delta, size) => {
+    const frame = cropFrame({ x: el.x, y: el.y, width: el.width, height: el.height }, side, delta);
+    return { ...el, ...croppedImage(el, frame, side, size) };
+  };
+  const SIDES = ['e', 'w', 's', 'n'];
+  // In: the edge moves toward the middle. Out: it moves away — far enough to meet the picture's own edge, where the window stops.
+  const DRAGS = [['in', { e: -60, w: 60, s: -50, n: 50 }], ['out', { e: 90, w: -90, s: 70, n: -70 }]];
+  for (const [what, base, size] of pictures) {
+    for (const [flipH, flipV, how] of states) {
+      for (const [direction, deltas] of DRAGS) {
+        let worstMove = 0;
+        let worstWhere = '';
+        let overrun = 0;
+        for (const side of SIDES) {
+          const el = { type: 'image', id: 'p', ...base, flipH, flipV };
+          const before = seenOnPage(el, size);
+          const after = crop(el, side, deltas[side], size);
+          const seen = seenOnPage(after, size);
+          const moved = Math.max(Math.abs(seen.left - before.left), Math.abs(seen.top - before.top), Math.abs(seen.width - before.width), Math.abs(seen.height - before.height));
+          if (moved > worstMove) { worstMove = moved; worstWhere = side; }
+          // The window may not run past the picture it is a window onto (a pixel of slack for the whole-px frame).
+          overrun = Math.max(overrun, seen.left - after.x, after.x + after.width - (seen.left + seen.width), seen.top - after.y, after.y + after.height - (seen.top + seen.height));
+        }
+        check(
+          `cropping ${what}, ${how}, ${direction === 'in' ? 'inward' : 'outward'}: the picture seen on the page stays where it is`,
+          worstMove < 0.25,
+          `the ${worstWhere} side moved it ${worstMove.toFixed(2)} px`
+        );
+        check(
+          `cropping ${what}, ${how}, ${direction === 'in' ? 'inward' : 'outward'}: the window stays on the picture`,
+          overrun <= 1,
+          `ran ${overrun.toFixed(2)} px past it`
+        );
+      }
+    }
+  }
+  // The window stops at the picture's seen edge. Pull each side out far past it: the edge that moved must end on the picture's
+  // own edge as it is seen — the right edge of a picture turned left-right is where its *left* edge was drawn.
+  for (const [what, base, size] of pictures.slice(1)) {
+    for (const [flipH, flipV, how] of states) {
+      const el = { type: 'image', id: 'p', ...base, flipH, flipV };
+      const seen = seenOnPage(el, size);
+      const ends = { e: (c) => c.x + c.width, w: (c) => c.x, s: (c) => c.y + c.height, n: (c) => c.y };
+      const edge = { e: seen.left + seen.width, w: seen.left, s: seen.top + seen.height, n: seen.top };
+      // A side with no picture beyond the frame has nowhere to go; the window just stays (checked above by "stays on the picture").
+      const room = { e: edge.e - (el.x + el.width), w: el.x - edge.w, s: edge.s - (el.y + el.height), n: el.y - edge.n };
+      const wrong = SIDES.filter((side) => room[side] > 2).map((side) => {
+        const out = crop(el, side, side === 'e' || side === 's' ? 5000 : -5000, size);
+        return { side, got: ends[side](out), want: edge[side] };
+      }).filter((r) => Math.abs(r.got - r.want) > 1);
+      check(
+        `pulled far out, ${what}, ${how}: each window stops at the picture's seen edge`,
+        wrong.length === 0 && SIDES.some((side) => room[side] > 2),
+        wrong.map((r) => `${r.side} ends ${r.got.toFixed(1)}, the picture ${r.want.toFixed(1)}`).join(' · ') || 'no side had picture to reveal, so nothing was tested'
+      );
+    }
+  }
+  const crops = code(read('src/utils/imageCrop.ts'));
+  check(
+    'the crop solver reads the picture\'s flip',
+    /\bflipH\b/.test(crops) && /\bflipV\b/.test(crops),
+    'a solver that never hears of a flip solves for the unturned picture'
+  );
 }
 
 // ── Documents that carry a flip ──────────────────────────────────────────────────────────────────────────────
