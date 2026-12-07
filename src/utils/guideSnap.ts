@@ -161,3 +161,31 @@ export function isInsidePage(
 ): boolean {
   return value >= -epsilon && value <= pageSize + epsilon;
 }
+
+/**
+ * Whether the pointer is over a ruler strip.
+ *
+ * This is the cancel/delete zone in Publisher's model: a guide is created by pulling it *out of* the ruler
+ * and released *back into* it when you want to abandon it. The page's far edge is not the boundary — you
+ * may position a guide anywhere on the pasteboard, which is why the zone is the ruler and not the sheet.
+ *
+ * Hit-tested against the strips' own rectangles rather than a coordinate, because that is the thing the
+ * user is actually pointing at, and it stays correct through zoom, scroll and both view modes.
+ */
+export function isOverRuler(clientX: number, clientY: number, tolerance = 6): boolean {
+  if (typeof document === 'undefined') return false;
+  const strips = document.querySelectorAll('[data-ruler-strip]');
+  for (const strip of Array.from(strips)) {
+    const rect = strip.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) continue;
+    if (
+      clientX >= rect.left - tolerance &&
+      clientX <= rect.right + tolerance &&
+      clientY >= rect.top - tolerance &&
+      clientY <= rect.bottom + tolerance
+    ) {
+      return true;
+    }
+  }
+  return false;
+}

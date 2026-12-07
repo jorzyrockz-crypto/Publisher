@@ -1,6 +1,6 @@
 import React from 'react';
 import { beginGuideGesture } from '../../utils/guideGesture';
-import { isInsidePage, type GuideSnapInput } from '../../utils/guideSnap';
+import { isOverRuler, type GuideSnapInput } from '../../utils/guideSnap';
 
 /** The default for a caller that has no snap context — an isolated ruler in a test or a preview. */
 const emptyGuideSnap = () => ({}) as Omit<
@@ -354,15 +354,18 @@ function beginGuideDrag(
     zoom,
     pageSize,
     pagePositionAt: (e) => toDesign(axis === 'x' ? e.clientX : e.clientY),
-    // Outside the page means off the sheet's own extent — the rule is the same as the canvas's.
-    isOutsidePage: (e) => {
-      const value = toDesign(axis === 'x' ? e.clientX : e.clientY);
-      return !isInsidePage(value, pageSize);
-    },
+    /*
+     * The cancel zone is the ruler you pulled from, not the page's edge.
+     *
+     * A guide dragged out of the top ruler is abandoned by dragging it *back onto* that ruler — Publisher's
+     * model, and the one that lets a guide sit anywhere on the pasteboard rather than only over the sheet.
+     * A press begins inside the strip, so this reads false until the pointer has left and returned.
+     */
+    isOutsidePage: (e) => isOverRuler(e.clientX, e.clientY, 0),
     snap,
     onDraft: (position, outside) => onGuideDraft?.(position, outside),
     onCommit: (position) => onAddGuide(position),
-    // Released off the paper: creating is cancelled. Nothing is added and nothing is recorded.
+    // Released back on the ruler: creating is cancelled. Nothing is added and nothing is recorded.
     onOutside: () => onGuideDraft?.(null, false),
     onCancel: () => onGuideDraft?.(null, false),
   });

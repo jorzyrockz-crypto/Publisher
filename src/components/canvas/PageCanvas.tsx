@@ -5,7 +5,7 @@ import { ContextMenu, type ContextMenuState, type MenuItem } from './CanvasConte
 import { SelectionBox } from './SelectionBox';
 import { calculateSnap } from '../../utils/snapping';
 import { beginGuideGesture } from '../../utils/guideGesture';
-import { isInsidePage, type GuideSnapInput } from '../../utils/guideSnap';
+import { isOverRuler, type GuideSnapInput } from '../../utils/guideSnap';
 import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
 import { computeTarpapelMetrics, computeTarpapelSheetGeometry } from '../../utils/printUtils';
 import { pxPerInchFor } from '../../utils/printSize';
@@ -74,9 +74,10 @@ interface PageCanvasProps {
  *
  * Deleting is deliberately *not* double-click. A double-click on a 1 px line is far too easy to trigger while
  * aiming at it, and it was the only way to remove one. Now a guide can be selected (click it, or `Tab` to it)
- * and removed with `Delete`/`Backspace`, dragged off the page, or cleared in bulk from Overlays.
+ * and removed with `Delete`/`Backspace`, dragged back onto a ruler, or cleared in bulk from Overlays.
  */
-const GuideLine: React.FC<{
+/** Exported so the guide checks can drive the real component, not a stand-in. */
+export const GuideLine: React.FC<{
   guide: PageGuide;
   zoom: number;
   pageWidth: number;
@@ -136,11 +137,9 @@ const GuideLine: React.FC<{
       pageSize: axisSize,
       pagePositionAt: (e) =>
         (horizontal ? e.clientY - rect.top : e.clientX - rect.left) / (scale || 1),
-      isOutsidePage: (e) => {
-        const value = horizontal ? e.clientY - rect.top : e.clientX - rect.left;
-        const extent = horizontal ? rect.height : rect.width;
-        return !isInsidePage(value, extent, 0.5);
-      },
+      // The cancel zone is the ruler, not the sheet's edge: dragging a guide back onto a ruler deletes it,
+      // and a guide is otherwise free to sit on the pasteboard.
+      isOutsidePage: (e) => isOverRuler(e.clientX, e.clientY, 0),
       snap,
       onDraft: (position, isOutside) => {
         setOutside(isOutside);
@@ -153,10 +152,11 @@ const GuideLine: React.FC<{
         onDragEnd();
       },
       onOutside: () => {
-        // Released off the paper: the guide is deleted, and the whole thing is one undo step.
+        // Released back on a ruler: the guide is deleted, and the whole thing is one undo step. The
+        // snapshot taken by `beginInteraction` still holds the guide at `start`, so the delete's undo
+        // restores it where it was picked up without any extra write here.
         setDragging(false);
         setOutside(false);
-        onMove(guide.id, start, { transient: true });
         onDragEnd();
         onRemove(guide.id);
       },
@@ -209,7 +209,7 @@ const GuideLine: React.FC<{
         opacity: danger ? 0.55 : 1,
         touchAction: 'none',
       }}
-      title={`${Math.round(guide.position)} px · drag to move, drag off the page or press Delete to remove`}
+      title={`${Math.round(guide.position)} px · drag to move, drag onto a ruler or press Delete to remove`}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}
       onFocus={() => onSelect(guide.id)}

@@ -196,3 +196,50 @@ shape, so every saved document and every template is unaffected.
 - **(b) Do nothing** — Photoshop places nothing on a bare click; the gesture is always a drag.
 
 I lean (a) because it already works, it is tested, and losing it would be a regression for anyone using it now.
+
+## 9. Where the cancel zone actually is: the ruler, not the page edge
+
+The first pass drew the boundary at the page's edge — releasing off the sheet cancelled a create or deleted a
+move. That was wrong, and wrong in the direction that matters: it *forbade* the thing Publisher lets you do
+freely, which is park a guide on the pasteboard outside the paper, and it made the delete gesture depend on
+finding an edge the user was not aiming at.
+
+The cancel zone is the **ruler the guide came from**. Pull a guide out of the top ruler and it comes with you;
+put it back on any ruler and let go, and it is gone. Everything between the rulers is a valid place for a guide
+to sit, on the sheet or on the pasteboard beside it.
+
+Concretely:
+
+- `isOverRuler(clientX, clientY, tolerance)` hit-tests `[data-ruler-strip]` rectangles. The call sites pass a
+  **0 px tolerance**: a press begins *inside* the strip, so the predicate reads `false` at the start of every
+  gesture and only becomes true once the pointer has left and come back. With tolerance the gesture would be
+  cancelled the instant it began.
+- `Ruler.tsx` (creating) and `PageCanvas.tsx` (moving) both answer `outside` with that one function, so create
+  and move cannot disagree about where the zone is.
+- Geometry is hit-tested rather than computed from coordinates, so it survives zoom, scroll, and both view
+  modes without a second source of truth to drift.
+
+Two consequences worth stating, because they look like bugs until they are not:
+
+1. **A sub-threshold move that leaves the strip does not exist.** The strip is 20 px tall and a press starts
+   inside it, so the cheapest possible exit is ~2 px — exactly the threshold. The sharpest available test of
+   the 2 px rule is therefore a nudge that leaves the strip and lands *on* 2 px; a longer nudge (say 390 px down
+   to the canvas, which is what the first draft of the check did) tests nothing but the ruler rule.
+2. **The delete needs no extra write.** The snapshot taken by `beginInteraction` still holds the guide at its
+   start position, so the delete's single undo step restores it exactly where it was picked up. An earlier
+   `onMove(id, start)` before `onRemove` was dead code — it could be deleted with every check still green,
+   which is how it was found.
+
+### How it is proven now (`check:guides`, 65 checks)
+
+Three levels, because each can pass while the others lie:
+
+| level | what it proves | example |
+|---|---|---|
+| pure rule | the snapping maths, in **screen** px | raw 528 does not snap at zoom 1, snaps to centre at zoom 0.25 |
+| real components, recording callbacks | which branch a gesture takes | drag back onto the strip → `outside` flips, release removes rather than commits |
+| real `GuideLine` + real context | what the document looks like afterwards | one drag → one `undo()` puts the guide back where it started |
+
+Break-probes, each confirmed to fail its named check: threshold deleted · create ignores the ruler · move
+ignores the ruler · Escape records a step · Escape keeps the move's writes · move writes each pixel to history ·
+snap dropped from move · Alt bypass dropped · snap chain never reaches the config.

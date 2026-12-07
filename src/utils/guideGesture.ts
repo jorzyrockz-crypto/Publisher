@@ -7,7 +7,7 @@
  *
  * So the interaction is defined once here and both call sites supply only the things that differ: where the
  * pointer is measured from, and what committing means. Everything about *when* something happens — the 2 px
- * threshold, the page-boundary rule, Escape, one-history-entry — lives in this file.
+ * threshold, the outside-the-ruler rule, Escape, one-history-entry — lives in this file.
  */
 
 import { snapGuidePosition, isInsidePage, type GuideOrientation, type GuideSnapInput } from './guideSnap';
@@ -20,7 +20,12 @@ export interface GuideGestureConfig {
   pageSize: number;
   /** Pointer position → page px. The ruler and the canvas measure from different rectangles. */
   pagePositionAt: (e: MouseEvent | PointerEvent) => number;
-  /** Whether this event is outside the page — drives cancel-vs-create and move-vs-delete. */
+  /**
+   * Whether releasing here abandons the gesture — drives cancel-vs-create and move-vs-delete.
+   *
+   * Named for the page because that is what it meant originally; both call sites now answer "is the
+   * pointer over a ruler strip", which is Publisher's cancel zone.
+   */
   isOutsidePage: (e: MouseEvent | PointerEvent) => boolean;
   /** Everything else snapping needs; the live values are re-read on every move so a toggle applies mid-drag. */
   snap: () => Omit<GuideSnapInput, 'raw' | 'pageSize' | 'zoom' | 'orientation' | 'shift' | 'alt'>;

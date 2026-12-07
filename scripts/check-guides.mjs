@@ -1,9 +1,16 @@
 /**
  * Guide behaviour, driven through the real editor — every rule in the spec.
  *
- * The rules are one intended behaviour (create, move, snap, cancel, delete all obey the same page-boundary
+ * The rules are one intended behaviour (create, move, snap, cancel, delete all obey the same ruler-boundary
  * and history rules), so they are checked together: a gate that tested snapping in isolation would pass while
- * releasing outside the page still created a guide.
+ * releasing back onto the ruler still created a guide.
+ *
+ * Three levels, because each one can lie on its own:
+ *
+ *   - the pure rule (`snapGuidePosition`) — snapping maths, in screen px.
+ *   - the real components with recording callbacks — which branch a gesture takes.
+ *   - the real `GuideLine` against the real context — what the user ends up with: one drag, one undo step,
+ *     and Escape that leaves the document untouched.
  *
  *   npm run check:guides
  */
@@ -72,6 +79,7 @@ const { PublisherProvider, usePublisher } = await server.ssrLoadModule(
   '/src/context/PublisherContext.tsx'
 );
 const { HorizontalRuler } = await server.ssrLoadModule('/src/components/canvas/Ruler.tsx');
+const { GuideLine } = await server.ssrLoadModule('/src/components/canvas/PageCanvas.tsx');
 const { snapGuidePosition, GUIDE_SNAP_PX } = await server.ssrLoadModule('/src/utils/guideSnap.ts');
 
 const consoleErrors = [];
@@ -96,7 +104,10 @@ const Harness = () => {
   return React.createElement(
     'div',
     null,
-    React.createElement(HorizontalRuler, {
+    React.createElement(
+      'div',
+      { 'data-ruler-strip': 'horizontal', id: 'top-strip' },
+      React.createElement(HorizontalRuler, {
       trackLength: 1000,
       pageLength: PAGE_W,
       zoom: 1,
@@ -110,14 +121,81 @@ const Harness = () => {
       },
       // No bounds check here on purpose: the component must be the thing that refuses an outside release.
       // Re-checking in the harness would make this gate unable to see the bug it exists to catch.
-      onAddGuide: (pos) => probe.addGuide('horizontal', pos),
+        onAddGuide: (pos) => probe.addGuide('horizontal', pos),
+      })
+    )
+  );
+};
+
+/**
+ * One tree, one provider.
+ *
+ * Both hosts must share the project the checks mutate: a second `PublisherProvider` is a second document,
+ * and a drag inside it would be invisible to every assertion here.
+ */
+const root = createRoot(window.document.getElementById('root'));
+const App = () =>
+  React.createElement(
+    'div',
+    null,
+    React.createElement(Harness),
+    React.createElement(DocGuide)
+  );
+await act(async () => {
+  root.render(React.createElement(PublisherProvider, null, React.createElement(App)));
+});
+
+/**
+ * The real `GuideLine`, mounted on its own surface.
+ *
+ * Moving a guide is driven through this component rather than through context calls, because the thing
+ * under test is the *gesture* — pointer down, move back onto the ruler, release — and only the component
+ * reads the ruler hit-test. Driving `moveGuide` directly would skip exactly the line that decides between
+ * moving and deleting.
+ */
+const PAGE_PX = 816;
+let guideEvents = [];
+const GuideHost = () => {
+  const context = usePublisher();
+  const surface = React.useRef(null);
+  const [, force] = React.useState(0);
+  React.useEffect(() => {
+    if (surface.current) {
+      surface.current.getBoundingClientRect = () => ({
+        left: 0, top: 0, width: PAGE_PX, height: PAGE_PX * 2,
+        right: PAGE_PX, bottom: PAGE_PX * 2, x: 0, y: 0, toJSON() {},
+      });
+      force((n) => n + 1);
+    }
+  }, []);
+  return React.createElement(
+    'div',
+    { ref: surface, id: 'guide-surface', style: { position: 'relative', width: PAGE_PX, height: PAGE_PX * 2 } },
+    React.createElement(GuideLine, {
+      guide: { id: 'g-under-test', orientation: 'vertical', position: 300 },
+      zoom: 1,
+      pageWidth: PAGE_PX,
+      pageHeight: PAGE_PX * 2,
+      selected: false,
+      surfaceRef: surface,
+      snap: () => ({}),
+      onMove: (...args) => guideEvents.push(['move', ...args]),
+      onRemove: (id) => guideEvents.push(['remove', id]),
+      onSelect: () => {},
+      onDragStart: () => guideEvents.push(['start']),
+      onDragEnd: () => guideEvents.push(['end']),
+      onDragCancel: () => guideEvents.push(['cancel']),
     })
   );
 };
 
-const root = createRoot(window.document.getElementById('root'));
+const guideNode = () => window.document.querySelector('[data-guide-id="g-under-test"]');
+
+const guideHost = window.document.createElement('div');
+window.document.getElementById('root').appendChild(guideHost);
+const guideRoot = createRoot(guideHost);
 await act(async () => {
-  root.render(React.createElement(PublisherProvider, null, React.createElement(Harness)));
+  guideRoot.render(React.createElement(PublisherProvider, null, React.createElement(GuideHost)));
 });
 
 const guides = () => probe.project.pages[probe.project.activePageIndex].guides ?? [];
@@ -127,45 +205,112 @@ const clearAll = async () => {
   });
 };
 
-/** jsdom reports zero rects; pin the ruler's own measurement so page px are real. */
+/**
+ * jsdom reports every rect as zero, so both the ruler's own measurement and the strip hit-test are pinned.
+ * The strip is the cancel zone now, so its geometry is part of what is under test, not scenery.
+ */
+const strip = () => window.document.querySelector('[data-ruler-strip="horizontal"]');
 const track = () => window.document.querySelector('[data-ruler="horizontal"]');
-track().getBoundingClientRect = () => ({
-  left: 100, top: 0, width: 1000, height: 20, right: 1100, bottom: 20, x: 100, y: 0, toJSON() {},
-});
+
+const STRIP = { left: 100, top: 0, width: 1000, height: 20 };
+const pin = (node, r) => {
+  node.getBoundingClientRect = () => ({
+    ...r, right: r.left + r.width, bottom: r.top + r.height, x: r.left, y: r.top, toJSON() {},
+  });
+};
+pin(strip(), STRIP);
+pin(track(), STRIP);
+
+/** A point on the canvas, well clear of the ruler: below the strip. */
+const CANVAS_Y = 400;
 
 /** Ruler clientX → page px: (clientX − 100 − 40) / 1. */
 const clientFor = (pagePx) => 100 + ORIGIN + pagePx;
 
+/** Where a press lands: 1 px above the strip's bottom edge, so leaving the strip costs the least travel. */
+const PRESS_Y = STRIP.top + STRIP.height - 1;
+
+/** A press, inside the ruler. */
 const press = async (pagePx) => {
   await act(async () => {
     track().dispatchEvent(
       new window.MouseEvent('mousedown', {
         bubbles: true, cancelable: true, button: 0,
-        clientX: clientFor(pagePx), clientY: 10,
+        clientX: clientFor(pagePx), clientY: PRESS_Y,
       })
     );
   });
 };
+
+/**
+ * A move.
+ *
+ * `overRuler` puts the pointer back on the strip — the delete/cancel zone. Everything else is on the page,
+ * which is where a guide is committed.
+ */
 const moveTo = async (pagePx, opts = {}) => {
+  const y = opts.overRuler ? 10 : CANVAS_Y;
   await act(async () => {
     window.dispatchEvent(
       new window.MouseEvent('mousemove', {
-        bubbles: true, clientX: clientFor(pagePx), clientY: 10,
+        bubbles: true, clientX: clientFor(pagePx), clientY: y,
         shiftKey: Boolean(opts.shift), altKey: Boolean(opts.alt),
       })
     );
   });
 };
-const releaseAt = async (pagePx) => {
+
+const releaseAt = async (pagePx, opts = {}) => {
+  const y = opts.overRuler ? 10 : CANVAS_Y;
   await act(async () => {
     window.dispatchEvent(
-      new window.MouseEvent('mouseup', { bubbles: true, clientX: clientFor(pagePx), clientY: 10 })
+      new window.MouseEvent('mouseup', { bubbles: true, clientX: clientFor(pagePx), clientY: y })
     );
   });
 };
 const escape = async () => {
   await act(async () => {
     window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  });
+};
+
+/**
+ * A press and release with no movement at all — still inside the ruler.
+ *
+ * `createAt` cannot express this: it moves to the canvas, which is the point of the gesture. A click is a
+ * click because the pointer never leaves the strip.
+ */
+const clickAt = async (pagePx) => {
+  await press(pagePx);
+  await act(async () => {
+    window.dispatchEvent(
+      new window.MouseEvent('mouseup', { bubbles: true, clientX: clientFor(pagePx), clientY: 10 })
+    );
+  });
+};
+
+/**
+ * A nudge that leaves the ruler and lands exactly on the 2 px threshold.
+ *
+ * Ruler y spans 0–20 and a press must start inside it, so the cheapest possible exit is 2 px of travel —
+ * a sub-threshold move that *also* leaves the strip cannot exist. This is therefore the sharpest shape
+ * available: the pointer has left the cancel zone, so the ruler rule cannot account for the outcome, and
+ * only the threshold can. Remove the threshold and the release commits a guide.
+ */
+const nudgeOffRuler = async (pagePx) => {
+  // One pixel past the strip's bottom edge, on the same column: the pointer has left the cancel zone and
+  // moved 2 px, which is exactly the threshold. A longer nudge would test nothing.
+  const y = STRIP.top + STRIP.height + 1;
+  await press(pagePx);
+  await act(async () => {
+    window.dispatchEvent(
+      new window.MouseEvent('mousemove', { bubbles: true, clientX: clientFor(pagePx), clientY: y })
+    );
+  });
+  await act(async () => {
+    window.dispatchEvent(
+      new window.MouseEvent('mouseup', { bubbles: true, clientX: clientFor(pagePx), clientY: y })
+    );
   });
 };
 
@@ -244,50 +389,79 @@ const createAt = async (fromPx, toPx, opts = {}) => {
   );
 }
 
-// ─── 2. creating: inside creates, outside cancels ─────────────────────────────────────────────
+// ─── 2. creating: release off the ruler commits, release back on it cancels ──────────────────
 
 {
   await clearAll();
-  await createAt(300, 300);
+  check('the page starts with no guides for this section', guides().length === 0, `${guides().length}`);
+
+  await clickAt(300);
   check('a press with no movement creates nothing', guides().length === 0, `${guides().length} guides`);
 
   await createAt(300, 420);
-  check('a drag released inside the page creates one guide', guides().length === 1, `${guides().length}`);
+  check('a drag released off the ruler creates one guide', guides().length === 1, `${guides().length}`);
   check(
     'and it lands at the RELEASE point',
     guides()[0]?.position === 420,
     `position ${guides()[0]?.position}`
   );
 
+  // The draft follows the pointer from the first move — that is the whole gesture.
   await clearAll();
-  await createAt(300, -120);
+  await press(200);
+  await moveTo(260);
+  const first = draft;
+  await moveTo(340);
+  const second = draft;
   check(
-    'releasing LEFT of the page creates nothing',
+    'the guide follows the pointer immediately, live',
+    first === 260 && second === 340,
+    `moved to ${first}, then ${second}`
+  );
+  check('and is not in the document yet', guides().length === 0, `${guides().length} committed mid-drag`);
+  await releaseAt(340);
+  check('release commits it', guides()[0]?.position === 340, `${guides()[0]?.position}`);
+
+  // Back onto the ruler: creation is cancelled.
+  await clearAll();
+  await press(300);
+  await moveTo(420);
+  await moveTo(420, { overRuler: true });
+  check('over the ruler the draft is marked for cancellation', draftOutside === true, `outside=${draftOutside}`);
+  await releaseAt(420, { overRuler: true });
+  check('releasing back on the ruler creates nothing', guides().length === 0, `${guides().length} guides`);
+
+  // Under the threshold: a sub-pixel twitch that stays on the ruler.
+  await clearAll();
+  await press(300);
+  await act(async () => {
+    window.dispatchEvent(
+      new window.MouseEvent('mousemove', { bubbles: true, clientX: clientFor(300) + 1, clientY: PRESS_Y })
+    );
+  });
+  await act(async () => {
+    window.dispatchEvent(
+      new window.MouseEvent('mouseup', { bubbles: true, clientX: clientFor(300) + 1, clientY: PRESS_Y })
+    );
+  });
+  check('a one-pixel twitch is a click — nothing created', guides().length === 0, `${guides().length}`);
+
+  // At the threshold, having left the strip: still a click.
+  await clearAll();
+  await nudgeOffRuler(300);
+  check(
+    'a 2 px nudge that has left the ruler is still a click — nothing created',
     guides().length === 0,
-    `${guides().length} guides`
+    `${guides().length}`
   );
 
-  await createAt(300, PAGE_W + 200);
-  check(
-    'releasing RIGHT of the page creates nothing',
-    guides().length === 0,
-    `${guides().length} guides`
-  );
-
-  const before = guides().length;
+  // Escape.
   await press(300);
   await moveTo(500);
   await escape();
   await releaseAt(500);
-  check('Escape while creating discards the draft', guides().length === before, `${guides().length}`);
-
-  // The draft tells the UI it is about to cancel.
-  await press(300);
-  await moveTo(-50);
-  check('the draft reports it is outside the page', draftOutside === true, `outside=${draftOutside}`);
-  await moveTo(400);
-  check('and reports back inside when the pointer returns', draftOutside === false, `outside=${draftOutside}`);
-  await escape();
+  check('Escape while creating adds nothing', guides().length === 0, `${guides().length}`);
+  check('and clears the draft', draft === null, `draft=${draft}`);
 }
 
 // ─── 3. creating: snapping, Shift and Alt ─────────────────────────────────────────────────────
@@ -436,6 +610,290 @@ const createAt = async (fromPx, toPx, opts = {}) => {
     probe.undo();
   });
   check('and deleting is one undo step', guides().some((g) => g.id === id), `${guides().length} back`);
+}
+
+// ─── 4b. moving a REAL guide: canvas moves it, the ruler deletes it ──────────────────────────
+
+{
+  const dragGuide = async (steps) => {
+    guideEvents = [];
+    const node = guideNode();
+    if (!node) return false;
+    await act(async () => {
+      node.dispatchEvent(
+        new window.MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 300, clientY: 500 })
+      );
+    });
+    for (const [x, y] of steps) {
+      await act(async () => {
+        window.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true, clientX: x, clientY: y }));
+      });
+    }
+    const [lastX, lastY] = steps[steps.length - 1];
+    await act(async () => {
+      window.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, clientX: lastX, clientY: lastY }));
+    });
+    return true;
+  };
+
+  const moves = () => guideEvents.filter((e) => e[0] === 'move');
+  const removed = () => guideEvents.filter((e) => e[0] === 'remove');
+
+  check('the real GuideLine mounted', Boolean(guideNode()), guideNode() ? 'found' : 'missing');
+
+  // Drag on the canvas: moves, transient, one end.
+  await dragGuide([[360, 500], [420, 500]]);
+  check(
+    'dragging a guide on the canvas moves it live',
+    moves().length >= 2 && moves().every((e) => e[3]?.transient === true),
+    `${moves().length} transient moves`
+  );
+  check(
+    'and it ends as one interaction (commit), not a delete',
+    guideEvents.some((e) => e[0] === 'end') && removed().length === 0,
+    `events: ${guideEvents.map((e) => e[0]).join(', ')}`
+  );
+
+  // Drag back onto the ruler: deleted.
+  await dragGuide([[360, 500], [300, 10]]);
+  check(
+    'dragging a guide back onto the ruler deletes it',
+    removed().length === 1 && removed()[0][1] === 'g-under-test',
+    `removed: ${JSON.stringify(removed())}`
+  );
+  check(
+    'and that delete is one undo step (one end, one remove)',
+    guideEvents.filter((e) => e[0] === 'end').length === 1 &&
+      guideEvents.filter((e) => e[0] === 'start').length === 1,
+    `starts ${guideEvents.filter((e) => e[0] === 'start').length}, ends ${guideEvents.filter((e) => e[0] === 'end').length}`
+  );
+
+  // Escape mid-move: cancelled, not ended, not removed.
+  await dragGuide([[360, 500], [420, 500]]);
+  guideEvents = [];
+  const node = guideNode();
+  await act(async () => {
+    node.dispatchEvent(
+      new window.MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 300, clientY: 500 })
+    );
+  });
+  await act(async () => {
+    window.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true, clientX: 500, clientY: 500 }));
+  });
+  await act(async () => {
+    window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  });
+  await act(async () => {
+    window.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, clientX: 500, clientY: 500 }));
+  });
+  check(
+    'Escape mid-move cancels rather than committing',
+    guideEvents.some((e) => e[0] === 'cancel') && !guideEvents.some((e) => e[0] === 'end'),
+    `events: ${guideEvents.map((e) => e[0]).join(', ')}`
+  );
+  check(
+    'and the guide is restored to where it started',
+    moves().some((e) => e[2] === 300),
+    `last move to ${moves()[moves().length - 1]?.[2]}`
+  );
+  check('and nothing was removed', removed().length === 0, `${removed().length}`);
+}
+
+/**
+ * A second guide, wired to the **real** context: its moves, deletes and cancels go through `moveGuide`,
+ * `beginInteraction` / `endInteraction` / `cancelInteraction` exactly as `PageCanvas` wires them.
+ *
+ * The host above proves the *gesture* branches correctly, but its callbacks are arrays. That is enough to
+ * see which branch ran and not enough to see what the user gets: whether one drag is one undo step, and
+ * whether Escape leaves the document untouched. That needs the document itself, so this one writes to it.
+ */
+let docEvents = [];
+let docSnap = {};
+export function DocGuide() {
+  const context = usePublisher();
+  const surface = React.useRef(null);
+  const [, force] = React.useState(0);
+  React.useEffect(() => {
+    if (surface.current) {
+      surface.current.getBoundingClientRect = () => ({
+        left: 0, top: 0, width: PAGE_W, height: PAGE_H,
+        right: PAGE_W, bottom: PAGE_H, x: 0, y: 0, toJSON() {},
+      });
+      force((n) => n + 1);
+    }
+  }, []);
+  // The page has at most one guide during these checks, so it is *the* guide: seeded through the real
+  // `addGuide`, which is the only way to get a guide the real context will let a drag write to.
+  const page = context.project.pages[context.project.activePageIndex];
+  const guide = (page.guides ?? [])[0];
+  if (!guide) return null;
+  return React.createElement(
+    'div',
+    { ref: surface, id: 'guide-surface-real', style: { position: 'relative', width: PAGE_W, height: PAGE_H } },
+    React.createElement(GuideLine, {
+      guide: { id: guide.id, orientation: guide.orientation, position: guide.position },
+      zoom: 1,
+      pageWidth: PAGE_W,
+      pageHeight: PAGE_H,
+      selected: false,
+      surfaceRef: surface,
+      // Reads a live config, exactly as the editor does, so a snap target can be introduced mid-drag.
+      snap: () => docSnap,
+      onMove: (id, pos, options) => {
+        docEvents.push(['move', pos, options?.transient === true]);
+        context.moveGuide(id, pos, options);
+      },
+      onRemove: (id) => {
+        docEvents.push(['remove', id]);
+        context.removeGuide(id);
+      },
+      onSelect: () => {},
+      onDragStart: () => {
+        docEvents.push(['start']);
+        context.beginInteraction();
+      },
+      onDragEnd: () => {
+        docEvents.push(['end']);
+        context.endInteraction();
+      },
+      onDragCancel: () => {
+        docEvents.push(['cancel']);
+        context.cancelInteraction();
+      },
+    })
+  );
+};
+
+const docGuideNode = () => window.document.querySelector('#guide-surface-real [data-guide-id]');
+
+// ─── 4c. the same gestures against the real document: one drag, one undo ──────────────────────
+
+{
+  /**
+   * Drive the real guide against the real project.
+   *
+   * Every move here goes through `moveGuide`, so `undo()` is the actual history, not a counter.
+   */
+  const dragReal = async (steps, { escapeAt = null } = {}) => {
+    docEvents = [];
+    const node = docGuideNode();
+    if (!node) return;
+    await act(async () => {
+      node.dispatchEvent(
+        new window.MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 300, clientY: 500 })
+      );
+    });
+    for (const [i, step] of steps.entries()) {
+      const [x, y, mods = {}] = step;
+      await act(async () => {
+        window.dispatchEvent(
+          new window.MouseEvent('mousemove', {
+            bubbles: true, clientX: x, clientY: y,
+            altKey: Boolean(mods.alt), shiftKey: Boolean(mods.shift),
+          })
+        );
+      });
+      if (escapeAt !== null && i === escapeAt) {
+        await act(async () => {
+          window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        });
+      }
+    }
+    const [lastX, lastY] = steps[steps.length - 1];
+    await act(async () => {
+      window.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, clientX: lastX, clientY: lastY }));
+    });
+  };
+
+  const realGuide = () => guides()[0];
+  const undo = async () => {
+    await act(async () => probe.undo());
+  };
+
+  const seed = async () => {
+    await act(async () => {
+      await clearAll();
+    });
+    await act(async () => {
+      probe.addGuide('vertical', 300);
+    });
+      };
+
+  // A drag on the canvas: the position changes, and one undo takes all of it back.
+  await seed();
+  await dragReal([[360, 500], [420, 500], [460, 500]]);
+  check(
+    'a real guide drag lands where it was released',
+    realGuide()?.position === 460,
+    `position ${realGuide()?.position}`
+  );
+  check(
+    'every intermediate move of a drag is transient — no history per pixel',
+    docEvents.filter((e) => e[0] === 'move').length >= 2 &&
+      docEvents.filter((e) => e[0] === 'move').every((e) => e[2] === true),
+    `${docEvents.filter((e) => e[0] === 'move').length} live moves`
+  );
+  await undo();
+  check(
+    'one undo reverts the whole drag, not one pixel of it',
+    realGuide()?.position === 300,
+    `after undo: ${realGuide()?.position}`
+  );
+
+  // Drag back onto the ruler: the guide is deleted, one undo step. The pointer ends well away from 300,
+  // so "restored where it started" cannot be satisfied by the drag simply having gone nowhere.
+  await seed();
+  await dragReal([[360, 500], [420, 500], [480, 10]]);
+  check('dragging a real guide onto the ruler deletes it', realGuide() === undefined, `${guides().length} guides`);
+  await undo();
+  check(
+    'and one undo brings it back, whole',
+    realGuide()?.position === 300,
+    `${realGuide() ? realGuide().position : 'missing'}`
+  );
+
+  // Escape mid-move: the document is untouched and no step was recorded.
+  await seed();
+  await dragReal([[360, 500], [420, 500], [500, 500]], { escapeAt: 2 });
+  check(
+    'Escape mid-move leaves the guide where it started',
+    realGuide()?.position === 300,
+    `position ${realGuide()?.position}`
+  );
+  await undo();
+  check(
+    'and Escape recorded nothing — the next undo removes the guide itself',
+    realGuide() === undefined,
+    `${guides().length} guides after undo`
+  );
+
+  // Snapping applies to a *move*, not only to a create: the drag lands near a grid line and the guide
+  // commits onto it. The snap is solved against the live config read on each move.
+  await seed();
+  docSnap = { margins: [], otherGuides: [], gridStep: 48 };
+  await dragReal([[360, 500], [478, 500]]); // 480 is 10 × 48, inside the 6 px threshold
+  check(
+    'a real guide drag snaps to a grid line',
+    realGuide()?.position === 480,
+    `${realGuide()?.position} (grid step 48, dragged to 478)`
+  );
+  docSnap = {};
+
+  // Alt during a move kills the snap, in the middle of the drag rather than only at the start.
+  await seed();
+  docSnap = { margins: [PAGE_W / 2], otherGuides: [], gridStep: null };
+  await dragReal([[360, 500], [412, 500], [412, 500, { alt: true }]]);
+  check(
+    'Alt during a real move bypasses the snap',
+    realGuide()?.position === 412,
+    `${realGuide()?.position} (would snap to ${PAGE_W / 2})`
+  );
+  docSnap = {};
+
+  await seed();
+  await act(async () => {
+    probe.clearGuides();
+  });
 }
 
 // ─── 5. clear all, atomic ─────────────────────────────────────────────────────────────────────
