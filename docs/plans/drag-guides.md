@@ -1,7 +1,35 @@
 # Guides you can drag, like Photoshop
 
-`/plan` — nothing built. Short answer to the question: **you can already create a guide, but you cannot drag
-one.** The gap is narrower than "add guides", and one part of it is a genuine bug.
+`/plan` — **built and normalised** (`c3cc5da` for the drag, `a196149` for the rule set below). Short answer to
+the original question: **you could already create a guide, but you could not drag one.**
+
+## What the normalisation changed (later work)
+
+The first pass left two rules inconsistent — no snapping while moving, and no boundary check on create. The
+spec that followed asked for one rule everywhere, and the root cause was structural: creating and moving were
+two implementations of the same interaction. They are now one (`utils/guideGesture.ts` + `utils/guideSnap.ts`),
+with the boundary, threshold, Escape and history rules living in a single place.
+
+- **Boundary**: a guide may only exist in `[0, pageSize]`; release outside cancels a create or deletes a move.
+- **Cancel**: new `cancelInteraction` restores without recording. Escape works on create *and* move.
+- **Snap**: centre and margins, then guides, then grid; thresholds in screen px (`6 / zoom`).
+- **Modifiers**: Shift → clean ruler increments, Alt → bypass everything, both still clamped.
+- **Delete**: no double-click; select (click or Tab) + `Delete`/`Backspace`, drag off the page, or clear all.
+- **Visuals**: `ns-resize`/`ew-resize` cursors, readout on hover *and* while dragging, red tint when a release
+  would delete.
+
+`check:guides` went 19 → 43 checks, and each rule was proven by breaking it (removing the clamp, making the
+threshold zoom-independent, dropping Alt, restoring solve-on-release).
+
+### Two bugs found while testing, both in shipped code
+
+1. The release re-solved the position, so the modifier state on `mouseup` decided a drag that had already been
+   shown — releasing Alt rewrote 410 to 408. The release now commits what the draft displayed.
+2. `otherGuides` was dereferenced unconditionally, so a caller with no snap context threw.
+
+---
+
+## The original investigation
 
 Written against `44b808f`.
 
