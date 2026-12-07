@@ -189,22 +189,10 @@ the registry and the code cannot drift apart silently.
   move loses nothing, and the Effects card makes no promise about room. `docs/text-box-growth.md` calls `projectTextGeometry` the
   single funnel; for this path it is not. The fix is small and has not been made: run it over the page's
   elements in the non-transient branches of `updateElement` and `updateElementsBatch`.
-- **Flip does nothing to an image.** Flip H and Flip V — on the canvas bar, in the Inspector's common block and in
-  the sticker panel's Peel card — write `flipH` / `flipV`, and neither the screen nor the export shows it, for a
-  picture or a sticker. `ElementRenderer` mirrors the whole element and then mirrors the image inside it, and the
-  exporter does the same (`ctx.scale` for the element, then again in `drawImageElement`), so the two cancel.
-  Measured: an image drawn with `flipH`, `flipV` or both is pixel-identical to the same image unflipped through
-  `renderPageModelToCanvas`, and on the page the `<img>` carries `scaleX(-1)` inside a wrapper that also carries
-  `scale(-1, 1)`. The drag-to-pan code (`panFromDrag`) already assumes the image alone is mirrored, which is what a
-  fix would restore: skip the wrapper's flip for images in both renderers. Tried on a scratch copy of the code
-  before this step: a lopsided test image then mirrors in the export (a picture and a sticker, each of flipH, flipV
-  and both) and, for a sticker, on the page. It has not been made in the repository, because it also changes how
-  every image that already carries a stray `flipH` in a saved document looks, and one template — the slideshow
-  cover's corner ornament, a top-left piece placed at the top-right — sets `flipH` on purpose, so it is drawn
-  unmirrored today. The flip buttons on the bar and in the Inspector also wear each other's pictures: lucide 1.x
-  kept `FlipHorizontal2` and `FlipVertical2` as aliases for the opposite glyphs (carets towards a horizontal axis
-  and towards a vertical one), so the left-right button draws a top-bottom mirror. The sticker panel's pair names
-  the glyphs for what they draw, and `check:sticker-panel` reads the icon data to hold them to it; the bar's and the
+- **The flip buttons on the bar and in the Inspector wear each other's pictures.** lucide 1.x kept
+  `FlipHorizontal2` and `FlipVertical2` as aliases for the opposite glyphs (carets towards a horizontal axis and
+  towards a vertical one), so the left-right button draws a top-bottom mirror. The sticker panel's pair names the
+  glyphs for what they draw, and `check:sticker-panel` reads the icon data to hold them to it; the bar's and the
   Inspector's are two lines each and have not been touched.
 - **A glossy sticker prints as a matte one.** The sheen is an overlay in `ElementRenderer`; `canvasRenderer.ts` has
   no path for it, so a PNG or a PDF carries none. The Inspector's card had the same gap, and the Finish card does
@@ -230,3 +218,42 @@ the registry and the code cannot drift apart silently.
 - The picture panel is 296 px wide, so its seven tone sliders are stacked, and five cards is a long scroll in a
   drawer. That is the honest cost of putting them on the left; if it feels long in use, the tone sliders are the
   block to fold behind one disclosure.
+
+## Fixed along the way
+
+Defects found while moving controls, measured before they were touched and fixed in a commit of their own, so each
+can be reverted alone.
+
+- **Flip H and Flip V did nothing to an image — on the canvas or in the export.** `ElementRenderer` mirrored the
+  whole element and then mirrored the `<img>` inside it, and the exporter did the same (`ctx.scale` for the
+  element, then again in `drawImageElement`), so the two cancelled. Measured through `renderPageModelToCanvas`, an
+  image drawn with `flipH`, `flipV` or both was pixel-identical to the same image unflipped, and on the page the
+  `<img>` carried `scaleX(-1)` inside a wrapper that also carried `scale(-1, 1)`. Every control that writes a flip
+  to a picture was affected: the bar, the Inspector, the sticker panel's Peel card, the school-clipart panel's
+  "flip for the other corners" and a collage slot's Flip. Dragging a flipped picture to reposition it also went
+  the wrong way — `panFromDrag` already assumed the picture alone was mirrored — and was measured doing so: with
+  Flip H on, a 20 px drag to the right slid the picture 20 px to the left.
+  - **One mirror per element.** An image turns itself, about the middle of its frame, and its frame, its drop
+    shadow and a polaroid's caption strip stay where they are; every other element is mirrored whole, as before.
+    `flipsWholeElement` in `imageFrame.ts` is the one question both renderers ask. A picture that is also turned a
+    quarter (the Picture panel's **Rotate**) is mirrored first and then turned, on the screen and in the export
+    alike — checked in pixels, because while the two mirrors cancelled, any difference in how the renderers
+    composed them could not show.
+  - **The light does not turn with the picture.** CSS applies a filter, and a gradient, in an element's own
+    coordinates *before* its transform: a soft-shadow `drop-shadow(0 5px)` on a `scaleY(-1)` image falls *above*
+    it (measured in Chromium, as it does on `rotate(180deg)`), while a canvas shadow offset ignores the transform, so
+    the export's falls below. The screen negates the offset for Flip V (`stickerShadowDrop`), so a flipped sticker is
+    lit from the same side in both. The Glossy sheen is a sibling layer that is masked by the sticker's own picture;
+    it was cut from the *unturned* picture and so hung over the corner a flipped picture had left. It is now turned
+    with the picture and painted at the mirrored angle (`mirroredGradientAngle`), so the light still comes from the
+    top-left and a flipped glossy sticker's highlight does not travel with it. The export still draws no sheen at
+    all (see *A glossy sticker prints as a matte one*, above).
+  - **What it changes in saved documents.** An image with `flipH` or `flipV` set now shows its content mirrored
+    (with both set, turned half way round) — it was drawn unchanged before — and its frame art and outer shadow stop
+    being mirrored. One shipped template flips on purpose — the Awards cover's corner ribbon, a top-left piece
+    placed at the top-right with `flipH` — and was drawn hanging from the left of its box; it now runs down the
+    right-hand edge, as intended (checked in the rendered slide). The school-clipart corners and a collage's flipped
+    slots now do what their panels say.
+  - **Held by** `check:flip`: which layer turns what (both renderers, the transform blocks pinned whole, including
+    the order of the turn and the mirror), the light's arithmetic, `panFromDrag` for every flip state, and that the
+    Awards corner is the only flip a template ships.

@@ -164,12 +164,17 @@ const host = read('src/components/workspace/ColourControlPanel.tsx');
 const drawer = read('src/components/workspace/DesignerEditPanel.tsx');
 const reveal = read('src/utils/revealDrawerCard.ts');
 
+/** Whether `source` imports every one of `names` from `module` — however the import is laid out across lines. */
+const importsFrom = (source, module, ...names) => {
+  const named = [...source.matchAll(/import \{([^}]*)\} from '([^']+)'/g)].find((m) => m[2] === module);
+  return Boolean(named) && names.every((name) => named[1].split(',').map((n) => n.trim()).includes(name));
+};
 check(
   'the screen renderer and the exporter both ask isStickerImage and paint from stickerPaint',
-  /import \{ isStickerImage, stickerPaint \} from '\.\.\/\.\.\/utils\/stickerStyle'/.test(screenRenderer) &&
+  importsFrom(screenRenderer, '../../utils/stickerStyle', 'isStickerImage', 'stickerPaint') &&
     /const isStickerMode = isStickerImage\(element\)/.test(screenRenderer) &&
     /stickerPaint\(element\)/.test(screenRenderer) &&
-    /import \{ isStickerImage, stickerPaint \} from '\.\/stickerStyle'/.test(exporter) &&
+    importsFrom(exporter, './stickerStyle', 'isStickerImage', 'stickerPaint') &&
     /const isStickerMode = isStickerImage\(el\)/.test(exporter) &&
     /stickerPaint\(el\)/.test(exporter)
 );

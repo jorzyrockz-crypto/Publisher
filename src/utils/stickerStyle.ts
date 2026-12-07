@@ -101,3 +101,34 @@ export const stickerOutlineColourPatch = (el: StickerFields, hex: string): Parti
   stickerOutlineColor: hex,
   ...(stickerPaint(el).outlineWidth <= 0 ? { stickerOutlineWidth: STICKER_DEFAULTS.outlineWidth } : {}),
 });
+
+/**
+ * The light does not turn when the picture does.
+ *
+ * The screen paints a sticker's soft shadow as a CSS `drop-shadow` on the very `<img>` that carries the picture's
+ * flip, and the Glossy sheen as a gradient on a layer that is turned with it. CSS applies a filter, or a gradient,
+ * in the element's own coordinates *before* the element's transform — measured in Chromium, a `drop-shadow(0 20px)`
+ * on a `scaleY(-1)` element lands above it, as it does on `rotate(180deg)`. Left alone, Flip V would carry the shadow
+ * from under the sticker to over it, and Flip H would make the sheen shine from the top-right.
+ *
+ * The exporter has no such problem: a canvas shadow offset is not transformed (measured: under `scale(1, -1)` a
+ * downward offset still falls down), and it paints no sheen. These put the screen where the export already is, so a
+ * flipped sticker is lit from the same place in both.
+ */
+
+/** Where the sheen's light comes from, as a CSS linear-gradient angle: the top-left, as the panel has always drawn it. */
+export const STICKER_SHEEN_ANGLE = 125;
+
+/** The offset, in px, to write into the sticker's soft `drop-shadow` so that it still falls down the page once the picture is flipped. */
+export const stickerShadowDrop = (distance: number, flipV?: boolean): number => (flipV ? -distance : distance);
+
+/**
+ * The gradient angle that looks like `angle` once the layer it is painted on has been mirrored. A mirror reverses the
+ * gradient's direction vector (sin a, −cos a) across its axis, and mirroring the layer again puts it back; so the
+ * angle to paint is the mirror of the angle to see: a left-right mirror turns a into −a, a top-bottom one into
+ * 180° − a, and both into a + 180°.
+ */
+export const mirroredGradientAngle = (angle: number, flipH?: boolean, flipV?: boolean): number => {
+  const turned = flipH && flipV ? angle + 180 : flipH ? -angle : flipV ? 180 - angle : angle;
+  return ((turned % 360) + 360) % 360;
+};

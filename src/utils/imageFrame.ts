@@ -284,6 +284,20 @@ export function panRoom(
   };
 }
 
+/**
+ * Which layer turns an element over when it is flipped.
+ *
+ * An image turns *itself*: the screen renderer mirrors the `<img>` and the exporter mirrors the picture, each about
+ * the centre of its frame. So the frame, its shadow, a polaroid's caption strip and an empty slot's "photo here"
+ * mark keep their place, and the pan gesture ({@link panFromDrag}) can undo the mirror for the picture alone.
+ * Every other element is mirrored whole, by the renderer that holds it.
+ *
+ * Both renderers ask this one question. An image mirrored by *both* layers is turned twice, which is not turned at
+ * all: for as long as the wrapper also flipped it, Flip H and Flip V on a picture changed nothing on screen or in
+ * the export (docs/edit-panel.md, "Fixed along the way").
+ */
+export const flipsWholeElement = (el: { type: string }): boolean => el.type !== 'image';
+
 export interface PanResult {
   panX: number;
   panY: number;

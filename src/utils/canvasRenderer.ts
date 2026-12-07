@@ -24,7 +24,7 @@ import {
 } from './textLayout';
 import { buildTextEffectPainter } from './textEffects';
 import { elementClipPath } from './shapeClip';
-import { IMAGE_MASK_POINTS, imageContentRect, imageFit, maskOutlinePath } from './imageFrame';
+import { IMAGE_MASK_POINTS, flipsWholeElement, imageContentRect, imageFit, maskOutlinePath } from './imageFrame';
 import { isStickerImage, stickerPaint } from './stickerStyle';
 import { placeholderFrameInk, placeholderOpening } from './placeholderCatalog';
 import { resolveWordArtPaint, wordArtShadowChain, wordArtSpec } from './wordArt';
@@ -1371,7 +1371,9 @@ export async function renderPageModelToCanvas(
     ctx.globalAlpha = el.opacity !== undefined ? el.opacity : 1;
     ctx.translate(el.x + el.width / 2, el.y + el.height / 2);
     if (el.rotation) ctx.rotate((el.rotation * Math.PI) / 180);
-    if (el.flipH || el.flipV) ctx.scale(el.flipH ? -1 : 1, el.flipV ? -1 : 1);
+    // An image turns its own picture inside its frame (drawImageElement), so the frame, shadow and caption strip stay
+    // put. Turning the whole element here as well would turn the picture twice, which is not at all.
+    if (flipsWholeElement(el) && (el.flipH || el.flipV)) ctx.scale(el.flipH ? -1 : 1, el.flipV ? -1 : 1);
     ctx.translate(-el.width / 2, -el.height / 2);
 
     // Text, tables, QR codes etc. have no clip of their own — honour the frame

@@ -1,0 +1,192 @@
+/**
+ * Flip H and Flip V on an image.
+ *
+ * For as long as the buttons have existed, neither turned a picture over — on the canvas or in the export. The
+ * screen renderer turned the whole element and then turned the `<img>` inside it; the exporter did the same in its
+ * main loop and again in `drawImageElement`. Two mirrors are none. Every image ever flipped was drawn the way it
+ * was before the click: a school clipart corner mirrored into the other three, a collage slot's Flip, and the
+ * Awards cover's top-right ribbon, which is a top-left piece placed at the right edge with `flipH`.
+ *
+ * The rule now is one layer per element. An image turns its **own picture** inside its frame (so the frame, its
+ * shadow, a polaroid's caption strip and an empty slot's "photo here" mark keep their place); every other element
+ * is turned whole. And the light does not turn with the picture: CSS applies a filter, or a gradient, in the
+ * element's own coordinates before its transform, so a sticker's soft shadow and Glossy sheen are painted
+ * mirrored to land where the export — whose canvas shadow offset ignores the transform — already puts them.
+ *
+ * This gate pins that structure and the arithmetic under it. What it cannot do is look at pixels, which is how the
+ * bug was found and how the fix was proved: a lopsided test picture, flipped on screen and in the export, compared
+ * quadrant by quadrant and against its own mirror.
+ *
+ *   npm run check:flip
+ */
+import { readFileSync, readdirSync } from 'node:fs';
+import { flipsWholeElement, imageContentRect, panFromDrag } from '../src/utils/imageFrame.ts';
+import { STICKER_SHEEN_ANGLE, mirroredGradientAngle, stickerShadowDrop } from '../src/utils/stickerStyle.ts';
+
+let failures = 0;
+let total = 0;
+const check = (name, condition, detail = '') => {
+  total += 1;
+  if (!condition) {
+    failures += 1;
+    console.log(`  FAIL  ${name}${detail ? ` — ${detail}` : ''}`);
+  }
+};
+const read = (p) => readFileSync(p, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+/** Source without its comments — for "this must not appear" checks, which would otherwise trip on an explanation that quotes the old code. */
+const code = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+/** The text of a top-level function, up to the next one. */
+const functionBody = (source, name) => {
+  const start = source.search(new RegExp(`(?:^|\\n)(?:export )?(?:async )?function ${name}\\b`));
+  if (start < 0) return '';
+  const next = source.slice(start + 10).search(/\n(?:export )?(?:async )?function \w/);
+  return next < 0 ? source.slice(start) : source.slice(start, start + 10 + next);
+};
+
+const screen = code(read('src/components/canvas/ElementRenderer.tsx'));
+const exporter = code(read('src/utils/canvasRenderer.ts'));
+
+// ── Who turns an element ─────────────────────────────────────────────────────────────────────────────────────
+const types = [...(read('src/types/publisher.ts').match(/export type ElementType = ([^;]+);/)?.[1] ?? '').matchAll(/'(\w+)'/g)].map((m) => m[1]);
+check('the element types are read from the type file', types.length >= 8 && types.includes('image') && types.includes('text'), types.join(', '));
+check('an image is not turned whole — it turns its own picture', flipsWholeElement({ type: 'image' }) === false);
+for (const type of types.filter((t) => t !== 'image')) {
+  check(`a ${type} is turned whole`, flipsWholeElement({ type }) === true);
+}
+
+check(
+  'the screen wrapper turns an element only when flipsWholeElement says so',
+  /const wholeFlip = flipsWholeElement\(element\);\s*const scaleX = wholeFlip && element\.flipH \? -1 : 1;\s*const scaleY = wholeFlip && element\.flipV \? -1 : 1;/.test(screen),
+  'an image mirrored by the wrapper as well as by its own <img> is turned twice, which is not at all'
+);
+check(
+  'the exporter turns the whole element only when flipsWholeElement says so',
+  /if \(flipsWholeElement\(el\) && \(el\.flipH \|\| el\.flipV\)\) ctx\.scale\(el\.flipH \? -1 : 1, el\.flipV \? -1 : 1\);/.test(exporter)
+);
+{
+  // Every mirror the exporter makes, by its arguments: a flip is any ctx.scale that names a flip flag or a -1.
+  const mirrors = [...exporter.matchAll(/ctx\.scale\(([^)]*)\)/g)].map((m) => m[1].replace(/\s+/g, ' ').trim()).filter((args) => /-1|flip/.test(args));
+  const FLIP = 'el.flipH ? -1 : 1, el.flipV ? -1 : 1';
+  check(
+    'the exporter has exactly two mirrors — the picture inside drawImageElement, then the whole-element one in the main loop',
+    JSON.stringify(mirrors) === JSON.stringify([FLIP, FLIP]),
+    mirrors.join(' | ') || 'none',
+  );
+  check(
+    'the main loop\'s transform is: move to the element\'s centre, turn it, mirror it unless it is an image, move back — and nothing else',
+    /ctx\.translate\(el\.x \+ el\.width \/ 2, el\.y \+ el\.height \/ 2\);\s*if \(el\.rotation\) ctx\.rotate\(\(el\.rotation \* Math\.PI\) \/ 180\);\s*if \(flipsWholeElement\(el\) && \(el\.flipH \|\| el\.flipV\)\) ctx\.scale\(el\.flipH \? -1 : 1, el\.flipV \? -1 : 1\);\s*ctx\.translate\(-el\.width \/ 2, -el\.height \/ 2\);/.test(exporter),
+    'a statement between the two translates is a transform an image would be given twice',
+  );
+  check(
+    'the picture is mirrored about the middle of its frame, after the picture\'s own turn is set up — the order the screen\'s `rotate(r) scaleX(-1)` has',
+    /if \(el\.imageRotation \|\| el\.flipH \|\| el\.flipV\) \{\s*ctx\.translate\(innerW \/ 2, innerH \/ 2\);\s*if \(el\.imageRotation\) ctx\.rotate\(\(el\.imageRotation \* Math\.PI\) \/ 180\);\s*if \(el\.flipH \|\| el\.flipV\) ctx\.scale\(el\.flipH \? -1 : 1, el\.flipV \? -1 : 1\);\s*ctx\.translate\(-innerW \/ 2, -innerH \/ 2\);\s*\}/.test(functionBody(exporter, 'drawImageElement')),
+    'the exporter would turn a picture one way and the screen another, which only shows once the picture is both turned and flipped',
+  );
+}
+check(
+  'the screen has one mirror of its own — the picture\'s, written once in pictureFlip — and the wrapper\'s scale is the only other turn',
+  (screen.match(/scaleX\(-1\)/g) ?? []).length === 1 && (screen.match(/scaleY\(-1\)/g) ?? []).length === 1 && !/scale\(-1|rotate[XY]\(180/.test(screen) &&
+    /transform: scaleX !== 1 \|\| scaleY !== 1 \? `scale\(\$\{scaleX\}, \$\{scaleY\}\)` : undefined,/.test(screen),
+  'a second mirror for images, however it is spelled, turns them twice'
+);
+check(
+  'the screen turns the picture itself, on its <img>',
+  /const pictureFlip = \[element\.flipH \? 'scaleX\(-1\)' : '', element\.flipV \? 'scaleY\(-1\)' : ''\]\.filter\(Boolean\)\.join\(' '\);/.test(screen) &&
+    /element\.imageRotation \? `rotate\(\$\{element\.imageRotation\}deg\)` : '',\s*pictureFlip,/.test(screen)
+);
+
+// ── The light ────────────────────────────────────────────────────────────────────────────────────────────────
+check(
+  'the soft shadow\'s offset is written through stickerShadowDrop, whichever finish casts it',
+  /drop-shadow\(0px \$\{stickerShadowDrop\(8, element\.flipV\)\}px 12px/.test(screen) &&
+    /drop-shadow\(0px \$\{stickerShadowDrop\(5, element\.flipV\)\}px 8px/.test(screen) &&
+    !/drop-shadow\(0px [58]px/.test(screen),
+  'a literal offset on the <img> that carries the flip falls over the sticker once it is flipped vertically'
+);
+check(
+  'the Glossy sheen is turned with the picture and painted at the mirrored angle',
+  /transform: pictureFlip \|\| undefined,/.test(screen) &&
+    /linear-gradient\(\$\{mirroredGradientAngle\(STICKER_SHEEN_ANGLE, element\.flipH, element\.flipV\)\}deg,/.test(screen) &&
+    !/linear-gradient\(125deg/.test(screen),
+  'a sheen cut from the unturned picture shines on the empty corner the picture left'
+);
+check(
+  'the export\'s soft-shadow offset stays in device space — the screen\'s compensation counts on it',
+  /ctx\.shadowOffsetY = finish === 'puffy' \? 8 : 5;/.test(exporter),
+  'a canvas shadow offset ignores the transform; making the exporter flip-aware as well would flip the shadow twice'
+);
+
+check('a vertical flip carries a downward offset to the top, so the offset is negated', stickerShadowDrop(5, true) === -5 && stickerShadowDrop(8, true) === -8);
+check('…and nothing else touches it', stickerShadowDrop(5) === 5 && stickerShadowDrop(8, false) === 8);
+check(
+  'the sheen\'s light comes from the top-left, as it always has',
+  STICKER_SHEEN_ANGLE === 125 && mirroredGradientAngle(STICKER_SHEEN_ANGLE) === 125,
+  String(STICKER_SHEEN_ANGLE)
+);
+check(
+  'the mirrored sheen angles are 235° for Flip H, 55° for Flip V and 305° for both',
+  mirroredGradientAngle(125, true, false) === 235 && mirroredGradientAngle(125, false, true) === 55 && mirroredGradientAngle(125, true, true) === 305
+);
+{
+  // A gradient at angle a runs along (sin a, −cos a). Mirrored across an axis, the painted angle must look like
+  // the wanted one: the mirror of the vector, for every angle, not just the one in use.
+  const direction = (deg) => [Math.sin((deg * Math.PI) / 180), -Math.cos((deg * Math.PI) / 180)];
+  let worst = 0;
+  for (let deg = 0; deg < 360; deg += 15) {
+    for (const [h, v] of [[true, false], [false, true], [true, true]]) {
+      const [x, y] = direction(deg);
+      const [gx, gy] = direction(mirroredGradientAngle(deg, h, v));
+      worst = Math.max(worst, Math.abs(gx - (h ? -x : x)), Math.abs(gy - (v ? -y : y)));
+    }
+  }
+  check('for every angle the painted gradient points where the mirror of the wanted one does', worst < 1e-9, `off by ${worst}`);
+}
+
+// ── The pan gesture was always written for a mirrored picture ────────────────────────────────────────────────
+{
+  // A picture twice the size of its box can slide. Drag it 9 px right and 6 px up: its centre, as the eye sees it
+  // (turned about the centre of the box), must move 9 right and 6 up whichever way it is flipped.
+  const box = { width: 100, height: 100 };
+  const natural = { width: 100, height: 100 };
+  const frame = { fit: 'contain', scale: 2 };
+  const seen = (pan, flipH, flipV) => {
+    const r = imageContentRect(box, natural, frame, pan);
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    return { x: flipH ? box.width - x : x, y: flipV ? box.height - y : y };
+  };
+  for (const [flipH, flipV, label] of [[false, false, 'unturned'], [true, false, 'flipped left-right'], [false, true, 'flipped top-bottom'], [true, true, 'flipped both ways']]) {
+    const pan = { panX: 10, panY: -8 };
+    const before = seen(pan, flipH, flipV);
+    const after = seen(panFromDrag(pan, { x: 9, y: -6 }, box, natural, { ...frame, flipH, flipV }), flipH, flipV);
+    check(
+      `dragging a ${label} picture moves it with the cursor`,
+      Math.abs(after.x - before.x - 9) < 0.5 && Math.abs(after.y - before.y + 6) < 0.5,
+      `moved ${(after.x - before.x).toFixed(1)}, ${(after.y - before.y).toFixed(1)}`
+    );
+  }
+}
+
+// ── Documents that carry a flip ──────────────────────────────────────────────────────────────────────────────
+// Now that a flip shows, a flip stored in a template shows too. Exactly one is shipped, on purpose.
+{
+  const stored = [];
+  for (const file of readdirSync('src/constants').filter((f) => f.endsWith('.ts'))) {
+    read(`src/constants/${file}`).split('\n').forEach((line, i) => {
+      if (/\bflip[HV]\s*:\s*true\b/.test(line)) stored.push(`${file}:${i + 1} ${line.trim()}`);
+    });
+  }
+  check(
+    'the only template picture shipped flipped is the Awards cover\'s corner ribbon — a top-left piece at the right edge',
+    stored.length === 1 && /slideshowTemplates\.ts/.test(stored[0]) && /aw-cover-corner/.test(stored[0]),
+    stored.join(' | ') || 'none found'
+  );
+}
+check(
+  'a collage slot\'s Flip reaches the placed picture, as the builder\'s preview shows it',
+  /flipH: slotState\.flipH,/.test(read('src/utils/collageBuild.ts')) && /slotState\.flipH \? 'scaleX\(-1\)' : ''/.test(read('src/components/modals/CollageModal.tsx')),
+  'the preview mirrored the photo while the placed picture was drawn unmirrored'
+);
+
+console.log(failures === 0 ? `All ${total} flip checks passed.` : `${failures} of ${total} flip checks failed.`);
+process.exitCode = failures === 0 ? 0 : 1;

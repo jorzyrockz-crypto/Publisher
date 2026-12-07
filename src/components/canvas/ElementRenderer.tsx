@@ -25,8 +25,14 @@ import {
 } from '../../utils/textLayout';
 import type { GlyphBox } from '../../utils/textLayout';
 import { buildTextEffectPainter } from '../../utils/textEffects';
-import { imageContentRect, imageFit, imageMaskClip, maskOutlinePath } from '../../utils/imageFrame';
-import { isStickerImage, stickerPaint } from '../../utils/stickerStyle';
+import { flipsWholeElement, imageContentRect, imageFit, imageMaskClip, maskOutlinePath } from '../../utils/imageFrame';
+import {
+  STICKER_SHEEN_ANGLE,
+  isStickerImage,
+  mirroredGradientAngle,
+  stickerPaint,
+  stickerShadowDrop,
+} from '../../utils/stickerStyle';
 import {
   placeholderInk,
   placeholderOpening,
@@ -125,8 +131,11 @@ export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
     }
   };
 
-  const scaleX = element.flipH ? -1 : 1;
-  const scaleY = element.flipV ? -1 : 1;
+  // An image turns its own picture (below, on the <img>), so its frame, shadow and caption strip stay put. Turning the
+  // whole element here as well would turn the picture twice, which is not at all.
+  const wholeFlip = flipsWholeElement(element);
+  const scaleX = wholeFlip && element.flipH ? -1 : 1;
+  const scaleY = wholeFlip && element.flipV ? -1 : 1;
 
   // Images and shapes clip themselves; everything else is framed here so the
   // clip means the same thing whatever is inside it.
@@ -1592,6 +1601,8 @@ const ImageRenderer: React.FC<{
   };
 
   const imgScale = element.imageScale || 1;
+  // The picture's own mirror — on the <img>, and on the sheen layer that shines on it.
+  const pictureFlip = [element.flipH ? 'scaleX(-1)' : '', element.flipV ? 'scaleY(-1)' : ''].filter(Boolean).join(' ');
   const panX = element.panX || 0;
   const panY = element.panY || 0;
   const natural = useImageAspect(element.src);
@@ -1676,9 +1687,9 @@ const ImageRenderer: React.FC<{
     if (finish === 'neon') {
       parts.push(`drop-shadow(0px 0px 10px ${glowColour})`, `drop-shadow(0px 0px 18px ${glowColour})`);
     } else if (finish === 'puffy') {
-      parts.push('drop-shadow(0px 8px 12px rgba(15,23,42,0.34))');
+      parts.push(`drop-shadow(0px ${stickerShadowDrop(8, element.flipV)}px 12px rgba(15,23,42,0.34))`);
     } else {
-      parts.push('drop-shadow(0px 5px 8px rgba(15,23,42,0.22))');
+      parts.push(`drop-shadow(0px ${stickerShadowDrop(5, element.flipV)}px 8px rgba(15,23,42,0.22))`);
     }
 
     return parts.join(' ');
@@ -1961,8 +1972,7 @@ const ImageRenderer: React.FC<{
                   [
                     !picture && imgScale !== 1 ? `scale(${imgScale})` : '',
                     element.imageRotation ? `rotate(${element.imageRotation}deg)` : '',
-                    element.flipH ? 'scaleX(-1)' : '',
-                    element.flipV ? 'scaleY(-1)' : '',
+                    pictureFlip,
                   ]
                     .filter(Boolean)
                     .join(' ') || undefined,
@@ -1976,8 +1986,10 @@ const ImageRenderer: React.FC<{
               <div
                 className="absolute inset-0 pointer-events-none"
                 style={{
-                  background:
-                    'linear-gradient(125deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.12) 32%, rgba(255,255,255,0) 48%)',
+                  // Turned with the picture, so the sheen stays on the die-cut shape it shines on. The light is the page's,
+                  // not the sticker's: the gradient is painted mirrored, so it still reads as coming from the top-left.
+                  transform: pictureFlip || undefined,
+                  background: `linear-gradient(${mirroredGradientAngle(STICKER_SHEEN_ANGLE, element.flipH, element.flipV)}deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.12) 32%, rgba(255,255,255,0) 48%)`,
                   WebkitMaskImage: `url(${element.src})`,
                   maskImage: `url(${element.src})`,
                   WebkitMaskSize: 'contain',
