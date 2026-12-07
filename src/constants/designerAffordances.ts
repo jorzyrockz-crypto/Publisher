@@ -129,7 +129,13 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     id: 'wordart',
     label: 'WordArt gallery and quick styles',
     surface: 'Left rail drawer',
-    designer: { file: 'src/components/workspace/DesignerToolRail.tsx', symbol: 'WORD_ART_STYLES' },
+    // The drawer used to map `WORD_ART_STYLES` itself and assemble its own preset write — the copy that
+    // kept the previous style's overrides. It now draws the shared grid and calls `wordArtPresetPatch`,
+    // so the affordance points at the control that actually exists rather than the array it replaced.
+    designer: {
+      file: 'src/components/workspace/DesignerToolRail.tsx',
+      symbol: 'WordArtPresetGrid',
+    },
     origin: 'HomeTab · WordArt Styles',
   },
   {
