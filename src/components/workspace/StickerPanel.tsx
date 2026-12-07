@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eraser, FlipHorizontal2, FlipVertical2, Loader2 } from 'lucide-react';
+import { CaretsToAxisDashedHorizontal, CaretsToAxisDashedVertical, Eraser, Loader2 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import { getBackdropColorUnder } from '../../utils/brandRebrand';
@@ -266,7 +266,7 @@ export const StickerPanel: React.FC<{ sticker: ImageElement }> = ({ sticker }) =
       </Card>
 
       <Card title="Finish">
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-2 gap-1">
           {STICKER_FINISHES.map((finish) => {
             const active = paint.finish === finish.id;
             return (
@@ -275,7 +275,7 @@ export const StickerPanel: React.FC<{ sticker: ImageElement }> = ({ sticker }) =
                 type="button"
                 aria-pressed={active}
                 onClick={() => patch({ stickerFinish: finish.id })}
-                className={`${CHIP(active)} truncate`}
+                className={CHIP(active)}
               >
                 {finish.label}
               </button>
@@ -311,6 +311,9 @@ export const StickerPanel: React.FC<{ sticker: ImageElement }> = ({ sticker }) =
             );
           })}
         </div>
+        {/* A mirror left to right is drawn across a vertical axis, so Flip H wears the vertical-axis glyph. In lucide 1.x
+            the old `FlipHorizontal2` / `FlipVertical2` names are aliases for the opposite pictures (carets to a
+            horizontal axis, and to a vertical one), so the glyphs are named for what they draw. */}
         <div className="grid grid-cols-2 gap-1">
           <button
             type="button"
@@ -319,7 +322,7 @@ export const StickerPanel: React.FC<{ sticker: ImageElement }> = ({ sticker }) =
             className={`${CHIP(Boolean(sticker.flipH))} flex items-center justify-center gap-1`}
             title="Flip left to right"
           >
-            <FlipHorizontal2 size={11} /> Flip H
+            <CaretsToAxisDashedVertical size={11} /> Flip H
           </button>
           <button
             type="button"
@@ -328,7 +331,7 @@ export const StickerPanel: React.FC<{ sticker: ImageElement }> = ({ sticker }) =
             className={`${CHIP(Boolean(sticker.flipV))} flex items-center justify-center gap-1`}
             title="Flip top to bottom"
           >
-            <FlipVertical2 size={11} /> Flip V
+            <CaretsToAxisDashedHorizontal size={11} /> Flip V
           </button>
         </div>
       </Card>

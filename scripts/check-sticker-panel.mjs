@@ -16,7 +16,7 @@
  *
  *   npm run check:sticker-panel
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import {
   STICKER_DEFAULTS,
   STICKER_FINISHES,
@@ -197,6 +197,49 @@ check(
   /import \{ isStickerImage \} from '\.\/stickerStyle'/.test(frame) && /isStickerImage\(el\)/.test(code(frame)) && !/=== 'sticker'/.test(code(frame))
 );
 
+// The test is spelled once, in `stickerStyle.ts`. It used to be spelled in eight places and the two that asked only
+// `isSticker` were the two a person meets first — the drawer and the bar — so this reads every source file rather
+// than the few it knows about: a ninth spelling, or a new reader of one flag, is exactly how it drifted.
+const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? walk(`${dir}/${entry.name}`) : /\.tsx?$/.test(entry.name) ? [`${dir}/${entry.name}`] : []
+  );
+const SOURCES = walk('src').map((file) => [file, code(read(file))]);
+const DEFINITION = 'src/utils/stickerStyle.ts';
+const BOTH_FLAGS = [/effectPreset\s*[!=]==\s*'sticker'/, /\bisSticker\s*\|\|/, /\|\|\s*[\w.()]*\.isSticker\b/, /[!=]==\s*'sticker'\s*\|\|/];
+const spelledOut = SOURCES.filter(([file, source]) => file !== DEFINITION && BOTH_FLAGS.some((pattern) => pattern.test(source)));
+check(
+  'no file but stickerStyle.ts spells out the sticker-mode test',
+  spelledOut.length === 0,
+  `${spelledOut.map(([file]) => file).join(', ')} — ask isStickerImage instead`
+);
+// The one place that reads the flag alone on purpose, and why. A short list: an entry is a decision someone has not made.
+const ONE_FLAG = {
+  'src/utils/designRecommendations.ts':
+    'the Design ideas seal layout asks `isSticker` alone, so a picture with the Sticker look is not counted as a seal — whether it should be is a product call',
+};
+const readsOneFlag = SOURCES.filter(([file, source]) => file !== DEFINITION && /\.isSticker\b/.test(source)).map(([file]) => file);
+check(
+  '…and nothing reads isSticker alone except what is listed here with its reason',
+  readsOneFlag.every((file) => file in ONE_FLAG),
+  `${readsOneFlag.filter((file) => !(file in ONE_FLAG)).join(', ')} — ask isStickerImage, or list the file in ONE_FLAG with why not`
+);
+check(
+  '…and every listed exception still reads it (a stale reason is a wrong reason)',
+  Object.keys(ONE_FLAG).every((file) => readsOneFlag.includes(file)),
+  Object.keys(ONE_FLAG).filter((file) => !readsOneFlag.includes(file)).join(', ')
+);
+check(
+  '…and that scan read the source tree (a scan that finds nothing proves nothing)',
+  SOURCES.length > 200 && SOURCES.some(([file]) => file === DEFINITION),
+  `${SOURCES.length} files`
+);
+check(
+  'the Inspector’s picture card and the template frame normaliser ask the same question as the renderers',
+  /isStickerImage\(selectedElement as ImageElement\)/.test(code(read('src/components/sidebar/PropertiesPanel.tsx'))) &&
+    /isStickerImage\(image\)/.test(code(read('src/utils/templateImageFrames.ts')))
+);
+
 // ── The drawer ───────────────────────────────────────────────────────────────────────────────────────────
 check(
   'the drawer splits a picture from a sticker with isStickerImage, not with one of its two flags',
@@ -239,6 +282,27 @@ check(
 check(
   'the panel has no colour popover — Smart Colour is how a drawer is coloured',
   !/<ColorInput/.test(code(panel)) && /openColourControl\(\{ kind: 'sticker'/.test(panel) && /openColourControl\(\{ kind: 'artwork'/.test(panel)
+);
+
+// Flip H mirrors across a vertical axis, Flip V across a horizontal one, and each button wears the glyph that draws
+// its own axis. lucide 1.x kept the old names (`FlipHorizontal2` / `FlipVertical2`) as aliases for the opposite
+// pictures, so the glyphs are asked for by what they draw and this reads the icon data to hold them to it: a
+// future release that moves a picture fails here instead of putting a left-right mirror on the top-bottom button.
+const iconPaths = async (name) =>
+  (await import(`../node_modules/lucide-react/dist/esm/icons/${name}.mjs`)).__iconData.node.map(([, attrs]) => attrs.d);
+const dashes = (paths) => paths.filter((d) => /^M[\d.]+ [\d.]+[hvHV]-?[\d.]+$/.test(d));
+const verticalAxis = dashes(await iconPaths('carets-to-axis-dashed-vertical'));
+const horizontalAxis = dashes(await iconPaths('carets-to-axis-dashed-horizontal'));
+check(
+  'the glyph named Vertical draws a vertical dashed axis and the one named Horizontal a horizontal one',
+  verticalAxis.length >= 3 && verticalAxis.every((d) => /v/i.test(d.slice(-8)) && /^M12 /.test(d)) &&
+    horizontalAxis.length >= 3 && horizontalAxis.every((d) => /h/i.test(d.slice(-8)) && / 12[hH]/.test(d)),
+  `${verticalAxis.join(' | ')}  /  ${horizontalAxis.join(' | ')}`
+);
+check(
+  'Flip H wears the vertical-axis glyph and Flip V the horizontal-axis one',
+  /<CaretsToAxisDashedVertical[^>]*\/>\s*Flip H/.test(panel) && /<CaretsToAxisDashedHorizontal[^>]*\/>\s*Flip V/.test(panel),
+  'a left-right mirror drawn as a top-bottom one is a button that looks wrong'
 );
 
 console.log(failures === 0 ? `All ${total} sticker-panel checks passed.` : `${failures} of ${total} sticker-panel checks failed.`);

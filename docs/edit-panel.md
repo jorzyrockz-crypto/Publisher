@@ -46,7 +46,7 @@ first, and every keystroke is an undo step. The arrows step and commit at once.
 
 ## The Inspector is now "Advanced"
 
-The legacy right-hand panel (about 2,900 lines, down from 5,376) still holds the long tail: the Character and Paragraph
+The legacy right-hand panel (about 2,500 lines, down from 5,376) still holds the long tail: the Character and Paragraph
 extras (case and OpenType, tab stops, drop cap, gradient fill), per-side margins, print checks, the page-cost readout. It is reachable from the drawer's footer
 (**Advanced**), and **Design ideas** sits beside it — both deliberate, neither automatic. Nothing in the Edit
 drawer opens the right panel on its own; a panel that follows the selection is a panel you have to close again
@@ -123,10 +123,10 @@ Inspector once its replacement is in and used:
    the entry chunk past its budget, so `PropertiesPanel` is now lazy — 5.1k lines that render nothing while the
    panel is closed. Entry went from 690 kB raw / 174 gzipped to 505 / 135, and the Inspector arrives when it is
    opened.
-10. **Done:** stickers → `StickerPanel`, mounted for a single picture the renderers treat as a sticker. Six cards.
-    **Sticker**: turn it back into a picture. **Die-cut outline**: None / Thin / Classic / Bold (0, 3, 6, 10 px),
-    a 0–14 px slider, six quick colours and a Smart Colour button, and a **Double ring** switch that brings a second
-    ring's width (1–10 px) and colour. **Finish**: matte, glossy, puffy or neon, and neon's glow colour. **Peel
+10. **Done — retired:** stickers → `StickerPanel`, mounted for a single picture the renderers treat as a sticker. Six
+    cards. **Sticker**: turn it back into a picture. **Die-cut outline**: None / Thin / Classic / Bold (0, 3, 6, 10
+    px), a 0–14 px slider, six quick colours and a Smart Colour button, and a **Double ring** switch that brings a
+    second ring's width (1–10 px) and colour. **Finish**: matte, glossy, puffy or neon, and neon's glow colour. **Peel
     angle**: −12° to 12°, and flip left-right / top-bottom. **Artwork colours** (SVG artwork only): a dot for each
     colour in the drawing, the Brand, Mono and Soft recolours, and Reset. **Background**: auto-remove, and Restore.
     Colour goes through Smart Colour on three sticker roles — `outline`, `ring` and `glow`, writing
@@ -134,20 +134,25 @@ Inspector once its replacement is in and used:
     sticker is wearing, so a plain sticker shows one and a ringed, neon one shows three. What a sticker *is*, and what
     an unset field is painted as, now lives in one file, `stickerStyle.ts`, which the screen renderer, the exporter
     and the panel all read. The test used to be spelled out in eight places and two of them — the drawer and the
-    canvas bar — had drifted: they asked `isSticker` alone, while the renderers also count
-    `effectPreset === 'sticker'`, the flag the Picture panel's **Sticker** look sets. A picture given that look was
-    painted as a die-cut sticker and handed the *Picture* panel, whose frame and outline controls do nothing in
-    sticker mode, and no sticker controls at all (reproduced on the code before this step; fixed here). On the canvas
-    bar, **Adjustments** on a sticker (it opened the Inspector) is now **Sticker**, which opens the drawer on this
-    panel; **Effects** is gone for a single sticker; and a failed **Remove BG** lands on the Background card rather
-    than the Inspector. `check:sticker-panel` holds the panel's arithmetic and wiring, `check:colour-panel` holds the
-    three roles, and `check:inspector-map` holds every field the card wrote to a control in the drawer. The
-    Inspector's **Sticker Studio** card is still there for this step, as the shape's was for step 6. Where the panel
-    deliberately differs from the card — each a place the card was wrong, not a feature: a colour on a sticker with
-    no rim brings the default 5 px with it (the card's swatches wrote the colour and nothing changed on the page); a
-    cut-out that fails says so (the card awaited it in a `try`/`finally` with no `catch`, so a picture it could not
-    clean was an unhandled rejection and a button that quietly did nothing); and Restore is a button that is always
-    there but disabled until there is an original to put back.
+    canvas bar — had drifted: they asked `isSticker` alone, while the renderers also count `effectPreset ===
+    'sticker'`, the flag the Picture panel's **Sticker** look sets. A picture given that look was painted as a die-cut
+    sticker and handed the *Picture* panel, whose frame and outline controls do nothing in sticker mode, and no
+    sticker controls at all (reproduced on the code before this step; fixed here). On the canvas bar, **Adjustments**
+    on a sticker (it opened the Inspector) is now **Sticker**, which opens the drawer on this panel; **Effects** is
+    gone for a single sticker; and a failed **Remove BG** lands on the Background card rather than the Inspector.
+    `check:sticker-panel` holds the panel's arithmetic and wiring, `check:colour-panel` holds the three roles, and
+    `check:inspector-map` held every field the card wrote to a control in the drawer until the card went. The
+    Inspector's **Sticker Studio** card is deleted, not hidden: about 400 lines, with the state only it used (four
+    background-removal options that no control anywhere ever set, and an in-flight flag) and three imports, which
+    takes the panel from 2,919 lines to 2,518. The map now asks every `ImageElement` field with "sticker" in its name,
+    and the handful the card wrote besides, for a control in the panel, and holds the card's heading gone;
+    `check:sticker-panel` holds the sticker-mode test to one spelling across the whole source tree. A selected sticker
+    gets only the geometry block in the Inspector, and the Picture card's guard asks `isStickerImage` like everything
+    else. Where the panel deliberately differs from the card — each a place the card was wrong, not a feature: a
+    colour on a sticker with no rim brings the default 5 px with it (the card's swatches wrote the colour and nothing
+    changed on the page); a cut-out that fails says so (the card awaited it in a `try`/`finally` with no `catch`, so a
+    picture it could not clean was an unhandled rejection and a button that quietly did nothing); and Restore is a
+    button that is always there but disabled until there is an original to put back.
 11. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 `docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`
@@ -188,7 +193,7 @@ the registry and the code cannot drift apart silently.
   the sticker panel's Peel card — write `flipH` / `flipV`, and neither the screen nor the export shows it, for a
   picture or a sticker. `ElementRenderer` mirrors the whole element and then mirrors the image inside it, and the
   exporter does the same (`ctx.scale` for the element, then again in `drawImageElement`), so the two cancel.
-  Measured: an image drawn with `flipH`, `flipV` or both is byte-identical to the same image unflipped through
+  Measured: an image drawn with `flipH`, `flipV` or both is pixel-identical to the same image unflipped through
   `renderPageModelToCanvas`, and on the page the `<img>` carries `scaleX(-1)` inside a wrapper that also carries
   `scale(-1, 1)`. The drag-to-pan code (`panFromDrag`) already assumes the image alone is mirrored, which is what a
   fix would restore: skip the wrapper's flip for images in both renderers. Tried on a scratch copy of the code
@@ -196,7 +201,11 @@ the registry and the code cannot drift apart silently.
   and both) and, for a sticker, on the page. It has not been made in the repository, because it also changes how
   every image that already carries a stray `flipH` in a saved document looks, and one template — the slideshow
   cover's corner ornament, a top-left piece placed at the top-right — sets `flipH` on purpose, so it is drawn
-  unmirrored today.
+  unmirrored today. The flip buttons on the bar and in the Inspector also wear each other's pictures: lucide 1.x
+  kept `FlipHorizontal2` and `FlipVertical2` as aliases for the opposite glyphs (carets towards a horizontal axis
+  and towards a vertical one), so the left-right button draws a top-bottom mirror. The sticker panel's pair names
+  the glyphs for what they draw, and `check:sticker-panel` reads the icon data to hold them to it; the bar's and the
+  Inspector's are two lines each and have not been touched.
 - **A glossy sticker prints as a matte one.** The sheen is an overlay in `ElementRenderer`; `canvasRenderer.ts` has
   no path for it, so a PNG or a PDF carries none. The Inspector's card had the same gap, and the Finish card does
   not say so.
