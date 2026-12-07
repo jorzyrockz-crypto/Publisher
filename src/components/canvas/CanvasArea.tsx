@@ -496,6 +496,18 @@ export const CanvasArea: React.FC = () => {
   const leftStripRef = useRef<HTMLDivElement>(null);
 
   /**
+   * The guide being dragged, before it is committed.
+   *
+   * Local state on purpose: the alternative is writing the project on every mousemove, which re-renders
+   * the ribbon, both drawers and every thumbnail to move one hairline — the cost `PageCanvas`'s move-drag
+   * already goes out of its way to avoid. Nothing reaches the document until the release.
+   */
+  const [draftGuide, setDraftGuide] = useState<{
+    orientation: 'horizontal' | 'vertical';
+    position: number;
+  } | null>(null);
+
+  /**
    * Where the active page sits inside each ruler strip, in layout px — the rulers' zero.
    *
    * Previously the strips carried a hardcoded `marginLeft/Top: 40px`, which is a guess at the pasteboard's
@@ -1104,7 +1116,13 @@ export const CanvasArea: React.FC = () => {
               sheet={sheetGrid?.x}
               origin={rulerOrigin.x}
               cursorX={rulerCursor.x}
-              onAddGuide={(pos) => addGuide('horizontal', pos)}
+              onGuideDraft={(pos) =>
+                setDraftGuide(pos === null ? null : { orientation: 'horizontal', position: pos })
+              }
+              onAddGuide={(pos) => {
+                setDraftGuide(null);
+                addGuide('horizontal', pos);
+              }}
             />
           </div>
         </div>
@@ -1134,7 +1152,13 @@ export const CanvasArea: React.FC = () => {
               sheet={sheetGrid?.y}
               origin={rulerOrigin.y}
               cursorY={rulerCursor.y}
-              onAddGuide={(pos) => addGuide('vertical', pos)}
+              onGuideDraft={(pos) =>
+                setDraftGuide(pos === null ? null : { orientation: 'vertical', position: pos })
+              }
+              onAddGuide={(pos) => {
+                setDraftGuide(null);
+                addGuide('vertical', pos);
+              }}
             />
           </div>
         )}
@@ -1186,7 +1210,7 @@ export const CanvasArea: React.FC = () => {
                   </button>
                 </div>
               )}
-              <PageCanvas />
+              <PageCanvas guideDraft={draftGuide} onGuideDraftChange={setDraftGuide} />
             </div>
           )}
 

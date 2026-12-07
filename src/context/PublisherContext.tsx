@@ -418,6 +418,16 @@ export interface PublisherContextType {
 
   // Guides
   addGuide: (orientation: 'horizontal' | 'vertical', position: number) => void;
+  /**
+   * Move an existing guide.
+   *
+   * `transient` is what makes a guide drag one history step instead of sixty: the drag writes the
+   * position on every frame without touching history, and the release commits through
+   * `endInteraction`, exactly as element dragging does.
+   */
+  moveGuide: (id: string, position: number, options?: { transient?: boolean }) => void;
+  /** Remove every guide on the current page, in one undo step. */
+  clearGuides: () => void;
   removeGuide: (id: string) => void;
 
   // Element actions
@@ -2084,6 +2094,36 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     },
     [project, activePage, commitProject]
   );
+
+  const moveGuide = useCallback(
+    (id: string, position: number, options?: { transient?: boolean }) => {
+      const write = (prev: typeof project) => {
+        const newPages = prev.pages.map((pg, idx) =>
+          idx === prev.activePageIndex
+            ? {
+                ...pg,
+                guides: (pg.guides ?? []).map((g) => (g.id === id ? { ...g, position } : g)),
+              }
+            : pg
+        );
+        return { ...prev, pages: newPages };
+      };
+      if (options?.transient) {
+        setProjectState(write);
+        return;
+      }
+      commitProject(write(project));
+    },
+    [project, commitProject]
+  );
+
+  const clearGuides = useCallback(() => {
+    if (!activePage.guides?.length) return;
+    const newPages = project.pages.map((pg, idx) =>
+      idx === project.activePageIndex ? { ...pg, guides: [] } : pg
+    );
+    commitProject({ ...project, pages: newPages });
+  }, [project, activePage, commitProject]);
 
   const removeGuide = useCallback(
     (id: string) => {
@@ -3832,6 +3872,8 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
         addGuide,
         removeGuide,
+        moveGuide,
+        clearGuides,
 
         addElement,
         addElementsBatch,

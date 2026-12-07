@@ -40,6 +40,19 @@ import {
 
 export type PopoverItemKind = 'check' | 'switch';
 
+/**
+ * A row in the section below the list — an action about the list, not a member of it.
+ *
+ * Deliberately a different shape from `PopoverItem`: an action has no `active` state to report and no
+ * `kind`, and typing it as a `PopoverItem` would force every caller to invent both.
+ */
+export interface PopoverAction {
+  key: string;
+  label: string;
+  onSelect: () => void;
+  hint?: string;
+}
+
 export interface PopoverItem {
   key: string;
   label: string;
@@ -78,6 +91,14 @@ interface ToolbarPopoverProps {
    * the menu on top of the panel it just opened.
    */
   header?: React.ReactNode;
+  /**
+   * Rows below the list, after a hairline — actions that are *about* the list rather than members of it.
+   *
+   * "Clear 3 guides" is not a switch: it does not describe a state you can leave on, and putting it in
+   * the list would make it look like one more overlay to toggle. Separated, it reads as the thing you do
+   * to the list above it.
+   */
+  footer?: PopoverAction[];
   /** Quiet count on the trigger — how many of the items are on. */
   badge?: number;
   /** Extra classes on the trigger, for the two different bars. */
@@ -98,6 +119,7 @@ export const ToolbarPopover: React.FC<ToolbarPopoverProps> = ({
   items,
   heading,
   header,
+  footer,
   badge,
   triggerClassName = '',
   placement = 'up',
@@ -207,6 +229,26 @@ export const ToolbarPopover: React.FC<ToolbarPopoverProps> = ({
               </React.Fragment>
             );
           })}
+
+          {footer && footer.length > 0 && (
+            <>
+              <div className="mx-0.5 my-1 h-px bg-[#e5e9ee]" />
+              {footer.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  title={item.hint ?? item.label}
+                  onClick={() => {
+                    item.onSelect();
+                    setOpen(false);
+                  }}
+                  className={`${POPOVER_ROW} ${POPOVER_ROW_IDLE}`}
+                >
+                  <span className="min-w-0 grow whitespace-nowrap">{item.label}</span>
+                </button>
+              ))}
+            </>
+          )}
         </div>
       )}
     </div>

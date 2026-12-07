@@ -292,7 +292,80 @@ interface RulerBaseProps {
   sheet?: SheetRuler;
   /** Pointer position along the track, in layout px from the track's start. */
   cursor?: number;
+  /**
+   * A live, uncommitted guide position while the pointer is down on the ruler, or `null` when the
+   * gesture ends. The parent paints it; nothing is written to the document until the drag finishes.
+   *
+   * Present only because the old `onAddGuide`-on-press made the drag meaningless: the guide was
+   * committed at the press point and the movement was thrown away, so the gesture could not position
+   * what it created.
+   */
+  onGuideDraft?: (position: number | null) => void;
+  /** Committed on release at the position the drag ended. A press with no movement commits nothing. */
   onAddGuide: (position: number) => void;
+}
+
+/**
+ * A press on a ruler begins a guide drag; the release commits it.
+ *
+ * Photoshop's gesture, and the one the rulers have always *claimed* in their tooltips: pull from the
+ * ruler, keep the button down, release where you want the line. The old code committed on press, so
+ * the drag did nothing and the only way to correct a guide was delete-and-retry.
+ *
+ * A press with no movement is deliberately a no-op now: the guide is created by dragging, not by
+ * clicking. `onAddGuide` therefore fires only when the pointer has actually moved.
+ */
+function beginGuideDrag(
+  event: React.MouseEvent<HTMLDivElement>,
+  axis: 'x' | 'y',
+  inverseLayoutScale: number,
+  origin: number,
+  unit: number,
+  onGuideDraft: ((position: number | null) => void) | undefined,
+  onAddGuide: (position: number) => void
+) {
+  if (event.button !== 0) return;
+  event.preventDefault();
+
+  const rect = event.currentTarget.getBoundingClientRect();
+  const scale = inverseLayoutScale > 0 ? inverseLayoutScale : 1;
+  const toDesign = (client: number) =>
+    Math.round(((client - (axis === 'x' ? rect.left : rect.top)) * scale - origin) / (unit > 0 ? unit : 1));
+
+  let started = false;
+  let latest = toDesign(axis === 'x' ? event.clientX : event.clientY);
+
+  const move = (e: MouseEvent) => {
+    latest = toDesign(axis === 'x' ? e.clientX : e.clientY);
+    // The first movement is what turns a click into a drag.
+    if (!started && Math.abs(axis === 'x' ? e.clientX - event.clientX : e.clientY - event.clientY) > 2) {
+      started = true;
+    }
+    if (started) onGuideDraft?.(latest);
+  };
+
+  const finish = () => {
+    window.removeEventListener('mousemove', move);
+    window.removeEventListener('mouseup', up);
+    window.removeEventListener('keydown', key);
+  };
+
+  const up = () => {
+    finish();
+    onGuideDraft?.(null);
+    if (started) onAddGuide(latest);
+  };
+
+  /** Escape abandons the drag without placing anything — the escape hatch every other gesture has. */
+  const key = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    finish();
+    onGuideDraft?.(null);
+  };
+
+  window.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', up);
+  window.addEventListener('keydown', key);
 }
 
 /** Where the paper sits along the track, in layout px. Shared by both axes. */
@@ -319,6 +392,7 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
   origin,
   cursorX,
   onAddGuide,
+  onGuideDraft,
 }) => {
   /**
    * Design unit → layout pixel, for everything drawn.
@@ -334,16 +408,12 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
     : trackTicks(trackLength, origin, pageLength, pxPerInch, unit);
   const paper = paperSpan(trackLength, origin, pageLength, unit);
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const inverseScale = inverseLayoutScale > 0 ? inverseLayoutScale : 1;
-    // `rect` and `clientX` are both *visual* px, so the delta converts to layout px by multiplying by
-    // `inverseLayoutScale` — the old code divided by the shell scale, which put a guide at 1/uiScale² of its
-    // click. Then layout px → design px by the same `unit` the ticks are drawn with, so a guide lands where
-    // the tick under the pointer says it will.
-    const fromTrack = (e.clientX - rect.left) * inverseScale;
-    onAddGuide(Math.round((fromTrack - origin) / (unit > 0 ? unit : 1)));
-  };
+  // `rect` and `clientX` are both *visual* px, so the delta converts to layout px by multiplying by
+  // `inverseLayoutScale` — the old code divided by the shell scale, which put a guide at 1/uiScale² of its
+  // click. Then layout px → design px by the same `unit` the ticks are drawn with, so a guide lands where
+  // the tick under the pointer says it will.
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) =>
+    beginGuideDrag(e, 'x', inverseLayoutScale, origin, unit, onGuideDraft, onAddGuide);
 
   return (
     <div
@@ -352,7 +422,7 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
       className="absolute inset-0 select-none overflow-hidden cursor-row-resize"
       style={{ width: '100%' }}
       onMouseDown={handleMouseDown}
-      title="Click and drag downwards to create a horizontal guide line"
+      title="Drag down to place a horizontal guide"
     >
       {/* Outside the paper: muted. The paper span itself: white. Both span the full track height. */}
       <div
@@ -436,6 +506,7 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
   origin,
   cursorY,
   onAddGuide,
+  onGuideDraft,
 }) => {
   /** Design unit → layout pixel, for everything drawn. See `HorizontalRuler` for why the measurement wins. */
   const unit = measuredPageLength && pageLength > 0 ? measuredPageLength / pageLength : zoom * inverseLayoutScale;
@@ -444,12 +515,8 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
     : trackTicks(trackLength, origin, pageLength, pxPerInch, unit);
   const paper = paperSpan(trackLength, origin, pageLength, unit);
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const inverseScale = inverseLayoutScale > 0 ? inverseLayoutScale : 1;
-    const fromTrack = (e.clientY - rect.top) * inverseScale;
-    onAddGuide(Math.round((fromTrack - origin) / (unit > 0 ? unit : 1)));
-  };
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) =>
+    beginGuideDrag(e, 'y', inverseLayoutScale, origin, unit, onGuideDraft, onAddGuide);
 
   const fills = FILLS[theme];
 
@@ -460,7 +527,7 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
       className="absolute inset-0 select-none overflow-hidden cursor-col-resize"
       style={{ height: '100%' }}
       onMouseDown={handleMouseDown}
-      title="Click and drag rightwards to create a vertical guide line"
+      title="Drag right to place a vertical guide"
     >
       <div
         data-ruler-shade="before"

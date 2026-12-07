@@ -20,7 +20,7 @@ import { rememberCaretPoint } from '../../utils/textCaret';
 import { CANVAS_CHROME, chrome, chromeScale, paperPx } from '../../constants/canvasChrome';
 import { imageFit, imageHasFrame, imageMaskClip, panFromDrag, panRoom } from '../../utils/imageFrame';
 import { useImageAspect } from '../../hooks/useImageAspect';
-import { PublisherElement, Page, ConnectorElement, ImageElement } from '../../types/publisher';
+import { PublisherElement, Page, ConnectorElement, ImageElement, PageGuide } from '../../types/publisher';
 import {
   AlignCenter,
   ArrowDownToLine,
@@ -53,11 +53,136 @@ interface PageCanvasProps {
   pageIndex?: number;
   cursorX?: number;
   cursorY?: number;
+  /** The guide currently being pulled out of a ruler, painted but not yet in the document. */
+  guideDraft?: { orientation: 'horizontal' | 'vertical'; position: number } | null;
+  /** Lets the canvas hand a dragged guide's position back, so the ruler can keep showing it. */
+  onGuideDraftChange?: (
+    guide: { orientation: 'horizontal' | 'vertical'; position: number } | null
+  ) => void;
 }
+
+/**
+ * One guide: a hairline you can see, inside a band you can grab.
+ *
+ * Two things were wrong with the old markup. It was a `1px` box with a border, which inside the page's
+ * `transform: scale(...)` means one *design* pixel — invisible at 25 % zoom, a 2 px slab at 200 %. And
+ * a 1 px target is not grabbable; the selection handles beside it are 8–10. So the visible line is drawn
+ * at constant screen thickness with `chrome()`, and the element itself is an invisible band wide enough
+ * to hit, centred on the line.
+ *
+ * Dragging is Photoshop's: `beginInteraction` snapshots once on press, the position is written
+ * transiently on every move (no history), and the release either commits the move or — if the pointer
+ * left the paper — deletes the guide. Releasing back over the ruler is how people already try to
+ * remove them.
+ */
+const GuideLine: React.FC<{
+  guide: PageGuide;
+  zoom: number;
+  pageWidth: number;
+  pageHeight: number;
+  onMove: (id: string, position: number, options?: { transient?: boolean }) => void;
+  onRemove: (id: string) => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+  onDraftChange?: (guide: { orientation: 'horizontal' | 'vertical'; position: number } | null) => void;
+}> = ({ guide, zoom, pageWidth, pageHeight, onMove, onRemove, onDragStart, onDragEnd }) => {
+  const [dragging, setDragging] = React.useState(false);
+  const [hovered, setHovered] = React.useState(false);
+  const horizontal = guide.orientation === 'horizontal';
+  /** Screen px, so the band is the same size to grab at every zoom. */
+  const GRAB = 11;
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const surface = event.currentTarget.parentElement;
+    if (!surface) return;
+    const rect = surface.getBoundingClientRect();
+    const scale = rect.height / Math.max(1, pageHeight);
+    onDragStart();
+    setDragging(true);
+
+    const move = (e: MouseEvent | PointerEvent) => {
+      const raw = horizontal
+        ? (e.clientY - rect.top) / (scale || 1)
+        : (e.clientX - rect.left) / (scale || 1);
+      const position = Math.round(raw);
+      onMove(guide.id, position, { transient: true });
+    };
+
+    const up = (e: MouseEvent | PointerEvent) => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      setDragging(false);
+      // Dragging a guide off the paper removes it — the gesture people reach for first.
+      const outside = horizontal
+        ? e.clientY < rect.top || e.clientY > rect.bottom
+        : e.clientX < rect.left || e.clientX > rect.right;
+      if (outside) {
+        onRemove(guide.id);
+        // Restore the snapshot the drag opened, so removing is one undo, not a move then a delete.
+        onDragEnd();
+        return;
+      }
+      onDragEnd();
+    };
+
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+
+  const thickness = chrome(1, zoom);
+  const band = chrome(GRAB, zoom);
+  const offset = `calc(${band} / -2)`;
+
+  return (
+    <div
+      data-guide-id={guide.id}
+      data-guide-orientation={guide.orientation}
+      className={`absolute no-print group z-40 ${
+        horizontal ? 'w-full cursor-row-resize' : 'h-full cursor-col-resize'
+      }`}
+      style={{
+        top: horizontal ? guide.position : 0,
+        left: horizontal ? 0 : guide.position,
+        ...(horizontal
+          ? { height: band, marginTop: offset, width: '100%' }
+          : { width: band, marginLeft: offset, height: '100%' }),
+        // The band is invisible; the hairline inside it is what you see.
+        background: dragging || hovered ? 'rgba(6,182,212,0.16)' : 'transparent',
+        touchAction: 'none',
+      }}
+      title="Drag to move · drag off the page to remove"
+      onPointerDown={onPointerDown}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onDoubleClick={() => onRemove(guide.id)}
+    >
+      <div
+        data-guide-line="true"
+        className="absolute bg-cyan-500"
+        style={
+          horizontal
+            ? { left: 0, right: 0, top: `calc(50% - ${thickness} / 2)`, height: thickness }
+            : { top: 0, bottom: 0, left: `calc(50% - ${thickness} / 2)`, width: thickness }
+        }
+      />
+      <div
+        className="hidden group-hover:block absolute bg-cyan-600 text-white text-[9px] px-1 py-0.5 rounded shadow pointer-events-none whitespace-nowrap"
+        style={horizontal ? { top: '100%', left: 4 } : { left: '100%', top: 4 }}
+      >
+        {Math.round(guide.position)}px
+      </div>
+    </div>
+  );
+};
 
 export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
   page,
   pageIndex,
+  guideDraft,
+  onGuideDraftChange,
 }) => {
   const {
     project,
@@ -101,6 +226,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     undo,
     redo,
     removeGuide,
+    moveGuide,
     fillPlaceholderFromImageElement,
     openCollageEditor,
     openCollageControl,
@@ -1259,25 +1385,44 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       {/* User Guides */}
       {guidesVisible &&
         targetPage.guides?.map((guide) => (
-          <div
+          <GuideLine
             key={guide.id}
-            className={`absolute no-print z-40 group ${
-              guide.orientation === 'horizontal'
-                ? 'w-full h-[1px] border-b border-cyan-500 cursor-row-resize'
-                : 'h-full w-[1px] border-r border-cyan-500 cursor-col-resize'
-            }`}
-            style={{
-              top: guide.orientation === 'horizontal' ? `${guide.position}px` : 0,
-              left: guide.orientation === 'vertical' ? `${guide.position}px` : 0,
-            }}
-            title="Double-click to remove guide"
-            onDoubleClick={() => removeGuide(guide.id)}
-          >
-            <div className="hidden group-hover:block absolute bg-cyan-600 text-white text-[9px] px-1 py-0.5 rounded shadow pointer-events-none">
-              {guide.position}px
-            </div>
-          </div>
+            guide={guide}
+            zoom={zoom}
+            pageWidth={targetPage.width}
+            pageHeight={targetPage.height}
+            onMove={moveGuide}
+            onRemove={removeGuide}
+            onDragStart={beginInteraction}
+            onDragEnd={endInteraction}
+            onDraftChange={onGuideDraftChange}
+          />
         ))}
+
+      {/* The guide being pulled out of a ruler right now — painted, not yet in the document. */}
+      {guidesVisible && guideDraft && (
+        <div
+          data-guide-draft={guideDraft.orientation}
+          className="absolute no-print pointer-events-none z-40"
+          style={{
+            backgroundColor: '#06b6d4',
+            opacity: 0.75,
+            ...(guideDraft.orientation === 'horizontal'
+              ? {
+                  left: 0,
+                  width: '100%',
+                  top: guideDraft.position,
+                  height: chrome(1, zoom),
+                }
+              : {
+                  top: 0,
+                  height: '100%',
+                  left: guideDraft.position,
+                  width: chrome(1, zoom),
+                }),
+          }}
+        />
+      )}
 
       {/* Live Tarpapel Tile Grid Overlay on Canvas */}
       {tarpapelOverlayVisible && (() => {
