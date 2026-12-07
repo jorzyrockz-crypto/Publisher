@@ -216,9 +216,11 @@ the registry and the code cannot drift apart silently.
   here.
 - The WordArt dropdown became one row that opens the style pickers that already exist, and they are not the
   dropdown. Neither has its note that a style which paints its own colours ignores the text colour. The Text tab's
-  gallery (the route for plain text) has no search box and marks new styles in a tile's caption; the WordArt
-  Presets section (the route for a headline) has a search box and only sorts new styles first. And
-  `choosePreset` there clears `wordArtConfig` when it applies a style, which the dropdown did not.
+  gallery (the route for plain text) has no search box; the WordArt Presets section (the route for a headline) has
+  one. Since master's one-picker change both draw the same tiles (`WordArtPresetGrid`) and apply a style with the
+  same write (`wordArtPresetPatch`, which clears `wordArtConfig`), as does the ideas modal, so a style picked from
+  any of the three makes the same document. The dropdown kept the old style's overrides; that difference went
+  with the dropdown.
 - No browser here: the mode split, the wiring and the arithmetic are checked; how the panel *looks* with a
   long layer name in it is not.
 - The picture panel is 296 px wide, so its seven tone sliders are stacked, and five cards is a long scroll in a
