@@ -444,6 +444,14 @@ export interface PublisherContextType {
   ) => void;
   beginInteraction: () => void;
   endInteraction: () => void;
+  /**
+   * Abandon an interaction: restore the snapshot taken by `beginInteraction` and push nothing onto history.
+   *
+   * The difference from `endInteraction` is the whole reason this exists. `endInteraction` *keeps* whatever
+   * the drag wrote and records one undo step; a cancelled gesture must leave the document exactly as it was
+   * and leave history untouched, or Escape becomes a second way to make an undo entry.
+   */
+  cancelInteraction: () => void;
   updateSelectedElements: (updates: Partial<PublisherElement>) => void;
   deleteSelectedElements: () => void;
   duplicateSelectedElements: () => void;
@@ -1127,6 +1135,12 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const beginInteraction = useCallback(() => {
     interactionSnapshotRef.current = projectRef.current;
+  }, []);
+
+  const cancelInteraction = useCallback(() => {
+    const snap = interactionSnapshotRef.current;
+    interactionSnapshotRef.current = null;
+    if (snap) setProjectState(snap);
   }, []);
 
   const endInteraction = useCallback(() => {
@@ -3881,6 +3895,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         updateElementsBatch,
         beginInteraction,
         endInteraction,
+        cancelInteraction,
         updateSelectedElements,
         deleteSelectedElements,
         duplicateSelectedElements,

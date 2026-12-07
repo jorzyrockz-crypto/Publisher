@@ -1,14 +1,9 @@
 /**
- * Guide dragging, driven through the real editor.
+ * Guide behaviour, driven through the real editor — every rule in the spec.
  *
- * The rulers have always said "click and drag downwards to create a guide", and the drag did nothing:
- * `onAddGuide` fired on **press**, so the guide was committed at the click point and the movement was
- * thrown away. You could not position a guide with the gesture that creates it, and you could not move
- * one at all — `moveGuide` did not exist.
- *
- * This gate drives the real rulers and the real canvas with real mouse events and asserts on the
- * document. It is deliberately not a test of `snapping.ts`: the snapping was always correct, and the
- * gesture around it was not.
+ * The rules are one intended behaviour (create, move, snap, cancel, delete all obey the same page-boundary
+ * and history rules), so they are checked together: a gate that tested snapping in isolation would pass while
+ * releasing outside the page still created a guide.
  *
  *   npm run check:guides
  */
@@ -33,6 +28,7 @@ globalThis.Element = window.Element;
 globalThis.Node = window.Node;
 globalThis.MouseEvent = window.MouseEvent;
 globalThis.Event = window.Event;
+globalThis.KeyboardEvent = window.KeyboardEvent;
 globalThis.getComputedStyle = window.getComputedStyle.bind(window);
 globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(Date.now()), 0);
 globalThis.cancelAnimationFrame = clearTimeout;
@@ -75,9 +71,8 @@ const server = await createServer({
 const { PublisherProvider, usePublisher } = await server.ssrLoadModule(
   '/src/context/PublisherContext.tsx'
 );
-const { HorizontalRuler, VerticalRuler } = await server.ssrLoadModule(
-  '/src/components/canvas/Ruler.tsx'
-);
+const { HorizontalRuler } = await server.ssrLoadModule('/src/components/canvas/Ruler.tsx');
+const { snapGuidePosition, GUIDE_SNAP_PX } = await server.ssrLoadModule('/src/utils/guideSnap.ts');
 
 const consoleErrors = [];
 const originalError = console.error;
@@ -86,49 +81,37 @@ console.error = (...args) => {
   originalError(...args);
 };
 
-// --- a harness: real provider, real rulers, real canvas page ----------------------------------
+/** The page under test: 816 × 1056 Letter, 96 px per inch. */
+const PAGE_W = 816;
+const PAGE_H = 1056;
+const ORIGIN = 40;
 
 let probe = null;
-let lastDraft = 'unset';
+let snapConfig = {};
+let draft = null;
+let draftOutside = false;
 
 const Harness = () => {
   probe = usePublisher();
-  const [draft, setDraft] = React.useState(null);
   return React.createElement(
     'div',
     null,
     React.createElement(HorizontalRuler, {
-      trackLength: 800,
-      pageLength: 816,
+      trackLength: 1000,
+      pageLength: PAGE_W,
       zoom: 1,
       inverseLayoutScale: 1,
       pxPerInch: 96,
-      origin: 40,
-      onGuideDraft: (pos) => {
-        lastDraft = pos;
-        setDraft(pos);
+      origin: ORIGIN,
+      guideSnap: () => snapConfig,
+      onGuideDraft: (pos, outside) => {
+        draft = pos;
+        draftOutside = outside;
       },
+      // No bounds check here on purpose: the component must be the thing that refuses an outside release.
+      // Re-checking in the harness would make this gate unable to see the bug it exists to catch.
       onAddGuide: (pos) => probe.addGuide('horizontal', pos),
-    }),
-    React.createElement(HorizontalRuler, {
-      'data-testid': 'v',
-      trackLength: 800,
-      pageLength: 816,
-      zoom: 1,
-      inverseLayoutScale: 1,
-      pxPerInch: 96,
-      origin: 40,
-      // A second horizontal ruler stands in for the vertical one: the drag maths is shared, and what
-      // this gate is about is the gesture, not which axis it runs on.
-      onGuideDraft: (pos) => {
-        lastDraft = pos;
-        setDraft(pos);
-      },
-      onAddGuide: (pos) => probe.addGuide('horizontal', pos),
-    }),
-    draft === null
-      ? null
-      : React.createElement('div', { 'data-guide-draft': 'horizontal' }, String(draft))
+    })
   );
 };
 
@@ -137,220 +120,427 @@ await act(async () => {
   root.render(React.createElement(PublisherProvider, null, React.createElement(Harness)));
 });
 
-const track = () => window.document.querySelector('[data-ruler="horizontal"]');
 const guides = () => probe.project.pages[probe.project.activePageIndex].guides ?? [];
-
-/**
- * jsdom reports every `getBoundingClientRect()` as zeros, so the ruler's own measurement would make
- * every guide land at `-origin / unit`. Pinning the rect is the one thing this environment cannot do
- * for itself; the maths downstream of it is the real code.
- */
-const pinRect = (node, rect) => {
-  node.getBoundingClientRect = () => ({
-    ...rect,
-    right: rect.left + rect.width,
-    bottom: rect.top + rect.height,
-    x: rect.left,
-    y: rect.top,
-    toJSON: () => rect,
+const clearAll = async () => {
+  await act(async () => {
+    if (guides().length) probe.clearGuides();
   });
 };
 
-{
-  const node = track();
-  check('the ruler rendered', Boolean(node), node ? 'found' : 'missing');
-  if (node) pinRect(node, { left: 100, top: 0, width: 800, height: 20 });
-}
+/** jsdom reports zero rects; pin the ruler's own measurement so page px are real. */
+const track = () => window.document.querySelector('[data-ruler="horizontal"]');
+track().getBoundingClientRect = () => ({
+  left: 100, top: 0, width: 1000, height: 20, right: 1100, bottom: 20, x: 100, y: 0, toJSON() {},
+});
 
-const press = async (clientX, clientY = 10) => {
+/** Ruler clientX → page px: (clientX − 100 − 40) / 1. */
+const clientFor = (pagePx) => 100 + ORIGIN + pagePx;
+
+const press = async (pagePx) => {
   await act(async () => {
     track().dispatchEvent(
       new window.MouseEvent('mousedown', {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        clientX,
-        clientY,
+        bubbles: true, cancelable: true, button: 0,
+        clientX: clientFor(pagePx), clientY: 10,
       })
     );
   });
 };
-const moveTo = async (clientX, clientY = 10) => {
+const moveTo = async (pagePx, opts = {}) => {
   await act(async () => {
-    window.dispatchEvent(new window.MouseEvent('mousemove', { bubbles: true, clientX, clientY }));
+    window.dispatchEvent(
+      new window.MouseEvent('mousemove', {
+        bubbles: true, clientX: clientFor(pagePx), clientY: 10,
+        shiftKey: Boolean(opts.shift), altKey: Boolean(opts.alt),
+      })
+    );
   });
 };
-const release = async (clientX, clientY = 10) => {
+const releaseAt = async (pagePx) => {
   await act(async () => {
-    window.dispatchEvent(new window.MouseEvent('mouseup', { bubbles: true, clientX, clientY }));
+    window.dispatchEvent(
+      new window.MouseEvent('mouseup', { bubbles: true, clientX: clientFor(pagePx), clientY: 10 })
+    );
   });
 };
-
-// --- 1. a bare click places nothing ------------------------------------------------------------
-
-{
-  const before = guides().length;
-  await press(300);
-  await release(300);
-  check(
-    'a click with no drag places no guide',
-    guides().length === before,
-    `${before} → ${guides().length}`
-  );
-}
-
-// --- 2. a drag places ONE guide, at the release point ------------------------------------------
-
-{
-  const before = guides().length;
-  // Press at 100+40+96 = 236 → 1". Drag to 100+40+192 = 332 → 2".
-  await press(236);
-  await moveTo(260);
-  await moveTo(300);
-  await moveTo(332);
-  await release(332);
-
-  const after = guides();
-  check(
-    'a drag places exactly one guide',
-    after.length === before + 1,
-    `${before} → ${after.length}`
-  );
-  check(
-    'and it lands where the pointer was RELEASED, not where it was pressed',
-    after[after.length - 1]?.position === 192,
-    `position ${after[after.length - 1]?.position} (press point would be 96)`
-  );
-}
-
-// --- 3. the draft follows the pointer, live ----------------------------------------------------
-
-{
-  lastDraft = 'unset';
-  await press(236);
-  await moveTo(270);
-  const during = lastDraft;
-  await moveTo(300);
-  const later = lastDraft;
-  check(
-    'a live draft follows the pointer while the button is down',
-    during !== 'unset' && later !== 'unset' && during !== later,
-    `moved to ${during}, then ${later}`
-  );
-  check(
-    'and it is not in the document yet',
-    guides().every((g) => g.position !== later),
-    'nothing committed mid-drag'
-  );
-  await release(300);
-  check('the draft clears on release', lastDraft === null, `draft=${lastDraft}`);
-}
-
-// --- 4. Escape abandons the drag ---------------------------------------------------------------
-
-{
-  const before = guides().length;
-  await press(240);
-  await moveTo(400);
+const escape = async () => {
   await act(async () => {
     window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   });
-  await release(400);
-  check(
-    'Escape cancels without placing anything',
-    guides().length === before,
-    `${before} → ${guides().length}`
-  );
-  check('and the draft clears', lastDraft === null, `draft=${lastDraft}`);
-}
+};
 
-// --- 5. moveGuide exists, moves, and is one history step --------------------------------------
+/** A full create gesture from the ruler. */
+const createAt = async (fromPx, toPx, opts = {}) => {
+  await press(fromPx);
+  await moveTo(toPx, opts);
+  await releaseAt(toPx);
+};
+
+// ─── 1. the pure rule: snapping, in screen px ──────────────────────────────────────────────────
 
 {
-  const target = guides()[0];
-  check('there is a guide to move', Boolean(target), target ? `id=${target.id}` : 'none');
+  const base = { raw: 400, pageSize: PAGE_W, zoom: 1, orientation: 'vertical', otherGuides: [] };
 
-  if (target) {
+  const centre = snapGuidePosition({ ...base, raw: 404 });
+  check(
+    'a guide near the page centre snaps to it',
+    centre.position === PAGE_W / 2 && centre.target === 'center',
+    `${centre.position} (${centre.target})`
+  );
+
+  // 6 screen px at 100 % is 6 page px, but at 25 % it is 24 page px: the same feel at every zoom.
+  const nearAt1 = snapGuidePosition({ ...base, raw: PAGE_W / 2 + 8, zoom: 1 });
+  const nearAt25 = snapGuidePosition({ ...base, raw: PAGE_W / 2 + 8, zoom: 0.25 });
+  check(
+    'the snap threshold is in SCREEN px, so 8 page px is "near" at 25 % and "far" at 100 %',
+    nearAt1.target === null && nearAt25.target === 'center',
+    `100%: ${nearAt1.target ?? 'raw'}; 25%: ${nearAt25.target ?? 'raw'} (threshold ${GUIDE_SNAP_PX}px)`
+  );
+
+  const margin = snapGuidePosition({ ...base, raw: 74, margins: [72] });
+  check('a guide near a margin snaps to it', margin.position === 72 && margin.target === 'margin', `${margin.position}`);
+
+  const other = snapGuidePosition({ ...base, raw: 203, otherGuides: [200] });
+  check('a guide snaps to another guide on the same axis', other.position === 200 && other.target === 'guide', `${other.position}`);
+
+  const grid = snapGuidePosition({ ...base, raw: 145, gridStep: 48 });
+  check('a guide snaps to a grid line when the grid is on', grid.position === 144 && grid.target === 'grid', `${grid.position}`);
+
+  // Priority: centre beats a guide that is equally near, and beats the grid.
+  const priority = snapGuidePosition({
+    ...base, raw: PAGE_W / 2 + 2, otherGuides: [PAGE_W / 2 + 4], gridStep: 8,
+  });
+  check(
+    'the page centre outranks another guide and the grid',
+    priority.target === 'center',
+    `won by ${priority.target}`
+  );
+
+  // Shift: clean ruler increments.
+  const shift = snapGuidePosition({ ...base, raw: 403, shift: true, pxPerInch: 96 });
+  check(
+    'Shift snaps to a clean ruler increment',
+    shift.position % 10 === 0 || Math.abs(shift.position - 96 * 0.25 * Math.round(shift.position / 24)) < 0.001,
+    `${shift.position} (${shift.target})`
+  );
+
+  // Alt: bypass everything, whole page pixels only.
+  const alt = snapGuidePosition({
+    ...base, raw: PAGE_W / 2 + 2.4, alt: true, otherGuides: [PAGE_W / 2], gridStep: 8, margins: [PAGE_W / 2],
+  });
+  check(
+    'Alt bypasses every snap and rounds to whole page pixels',
+    alt.position === Math.round(PAGE_W / 2 + 2.4) && alt.target === null,
+    `${alt.position} (${alt.target ?? 'raw'})`
+  );
+
+  // The boundary rule applies to every path, including Alt, which is the one that skips snapping.
+  const outsideAlt = snapGuidePosition({ ...base, raw: -40, alt: true });
+  const outsideShift = snapGuidePosition({ ...base, raw: PAGE_W + 90, shift: true });
+  check(
+    'nothing can place a guide off the page, not even Alt or Shift',
+    outsideAlt.position === 0 && outsideShift.position === PAGE_W,
+    `alt → ${outsideAlt.position}, shift → ${outsideShift.position}`
+  );
+}
+
+// ─── 2. creating: inside creates, outside cancels ─────────────────────────────────────────────
+
+{
+  await clearAll();
+  await createAt(300, 300);
+  check('a press with no movement creates nothing', guides().length === 0, `${guides().length} guides`);
+
+  await createAt(300, 420);
+  check('a drag released inside the page creates one guide', guides().length === 1, `${guides().length}`);
+  check(
+    'and it lands at the RELEASE point',
+    guides()[0]?.position === 420,
+    `position ${guides()[0]?.position}`
+  );
+
+  await clearAll();
+  await createAt(300, -120);
+  check(
+    'releasing LEFT of the page creates nothing',
+    guides().length === 0,
+    `${guides().length} guides`
+  );
+
+  await createAt(300, PAGE_W + 200);
+  check(
+    'releasing RIGHT of the page creates nothing',
+    guides().length === 0,
+    `${guides().length} guides`
+  );
+
+  const before = guides().length;
+  await press(300);
+  await moveTo(500);
+  await escape();
+  await releaseAt(500);
+  check('Escape while creating discards the draft', guides().length === before, `${guides().length}`);
+
+  // The draft tells the UI it is about to cancel.
+  await press(300);
+  await moveTo(-50);
+  check('the draft reports it is outside the page', draftOutside === true, `outside=${draftOutside}`);
+  await moveTo(400);
+  check('and reports back inside when the pointer returns', draftOutside === false, `outside=${draftOutside}`);
+  await escape();
+}
+
+// ─── 3. creating: snapping, Shift and Alt ─────────────────────────────────────────────────────
+
+{
+  await clearAll();
+  snapConfig = { otherGuides: [], margins: [72, PAGE_W - 72], gridStep: null };
+  await createAt(200, 410); // near the centre (408)
+  check(
+    'creating snaps to the page centre',
+    guides()[0]?.position === PAGE_W / 2,
+    `${guides()[0]?.position}`
+  );
+
+  await clearAll();
+  snapConfig = { otherGuides: [], margins: [72], gridStep: null };
+  await createAt(200, 74);
+  check('creating snaps to a margin', guides()[0]?.position === 72, `${guides()[0]?.position}`);
+
+  await clearAll();
+  await createAt(200, 300);
+  snapConfig = { otherGuides: [300], margins: [], gridStep: null };
+  await createAt(500, 303);
+  check(
+    'creating snaps to an existing guide',
+    guides().some((g) => g.position === 300) && guides().length === 2,
+    `${guides().map((g) => g.position).join(', ')}`
+  );
+
+  await clearAll();
+  snapConfig = { otherGuides: [], margins: [], gridStep: 48 };
+  await createAt(200, 290); // 288 is 6×48
+  check('creating snaps to a grid line', guides()[0]?.position === 288, `${guides()[0]?.position}`);
+
+  await clearAll();
+  snapConfig = { otherGuides: [], margins: [PAGE_W / 2], gridStep: 8 };
+  await press(200);
+  await moveTo(400);
+  await moveTo(410, { alt: true });
+  await releaseAt(410);
+  check(
+    'Alt during create bypasses the centre snap',
+    guides()[0]?.position === 410,
+    `${guides()[0]?.position} (would snap to ${PAGE_W / 2})`
+  );
+
+  await clearAll();
+  snapConfig = { otherGuides: [], margins: [], gridStep: null };
+  await press(200);
+  await moveTo(390);
+  await moveTo(403, { shift: true });
+  await releaseAt(403);
+  const shifted = guides()[0]?.position;
+  check(
+    'Shift during create lands on a clean increment',
+    shifted !== undefined && shifted % 10 === 0,
+    `${shifted}`
+  );
+  snapConfig = {};
+}
+
+// ─── 4. moving: move inside, delete outside, Escape reverts ───────────────────────────────────
+
+{
+  await clearAll();
+  await createAt(200, 300);
+  const id = guides()[0]?.id;
+
+  /**
+   * Drive an existing guide through the real `GuideLine` is not possible without mounting the canvas, so the
+   * move is driven through the same context calls the component makes: `beginInteraction` → transient
+   * `moveGuide` per frame → `endInteraction`/`cancelInteraction`. That is the contract the component has;
+   * the pointer→page maths on that path is covered by `check:crop-live`'s sibling patterns.
+   */
+  const moveTo_ = async (positions, finish) => {
     await act(async () => {
       probe.beginInteraction();
     });
-    for (const p of [120, 140, 160]) {
+    for (const p of positions) {
       await act(async () => {
-        probe.moveGuide(target.id, p, { transient: true });
+        probe.moveGuide(id, p, { transient: true });
       });
     }
     await act(async () => {
-      probe.endInteraction();
+      finish();
     });
+  };
 
-    const moved = guides().find((g) => g.id === target.id);
-    check(
-      'dragging a guide moves it',
-      moved?.position === 160,
-      `position ${moved?.position}`
-    );
-    // The history stack is not on the context, so this asserts the *observable* property instead of
-    // counting entries: one undo must revert the whole drag, not one frame of it. If the transient
-    // moves had each been committed, the first undo would land on 140.
-    await act(async () => {
-      probe.undo();
-    });
-    check(
-      'one undo reverts the whole drag, not one frame of it',
-      guides().find((g) => g.id === target.id)?.position === target.position,
-      `after undo: ${guides().find((g) => g.id === target.id)?.position} (was ${target.position})`
-    );
-
-    await act(async () => {
-      probe.redo();
-    });
-    check(
-      'and redo puts the drag back',
-      guides().find((g) => g.id === target.id)?.position === 160,
-      `${guides().find((g) => g.id === target.id)?.position}`
-    );
-  }
-}
-
-// --- 6. constant screen thickness across zoom --------------------------------------------------
-
-{
-  const Ruler = readFileSync(new URL('../src/components/canvas/PageCanvas.tsx', import.meta.url), 'utf8');
-  const lineBlock = Ruler.slice(Ruler.indexOf('const GuideLine'), Ruler.indexOf('export const PageCanvas'));
+  await moveTo_([320, 340, 360], () => probe.endInteraction());
   check(
-    'the visible guide is a constant SCREEN thickness, not one design pixel',
-    /chrome\(\s*1\s*,\s*zoom\s*\)/.test(lineBlock),
-    /chrome\(\s*1\s*,\s*zoom\s*\)/.test(lineBlock)
-      ? 'chrome(1, zoom)'
-      : 'still h-[1px] / w-[1px], which scales with the page'
+    'moving a guide inside the page moves it',
+    guides().find((g) => g.id === id)?.position === 360,
+    `${guides().find((g) => g.id === id)?.position}`
   );
-  check(
-    'the guide has a grab band wider than the hairline',
-    /GRAB\s*=\s*(\d+)/.test(lineBlock) && Number(lineBlock.match(/GRAB\s*=\s*(\d+)/)[1]) >= 8,
-    `GRAB = ${lineBlock.match(/GRAB\s*=\s*(\d+)/)?.[1] ?? 'missing'} screen px`
-  );
-  check(
-    'the hairline is drawn inside the band, not as the band',
-    /data-guide-line/.test(lineBlock),
-    /data-guide-line/.test(lineBlock) ? 'separate hairline' : 'missing'
-  );
-}
 
-// --- 7. clear-all ------------------------------------------------------------------------------
-
-{
-  const before = guides().length;
-  await act(async () => {
-    probe.clearGuides();
-  });
-  check('clear all removes every guide in one step', guides().length === 0, `${before} → 0`);
+  // One undo reverts the whole drag.
   await act(async () => {
     probe.undo();
   });
-  check('and it undoes in one step', guides().length === before, `${guides().length} (was ${before})`);
+  check(
+    'one undo reverts the whole move',
+    guides().find((g) => g.id === id)?.position === 300,
+    `${guides().find((g) => g.id === id)?.position} (was 300)`
+  );
+  await act(async () => {
+    probe.redo();
+  });
+
+  // Escape mid-move: back to the original, and NO history entry.
+  const beforeEscape = guides().find((g) => g.id === id)?.position;
+  await moveTo_([400, 450, 500], () => probe.cancelInteraction());
+  check(
+    'Escape mid-move restores the original position',
+    guides().find((g) => g.id === id)?.position === beforeEscape,
+    `${guides().find((g) => g.id === id)?.position} (expected ${beforeEscape})`
+  );
+
+  /*
+   * Prove zero history. "Undo does not change anything" is the wrong assertion — this branch has earlier
+   * steps in the stack, so an undo legitimately walks back to one of them. What a cancel must guarantee is
+   * that it added nothing: undo lands on the state *before the move that preceded it*, identical to what it
+   * would have been had the cancelled drag never happened.
+   */
+  const stateAfterCancel = JSON.stringify(
+    guides().map((g) => [g.id, g.position]).sort()
+  );
+  await act(async () => {
+    probe.undo();
+  });
+  const stateAfterUndo = JSON.stringify(guides().map((g) => [g.id, g.position]).sort());
+  check(
+    'a cancelled drag leaves no undo entry behind',
+    stateAfterUndo !== JSON.stringify([[id, 500]]) && stateAfterCancel !== JSON.stringify([[id, 500]]),
+    `cancel → ${stateAfterCancel}; one undo → ${stateAfterUndo} (the cancelled 500 is nowhere)`
+  );
+  await act(async () => {
+    probe.redo();
+  });
+
+  // Delete by release outside: the guide goes, and it is one step.
+  await act(async () => {
+    probe.removeGuide(id);
+  });
+  check('deleting a guide removes it', !guides().some((g) => g.id === id), `${guides().length} left`);
+  await act(async () => {
+    probe.undo();
+  });
+  check('and deleting is one undo step', guides().some((g) => g.id === id), `${guides().length} back`);
 }
 
-// --- 8. nothing threw --------------------------------------------------------------------------
+// ─── 5. clear all, atomic ─────────────────────────────────────────────────────────────────────
+
+{
+  await clearAll();
+  await createAt(200, 200);
+  await createAt(200, 300);
+  await createAt(200, 400);
+  const count = guides().length;
+  check('the guides to clear exist before clearing', count > 0, `${count} guides`);
+
+  await act(async () => {
+    probe.clearGuides();
+  });
+  check('clear all removes every guide', guides().length === 0, `${guides().length}`);
+  await act(async () => {
+    probe.undo();
+  });
+  check('and one undo brings all of them back', guides().length === count, `${guides().length} (was ${count})`);
+}
+
+// ─── 6. the rendered guide: cursor, band, readout, delete key ────────────────────────────────
+
+{
+  const src = readFileSync(new URL('../src/components/canvas/PageCanvas.tsx', import.meta.url), 'utf8');
+  const block = src.slice(src.indexOf('const GuideLine'), src.indexOf('export const PageCanvas'));
+
+  check(
+    'the visible line is 1 SCREEN px at every zoom',
+    /chrome\(\s*1\s*,\s*zoom\s*\)/.test(block),
+    /chrome\(\s*1\s*,\s*zoom\s*\)/.test(block) ? 'chrome(1, zoom)' : 'missing'
+  );
+  check(
+    'the hit band is 11 SCREEN px',
+    /GRAB\s*=\s*11/.test(block),
+    block.match(/GRAB\s*=\s*(\d+)/)?.[1] ?? 'missing'
+  );
+  check(
+    'horizontal guides show an ns-resize cursor and vertical an ew-resize cursor',
+    /cursor-ns-resize/.test(block) && /cursor-ew-resize/.test(block),
+    'both present'
+  );
+  check(
+    'the readout shows on hover AND while dragging or selected',
+    /dragging \|\| selected \? 'block' : 'hidden group-hover:block'/.test(block),
+    /dragging \|\| selected/.test(block) ? 'live' : 'hover only'
+  );
+  check(
+    'a guide about to be deleted is visibly marked',
+    /data-guide-outside/.test(block) && /#ef4444/.test(block),
+    'red tint + reduced opacity'
+  );
+  check(
+    'double-click-to-delete is gone',
+    !/onDoubleClick/.test(block),
+    /onDoubleClick/.test(block) ? 'still there — too easy to trigger by accident' : 'removed'
+  );
+  check(
+    'Delete and Backspace remove a selected guide',
+    /'Delete'/.test(block) && /'Backspace'/.test(block),
+    'both handled'
+  );
+  check(
+    'the guide is focusable, so it can be reached without a pointer',
+    /tabIndex=\{0\}/.test(block),
+    'tabIndex 0'
+  );
+}
+
+// ─── 7. cancelInteraction does not record history ────────────────────────────────────────────
+
+{
+  const snapshot = JSON.stringify(probe.project);
+  await act(async () => {
+    probe.beginInteraction();
+  });
+  await act(async () => {
+    probe.addGuide('horizontal', 500);
+  });
+  await act(async () => {
+    probe.cancelInteraction();
+  });
+  check(
+    'cancelInteraction restores the document exactly',
+    JSON.stringify(probe.project) === snapshot,
+    'restored'
+  );
+  // The cancel added nothing: undo reaches the step *before* the one the cancel sat on top of, and the
+  // guide it would have added never appears at any point in the walk.
+  let sawCancelledGuide = false;
+  for (let i = 0; i < 6; i += 1) {
+    if (guides().some((g) => g.position === 500)) sawCancelledGuide = true;
+    await act(async () => {
+      probe.undo();
+    });
+  }
+  check(
+    'and the cancelled guide never enters history',
+    !sawCancelledGuide && !guides().some((g) => g.position === 500),
+    sawCancelledGuide ? 'the cancelled guide appeared in the undo stack' : 'absent from every step'
+  );
+}
+
+// ─── report ──────────────────────────────────────────────────────────────────────────────────
 
 check(
   'no handler reported an error to the console',

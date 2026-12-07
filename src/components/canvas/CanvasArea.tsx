@@ -32,6 +32,7 @@ import { ArtboardCardChrome } from './ArtboardCardChrome';
 import { CanvasLayoutMenu } from './CanvasLayoutMenu';
 import { PagePreviewDock } from './PagePreviewDock';
 import { PageCanvas } from './PageCanvas';
+import { gridStepFor } from '../../utils/gridStep';
 import { HorizontalRuler, VerticalRuler } from './Ruler';
 import { useCanvasTouchGestures } from '../../hooks/useCanvasTouchGestures';
 import { useLiveZoom } from '../../hooks/useLiveZoom';
@@ -66,6 +67,8 @@ export const CanvasArea: React.FC = () => {
     zoomFit,
     rulerVisible,
     addGuide,
+    snapToGuides,
+    snapToGrid,
     clearSelection,
     closeWorkspacePanels,
     canAddPage,
@@ -505,6 +508,7 @@ export const CanvasArea: React.FC = () => {
   const [draftGuide, setDraftGuide] = useState<{
     orientation: 'horizontal' | 'vertical';
     position: number;
+    outside: boolean;
   } | null>(null);
 
   /**
@@ -560,6 +564,31 @@ export const CanvasArea: React.FC = () => {
       null,
     []
   );
+
+  /**
+   * What a guide pulled from a ruler may snap to. Read fresh on every move, so a toggle flipped mid-drag
+   * applies without restarting the gesture. Priority is the snap module's job — this only supplies facts.
+   */
+  const guideSnapForRuler = useCallback(
+    (orientation: 'horizontal' | 'vertical') => {
+      const vertical = orientation === 'vertical';
+      const size = vertical ? activePage.width : activePage.height;
+      return {
+        otherGuides: snapToGuides
+          ? (activePage.guides ?? [])
+              .filter((g) => g.orientation === orientation)
+              .map((g) => g.position)
+          : [],
+        margins: vertical
+          ? [activePage.margins.left, size - activePage.margins.right]
+          : [activePage.margins.top, size - activePage.margins.bottom],
+        gridStep: snapToGrid ? gridStepFor(activePage) : null,
+        pxPerInch: sheetGrid ? undefined : pxPerInchFor(activePage),
+      };
+    },
+    [activePage, snapToGuides, snapToGrid, sheetGrid]
+  );
+
 
   const measureRulers = useCallback(() => {
     const top = topStripRef.current;
@@ -1116,8 +1145,11 @@ export const CanvasArea: React.FC = () => {
               sheet={sheetGrid?.x}
               origin={rulerOrigin.x}
               cursorX={rulerCursor.x}
-              onGuideDraft={(pos) =>
-                setDraftGuide(pos === null ? null : { orientation: 'horizontal', position: pos })
+              guideSnap={() => guideSnapForRuler('horizontal')}
+              onGuideDraft={(pos, outside) =>
+                setDraftGuide(
+                  pos === null ? null : { orientation: 'horizontal', position: pos, outside }
+                )
               }
               onAddGuide={(pos) => {
                 setDraftGuide(null);
@@ -1152,8 +1184,9 @@ export const CanvasArea: React.FC = () => {
               sheet={sheetGrid?.y}
               origin={rulerOrigin.y}
               cursorY={rulerCursor.y}
-              onGuideDraft={(pos) =>
-                setDraftGuide(pos === null ? null : { orientation: 'vertical', position: pos })
+              guideSnap={() => guideSnapForRuler('vertical')}
+              onGuideDraft={(pos, outside) =>
+                setDraftGuide(pos === null ? null : { orientation: 'vertical', position: pos, outside })
               }
               onAddGuide={(pos) => {
                 setDraftGuide(null);

@@ -1,4 +1,12 @@
 import React from 'react';
+import { beginGuideGesture } from '../../utils/guideGesture';
+import { isInsidePage, type GuideSnapInput } from '../../utils/guideSnap';
+
+/** The default for a caller that has no snap context — an isolated ruler in a test or a preview. */
+const emptyGuideSnap = () => ({}) as Omit<
+  GuideSnapInput,
+  'raw' | 'pageSize' | 'zoom' | 'orientation' | 'shift' | 'alt'
+>;
 
 /**
  * The rulers measure the **paper**, across the **whole track**.
@@ -300,9 +308,14 @@ interface RulerBaseProps {
    * committed at the press point and the movement was thrown away, so the gesture could not position
    * what it created.
    */
-  onGuideDraft?: (position: number | null) => void;
-  /** Committed on release at the position the drag ended. A press with no movement commits nothing. */
+  onGuideDraft?: (position: number | null, outside: boolean) => void;
+  /** Committed on release, inside the page only. A press with no movement commits nothing. */
   onAddGuide: (position: number) => void;
+  /**
+   * Everything snapping needs except the pointer: other guides, margins, grid, the inch scale. Called on
+   * every move so a toggle flipped mid-drag takes effect immediately.
+   */
+  guideSnap?: () => Omit<GuideSnapInput, 'raw' | 'pageSize' | 'zoom' | 'orientation' | 'shift' | 'alt'>;
 }
 
 /**
@@ -321,54 +334,41 @@ function beginGuideDrag(
   inverseLayoutScale: number,
   origin: number,
   unit: number,
-  onGuideDraft: ((position: number | null) => void) | undefined,
-  onAddGuide: (position: number) => void
+  pageSize: number,
+  onGuideDraft: ((position: number | null, outside: boolean) => void) | undefined,
+  onAddGuide: (position: number) => void,
+  snap: () => Omit<GuideSnapInput, 'raw' | 'pageSize' | 'zoom' | 'orientation' | 'shift' | 'alt'>,
+  zoom: number
 ) {
   if (event.button !== 0) return;
   event.preventDefault();
 
   const rect = event.currentTarget.getBoundingClientRect();
   const scale = inverseLayoutScale > 0 ? inverseLayoutScale : 1;
+  /** Pointer → page px. The same conversion the ticks are drawn with, so a guide lands on the tick it is over. */
   const toDesign = (client: number) =>
-    Math.round(((client - (axis === 'x' ? rect.left : rect.top)) * scale - origin) / (unit > 0 ? unit : 1));
+    ((client - (axis === 'x' ? rect.left : rect.top)) * scale - origin) / (unit > 0 ? unit : 1);
 
-  let started = false;
-  let latest = toDesign(axis === 'x' ? event.clientX : event.clientY);
-
-  const move = (e: MouseEvent) => {
-    latest = toDesign(axis === 'x' ? e.clientX : e.clientY);
-    // The first movement is what turns a click into a drag.
-    if (!started && Math.abs(axis === 'x' ? e.clientX - event.clientX : e.clientY - event.clientY) > 2) {
-      started = true;
-    }
-    if (started) onGuideDraft?.(latest);
-  };
-
-  const finish = () => {
-    window.removeEventListener('mousemove', move);
-    window.removeEventListener('mouseup', up);
-    window.removeEventListener('keydown', key);
-  };
-
-  const up = () => {
-    finish();
-    onGuideDraft?.(null);
-    if (started) onAddGuide(latest);
-  };
-
-  /** Escape abandons the drag without placing anything — the escape hatch every other gesture has. */
-  const key = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape') return;
-    finish();
-    onGuideDraft?.(null);
-  };
-
-  window.addEventListener('mousemove', move);
-  window.addEventListener('mouseup', up);
-  window.addEventListener('keydown', key);
+  beginGuideGesture(event, {
+    orientation: axis === 'x' ? 'vertical' : 'horizontal',
+    zoom,
+    pageSize,
+    pagePositionAt: (e) => toDesign(axis === 'x' ? e.clientX : e.clientY),
+    // Outside the page means off the sheet's own extent — the rule is the same as the canvas's.
+    isOutsidePage: (e) => {
+      const value = toDesign(axis === 'x' ? e.clientX : e.clientY);
+      return !isInsidePage(value, pageSize);
+    },
+    snap,
+    onDraft: (position, outside) => onGuideDraft?.(position, outside),
+    onCommit: (position) => onAddGuide(position),
+    // Released off the paper: creating is cancelled. Nothing is added and nothing is recorded.
+    onOutside: () => onGuideDraft?.(null, false),
+    onCancel: () => onGuideDraft?.(null, false),
+  });
 }
 
-/** Where the paper sits along the track, in layout px. Shared by both axes. */
+/** Where the paper sits along the track, in layout px. Shared by both axes. *//** Where the paper sits along the track, in layout px. Shared by both axes. */
 function paperSpan(trackLength: number, origin: number, pageLength: number, unit: number) {
   const span = pageLength * (unit > 0 ? unit : 1);
   const left = Math.max(0, Math.min(trackLength, origin));
@@ -393,6 +393,7 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
   cursorX,
   onAddGuide,
   onGuideDraft,
+  guideSnap = emptyGuideSnap,
 }) => {
   /**
    * Design unit → layout pixel, for everything drawn.
@@ -413,7 +414,7 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
   // click. Then layout px → design px by the same `unit` the ticks are drawn with, so a guide lands where
   // the tick under the pointer says it will.
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) =>
-    beginGuideDrag(e, 'x', inverseLayoutScale, origin, unit, onGuideDraft, onAddGuide);
+    beginGuideDrag(e, 'x', inverseLayoutScale, origin, unit, pageLength, onGuideDraft, onAddGuide, guideSnap, zoom);
 
   return (
     <div
@@ -507,6 +508,7 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
   cursorY,
   onAddGuide,
   onGuideDraft,
+  guideSnap = emptyGuideSnap,
 }) => {
   /** Design unit → layout pixel, for everything drawn. See `HorizontalRuler` for why the measurement wins. */
   const unit = measuredPageLength && pageLength > 0 ? measuredPageLength / pageLength : zoom * inverseLayoutScale;
@@ -516,7 +518,7 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
   const paper = paperSpan(trackLength, origin, pageLength, unit);
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) =>
-    beginGuideDrag(e, 'y', inverseLayoutScale, origin, unit, onGuideDraft, onAddGuide);
+    beginGuideDrag(e, 'y', inverseLayoutScale, origin, unit, pageLength, onGuideDraft, onAddGuide, guideSnap, zoom);
 
   const fills = FILLS[theme];
 
