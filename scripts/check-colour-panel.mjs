@@ -15,6 +15,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { WORDART_COLOUR_KEYS } from '../src/types/colourControl.ts';
+import { sameColour, settledHex, wholeHex } from '../src/utils/hexInput.ts';
 
 /** The Inspector's popover count when the panel landed: a ratchet, not a target. */
 const INSPECTOR_BASELINE = 34;
@@ -258,6 +259,86 @@ check(
     stickerPanel.includes("openColourControl({ kind: 'artwork'") &&
     !code(stickerPanel).includes('<ColorInput')
 );
+
+// ── The hex field: typed into the way people type ────────────────────────────────────────────────────────────
+// It used to apply a whole `#rrggbb` and nothing else, so the first key typed was put back and a colour could be pasted
+// but never typed — in every pane that shares this panel. The browser suite types into it with a real keyboard; this holds
+// the rule and the wiring under that, and the rule as a table, because a rule that is wrong by one digit is invisible in a diff.
+{
+  /** Run a rule over a table of [input, wanted] rows and name every row it gets wrong. */
+  const table = (name, rule, rows) => {
+    const wrong = rows.filter(([input, want]) => rule(input) !== want).map(([input, want]) => `${JSON.stringify(input)} gave ${JSON.stringify(rule(input))}, wanted ${JSON.stringify(want)}`);
+    check(name, wrong.length === 0, wrong.join(' | '));
+  };
+  table('a hex is a colour while it is typed at six digits — # or not, either case — and not before', wholeHex, [
+    ['#ec4899', '#ec4899'], ['ec4899', '#ec4899'], ['#EC4899', '#ec4899'], ['  #ec4899 ', '#ec4899'],
+    // not yet: shorthand may be the start of six, and applying it would rewrite the field under the person's fingers
+    ['#ec4', null], ['ec4', null], ['#ec489', null], ['#ec48999', null], ['#abcd', null], ['#aabbccdd', null],
+    ['#12', null], ['#', null], ['', null], ['##ec4899', null], ['# ec4899', null], ['transparent', null], ['rgb(1, 2, 3)', null],
+    // never: six characters that are not hex digits
+    ['#gg0000', null], ['#zzzzzz', null], ['nonsen', null],
+  ]);
+  table('a finished edit is a whole colour or three-digit shorthand, and nothing else — never text that only has the right length', settledHex, [
+    ['ec4', '#eecc44'], ['#ec4', '#eecc44'], ['#EC4', '#eecc44'], ['  #0f0 ', '#00ff00'], ['10b981', '#10b981'], ['#AABBCC', '#aabbcc'],
+    // not colours: wrong length (an alpha pair is not set by this field), or not hex digits at all
+    ['#abcd', null], ['#aabbccdd', null], ['#12', null], ['#', null], ['', null], ['transparent', null], ['rgb(255, 0, 0)', null],
+    ['zzz', null], ['#zzz', null], ['#ggg', null], ['nonsense', null], ['#nonsense', null], ['#zzzzzz', null],
+  ]);
+  {
+    const same = [
+      ['#FFF', '#ffffff', true], ['#ffffff', '#FFFFFF', true], ['ffffff', '#ffffff', true], ['#ffffff', '#fffffe', false],
+      ['transparent', 'transparent', true], ['transparent', '#000000', false], ['#12', '#12', true], ['#12', '#13', false],
+      ['rgb(255, 0, 0)', '#ff0000', false],
+    ];
+    const wrong = same.filter(([a, b, want]) => sameColour(a, b) !== want).map(([a, b, want]) => `${a} / ${b} gave ${sameColour(a, b)}, wanted ${want}`);
+    check('two texts are one colour when they are the same hex however it is written, and otherwise only when they are the same text', wrong.length === 0, wrong.join(' | '));
+  }
+  // A value import would drag in whatever that module imports, and this gate runs on plain Node (a type-only import is erased, so it is fine).
+  check(
+    'the rule loads on its own, with no value imports, and does not lean on normalizeHex, which checks a length and never the digits',
+    !/^\s*import\s+(?!type\b)/m.test(code(read('src/utils/hexInput.ts'))) && !/normalizeHex/.test(code(read('src/utils/hexInput.ts')))
+  );
+
+  const panelCode = code(read('src/components/common/SmartColourPanel.tsx'));
+  const field = (panelCode.match(/const HexField[\s\S]*?\n};\n/) || [''])[0];
+  check(
+    'the panel has one hex field, and it is HexField, handed the panel\'s own pick (so a typed colour is a recent colour like any other)',
+    field !== '' && (panelCode.match(/aria-label="Hex colour value"/g) || []).length === 1 && field.includes('aria-label="Hex colour value"') &&
+      (panelCode.match(/<HexField value=\{value\} onPick=\{pick\} \/>/g) || []).length === 1
+  );
+  check(
+    'the field is not the colour alone any more: it shows the edit while there is one, and applies no strict #rrggbb of its own',
+    /value=\{edit \? edit\.text : value === 'transparent' \? '' : value\}/.test(field) && !/\[0-9a-fA-F\]\{6\}/.test(panelCode)
+  );
+  check(
+    'a whole colour is applied as it is typed, and only when it is a different colour (typing what is there adds no undo step)',
+    /const whole = wholeHex\(text\);/.test(field) && /if \(whole && !sameColour\(whole, value\)\) onPick\(whole\);/.test(field) &&
+      /setEdit\(\{ text, applied: whole \?\? edit\?\.applied \?\? null \}\);/.test(field)
+  );
+  check(
+    'anything else waits for the end of the edit, which is Enter or leaving the field, and applies only what is unapplied',
+    /const wanted = edit \? settledHex\(edit\.text\) : null;/.test(field) &&
+      /const pending = edit !== null && \(wanted === null \|\| !sameColour\(wanted, value\)\);/.test(field) &&
+      /const settle = \(\) => \{\s*setEdit\(null\);\s*if \(pending && wanted\) onPick\(wanted\);\s*\};/.test(field) &&
+      /onBlur=\{settle\}/.test(field) && /if \(e\.key === 'Enter'\) \{\s*e\.preventDefault\(\);\s*settle\(\);/.test(field)
+  );
+  check(
+    'an edit is over when a colour arrives that it did not apply — a swatch, the other tab, undo — so the field never shows text for a colour the element no longer has',
+    /if \(value !== seen\) \{[\s\S]*?setSeen\(value\);\s*if \(edit && !\(edit\.applied && sameColour\(edit\.applied, value\)\)\) setEdit\(null\);\s*\}/.test(field)
+  );
+  check(
+    'Escape drops what is unapplied and stops there; with nothing unapplied it is left for whatever else listens',
+    /e\.key === 'Escape' && pending/.test(field) && /e\.stopPropagation\(\);\s*setEdit\(null\);/.test(field)
+  );
+  check(
+    'clicking in selects the colour, and the keyboard\'s helpers are off (spelling, correction, capitals)',
+    /onFocus=\{\(e\) => e\.currentTarget\.select\(\)\}/.test(field) && /spellCheck=\{false\}/.test(field) && /autoCapitalize="off"/.test(field) && /autoCorrect="off"/.test(field)
+  );
+  check(
+    'the panel reads what is typed through the rule above and never through normalizeHex (#nonsense is #nonsen to it)',
+    /import \{ sameColour, settledHex, wholeHex \} from '\.\.\/\.\.\/utils\/hexInput';/.test(panelCode) && !/normalizeHex/.test(panelCode)
+  );
+}
 
 console.log(`colour panel: ${total - failures}/${total} checks passed`);
 if (failures > 0) {

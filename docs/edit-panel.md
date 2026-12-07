@@ -196,10 +196,12 @@ the registry and the code cannot drift apart silently.
   commits one history entry per call, and the history keeps about thirty, so one drag across a slider can push
   everything before it off the undo stack. The Inspector's sliders did the same; the WordArt rail's `SliderRow` batches a drag into one step,
   and the drawer's slider does not.
-- **The Smart Colour panel's hex field takes a paste and nothing else.** It is a controlled input that ignores any
-  value that is not a complete `#rrggbb`, so the first key typed is put back and typing a colour digit by digit does
-  nothing; a value that arrives whole, pasted, works. It is `SmartColourPanel`, which every colour pane in the app
-  shares, so the text and shape panes do the same.
+- **The popover's hex field still reads its text through `normalizeHex`.** `ColorInput.commitHexDraft` emits whatever
+  `normalizeHex` returns, and `normalizeHex` takes any 3, 4, 6 or 8 characters after a `#` without checking that they
+  are hex digits (`zzz` gives `#zzzzzz`, `#nonsense` gives `#nonsen`). Read from the source and by running the
+  function; not reproduced through the UI, and not changed here. The same field is in the eight Inspector popovers
+  that remain, the Brand panel and three modals; the Smart Colour panel's field no longer uses that rule (see
+  *Fixed along the way*).
 - The Design ideas seal layout (`designRecommendations.ts`, two places) still asks `isSticker` alone, so a picture
   that has the Sticker look is not counted as a seal there. Whether it should be is a product call that was not made
   here.
@@ -267,3 +269,29 @@ can be reverted alone.
     label); the files that hold such a button are the known four, so a new one has to be added to the gate on
     purpose; and the icon data itself is read, so a lucide release that moves a picture fails here instead of
     shipping the wrong one.
+
+- **The Smart Colour panel's hex field took a paste and nothing else.** It was a controlled input that applied a value
+  only when it was a complete `#rrggbb`, so the first key typed was put back at once: a colour could be pasted in and
+  never typed. Measured with a real keyboard — `#ec4899` typed into a sticker's outline pane, a shape's fill pane and a
+  text box's stroke pane — the field snapped back to what it had shown and the element kept its colour, in all three.
+  `SmartColourPanel` is the one panel every colour pane shares, so it was one defect in one place.
+  - **What is typed is the field's own until the edit ends.** Six digits, `#` or not, apply the moment they are whole,
+    as a paste always did, so the page shows the colour while it is typed. Anything else waits for Enter or for leaving
+    the field: three digits may be the start of six, so shorthand expands only then (`f0a` is `#ff00aa`), and text that
+    is not a colour is dropped and the colour in use comes back. A colour that arrives from elsewhere — a swatch, the
+    other tab, Undo — ends the edit, so the field never shows text for a colour the element no longer has. Typing the
+    colour that is already there adds no Undo step, and one Undo takes back a whole typed colour. Clicking in selects
+    the colour; the keyboard's spelling, correction and capitals are off.
+  - **Escape cancels the typed colour and stops there.** `PageCanvas` listens on `window` and leaves framing mode on
+    any Escape, wherever it comes from (its other keyboard shortcuts skip an input; this one does not), so without this
+    a person who changed their mind about a colour while framing a picture would lose the framing too. With nothing
+    typed, Escape is not the field's and goes on as it did. Measured on a framed sticker with its frame lifted: the
+    first Escape put the colour back and framing stayed; the second left framing.
+  - **Only hex digits count, and `normalizeHex` is not the rule, on purpose.** Its length-only test is harmless for
+    reading a colour a document already holds and wrong for deciding what a person typed: a first version of this fix
+    used it, and the browser suite caught the field applying `zzz` as `#zzzzzz` and `nonsense` as `#nonsen`. An alpha
+    pair (`#rrggbbaa`) is not a colour this field sets, as before: nothing is applied for it.
+  - **Held by** `check:colour-panel`: the rule as three tables (when a hex is whole, what a finished edit means, when
+    two texts are one colour), and the field's wiring — one `HexField`, handed the panel's own `pick` so a typed colour
+    is a recent colour like any other; blur and Enter end an edit and apply only what is unapplied; a colour that
+    arrives ends one; Escape.
