@@ -39,11 +39,10 @@ import {
   FILTER_EFFECT_PRESETS,
   BORDER_ART_OPTIONS,
 } from '../../utils/pictureEffects';
-import { removeImageBackground } from '../../utils/bgRemoval';
+import { isStickerImage } from '../../utils/stickerStyle';
 import { exportSelectionToPng } from '../../utils/imageExport';
 import {
   analyzeSvgColors,
-  extractSvgPalette,
   getSmartRecolorTargets,
   isSvgDataUri,
   recolorSvgDataUri,
@@ -72,8 +71,8 @@ import {
   Download,
   Lock,
   Unlock,
-  FlipHorizontal2,
-  FlipVertical2,
+  CaretsToAxisDashedHorizontal,
+  CaretsToAxisDashedVertical,
   RotateCcw,
   PanelRightClose,
   PanelRightOpen,
@@ -90,7 +89,6 @@ import {
   ArrowUp,
   ArrowDown,
   Layers,
-  Eraser,
   Unlink,
 } from 'lucide-react';
 import { textBoxContentHeight } from '../../utils/textBoxGrowth';
@@ -306,11 +304,6 @@ export const PropertiesPanel: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typeScopeBtnRef = useRef<HTMLButtonElement>(null);
   const [isTypeScopeOpen, setIsTypeScopeOpen] = useState(false);
-  const [bgMode, setBgMode] = useState<'flood' | 'color-key'>('flood');
-  const [bgTarget, setBgTarget] = useState<'auto' | 'white' | 'black'>('auto');
-  const [bgTolerance, setBgTolerance] = useState<number>(28);
-  const [bgFeather, setBgFeather] = useState<number>(1);
-  const [isRemovingBg, setIsRemovingBg] = useState<boolean>(false);
   const [typoTab, setTypoTab] = useState<'character' | 'paragraph'>('character');
 
   const elementsPool = isEditingMaster
@@ -2184,411 +2177,17 @@ export const PropertiesPanel: React.FC = () => {
             selected shape still gets the geometry block below, and the canvas bar's Effects button now opens the
             drawer for it instead of this panel. */}
 
-        {/* Case 4A: Dedicated Sticker Studio Inspector (Frameless, Shape-Hugging Contour Borders) */}
-        {selectedElement &&
-          selectedElement.type === 'image' &&
-          ((selectedElement as ImageElement).isSticker ||
-            (selectedElement as ImageElement).effectPreset === 'sticker') && (() => {
-            const stk = selectedElement as ImageElement;
-            const outlineW = stk.stickerOutlineWidth ?? 5;
-            const outlineC = stk.stickerOutlineColor || '#ffffff';
-            const outlineW2 = stk.stickerOutlineWidth2 ?? 0;
-            const outlineC2 = stk.stickerOutlineColor2 || '#4f46e5';
-            const finish = stk.stickerFinish || 'matte';
-
-            const handleStickerBgRemoval = async () => {
-              const source = stk.originalSrc || stk.src;
-              if (!source) return;
-              setIsRemovingBg(true);
-              try {
-                const cleaned = await removeImageBackground(source, {
-                  mode: bgMode,
-                  targetColor: bgTarget,
-                  tolerance: bgTolerance,
-                  feather: bgFeather,
-                });
-                updateElement(stk.id, {
-                  originalSrc: stk.originalSrc || stk.src,
-                  src: cleaned,
-                  bgRemoved: true,
-                });
-              } finally {
-                setIsRemovingBg(false);
-              }
-            };
-
-            return (
-              <InspectorCard className="bg-white rounded-2xl border border-amber-200/90 p-3.5 space-y-3.5 shadow-2xs">
-                <div className="flex items-center justify-between pb-2 border-b border-amber-100">
-                  <div className="font-bold text-amber-950 flex items-center gap-1.5">
-                    <Sparkles size={14} className="text-amber-500" />
-                    <span>Sticker Studio</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateElement(stk.id, {
-                        isSticker: false,
-                        effectPreset: 'none',
-                      })
-                    }
-                    className="text-[10px] font-semibold text-slate-500 hover:text-[#5c4bb8] underline"
-                    title="Switch to rectangular Picture Frame tools"
-                  >
-                    To Picture
-                  </button>
-                </div>
-
-                {/* Die-Cut Contour Border (Hugs Shape, No Square Box) */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-slate-700">
-                      Die-Cut Contour Border
-                    </label>
-                    <span className="text-[10px] font-mono text-amber-700 font-bold">
-                      {outlineW}px
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-4 gap-1">
-                    {[
-                      { label: 'None', w: 0 },
-                      { label: 'Thin', w: 3 },
-                      { label: 'Classic', w: 6 },
-                      { label: 'Bold', w: 10 },
-                    ].map((p) => (
-                      <button
-                        key={p.label}
-                        type="button"
-                        onClick={() => updateElement(stk.id, { stickerOutlineWidth: p.w })}
-                        className={`py-1 rounded-lg text-[10px] font-bold border transition ${
-                          outlineW === p.w
-                            ? 'bg-amber-500 text-white border-amber-500'
-                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-amber-50'
-                        }`}
-                      >
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={14}
-                    value={outlineW}
-                    onChange={(e) =>
-                      updateElement(stk.id, { stickerOutlineWidth: Number(e.target.value) })
-                    }
-                    className="w-full accent-amber-500 cursor-pointer"
-                  />
-
-                  <div className="flex items-center justify-between gap-1.5 pt-0.5">
-                    <span className="text-[10px] font-semibold text-slate-500">Contour Color</span>
-                    <div className="flex items-center gap-1">
-                      {['#ffffff', '#fef3c7', '#0f172a', '#f59e0b', '#ec4899', '#38bdf8'].map(
-                        (col) => (
-                          <button
-                            key={col}
-                            type="button"
-                            onClick={() => updateElement(stk.id, { stickerOutlineColor: col })}
-                            style={{ backgroundColor: col }}
-                            className={`w-4 h-4 rounded-full border transition ${
-                              outlineC.toLowerCase() === col
-                                ? 'ring-2 ring-amber-500 border-slate-700 scale-110'
-                                : 'border-slate-300'
-                            }`}
-                            title={col}
-                          />
-                        )
-                      )}
-                      <ColorInput
-                        value={outlineC}
-                        onChange={(e) =>
-                          updateElement(stk.id, { stickerOutlineColor: e.target.value })
-                        }
-                        className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent"
-                        title="Custom Contour Color"
-                        target="fill"
-                        />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Double Contour Ring */}
-                <div className="p-2 rounded-xl bg-amber-50/50 border border-amber-200/70 space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-1.5 text-[10.5px] font-bold text-amber-950 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={outlineW2 > 0}
-                        onChange={(e) =>
-                          updateElement(stk.id, {
-                            stickerOutlineWidth2: e.target.checked ? 4 : 0,
-                          })
-                        }
-                        className="accent-amber-500 rounded"
-                      />
-                      <span>Double Contour Ring</span>
-                    </label>
-                    {outlineW2 > 0 && (
-                      <ColorInput
-                        value={outlineC2}
-                        onChange={(e) =>
-                          updateElement(stk.id, { stickerOutlineColor2: e.target.value })
-                        }
-                        className="w-5 h-5 rounded cursor-pointer border-0 bg-transparent"
-                        target="fill"
-                        />
-                    )}
-                  </div>
-                  {outlineW2 > 0 && (
-                    <input
-                      type="range"
-                      min={1}
-                      max={10}
-                      value={outlineW2}
-                      onChange={(e) =>
-                        updateElement(stk.id, { stickerOutlineWidth2: Number(e.target.value) })
-                      }
-                      className="w-full accent-amber-500 cursor-pointer"
-                    />
-                  )}
-                </div>
-
-                {/* Sticker Finish */}
-                <div className="space-y-1.5">
-                  <label className="block text-[11px] font-bold text-slate-700">
-                    Sticker Finish
-                  </label>
-                  <div className="grid grid-cols-4 gap-1">
-                    {(
-                      [
-                        { id: 'matte', label: 'Matte' },
-                        { id: 'glossy', label: 'Glossy' },
-                        { id: 'puffy', label: 'Puffy 3D' },
-                        { id: 'neon', label: 'Neon' },
-                      ] as const
-                    ).map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => updateElement(stk.id, { stickerFinish: f.id })}
-                        className={`py-1 rounded-lg text-[10px] font-bold border transition ${
-                          finish === f.id
-                            ? 'bg-[#6e56cf] text-white border-indigo-600'
-                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-[#efeafd]'
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-                  {finish === 'neon' && (
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="text-[10px] font-semibold text-slate-500">Neon Glow</span>
-                      <ColorInput
-                        value={stk.stickerGlowColor || '#38bdf8'}
-                        onChange={(e) =>
-                          updateElement(stk.id, { stickerGlowColor: e.target.value })
-                        }
-                        className="w-6 h-5 rounded cursor-pointer border-0 bg-transparent"
-                        target="fill"
-                        />
-                    </div>
-                  )}
-                </div>
-
-                {/* Peel / Tilt & Flip */}
-                <div className="space-y-1.5">
-                  <label className="block text-[11px] font-bold text-slate-700">
-                    Peel Angle &amp; Flip
-                  </label>
-                  <div className="grid grid-cols-5 gap-1">
-                    {[-12, -6, 0, 6, 12].map((deg) => (
-                      <button
-                        key={deg}
-                        type="button"
-                        onClick={() => updateElement(stk.id, { rotation: deg })}
-                        className={`py-1 rounded-lg text-[10px] font-bold border transition ${
-                          Math.round(stk.rotation || 0) === deg
-                            ? 'bg-amber-500 text-white border-amber-500'
-                            : 'bg-slate-50 text-slate-700 border-slate-200'
-                        }`}
-                      >
-                        {deg}°
-                      </button>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => updateElement(stk.id, { flipH: !stk.flipH })}
-                      className={`py-1.5 rounded-lg border text-[10.5px] font-semibold flex items-center justify-center gap-1 transition ${
-                        stk.flipH
-                          ? 'bg-[#efeafd] border-[#d3c9f9] text-[#5c4bb8]'
-                          : 'bg-slate-50 border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      <FlipHorizontal2 size={12} /> Flip H
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => updateElement(stk.id, { flipV: !stk.flipV })}
-                      className={`py-1.5 rounded-lg border text-[10.5px] font-semibold flex items-center justify-center gap-1 transition ${
-                        stk.flipV
-                          ? 'bg-[#efeafd] border-[#d3c9f9] text-[#5c4bb8]'
-                          : 'bg-slate-50 border-slate-200 text-slate-700'
-                      }`}
-                    >
-                      <FlipVertical2 size={12} /> Flip V
-                    </button>
-                  </div>
-                </div>
-
-                {/* Recolor SVG Sticker Artwork */}
-                {stk.src && isSvgDataUri(stk.src) && (() => {
-                  const palette = extractSvgPalette(stk.src);
-                  if (palette.length === 0) return null;
-                  const stickerBase =
-                    stk.originalSrc && isSvgDataUri(stk.originalSrc) ? stk.originalSrc : stk.src;
-                  const stickerBackdrop = getBackdropColorUnder(
-                    stk,
-                    elementsPool,
-                    activePage.backgroundColor || '#ffffff'
-                  );
-                  const stickerTargets = getSmartRecolorTargets(activeBrandKit, stickerBackdrop);
-                  const stickerModes: { id: SmartRecolorMode; label: string; swatches: string[] }[] = [
-                    {
-                      id: 'brand',
-                      label: 'Brand',
-                      swatches: [stickerTargets.dominant, stickerTargets.secondary, stickerTargets.accent],
-                    },
-                    { id: 'mono', label: 'Mono', swatches: [stickerTargets.ink] },
-                    { id: 'tint', label: 'Soft', swatches: [stickerTargets.dominant] },
-                  ];
-                  return (
-                    <div className="p-2.5 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10.5px] font-bold text-amber-950">
-                          Recolor Sticker
-                        </span>
-                        {stk.originalSrc && isSvgDataUri(stk.originalSrc) && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateElement(stk.id, {
-                                src: stk.originalSrc,
-                                originalSrc: undefined,
-                              })
-                            }
-                            className="text-[9.5px] font-bold text-rose-600 hover:underline"
-                          >
-                            Reset Colors
-                          </button>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {palette.map((col) => (
-                          <label
-                            key={col}
-                            className="relative cursor-pointer"
-                            title={`Replace ${col}`}
-                          >
-                            <span
-                              className="block w-5 h-5 rounded-full border border-slate-300 shadow-2xs"
-                              style={{ backgroundColor: col }}
-                            />
-                            <ColorInput
-                              value={col}
-                              onChange={(e) => {
-                                const nextSrc = recolorSvgDataUri(stk.src, { [col]: e.target.value });
-                                updateElement(stk.id, {
-                                  originalSrc: stk.originalSrc || stk.src,
-                                  src: nextSrc,
-                                });
-                              }}
-                              className="sr-only"
-                              target="fill"
-                              />
-                          </label>
-                        ))}
-                      </div>
-                      <div className="grid grid-cols-3 gap-1">
-                        {stickerModes.map((mode) => (
-                          <button
-                            key={mode.id}
-                            type="button"
-                            onClick={() => {
-                              const next = smartRecolorSvg(
-                                stickerBase,
-                                activeBrandKit,
-                                stickerBackdrop,
-                                mode.id
-                              );
-                              if (!next || next === stk.src) return;
-                              updateElement(stk.id, { originalSrc: stickerBase, src: next });
-                            }}
-                            className="px-1 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100/60 flex flex-col items-center gap-1"
-                          >
-                            <span className="flex items-center -space-x-1">
-                              {mode.swatches.map((swatch, i) => (
-                                <span
-                                  key={`${mode.id}-${i}`}
-                                  className="block w-2.5 h-2.5 rounded-full border border-white shadow-2xs"
-                                  style={{ backgroundColor: swatch }}
-                                />
-                              ))}
-                            </span>
-                            <span className="text-[9px] font-bold text-slate-700">{mode.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* Background Removal for Stickers / Cliparts */}
-                {stk.src && (
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10.5px] font-bold text-slate-700 flex items-center gap-1">
-                        <Eraser size={12} className="text-[#5c4bb8]" />
-                        Background Removal
-                      </span>
-                      {stk.originalSrc && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateElement(stk.id, {
-                              src: stk.originalSrc,
-                              originalSrc: undefined,
-                              bgRemoved: false,
-                            })
-                          }
-                          className="text-[9.5px] font-bold text-rose-600 hover:underline"
-                        >
-                          Restore
-                        </button>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      disabled={isRemovingBg}
-                      onClick={handleStickerBgRemoval}
-                      className="w-full py-1.5 px-2.5 rounded-lg bg-[#6e56cf] hover:bg-[#5c4bb8] disabled:bg-indigo-400 text-white text-[10.5px] font-bold transition"
-                    >
-                      {isRemovingBg ? 'Removing...' : 'Auto-Remove Background'}
-                    </button>
-                  </div>
-                )}
-              </InspectorCard>
-            );
-          })()}
+        {/* Stickers had a card here too, about 400 lines of it. Step 10 of docs/edit-panel.md moved every control
+            in it to `StickerPanel` in the Edit drawer, and the inspector-map gate checked that the drawer wrote
+            every field the card wrote before this one was deleted. It is gone rather than hidden, for the reason
+            the shape card is: two live copies of "Outline width" was the exact problem the migration exists to
+            fix. A selected sticker still gets the geometry block below, and the canvas bar's Sticker button opens
+            the drawer for it instead of this panel. */}
 
         {/* Case 4B: Image Properties */}
         {selectedElement &&
           selectedElement.type === 'image' &&
-          !(selectedElement as ImageElement).isSticker &&
-          (selectedElement as ImageElement).effectPreset !== 'sticker' && (
+          !isStickerImage(selectedElement as ImageElement) && (
           <InspectorCard className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-3.5 shadow-2xs">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <div className="font-bold text-slate-800 flex items-center gap-1.5">
@@ -2837,7 +2436,7 @@ export const PropertiesPanel: React.FC = () => {
                   }`}
                   title="Flip Horizontal"
                 >
-                  <FlipHorizontal2 size={13} />
+                  <CaretsToAxisDashedVertical size={13} />
                 </button>
                 <button
                   onClick={() =>
@@ -2850,7 +2449,7 @@ export const PropertiesPanel: React.FC = () => {
                   }`}
                   title="Flip Vertical"
                 >
-                  <FlipVertical2 size={13} />
+                  <CaretsToAxisDashedHorizontal size={13} />
                 </button>
                 <input
                   type="number"

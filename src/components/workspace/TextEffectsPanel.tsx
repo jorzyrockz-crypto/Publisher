@@ -60,11 +60,11 @@ import type { TextElement } from '../../types/publisher';
  *   · **Inset is yours.** The card's slider read and wrote raw `padding`, which for a box fitted to an effect
  *     (`effectInset`) includes the room the paint needs; this shows and writes only the user's share.
  *
- * Every change goes through `updateElement`, as the card's did. That is not quite the funnel
- * `docs/text-box-growth.md` describes: on an ordinary page `updateElement` commits straight to the project and
- * skips `projectTextGeometry`, so choosing Neon here does not grow the box to hold the glow (measured — the
- * glow is cut off at the box's left and top edge). The Inspector card behaved the same, so the move loses
- * nothing, and nothing in this panel pretends otherwise: it makes no promise about room.
+ * Every change goes through `updateElement`, as the card's did. A committed `updateElement` on an ordinary page
+ * runs `projectTextGeometry`, so choosing Neon here grows the box to hold the glow and leaves the letters where
+ * they were. It did not when this panel was written: that branch committed straight to the project, and the
+ * glow was cut flat at the box's left and top edge, as it had been by the Inspector's card
+ * (`docs/edit-panel.md`, *Fixed along the way*; held by `check:text-wiring`).
  */
 
 const px = (value: number) => `${value}px`;

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pipette, Plus } from 'lucide-react';
 import { SmartPalette } from './SmartPalette';
 import type { ColorTarget } from '../../utils/documentPalette';
+import { sameColour, settledHex, wholeHex } from '../../utils/hexInput';
 
 const RECENT_KEY = 'ms_publisher_recent_colours_v1';
 
@@ -20,6 +21,76 @@ const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     {children}
   </div>
 );
+
+/**
+ * The hex field: typed into, pasted into, and showing the colour in use — and those three have to agree.
+ *
+ * It used to be controlled by the colour alone and to accept only a whole `#rrggbb`, so the first key a person typed
+ * was put back and a colour could be pasted but never typed. What is being typed is now the field's own — an *edit* —
+ * until it ends:
+ *
+ *  - six digits (`#` or not) are applied the moment they are whole ({@link wholeHex}), as a paste always was, so the
+ *    page shows them while they are typed;
+ *  - anything else waits for the end of the edit — Enter, or leaving the field — because three digits may be the start
+ *    of six: shorthand expands then ({@link settledHex}), and what is not a colour is dropped and the colour in use
+ *    comes back;
+ *  - an edit is over the moment a colour arrives that it did not apply (a swatch, the other tab, undo), so the field
+ *    never shows text for a colour the element no longer has.
+ *
+ * `pick` is what a swatch calls too, so a colour typed here lands in the recent colours like any other.
+ */
+const HexField: React.FC<{ value: string; onPick: (hex: string) => void }> = ({ value, onPick }) => {
+  const [edit, setEdit] = useState<{ text: string; applied: string | null } | null>(null);
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    // The colour changed. If it is the one this edit just applied it is the edit's own echo; any other is somebody else's.
+    setSeen(value);
+    if (edit && !(edit.applied && sameColour(edit.applied, value))) setEdit(null);
+  }
+
+  const wanted = edit ? settledHex(edit.text) : null;
+  /** Typed text that the element does not have yet: a half-typed colour, shorthand, or something that is not a colour. */
+  const pending = edit !== null && (wanted === null || !sameColour(wanted, value));
+
+  const type = (text: string) => {
+    const whole = wholeHex(text);
+    setEdit({ text, applied: whole ?? edit?.applied ?? null });
+    if (whole && !sameColour(whole, value)) onPick(whole);
+  };
+  const settle = () => {
+    setEdit(null);
+    if (pending && wanted) onPick(wanted);
+  };
+
+  return (
+    <input
+      value={edit ? edit.text : value === 'transparent' ? '' : value}
+      onChange={(e) => type(e.target.value)}
+      // Clicking in selects the colour, so the next key replaces it instead of landing after it.
+      onFocus={(e) => e.currentTarget.select()}
+      onBlur={settle}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          settle();
+        } else if (e.key === 'Escape' && pending) {
+          // Drop the unapplied text and keep this Escape to ourselves: `PageCanvas` leaves framing mode on any Escape
+          // that reaches `window`, and changing your mind about a colour is not a request to do that. With nothing
+          // unapplied the Escape is not ours, and goes on as it always did.
+          e.stopPropagation();
+          setEdit(null);
+        }
+      }}
+      placeholder="#161A22"
+      spellCheck={false}
+      autoCapitalize="off"
+      autoCorrect="off"
+      inputMode="text"
+      aria-label="Hex colour value"
+      className="w-full h-12 px-3 rounded-[12px] border border-[#d3c9f9] bg-white text-[16px] font-mono outline-none"
+    />
+  );
+};
 
 export interface ColourRole {
   id: string;
@@ -175,18 +246,7 @@ export const SmartColourPanel: React.FC<SmartColourPanelProps> = ({
 
       <div>
         <SectionLabel>Hex</SectionLabel>
-        <input
-          value={value === 'transparent' ? '' : value}
-          onChange={(e) => {
-            const next = e.target.value.trim();
-            if (/^#[0-9a-fA-F]{6}$/.test(next)) pick(next);
-          }}
-          placeholder="#161A22"
-          spellCheck={false}
-          inputMode="text"
-          aria-label="Hex colour value"
-          className="w-full h-12 px-3 rounded-[12px] border border-[#d3c9f9] bg-white text-[16px] font-mono outline-none"
-        />
+        <HexField value={value} onPick={pick} />
       </div>
     </div>
   );

@@ -53,7 +53,7 @@ import {
   Undo2,
   Redo2,
   RotateCw,
-  FlipHorizontal2,
+  CaretsToAxisDashedVertical,
   ArrowUpToLine,
   Sparkles,
   RefreshCw,
@@ -1812,7 +1812,7 @@ export const CollageModal: React.FC<CollageModalProps> = ({ initialMeta }) => {
                   }
                   className="px-2 py-1 rounded-lg bg-white border border-[#e5e9ee] hover:bg-slate-100 text-[10px] font-semibold flex items-center gap-1"
                 >
-                  <FlipHorizontal2 size={10} /> Flip
+                  <CaretsToAxisDashedVertical size={10} /> Flip
                 </button>
                 <button
                   type="button"

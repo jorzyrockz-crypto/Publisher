@@ -46,7 +46,7 @@ first, and every keystroke is an undo step. The arrows step and commit at once.
 
 ## The Inspector is now "Advanced"
 
-The legacy right-hand panel (about 2,900 lines, down from 5,376) still holds the long tail: the Character and Paragraph
+The legacy right-hand panel (about 2,500 lines, down from 5,376) still holds the long tail: the Character and Paragraph
 extras (case and OpenType, tab stops, drop cap, gradient fill), per-side margins, print checks, the page-cost readout. It is reachable from the drawer's footer
 (**Advanced**), and **Design ideas** sits beside it — both deliberate, neither automatic. Nothing in the Edit
 drawer opens the right panel on its own; a panel that follows the selection is a panel you have to close again
@@ -123,7 +123,37 @@ Inspector once its replacement is in and used:
    the entry chunk past its budget, so `PropertiesPanel` is now lazy — 5.1k lines that render nothing while the
    panel is closed. Entry went from 690 kB raw / 174 gzipped to 505 / 135, and the Inspector arrives when it is
    opened.
-10. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
+10. **Done — retired:** stickers → `StickerPanel`, mounted for a single picture the renderers treat as a sticker. Six
+    cards. **Sticker**: turn it back into a picture. **Die-cut outline**: None / Thin / Classic / Bold (0, 3, 6, 10
+    px), a 0–14 px slider, six quick colours and a Smart Colour button, and a **Double ring** switch that brings a
+    second ring's width (1–10 px) and colour. **Finish**: matte, glossy, puffy or neon, and neon's glow colour. **Peel
+    angle**: −12° to 12°, and flip left-right / top-bottom. **Artwork colours** (SVG artwork only): a dot for each
+    colour in the drawing, the Brand, Mono and Soft recolours, and Reset. **Background**: auto-remove, and Restore.
+    Colour goes through Smart Colour on three sticker roles — `outline`, `ring` and `glow`, writing
+    `stickerOutlineColor`, `stickerOutlineColor2` and `stickerGlowColor` — and a tab is offered only for what the
+    sticker is wearing, so a plain sticker shows one and a ringed, neon one shows three. What a sticker *is*, and what
+    an unset field is painted as, now lives in one file, `stickerStyle.ts`, which the screen renderer, the exporter
+    and the panel all read. The test used to be spelled out in eight places and two of them — the drawer and the
+    canvas bar — had drifted: they asked `isSticker` alone, while the renderers also count `effectPreset ===
+    'sticker'`, the flag the Picture panel's **Sticker** look sets. A picture given that look was painted as a die-cut
+    sticker and handed the *Picture* panel, whose frame and outline controls do nothing in sticker mode, and no
+    sticker controls at all (reproduced on the code before this step; fixed here). On the canvas bar, **Adjustments**
+    on a sticker (it opened the Inspector) is now **Sticker**, which opens the drawer on this panel; **Effects** is
+    gone for a single sticker; and a failed **Remove BG** lands on the Background card rather than the Inspector.
+    `check:sticker-panel` holds the panel's arithmetic and wiring, `check:colour-panel` holds the three roles, and
+    `check:inspector-map` held every field the card wrote to a control in the drawer until the card went. The
+    Inspector's **Sticker Studio** card is deleted, not hidden: about 400 lines, with the state only it used (four
+    background-removal options that no control anywhere ever set, and an in-flight flag) and three imports, which
+    takes the panel from 2,919 lines to 2,518. The map now asks every `ImageElement` field with "sticker" in its name,
+    and the handful the card wrote besides, for a control in the panel, and holds the card's heading gone;
+    `check:sticker-panel` holds the sticker-mode test to one spelling across the whole source tree. A selected sticker
+    gets only the geometry block in the Inspector, and the Picture card's guard asks `isStickerImage` like everything
+    else. Where the panel deliberately differs from the card — each a place the card was wrong, not a feature: a
+    colour on a sticker with no rim brings the default 5 px with it (the card's swatches wrote the colour and nothing
+    changed on the page); a cut-out that fails says so (the card awaited it in a `try`/`finally` with no `catch`, so a
+    picture it could not clean was an unhandled rejection and a button that quietly did nothing); and Restore is a
+    button that is always there but disabled until there is an original to put back.
+11. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 `docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`
 fails if a claim in it stops being true.
@@ -148,23 +178,221 @@ the registry and the code cannot drift apart silently.
   the Inspector for a table or a QR code, whose Inspector cards went in step 7 — it lands on the common geometry
   block and nothing of theirs. Handing those two to their own drawer panels is the same few lines as the shape's,
   and has not been done. A selection of several text boxes gets the Inspector's multi-selection cards, which have
-  no text effects in them — as before; the old Effects tab was for one box too.
-- **A glow is cut off by its text box on an ordinary page.** Neon, Fire and Echo paint outside the words, and
-  `updateElement` commits straight to the project without re-fitting the box (`projectTextGeometry` runs only on
-  the `commitCurrentElements` and `commitElementsAndGroups` paths), so choosing the effect does not make room for
-  it. Measured at 2× on a fresh heading, as how far the nearest ink is from the box edge (0 means the glow runs
-  into the edge and is cut flat): Neon 0 px on the left and top, Fire 0 on the left, Neon, Fire and Echo all touch
-  the bottom edge, and a Shadow just fits with 2 px to spare. The Inspector's tab did exactly the same, so the
-  move loses nothing, and the Effects card makes no promise about room. `docs/text-box-growth.md` calls `projectTextGeometry` the
-  single funnel; for this path it is not. The fix is small and has not been made: run it over the page's
-  elements in the non-transient branches of `updateElement` and `updateElementsBatch`.
+  no text effects in them — as before; the old Effects tab was for one box too. A single picture or sticker has no
+  Effects button at all: a picture's tools are behind its **Picture** button, a sticker's behind **Sticker**.
+- **A glossy sticker prints as a matte one.** The sheen is an overlay in `ElementRenderer`; `canvasRenderer.ts` has
+  no path for it, so a PNG or a PDF carries none. The Inspector's card had the same gap, and the Finish card does
+  not say so.
+- **Every drawer slider is an undo step per tick.** A `DrawerSlider` calls `updateElement` on each change, which
+  commits one history entry per call, and the history keeps about thirty, so one drag across a slider can push
+  everything before it off the undo stack. The Inspector's sliders did the same; the WordArt rail's `SliderRow` batches a drag into one step,
+  and the drawer's slider does not.
+- **The popover's hex field still reads its text through `normalizeHex`.** `ColorInput.commitHexDraft` emits whatever
+  `normalizeHex` returns, and `normalizeHex` takes any 3, 4, 6 or 8 characters after a `#` without checking that they
+  are hex digits (`zzz` gives `#zzzzzz`, `#nonsense` gives `#nonsen`). Read from the source and by running the
+  function; not reproduced through the UI, and not changed here. The same field is in the eight Inspector popovers
+  that remain, the Brand panel and three modals; the Smart Colour panel's field no longer uses that rule (see
+  *Fixed along the way*).
+- **A side crop slides a quarter-turned picture.** The Picture panel's **Rotate** writes `imageRotation`, and the crop
+  solver (`croppedImage`) never reads it; neither does a crop gate (`check:image-crop`, `check:crop-live` and
+  `check:crop-dom` set no `imageRotation`). Measured with the same real drags and pixel readings as the flip fix
+  below, on a square picture in a square frame, dragging each edge in by a fifth of the frame: at 180° every edge
+  moved the picture by a fifth of the frame (the same as turned both ways), and at 90° and 270° every edge moved it
+  by about a tenth on *both* axes and, on two of the four edges, it also grew (576 → 600 px of pink). A picture
+  turned 0° is steady. Not fixed here: 180° is the mirror's arithmetic, but a quarter turn swaps the picture's
+  axes, and why it grows has not been worked out, so what a crop of a quarter-turned picture should hold still is
+  a design question and not a one-line change.
+- The Design ideas seal layout (`designRecommendations.ts`, two places) still asks `isSticker` alone, so a picture
+  that has the Sticker look is not counted as a seal there. Whether it should be is a product call that was not made
+  here.
 - The WordArt dropdown became one row that opens the style pickers that already exist, and they are not the
   dropdown. Neither has its note that a style which paints its own colours ignores the text colour. The Text tab's
-  gallery (the route for plain text) has no search box and marks new styles in a tile's caption; the WordArt
-  Presets section (the route for a headline) has a search box and only sorts new styles first. And
-  `choosePreset` there clears `wordArtConfig` when it applies a style, which the dropdown did not.
+  gallery (the route for plain text) has no search box; the WordArt Presets section (the route for a headline) has
+  one. Since master's one-picker change both draw the same tiles (`WordArtPresetGrid`) and apply a style with the
+  same write (`wordArtPresetPatch`, which clears `wordArtConfig`), as does the ideas modal, so a style picked from
+  any of the three makes the same document. The dropdown kept the old style's overrides; that difference went
+  with the dropdown.
 - No browser here: the mode split, the wiring and the arithmetic are checked; how the panel *looks* with a
   long layer name in it is not.
 - The picture panel is 296 px wide, so its seven tone sliders are stacked, and five cards is a long scroll in a
   drawer. That is the honest cost of putting them on the left; if it feels long in use, the tone sliders are the
   block to fold behind one disclosure.
+
+## Fixed along the way
+
+Defects found while moving controls, measured before they were touched and fixed in a commit of their own, so each
+can be reverted alone.
+
+- **Flip H and Flip V did nothing to an image — on the canvas or in the export.** `ElementRenderer` mirrored the
+  whole element and then mirrored the `<img>` inside it, and the exporter did the same (`ctx.scale` for the
+  element, then again in `drawImageElement`), so the two cancelled. Measured through `renderPageModelToCanvas`, an
+  image drawn with `flipH`, `flipV` or both was pixel-identical to the same image unflipped, and on the page the
+  `<img>` carried `scaleX(-1)` inside a wrapper that also carried `scale(-1, 1)`. Every control that writes a flip
+  to a picture was affected: the bar, the Inspector, the sticker panel's Peel card, the school-clipart panel's
+  "flip for the other corners" and a collage slot's Flip. Dragging a flipped picture to reposition it also went
+  the wrong way — `panFromDrag` already assumed the picture alone was mirrored — and was measured doing so: with
+  Flip H on, a 20 px drag to the right slid the picture 20 px to the left.
+  - **One mirror per element.** An image turns itself, about the middle of its frame, and its frame, its drop
+    shadow and a polaroid's caption strip stay where they are; every other element is mirrored whole, as before.
+    `flipsWholeElement` in `imageFrame.ts` is the one question both renderers ask. A picture that is also turned a
+    quarter (the Picture panel's **Rotate**) is mirrored first and then turned, on the screen and in the export
+    alike — checked in pixels, because while the two mirrors cancelled, any difference in how the renderers
+    composed them could not show.
+  - **The light does not turn with the picture.** CSS applies a filter, and a gradient, in an element's own
+    coordinates *before* its transform: a soft-shadow `drop-shadow(0 5px)` on a `scaleY(-1)` image falls *above*
+    it (measured in Chromium, as it does on `rotate(180deg)`), while a canvas shadow offset ignores the transform, so
+    the export's falls below. The screen negates the offset for Flip V (`stickerShadowDrop`), so a flipped sticker is
+    lit from the same side in both. The Glossy sheen is a sibling layer that is masked by the sticker's own picture;
+    it was cut from the *unturned* picture and so hung over the corner a flipped picture had left. It is now turned
+    with the picture and painted at the mirrored angle (`mirroredGradientAngle`), so the light still comes from the
+    top-left and a flipped glossy sticker's highlight does not travel with it. The export still draws no sheen at
+    all (see *A glossy sticker prints as a matte one*, above).
+  - **What it changes in saved documents.** An image with `flipH` or `flipV` set now shows its content mirrored
+    (with both set, turned half way round) — it was drawn unchanged before — and its frame art and outer shadow stop
+    being mirrored. One shipped template flips on purpose — the Awards cover's corner ribbon, a top-left piece
+    placed at the top-right with `flipH` — and was drawn hanging from the left of its box; it now runs down the
+    right-hand edge, as intended (checked in the rendered slide). The school-clipart corners and a collage's flipped
+    slots now do what their panels say.
+  - **Held by** `check:flip`: which layer turns what (both renderers, the transform blocks pinned whole, including
+    the order of the turn and the mirror), the light's arithmetic, `panFromDrag` for every flip state, and that the
+    Awards corner is the only flip a template ships.
+
+- **Making room for an effect moved the type.** `fitTextBoxToEffects` grows a box up and to the left by the reach of
+  its paint and puts the same amount into `padding`, on the promise that the letters stay where they were. They did
+  not. Measured through `layoutText` and `verticalOffset` — the two functions the canvas and the export both read —
+  on a heading at 100, 100 with padding 8: choosing Shadow moved the first line **up** by 15 px, Fire by 45 and Neon
+  by 53, which is the inset exactly, in all three vertical alignments, while it stayed put sideways; a wrapped
+  paragraph moved every line by the same 53. `padding` moves a straight block in from the left and right but never
+  down from the top, so the letters rode up with the box's top edge. A curve re-shaped instead: `buildCurveLayout`
+  and `buildWaveLayout` read the whole `padding` for how wide a row may be and how big the circle can get, so — with
+  the gate's headless text metrics — an arc and a wave of "Add a heading" each re-wrapped onto a second row (13
+  glyphs became 12: the curve layout drops the space where a row breaks) and a near-full ring's circle shrank, its
+  furthest letter 104 px from where it had been. Whether a real heading wraps depends on the width of its words in
+  the real font, so what a person saw depended on that. This was already true of every write that carries a fit: an
+  effect chosen on a master page (measured through the real `updateElement`: the box grows by the inset and the
+  letters ride up with it), a WordArt style added from the Text tab's gallery (`addTextBox` runs the fit, so the box
+  is born fitted — measured on a real save), and the WordArt panel's and Smart Colour panel's WordArt writes, which
+  carry the fit in their own patch (`wordArtConfigPatch`). An element added with a plain effect already on it is
+  not fitted at all (`effectInset` 0), so it was never affected.
+  - **The room is not part of the type.** `fitTextBoxToEffects` writes `effectRoom` beside `effectInset`: the part
+    of the inset the layout treats as room around the type. `verticalOffset` adds it above a straight block (a curve,
+    which already starts from `padding`, takes none), and the two curve builders take it as a separate argument and
+    shape the arc and the wave from the padding without it. It follows the growth (`room + grow`, never below 0)
+    rather than copying the inset, so it also goes down when the paint does.
+  - **Saved documents open as they were drawn.** The obvious fix — the layout adds `effectInset` — was built first
+    and measured on a real save: *Gold 3D Extrusion* added from the Text tab's gallery on the old build is stored
+    fitted (x 73, y 73, 402 × 126, padding 29, `effectInset` 21), and opened on the build with that fix its letters
+    sat 21 px lower with the box where it was (a text span's `top` went from 7.6 to 28.6 px). Every WordArt headline
+    from the gallery is born fitted (48 of the 56 styles have an inset: 10 to 51 px, median 17, at any type size),
+    so every saved one would have moved. That is why the layout reads a separate field: a box saved before
+    `effectRoom` existed has an inset and no room, and is laid out exactly as it always was — the straight
+    formula for every alignment, and an arc, a ring and a wave to four decimals. Shipped templates set no
+    `effectInset`, so they were never in question.
+  - **What it changes.** Boxes fitted from now on keep their letters still, and so does an edit to a saved box's
+    effect when the paint grows (only the growth is room). The two things a saved box still does as before, because
+    the old layout is what drew it: its type sits where the old layout put it, up by its inset, and taking its
+    effect away puts the letters down by that much, as it always did. Not migrated: nothing on an element says
+    which layout drew it except the room it carries, so no saved document is converted.
+  - **Held by** `check:wordart-config` §5b: the letters' positions before and after the geometry pass for every
+    alignment, a paragraph, an arc, a near-full ring and a wave; a walk through shadow, neon, fire and back that
+    leaves the letters where the plain heading had them; the room above and below the block; the saved box above as
+    a literal, its three arcs and the straight formula as numbers taken before the change; and an edit to a saved
+    box. Eight mutants of the room's arithmetic and ten of the layout all fail it.
+
+- **A glow was cut off by its text box on an ordinary page.** Neon, Fire, Echo and Lift paint outside the words, and
+  `updateElement` and `updateElementsBatch` committed straight to the project without `projectTextGeometry` (it ran
+  on a master page, on an added, removed or reordered element, and in `commitElementsAndGroups`), so choosing the
+  effect — or a style from the WordArt gallery, or a bigger line height — on an ordinary page made no room for it.
+  `docs/text-box-growth.md` called that function the single funnel; it was a funnel with a hole in it. The
+  Inspector's tab wrote through the same two functions, so the move from the Inspector lost nothing and fixed
+  nothing, and this entry was a limit of the Effects card until now.
+  - **Measured** with real clicks in headless Chromium on a fresh heading, as how far the nearest ink is from the
+    box edge, in screen pixels at the harness's page zoom of 0.69 (0 means the paint runs into the edge and is cut
+    flat), before → after: Neon left 0 → 31.5, top 0 → 36, bottom 0 → 31; Fire left 0 → 28.5, top 1 → 32, bottom
+    0 → 30; Echo bottom 0 → 12; Lift bottom 0 → 16.5. Shadow, Outline, Splice and Glitch already fitted. The darkest
+    pixel on the box's outer edge (a flat cut) was 93/255 for Echo, 19 for Neon, 16 for Lift and 14 for Fire, and is
+    0 for every effect now. A line height the box could not hold (3, on a one-line heading) left the box 44 px tall
+    with none of the 6,287 px of the heading's ink visible; it now grows to 86 and keeps all of it. A gallery style
+    (*Gold 3D Extrusion*) picked on a fresh heading left its 220.8 × 44.2 box as it was, and now grows it to
+    249.8 × 75.2, with the letters at the same screen position on both builds (672.5, 199.8).
+  - **One write, one rule.** The non-transient branch of each of the two writers runs `projectTextGeometry` over the
+    page's elements, compared with the page as it was. A transient write is a preview in the middle of a gesture and
+    still skips it, so a slider drag does not grow the box on every tick; the caller that previews paint or words
+    (the WordArt rail) carries its own fit in each write, and the commit after it is compared with the state the
+    preview wrote, so it grows nothing a second time. The export reads the same `layoutText` and `verticalOffset` and
+    clips to the box: through the page's own exporter, a heading fitted for Neon keeps its letters on the same pixels
+    (the core ink box moved 0, 0, 0, 0 px; 0, −53, 0, −53 with the previous layout) and
+    the ink on the box's outer edge, where the export clips, goes from 52 px to 0 (top-aligned) and from 14 to 0
+    (middle and bottom).
+  - **What it changes.** Nothing in a saved document, on open. What changes is which edits grow a box: a committed
+    write on an ordinary page that touches an effect or a growth key (`TEXT_EFFECT_KEYS`, `TEXT_GROWTH_KEYS`) now
+    moves the box's `x`, `y`, `width`, `height`, `padding`, `effectInset` and `effectRoom`, as it did on a master
+    page, and a box that grew to hold its paint is fitted from then on.
+  - **Held by** `check:text-wiring` (80 checks, run in `npm run check`): both writers through the real provider —
+    an effect, a size, a line height, a batch, an element on a page that is not open, a transient preview, a caller
+    that carries its own fit, one Undo, a master page — against `projectTextGeometry` itself, and where the letters
+    end up through `layoutText` and `verticalOffset`. 27 of its 80 checks fail on the previous provider, and
+    eleven mutants of the two writers are all caught. The browser suite for it lives with the other browser suites,
+    outside the repository: 42 checks on the fixed tree against 29 passing and 13 failing on the old one, and with
+    only the layout half reverted it fails on the letters' drift (Neon 36.6 screen px, an arc 62.8).
+
+- **The flip buttons drew each other's pictures.** lucide 1.x kept `FlipHorizontal2` and `FlipVertical2` as aliases
+  for the *opposite* glyphs (carets towards a horizontal axis, and towards a vertical one), so Flip H — a left-right
+  mirror, which is drawn across a vertical axis — wore a top-bottom mirror's picture, and Flip V the reverse. Read
+  from the rendered path data and from pixels: the canvas bar, the Inspector's Rotation & Flip row and the collage
+  builder's Flip were wrong; the sticker panel's pair already named its glyphs for what they draw and was right.
+  - **Asked for by what they draw.** Every site now uses `CaretsToAxisDashedVertical` for a left-right mirror and
+    `CaretsToAxisDashedHorizontal` for a top-bottom one. The two School Clipart hints are not buttons, but their
+    author asked for them by the same names (the first for a left-right mirror, the second for a top-bottom one), so
+    they swap with the rest and now draw those.
+  - **Held by** `check:flip`: no file in `src` names a lucide `Flip…` icon; every button that writes `flipH` wears
+    the vertical-axis glyph and every one that writes `flipV` the horizontal-axis one (tied to the write, not to the
+    label); the files that hold such a button are the known four, so a new one has to be added to the gate on
+    purpose; and the icon data itself is read, so a lucide release that moves a picture fails here instead of
+    shipping the wrong one.
+
+- **The Smart Colour panel's hex field took a paste and nothing else.** It was a controlled input that applied a value
+  only when it was a complete `#rrggbb`, so the first key typed was put back at once: a colour could be pasted in and
+  never typed. Measured with a real keyboard — `#ec4899` typed into a sticker's outline pane, a shape's fill pane and a
+  text box's stroke pane — the field snapped back to what it had shown and the element kept its colour, in all three.
+  `SmartColourPanel` is the one panel every colour pane shares, so it was one defect in one place.
+  - **What is typed is the field's own until the edit ends.** Six digits, `#` or not, apply the moment they are whole,
+    as a paste always did, so the page shows the colour while it is typed. Anything else waits for Enter or for leaving
+    the field: three digits may be the start of six, so shorthand expands only then (`f0a` is `#ff00aa`), and text that
+    is not a colour is dropped and the colour in use comes back. A colour that arrives from elsewhere — a swatch, the
+    other tab, Undo — ends the edit, so the field never shows text for a colour the element no longer has. Typing the
+    colour that is already there adds no Undo step, and one Undo takes back a whole typed colour. Clicking in selects
+    the colour; the keyboard's spelling, correction and capitals are off.
+  - **Escape cancels the typed colour and stops there.** `PageCanvas` listens on `window` and leaves framing mode on
+    any Escape, wherever it comes from (its other keyboard shortcuts skip an input; this one does not), so without this
+    a person who changed their mind about a colour while framing a picture would lose the framing too. With nothing
+    typed, Escape is not the field's and goes on as it did. Measured on a framed sticker with its frame lifted: the
+    first Escape put the colour back and framing stayed; the second left framing.
+  - **Only hex digits count, and `normalizeHex` is not the rule, on purpose.** Its length-only test is harmless for
+    reading a colour a document already holds and wrong for deciding what a person typed: a first version of this fix
+    used it, and the browser suite caught the field applying `zzz` as `#zzzzzz` and `nonsense` as `#nonsen`. An alpha
+    pair (`#rrggbbaa`) is not a colour this field sets, as before: nothing is applied for it.
+  - **Held by** `check:colour-panel`: the rule as three tables (when a hex is whole, what a finished edit means, when
+    two texts are one colour), and the field's wiring — one `HexField`, handed the panel's own `pick` so a typed colour
+    is a recent colour like any other; blur and Enter end an edit and apply only what is unapplied; a colour that
+    arrives ends one; Escape.
+
+- **A side-handle crop dragged a turned picture along with the edge.** Found by merging master's crop-from-the-sides
+  with the flip fix above: neither existed on the other's side, and together they disagreed. `croppedImage` freezes
+  the picture's painted rectangle and moves the frame over it, but it solved for the *unturned* rectangle, and a
+  turned picture is mirrored about the middle of its frame — the middle a crop moves. Measured in Chromium on the
+  merged tree with real mouse drags on a pink square on white (the pink pixels' centre, read from two identical
+  screenshots in a row): dragging an edge in by a fifth of the frame moved the picture 33 or 34 px with it, for
+  every edge on a turned axis — left and right for Flip H, top and bottom for Flip V, all four for both — and not at
+  all for an unturned picture. That is 8 of the 16 crops.
+  - **The solver measures the picture where it is seen.** The rectangle is mirrored about the frame's middle on each
+    turned axis before the window is clamped to it and before the stay-still rule is applied, and the seen position
+    is turned back into the stored slide (`panX` and `panY`, which mean what they always meant). An unturned picture
+    takes the same path with the same numbers; no field is written that was not written before.
+  - **What it changes in saved documents.** Nothing that is stored. It changes what a crop gesture on a turned
+    picture writes from now on.
+  - **Held by** `check:flip` (*Cropping a turned picture*): for three pictures — filled, zoomed and slid, and a
+    drawing kept whole — in every flip state, in and out, on all four sides, the picture as seen is where it was,
+    the window stays on it, and an edge pulled far out stops at the picture's seen edge; 22 of its checks fail
+    against master's solver. And by a browser suite of 69 checks, 61 of which pass and 8 of which fail against
+    master's solver (the 8 above), and all 69 with the fix.

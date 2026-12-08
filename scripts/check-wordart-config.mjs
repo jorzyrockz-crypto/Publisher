@@ -12,6 +12,8 @@
  *  3. **The export drifts from the canvas.** The DOM reads `wordArtCss`, the PNG/PDF read `wordArtSpec`;
  *     both are fed the same resolved paint, and the numbers they produce are compared here.
  *
+ * And the box's growth for that paint must not move the type: a fitted box keeps its letters where they were (section 5b).
+ *
  * Plus the wiring the feature is judged by: a single WordArt box shows only the WordArt bar, the direct
  * buttons never open the rail, the nested ones open the section they name, and the panel sliders carry the
  * ranges the brief asked for.
@@ -32,7 +34,7 @@ import {
   wordArtRimWidth,
   wordArtSpec,
 } from '../src/utils/wordArt.ts';
-import { layoutText, resolveCurvePlan } from '../src/utils/textLayout.ts';
+import { layoutText, resolveCurvePlan, verticalOffset } from '../src/utils/textLayout.ts';
 import { TEXT_EFFECT_KEYS } from '../src/utils/textEffectsFit.ts';
 import { TEXT_GROWTH_KEYS, projectTextGeometry } from '../src/utils/textBoxGrowth.ts';
 
@@ -295,6 +297,187 @@ check(
   Math.abs(back.width - plain.width) <= 1 && Math.abs(back.height - plain.height) <= 1,
   JSON.stringify({ to: [back.width, back.height], expected: [plain.width, plain.height] })
 );
+
+// ── 5b. A box that grew for its paint keeps its letters where they were ────────────────────
+// `fitTextBoxToEffects` grows the box by the room the paint needs and says it does so "with the letters kept exactly where they were".
+// The numbers it writes (x, y, size, padding) only keep that promise if the layout reads them the way the fit assumes. It did not:
+// `padding` moves a straight block in from the left and right but never down from the top, so a box that grew upward took the letters
+// with it — they rode up by the whole inset while staying put sideways — and a curve, which reads `padding` for how wide a row may be
+// and how big the circle can get, re-shaped by the width of the glow. So this asks the layout where the letters end up, before and
+// after the document's own geometry pass (`projectTextGeometry`, the pass a master-page write, a WordArt write and — since
+// `check:text-wiring` — an ordinary page write all run), rather than trusting the box's numbers.
+/** A heading as the Text panel adds one: top-aligned, 360 × 84 at 100, 100. */
+const headingEl = (patch = {}) => ({
+  id: 'h-1', type: 'text', name: 'h-1', x: 100, y: 100, width: 360, height: 84, rotation: 0, zIndex: 1,
+  text: 'Add a heading', fontFamily: 'Inter', fontSize: 38, fontWeight: 'bold', fontStyle: 'normal', textDecoration: 'none',
+  color: '#1e293b', textAlign: 'left', verticalAlign: 'top', columns: 1, columnGap: 12, lineHeight: 1.2, padding: 8, visible: true,
+  ...patch,
+});
+/** Where every run of letters (or every glyph on a curve) sits on the page, from `layoutText` and `verticalOffset` — what the canvas and the export both read. */
+const lettersOf = (el) => {
+  const layout = layoutText(el);
+  const top = el.y + verticalOffset(layout, el);
+  if (layout.curve) return { points: layout.curve.chars.map((c) => [el.x + c.x, top + c.y]) };
+  return {
+    points: layout.lines.flatMap((line) => line.runs.map((run) => [el.x + run.x, top + line.textTop + run.baselineShift])),
+    blockTop: top,
+    blockBottom: top + layout.contentHeight,
+  };
+};
+/** The furthest any letter is from where it was (Infinity when the two layouts do not have the same letters). */
+const movedBy = (a, b) =>
+  a.points.length !== b.points.length || a.points.length === 0
+    ? Infinity
+    : Math.max(...a.points.map(([x, y], i) => Math.hypot(x - b.points[i][0], y - b.points[i][1])));
+const STILL = 1e-6;
+const px = (v) => (Number.isFinite(v) ? `${v.toFixed(2)} px` : 'a different set of letters');
+/** The document's own geometry pass for one element changing from `before` to `before + patch`. */
+const pass = (before, patch) => projectTextGeometry([{ ...before, ...patch }], [before])[0];
+
+for (const verticalAlign of ['top', 'middle', 'bottom']) {
+  for (const effect of ['shadow', 'neon', 'fire']) {
+    const before = headingEl({ verticalAlign });
+    const after = pass(before, { textEffect: effect });
+    const inset = after.effectInset ?? 0;
+    check(`${verticalAlign} + ${effect}: the box is given room (effectInset ${inset}), so the next checks are not vacuous`, inset > 0);
+    const moved = movedBy(lettersOf(before), lettersOf(after));
+    check(`${verticalAlign} + ${effect}: the letters have not moved`, moved < STILL, `moved ${px(moved)}`);
+    const b = lettersOf(after);
+    check(`${verticalAlign} + ${effect}: …with at least the inset of room above the letters`, b.blockTop - after.y >= inset - STILL, `${(b.blockTop - after.y).toFixed(2)} above, wanted ${inset}`);
+    check(`${verticalAlign} + ${effect}: …and below them`, after.y + after.height - b.blockBottom >= inset - STILL, `${(after.y + after.height - b.blockBottom).toFixed(2)} below, wanted ${inset}`);
+  }
+}
+{
+  const before = headingEl({ text: 'A classroom bulletin needs a sentence long enough to wrap three or four times at a large size.', fontSize: 20, height: 140 });
+  const moved = movedBy(lettersOf(before), lettersOf(pass(before, { textEffect: 'neon' })));
+  check('a wrapped paragraph keeps every line where it was, and wraps at the same words', moved < STILL, px(moved));
+}
+{
+  // A curve builds its own glyph positions from `padding`. How wide a row may be, how big the circle can get and where a wave centres
+  // depend on the padding the type was set with, not on the room an effect asked for. They used to, so a glow pinched the arc.
+  const arc = headingEl({ textCurve: 40, height: 150 });
+  check('(the arc really is laid out as an arc, so the next check is not vacuous)', Boolean(layoutText(arc).curve) && !resolveCurvePlan(arc).wave);
+  const arcAfter = pass(arc, { textEffect: 'neon' });
+  check('(…and it was given room)', (arcAfter.effectInset ?? 0) > 0);
+  check('an arc keeps every letter where it was when it is given room for a glow', movedBy(lettersOf(arc), lettersOf(arcAfter)) < STILL, px(movedBy(lettersOf(arc), lettersOf(arcAfter))));
+
+  // A word wider than the box, on a near-full ring: the one case where the circle is held to what the box can carry.
+  const ring = headingEl({ text: 'Supercalifragilisticexpialidocious', textCurve: 90, width: 300, height: 220 });
+  check('(the ring really is laid out as an arc)', Boolean(layoutText(ring).curve) && !resolveCurvePlan(ring).wave);
+  const ringAfter = pass(ring, { textEffect: 'neon' });
+  check('a near-full ring, with a word wider than its box, keeps every letter where it was', movedBy(lettersOf(ring), lettersOf(ringAfter)) < STILL, px(movedBy(lettersOf(ring), lettersOf(ringAfter))));
+
+  const wave = headingEl({ isWordArt: true, wordArtStyle: 'outline', wordArtConfig: { curveType: 'wave', curveAmount: 60 }, height: 150 });
+  check('(the wave really is laid out as a wave)', Boolean(layoutText(wave).curve) && resolveCurvePlan(wave).wave);
+  const waveAfter = pass(wave, { wordArtConfig: { ...wave.wordArtConfig, shadowBlur: 60 } });
+  check('(…and it was given room)', (waveAfter.effectInset ?? 0) > 0);
+  check('a wave keeps every letter where it was when it is given room for a shadow', movedBy(lettersOf(wave), lettersOf(waveAfter)) < STILL, px(movedBy(lettersOf(wave), lettersOf(waveAfter))));
+}
+{
+  // No effect, no change: a box with no `effectInset` renders exactly as it did before the inset existed, for any alignment.
+  let same = true;
+  let detail = '';
+  for (const verticalAlign of ['top', 'middle', 'bottom']) {
+    for (const height of [40, 84, 300]) {
+      const el = headingEl({ verticalAlign, height, padding: 8 });
+      const layout = layoutText(el);
+      const boxH = Math.max(1, el.height - 16);
+      const legacy = verticalAlign === 'middle' ? Math.max(0, (boxH - layout.contentHeight) / 2) : verticalAlign === 'bottom' ? Math.max(0, boxH - layout.contentHeight) : 0;
+      if (Math.abs(verticalOffset(layout, el) - legacy) > STILL) {
+        same = false;
+        detail = `${verticalAlign}, height ${height}: ${verticalOffset(layout, el)} vs ${legacy}`;
+      }
+    }
+  }
+  check('a straight box with no effect inset is laid out exactly as before (no saved document without an effect moves)', same, detail);
+
+  // A saved document opens exactly as it was drawn. A box fitted before `effectRoom` existed has an `effectInset` and no room: the old layout
+  // never set its type down by the inset, so its letters were drawn where its top edge put them, and this layout must put them there too.
+  // The numbers are a real save — Gold 3D Extrusion added from the Text tab's gallery on the build before this one, stored fitted (x 73,
+  // y 73, 402 × 126, padding 29, effectInset 21); on the build with the room unconditional its letters sat 21 px lower (a span's `top`
+  // 7.6 → 28.6 px) and this pins that they do not. Section 5b's passes through `projectTextGeometry` write the room; this box has none.
+  let asDrawn = true;
+  let asDrawnDetail = '';
+  for (const verticalAlign of ['top', 'middle', 'bottom']) {
+    const saved = headingEl({ x: 73, y: 73, width: 402, height: 126, padding: 29, effectInset: 21, isWordArt: true, wordArtStyle: 'gold3d', text: 'HEADLINE', verticalAlign });
+    const layout = layoutText(saved);
+    const boxH = Math.max(1, saved.height - layout.padding * 2);
+    const legacy = verticalAlign === 'middle' ? Math.max(0, (boxH - layout.contentHeight) / 2) : verticalAlign === 'bottom' ? Math.max(0, boxH - layout.contentHeight) : 0;
+    const shift = verticalOffset(layout, saved) - legacy;
+    if (Math.abs(shift) > STILL) {
+      asDrawn = false;
+      asDrawnDetail = `${verticalAlign}: ${shift} px lower than it was drawn`;
+    }
+  }
+  check('a saved fitted box (a gallery WordArt: effectInset 21, no effectRoom) opens with its text exactly where it was drawn', asDrawn, asDrawnDetail);
+
+  // Editing a saved box's effect from here: when the paint grows, the letters stay where the box drew them (only the growth is room);
+  // when the effect is taken away, the box shrinks as it always did.
+  {
+    const saved = headingEl({ x: 73, y: 73, width: 402, height: 126, padding: 29, effectInset: 21, isWordArt: true, wordArtStyle: 'gold3d', text: 'HEADLINE' });
+    const bigger = pass(saved, { wordArtConfig: { shadowBlur: 60 } });
+    const growth = (bigger.effectInset ?? 0) - 21;
+    check('(editing a saved box grows its inset, so the next checks are not vacuous)', growth > 0, `inset ${bigger.effectInset}`);
+    check('…the room it is given is only the growth, not the inset it already had', Math.abs((bigger.effectRoom ?? -1) - growth) < STILL, `room ${bigger.effectRoom}, growth ${growth}`);
+    check('…and its letters stay where they were drawn', movedBy(lettersOf(saved), lettersOf(bigger)) < STILL, px(movedBy(lettersOf(saved), lettersOf(bigger))));
+    const gone = pass(saved, { isWordArt: false, wordArtStyle: undefined, wordArtConfig: undefined });
+    check('…and taking its effect away never leaves room behind', (gone.effectInset ?? 0) === 0 && (gone.effectRoom ?? 0) === 0, `inset ${gone.effectInset}, room ${gone.effectRoom}`);
+  }
+  // A box fitted by this layout, walked through bigger and smaller effects: at every step the letters are where the plain heading had them,
+  // so the room has to follow the inset up AND down (a room copied from one step's growth, or never lowered, drifts on the way back).
+  for (const verticalAlign of ['top', 'middle', 'bottom']) {
+    const plain = headingEl({ verticalAlign });
+    let step = plain;
+    let worst = 0;
+    let walked = '';
+    for (const effect of ['shadow', 'neon', 'fire', 'shadow', 'neon', 'none']) {
+      step = pass(step, { textEffect: effect });
+      const d = movedBy(lettersOf(plain), lettersOf(step));
+      if (!(d <= worst)) worst = d;
+      walked += `${effect}:${(step.effectInset ?? 0)}/${(step.effectRoom ?? 0)} `;
+    }
+    check(`${verticalAlign}: walked shadow → neon → fire → shadow → neon → none, the letters never leave where the plain heading had them`, worst < STILL, `${px(worst)} (inset/room ${walked.trim()})`);
+  }
+  // The same for a box that was fitted by this layout: taking the paint away puts the letters nowhere new, and leaves no room behind.
+  for (const verticalAlign of ['top', 'middle', 'bottom']) {
+    const plain = headingEl({ verticalAlign });
+    const fitted = pass(plain, { textEffect: 'neon' });
+    const cleared = pass(fitted, { textEffect: 'none' });
+    check(`${verticalAlign}: taking an effect away leaves no room behind (inset ${cleared.effectInset ?? 0}, room ${cleared.effectRoom ?? 0})`, (cleared.effectInset ?? 0) === 0 && (cleared.effectRoom ?? 0) === 0);
+    check(`${verticalAlign}: …and the letters are where they were before the effect was ever chosen`, movedBy(lettersOf(plain), lettersOf(cleared)) < STILL, px(movedBy(lettersOf(plain), lettersOf(cleared))));
+  }
+
+  // Curves have no formula to compare with, so these are the numbers the layout produced before the inset existed (taken from the
+  // commit this section was added on top of, headless text metrics, six decimals): glyph count, first / middle / last glyph, block height.
+  const GOLDEN = {
+    arc: { patch: { textCurve: 40 }, n: 13, pts: [[86.295307, 92.190528], [180, 30.8], [273.704693, 92.190528]], h: 121.924892 },
+    ring: { patch: { text: 'Supercalifragilisticexpialidocious', textCurve: 90, width: 300, height: 220 }, n: 34, pts: [[105.501021, 251.841694], [159.552359, 31.197415], [194.498979, 251.841694]], h: 275.671499 },
+    wave: { patch: { isWordArt: true, wordArtStyle: 'outline', wordArtConfig: { curveType: 'wave', curveAmount: 60 } }, n: 13, pts: [[53.44, 76.010235], [172, 67.28], [290.56, 58.549765]], h: 124.26 },
+  };
+  for (const [name, g] of Object.entries(GOLDEN)) {
+    const curve = layoutText(headingEl({ height: 150, ...g.patch })).curve;
+    const at = [0, Math.floor(curve.chars.length / 2), curve.chars.length - 1].map((i) => [curve.chars[i].x, curve.chars[i].y]);
+    const same3 = curve.chars.length === g.n && Math.abs(curve.contentHeight - g.h) < 1e-4 && at.every(([x, y], i) => Math.abs(x - g.pts[i][0]) < 1e-4 && Math.abs(y - g.pts[i][1]) < 1e-4);
+    check(`a plain ${name} lays out exactly as it did before (${g.n} glyphs, to 4 decimals)`, same3, JSON.stringify({ n: curve.chars.length, at, h: curve.contentHeight }));
+  }
+
+  // A curve saved with an inset and no room is shaped from the whole padding, as it was: pinched by the width of its glow and, with the
+  // gate's headless metrics, one glyph short (the row broke at the space). The boxes are written out as the build before the room stored
+  // them (a saved document is literal, not whatever the fit would write today — the wave's height differs, because growth measures the layout),
+  // and the numbers are what that build's layout drew in them.
+  const LEGACY = {
+    arc: { box: { x: 47, y: 47, width: 466, height: 256, padding: 61, effectInset: 53, textEffect: 'neon', textCurve: 40 }, n: 12, pts: [[194.247409, 98.344091], [194.247409, 143.944091], [284.867077, 160.389136]], h: 137.598899 },
+    ring: { box: { x: 47, y: 47, width: 406, height: 326, padding: 61, effectInset: 53, textEffect: 'neon', textCurve: 90, text: 'Supercalifragilisticexpialidocious' }, n: 34, pts: [[179.009246, 202.970305], [208.149967, 84.014259], [226.990754, 202.970305]], h: 172.265504 },
+    wave: { box: { x: 58, y: 58, width: 444, height: 270, padding: 50, effectInset: 42, isWordArt: true, wordArtStyle: 'outline', wordArtConfig: { curveType: 'wave', curveAmount: 60, shadowBlur: 60 } }, n: 12, pts: [[132.48, 130.722406], [132.48, 190.44537], [231.28, 139.051921]], h: 169.86 },
+  };
+  for (const [name, g] of Object.entries(LEGACY)) {
+    const saved = headingEl(g.box);
+    const curve = layoutText(saved).curve;
+    const at = [0, Math.floor(curve.chars.length / 2), curve.chars.length - 1].map((i) => [curve.chars[i].x, curve.chars[i].y]);
+    const same3 = curve.chars.length === g.n && Math.abs(curve.contentHeight - g.h) < 1e-4 && at.every(([x, y], i) => Math.abs(x - g.pts[i][0]) < 1e-4 && Math.abs(y - g.pts[i][1]) < 1e-4);
+    check(`a saved ${name} (inset, no room) is shaped exactly as it was drawn (${g.n} glyphs, to 4 decimals)`, same3, JSON.stringify({ n: curve.chars.length, at, h: curve.contentHeight }));
+  }
+}
 
 // ── 6. The bar: nested navigates, direct acts ───────────────────────────────────────────────────
 const bar = read('src/components/canvas/WordArtActionBar.tsx');

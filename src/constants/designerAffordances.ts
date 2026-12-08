@@ -446,6 +446,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'Step 8 of docs/edit-panel.md, after typography (step 5) and shapes. The ten looks, the colour each is painted in, the shadow’s blur and colour, a stroke’s colour and width, the arc (a slider and six presets), and the frame behind the words — inset, highlight, border, border width, corner radius — are here, and the Inspector’s Effects tab is deleted. Colours open the Smart Colour panel on roles of their own (effect, shadow, border), and a tab is offered only for a box that wears it. The 50-style WordArt dropdown is not rebuilt: its row opens the style pickers that already exist. The canvas bar’s Effects button opens this panel, scrolled to its Effects card, for a single text box. Known gap, unchanged by the move: on an ordinary page a glow is cut off by the text box, because updateElement does not re-fit the box.',
   },
   {
+    id: 'sticker-panel',
+    label: 'Sticker: die-cut outline and ring, finish, peel, artwork colours, background',
+    surface: 'Edit drawer (one sticker selected)',
+    designer: { file: 'src/components/workspace/StickerPanel.tsx', symbol: 'StickerPanel' },
+    origin: 'Inspector · Case 4A (Sticker Studio)',
+    note: 'Step 10 of docs/edit-panel.md. A sticker had no home on the left — the drawer handed every picture to the Picture panel but one — and the Inspector’s Sticker Studio card held everything about it. Here: the die-cut outline (four presets, a 0–14 px slider, six quick colours), the second ring, the four finishes, the five peel angles and flip, the artwork’s own colours with Brand, Mono and Soft, and background removal with Restore. Colour opens the Smart Colour panel on roles of their own (outline, ring, glow) and, for a vector sticker, on one colour of the drawing; the panel shows what is painted, not the stored field, so an unset 5 px white rim reads as 5 px white. A picture given the Picture panel’s Sticker look is painted as a sticker and is now handed this panel too — the drawer and the canvas bar used to ask for the isSticker flag alone. The canvas bar’s Sticker button opens it. Known gap, unchanged by the move: the exporter draws no sheen for Glossy, so a glossy sticker prints as a matte one.',
+  },
+  {
     id: 'batch-pictures',
     label: 'Several pictures: one ratio, one filter, one frame, one export',
     surface: 'Edit drawer (two or more pictures selected)',

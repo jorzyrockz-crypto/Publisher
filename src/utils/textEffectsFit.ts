@@ -89,6 +89,13 @@ export function textEffectBleed(el: TextElement): number {
 /**
  * The geometry a text box needs for its current style: grown by the missing depth on every
  * side, with the letters kept exactly where they were. Returns null when nothing has to change.
+ *
+ * Keeping the letters still takes two halves. This function moves the frame up and left and writes
+ * the room into `padding`, `effectInset` and `effectRoom`; the layout then does its part — `padding`
+ * carries a straight block in from the left and right, `verticalOffset` adds `effectRoom` above it,
+ * and a curve is shaped from the padding the type was set with, not from the room. A box saved
+ * before `effectRoom` existed has an inset and no room, and is laid out as it always was.
+ * `check:wordart-config` (section 5b) asks the layout where the letters are before and after.
  */
 export function fitTextBoxToEffects(el: TextElement): Partial<TextElement> | null {
   const needed = textEffectBleed(el);
@@ -107,5 +114,10 @@ export function fitTextBoxToEffects(el: TextElement): Partial<TextElement> | nul
     height: Math.max(4, el.height + grow * 2),
     padding: userPadding + needed,
     effectInset: needed,
+    // The layout sets the type down by this much, which is what keeps it still while the box grows upward. It follows the
+    // growth instead of copying `needed`: a box saved before the field existed has an inset the layout never honoured,
+    // its letters are where it drew them, and only what the box grows or shrinks by from here is room. A box that was
+    // never fitted starts at 0, so for every box fitted from now on it equals `effectInset`.
+    effectRoom: Math.max(0, (el.effectRoom ?? 0) + grow),
   };
 }

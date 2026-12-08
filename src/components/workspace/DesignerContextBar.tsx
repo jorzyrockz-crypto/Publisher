@@ -7,7 +7,14 @@ import { useCollageSelection } from '../../hooks/useCollageSelection';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import type { ImageElement, ShapeElement, TableElement, QRElement } from '../../types/publisher';
 import { TABLE_THEMES } from '../../constants/tableThemes';
-import { revealDrawerCard, SHAPE_EFFECTS_CARD, TEXT_EFFECTS_CARD } from '../../utils/revealDrawerCard';
+import {
+  revealDrawerCard,
+  SHAPE_EFFECTS_CARD,
+  STICKER_BACKGROUND_CARD,
+  STICKER_CARD,
+  TEXT_EFFECTS_CARD,
+} from '../../utils/revealDrawerCard';
+import { isStickerImage } from '../../utils/stickerStyle';
 import {
   ArrowUp,
   ArrowDown,
@@ -22,14 +29,14 @@ import {
   Trash2,
   Lock,
   Unlock,
-  FlipHorizontal2,
-  FlipVertical2,
+  CaretsToAxisDashedHorizontal,
+  CaretsToAxisDashedVertical,
   Sparkles,
   Group,
   Ungroup,
   Combine,
   Crop,
-  SlidersHorizontal,
+  Sticker,
   Eraser,
   ImagePlus,
   Images,
@@ -103,7 +110,11 @@ export const DesignerContextBar: React.FC = () => {
   const isSingleImage = selectedElements.length === 1 && primary?.type === 'image';
   const isSingleTable = selectedElements.length === 1 && primary?.type === 'table';
   const isSingleQr = selectedElements.length === 1 && primary?.type === 'qr';
-  const isPicturePanelImage = isSingleImage && !(primary as ImageElement).isSticker;
+  // A sticker is an image too, but its tools are a panel of their own. `isStickerImage` is the renderers' test, so
+  // the bar, the drawer and the canvas agree on what is one: a picture given the Sticker look is painted as a
+  // sticker, and used to be handed the Picture panel by a bar that only knew the `isSticker` flag.
+  const isSingleSticker = isSingleImage && isStickerImage(primary as ImageElement);
+  const isPicturePanelImage = isSingleImage && !isSingleSticker;
   const isImageBatch = selectedElements.length >= 2 && selectedElements.every((el) => el.type === 'image');
   const openPicturePanel = () => requestStudioPanel('edit');
   const hasMulti = selectedElements.length >= 2;
@@ -154,6 +165,8 @@ export const DesignerContextBar: React.FC = () => {
   };
   const openShapeEffects = () => openDrawerEffects(SHAPE_EFFECTS_CARD);
   const openTextEffects = () => openDrawerEffects(TEXT_EFFECTS_CARD);
+  /** A sticker's controls are one panel, so its button lands on the panel's first card rather than on an "Effects" one. */
+  const openStickerPanel = () => openDrawerEffects(STICKER_CARD);
   /** Where the Effects button goes. A multi-selection, a table and a QR code still use the Inspector's common block. */
   const effectsInDrawer = isSingleShape || isSingleText;
 
@@ -179,8 +192,10 @@ export const DesignerContextBar: React.FC = () => {
       const cleaned = await removeImageBackground(imgEl.src);
       updateElement(primary.id, { src: cleaned });
     } catch {
-      // fallback to inspector if removal fails
-      openInspector();
+      // The fallback is "where the fuller tools are". For a picture that is still the Inspector; a sticker's
+      // Inspector card is deleted, so for a sticker it is the Background card of its drawer panel.
+      if (isStickerImage(imgEl)) openDrawerEffects(STICKER_BACKGROUND_CARD);
+      else openInspector();
     } finally {
       setRemovingBg(false);
     }
@@ -206,12 +221,14 @@ export const DesignerContextBar: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={isPicturePanelImage ? openPicturePanel : openInspector}
-            className={labeledBtn(isPicturePanelImage ? false : isRightPanelOpen)}
-            title={isPicturePanelImage ? 'Open Picture Panel' : 'Image Adjustments & Filters'}
+            onClick={isPicturePanelImage ? openPicturePanel : openStickerPanel}
+            className={labeledBtn(false)}
+            title={
+              isPicturePanelImage ? 'Open Picture Panel' : 'Sticker — outline, finish, colours and background, in the Edit panel'
+            }
           >
-            {isPicturePanelImage ? <Images size={14} /> : <SlidersHorizontal size={14} />}
-            <span>{isPicturePanelImage ? 'Picture' : 'Adjustments'}</span>
+            {isPicturePanelImage ? <Images size={14} /> : <Sticker size={14} />}
+            <span>{isPicturePanelImage ? 'Picture' : 'Sticker'}</span>
           </button>
           <button
             type="button"
@@ -405,7 +422,8 @@ export const DesignerContextBar: React.FC = () => {
       {/* The Effects entry for non-picture selections. For an image batch, this same toolbar position opens the
           batch Picture Panel instead of sending users to the old Inspector, and for a single shape or a single
           text box it opens the Edit drawer on its Effects card for the same reason: that is where their controls
-          are now. Tables, QR codes and a selection of several things still go to the Inspector. */}
+          are now. A single picture or sticker has no Effects button — the Picture or Sticker button beside Crop
+          is its whole panel. Tables, QR codes and a selection of several things still go to the Inspector. */}
       {isImageBatch ? (
         <button
           type="button"
@@ -416,7 +434,7 @@ export const DesignerContextBar: React.FC = () => {
           <Images size={14} />
           <span>Pictures</span>
         </button>
-      ) : !isPicturePanelImage && (
+      ) : !isSingleImage && (
         <button
           type="button"
           onClick={isSingleShape ? openShapeEffects : isSingleText ? openTextEffects : toggleEffectsInspector}
@@ -451,7 +469,7 @@ export const DesignerContextBar: React.FC = () => {
         className={iconBtn()}
         title="Flip Horizontal"
       >
-        <FlipHorizontal2 size={15} />
+        <CaretsToAxisDashedVertical size={15} />
       </button>
       <button
         type="button"
@@ -459,7 +477,7 @@ export const DesignerContextBar: React.FC = () => {
         className={iconBtn()}
         title="Flip Vertical"
       >
-        <FlipVertical2 size={15} />
+        <CaretsToAxisDashedHorizontal size={15} />
       </button>
 
       <button

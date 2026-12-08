@@ -1,5 +1,5 @@
 import type { ImageElement } from '../types/publisher';
-import { fittedSize } from './imageFrame';
+import { fittedSize, imageFit } from './imageFrame';
 
 /**
  * Side handles crop; corners resize.
@@ -120,7 +120,7 @@ export function croppedImage(
     return { ...frame };
   }
 
-  const fit = element.objectFit ?? (element.isSticker || element.effectPreset === 'sticker' ? 'contain' : 'cover');
+  const fit = imageFit(element);
   const scaleBefore = element.imageScale && element.imageScale > 0 ? element.imageScale : 1;
 
   /**
@@ -137,10 +137,20 @@ export function croppedImage(
    * both directions.
    */
   const rectBefore = pictureRectOnPage(element, natural, fit, scaleBefore);
-  const pictureLeft = rectBefore.left;
-  const pictureTop = rectBefore.top;
-  const pictureRight = rectBefore.left + rectBefore.width;
-  const pictureBottom = rectBefore.top + rectBefore.height;
+  /**
+   * Where the picture is *seen*, which is not where `rectBefore` puts it once it is flipped.
+   *
+   * A flipped picture is mirrored about the middle of its frame — on the screen and in the export alike, see
+   * `flipsWholeElement` — and a crop moves the frame, so the middle it is mirrored about moves with it. Solving for
+   * the unflipped rectangle, as this once did, kept *that* still and let the picture a person sees slide along with the
+   * edge they were dragging (measured: a fifth of the frame's width, on every flipped axis). So the window may not
+   * outrun, and the crop keeps still, the rectangle as it is seen.
+   */
+  const seen = seenRect(rectBefore, element, Boolean(element.flipH), Boolean(element.flipV));
+  const pictureLeft = seen.left;
+  const pictureTop = seen.top;
+  const pictureRight = seen.left + seen.width;
+  const pictureBottom = seen.top + seen.height;
 
   // Clamp only the edge the drag moves; the opposite edge is never touched, so nothing the user has
   // already framed shifts.
@@ -192,14 +202,34 @@ export function croppedImage(
     return Number(Math.max(-50, Math.min(50, -50 - (100 * offset) / room)).toFixed(3));
   };
 
+  // The slide is stored for the unflipped picture. On a flipped axis, the picture seen `d` from the frame's right edge is the
+  // unflipped one `d` from its left, because the mirror is about the middle of the frame as it will be, not as it was.
+  const offsetX = element.flipH ? x + width - (pictureLeft + drawnWidth) : pictureLeft - x;
+  const offsetY = element.flipV ? y + height - (pictureTop + drawnHeight) : pictureTop - y;
+
   return {
     x,
     y,
     width,
     height,
     imageScale,
-    panX: panTo(pictureLeft - x, drawnWidth - width),
-    panY: panTo(pictureTop - y, drawnHeight - height),
+    panX: panTo(offsetX, drawnWidth - width),
+    panY: panTo(offsetY, drawnHeight - height),
+  };
+}
+
+/** A rectangle as it is seen once the picture is flipped: mirrored about the middle of `frame` on each flipped axis. */
+function seenRect(
+  rect: { left: number; top: number; width: number; height: number },
+  frame: { x: number; y: number; width: number; height: number },
+  flipH: boolean,
+  flipV: boolean
+): { left: number; top: number; width: number; height: number } {
+  return {
+    left: flipH ? 2 * frame.x + frame.width - rect.left - rect.width : rect.left,
+    top: flipV ? 2 * frame.y + frame.height - rect.top - rect.height : rect.top,
+    width: rect.width,
+    height: rect.height,
   };
 }
 

@@ -177,9 +177,9 @@ const fixedFrame = resizeTextBox(
 );
 check('fixed frames resize to exactly what was dragged', fixedFrame.height === 60, String(fixedFrame.height));
 
-// 8. The funnel itself: typing into a box grows it and leaves everything else alone.
+// 8. The growth function itself: typing into a box grows it and leaves everything else alone.
 const typed = projectTextGeometry([{ ...base, text: long }], [base]);
-check('typing grows the box in the funnel', typed[0].height === longPatch?.height, String(typed[0].height));
+check('typing grows the box', typed[0].height === longPatch?.height, String(typed[0].height));
 check('typing leaves the position alone', typed[0].x === base.x && typed[0].y === base.y);
 check('typing leaves the width alone', typed[0].width === base.width);
 

@@ -41,6 +41,7 @@ import {
 import { usePublisher } from '../../context/PublisherContext';
 import { PAGE_SIZES } from '../../constants/pageSizes';
 import { resizeTextBox } from '../../utils/textResize';
+import { isStickerImage } from '../../utils/stickerStyle';
 import type {
   ImageElement,
   PublisherElement,
@@ -64,6 +65,7 @@ const TextEffectsPanel = React.lazy(() =>
 const TablePanel = React.lazy(() => import('./TablePanel').then((m) => ({ default: m.TablePanel })));
 const QrPanel = React.lazy(() => import('./QrPanel').then((m) => ({ default: m.QrPanel })));
 const ShapePanel = React.lazy(() => import('./ShapePanel').then((m) => ({ default: m.ShapePanel })));
+const StickerPanel = React.lazy(() => import('./StickerPanel').then((m) => ({ default: m.StickerPanel })));
 const BatchPicturePanel = React.lazy(() =>
   import('./BatchPicturePanel').then((m) => ({ default: m.BatchPicturePanel }))
 );
@@ -502,10 +504,13 @@ export const DesignerEditPanel: React.FC = () => {
   /**
    * The picture in hand, if the selection is exactly one picture. `PicturePanel` owns everything about it, so
    * this file stays about *where* the panel is rather than what is in it — the same split the colour panel
-   * uses. A sticker is an image element too, and keeps its own Inspector card for now.
+   * uses. A sticker is an image element too, and `StickerPanel` owns *it*: the two are told apart by
+   * `isStickerImage`, the renderers' own test, so an image painted as a sticker is never handed the Picture
+   * panel — whose frame and outline controls do nothing to one.
    */
-  const picture =
-    primary?.type === 'image' && !(primary as ImageElement).isSticker ? (primary as ImageElement) : null;
+  const image = primary?.type === 'image' ? (primary as ImageElement) : null;
+  const picture = image && !isStickerImage(image) ? image : null;
+  const sticker = image && isStickerImage(image) ? image : null;
   /** A table and a QR have no other home: the drawer is the only place they can be edited. */
   const table = primary?.type === 'table' ? (primary as TableElement) : null;
   /**
@@ -531,7 +536,7 @@ export const DesignerEditPanel: React.FC = () => {
 
   const selectionSection = primary && (
     <>
-      <Group title={primary.type === 'image' ? 'Picture selected' : primary.type === 'text' ? 'Text selected' : `${primary.type.charAt(0).toUpperCase() + primary.type.slice(1)} selected`}>
+      <Group title={primary.type === 'image' ? (sticker ? 'Sticker selected' : 'Picture selected') : primary.type === 'text' ? 'Text selected' : `${primary.type.charAt(0).toUpperCase() + primary.type.slice(1)} selected`}>
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-[11.5px] font-semibold text-[#161a22] truncate">
             {primary.type === 'text'
@@ -953,10 +958,11 @@ export const DesignerEditPanel: React.FC = () => {
 
       {mode === 'page' && pageSection}
       {mode === 'selection' && selectionSection}
-      {/* One suspend for all five: each panel is its own chunk, and a null fallback keeps the drawer from
+      {/* One suspend for all of them: each panel is its own chunk, and a null fallback keeps the drawer from
           flashing a spinner under the selection header while a 4 kB chunk arrives. */}
       <React.Suspense fallback={null}>
         {mode === 'selection' && picture && <PicturePanel image={picture} />}
+        {mode === 'selection' && sticker && <StickerPanel sticker={sticker} />}
         {mode === 'selection' && bodyText && <TypographyPanel text={bodyText} />}
         {mode === 'selection' && textBox && <TextEffectsPanel text={textBox} />}
         {mode === 'selection' && table && <TablePanel table={table} />}
