@@ -22,9 +22,14 @@ import type { ColorScheme, ShapeElement } from '../types/publisher';
  *      or the wave settings. A style is a coat of paint; the shape someone drew keeps its corners.
  *
  * Theme-derived presets take the document's active scheme, so the same gallery reads as the school's colours
- * on a DepEd-navy document and as a different palette on a sunset one. The neutral and editorial staples
- * (Elevated Card, Bento Surface, Frosted Glass, Neobrutalism, Dark Specular) are fixed on purpose: their whole
- * point is that they look the same everywhere.
+ * on a DepEd-navy document and as a different palette on a sunset one. The neutrals — Elevated Card, Bento
+ * Surface, Frosted Glass, Dark Specular — are fixed on purpose: their whole point is that they look the same
+ * everywhere. Seven presets read the theme (Soft Tint, Hairline Outline, Tactile Accent, Aurora Gradient, Pill
+ * Badge, Neon Glow, Dashed Callout).
+ *
+ * One more decision, made after the paint settled: **a preset that sets `strokeWidth: 0` still names a real
+ * `strokeColor`.** It paints nothing at zero width, which is the point — but raising the width later then shows a
+ * colour rather than an empty outline, and the panel's Outline card never sits on a blank swatch.
  */
 
 /**
@@ -269,6 +274,8 @@ export const SHAPE_PRESETS: ShapePreset[] = [
     id: 'neobrutalism',
     name: 'Neobrutalism',
     useFor: 'Posters that need a hard edge and a real shadow',
+    // Fixed, not theme-derived: the yellow is the style. The brief allowed "accent or #FDE047"; the paint took
+    // the yellow, so this says false — a preset marked themed that never reads the theme is a lie in the data.
     themed: false,
     patch: () => ({
       ...BASE,

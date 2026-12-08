@@ -102,6 +102,33 @@ check(
   SHAPE_PRESETS.every((preset) => !FIXED_FIVE.includes(preset.id) || !preset.themed),
   SHAPE_PRESETS.filter((p) => FIXED_FIVE.includes(p.id) && p.themed).map((p) => p.id).join(', ')
 );
+/*
+ * Two decisions taken after the first pass, held here so they cannot drift:
+ *
+ *   · Neobrutalism is the iconic fixed yellow. It began as "accent or #FDE047"; the paint settled on the yellow,
+ *     so the metadata has to say `themed: false` — a preset marked themed that never reads the theme makes the
+ *     gate's own vocabulary a lie.
+ *   · A preset that sets `strokeWidth: 0` still leaves a real colour under the line. Raising the width later then
+ *     shows a colour instead of an empty outline, and the Outline card never reads a blank swatch.
+ */
+const NEO = SHAPE_PRESETS.find((p) => p.id === 'neobrutalism');
+check(
+  'Neobrutalism is the fixed yellow, and says so',
+  NEO?.themed === false && NEO.patch(COLOR_SCHEMES[0]).fillColor.toLowerCase() === '#fde047',
+  `themed=${NEO?.themed} fill=${NEO?.patch(COLOR_SCHEMES[0]).fillColor}`
+);
+const COLOR_LIKE = /^(#[0-9a-f]{3,8}|rgba?\(|hsla?\()/i;
+for (const preset of SHAPE_PRESETS) {
+  for (const scheme of COLOR_SCHEMES) {
+    const patch = preset.patch(scheme);
+    if (patch.strokeWidth !== 0) continue;
+    check(
+      `${preset.id} keeps a colour under a zero-width outline (${scheme.id})`,
+      COLOR_LIKE.test(patch.strokeColor) && patch.strokeColor !== 'transparent',
+      `strokeColor=${patch.strokeColor}`
+    );
+  }
+}
 check(
   'no preset marked fixed changes with the theme',
   SHAPE_PRESETS.filter((p) => !p.themed).every((preset) => {

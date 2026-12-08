@@ -151,10 +151,14 @@ checks):
 - **Geometry is not appearance.** No preset touches `shapeType`, `cornerRadius`, `adjustValue` or the wave
   settings. Verified live: a `rx="12"` rounded rect keeps `rx="12"` through every style.
 
-Six presets derive from `COLOR_SCHEMES` (Soft Tint, Hairline Outline, Tactile Accent, Aurora Gradient, Pill
-Badge, Dashed Callout, plus Neobrutalism's accent fill); the neutrals — Elevated Card, Bento Surface, Frosted
-Glass, Dark Specular — are fixed so they look the same in every document. The swatch above each name is drawn
-from the same patch the press applies (`presetSwatch`), so it cannot promise a shadow the press does not set.
+Seven presets derive from `COLOR_SCHEMES` (Soft Tint, Hairline Outline, Tactile Accent, Aurora Gradient, Pill
+Badge, Neon Glow, Dashed Callout); the four neutrals — Elevated Card, Bento Surface, Frosted Glass, Dark
+Specular — are fixed so they look the same in every document, and so is Neobrutalism, whose `#FDE047` *is* the
+style. The swatch above each name is drawn from the same patch the press applies (`presetSwatch`), so it cannot
+promise a shadow the press does not set.
+
+A preset that sets `strokeWidth: 0` still names a real `strokeColor`. It paints nothing at zero width — raising
+the width later shows a colour rather than an empty outline, and the Outline card never sits on a blank swatch.
 
 Two things the brief asked for that this app cannot do, and the substitutes:
 
