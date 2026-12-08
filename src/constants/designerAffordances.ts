@@ -454,6 +454,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'Step 5 of docs/inspector-map.md. "Make these twelve photos match" was behind a collapsed panel. Each press is one updateElementsBatch map, so a batch is one undo step; frame colours open the Smart Colour panel on the first picture, and the card says so rather than pretending it reached all of them.',
   },
   {
+    id: 'swap-pictures',
+    label: 'Two pictures: swap their contents',
+    surface: 'Canvas bar (exactly two pictures selected)',
+    designer: { file: 'src/components/workspace/DesignerContextBar.tsx', symbol: 'swapPictureContents' },
+    origin: 'New — not on the ribbon',
+    note: 'The pictures trade places, the frames do not: each keeps its size, crop, filters, mask and border, and the image, its alt text, its pre-cut-out copy and its background-removed flag travel together. One updateElementsBatch, so one undo step, and its own inverse — press it twice and nothing has happened. Offered for exactly two pictures and never for three: a button that silently ignores the third is worse than no button. Hovering previews the exchange on the page without touching the document.',
+  },
+  {
     id: 'batch-arrange',
     label: 'Any selection: group opacity, layer order, clip to a shape',
     surface: 'Edit drawer (two or more selected)',

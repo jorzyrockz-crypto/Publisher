@@ -6,6 +6,7 @@ import { WordArtActionBar } from '../canvas/WordArtActionBar';
 import { useCollageSelection } from '../../hooks/useCollageSelection';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import type { ImageElement, ShapeElement, TableElement, QRElement } from '../../types/publisher';
+import { canSwapPictures, pictureContents } from '../../utils/swapPictureContents';
 import { TABLE_THEMES } from '../../constants/tableThemes';
 import { revealDrawerCard, SHAPE_EFFECTS_CARD, TEXT_EFFECTS_CARD } from '../../utils/revealDrawerCard';
 import {
@@ -39,6 +40,7 @@ import {
   Rows3,
   Columns3,
   QrCode,
+  ArrowLeftRight,
 } from 'lucide-react';
 
 
@@ -68,6 +70,7 @@ export const DesignerContextBar: React.FC = () => {
     duplicateSelectedElements,
     deleteSelectedElements,
     toggleElementLock,
+    swapPictureContents,
   } = usePublisher();
 
   const replaceInputRef = useRef<HTMLInputElement>(null);
@@ -105,6 +108,18 @@ export const DesignerContextBar: React.FC = () => {
   const isSingleQr = selectedElements.length === 1 && primary?.type === 'qr';
   const isPicturePanelImage = isSingleImage && !(primary as ImageElement).isSticker;
   const isImageBatch = selectedElements.length >= 2 && selectedElements.every((el) => el.type === 'image');
+  /**
+   * Exactly two pictures, both swappable — the only shape "swap" means anything for.
+   *
+   * Three is not offered rather than offered-and-partial: a button that silently ignores the third picture is
+   * worse than no button. Two pictures *and nothing else*: a picture and a sticker have different models (a
+   * sticker carries a finish, a glow and outlines) and swapping a photograph into that frame would paint it with
+   * a puffy border, so the pair is pictures only.
+   */
+  const swapPair =
+    selectedElements.length === 2 && canSwapPictures(selectedElements as ImageElement[])
+      ? (selectedElements as ImageElement[])
+      : null;
   const openPicturePanel = () => requestStudioPanel('edit');
   const hasMulti = selectedElements.length >= 2;
   const allShapes = hasMulti && selectedElements.every((el) => el.type === 'shape');
@@ -183,6 +198,31 @@ export const DesignerContextBar: React.FC = () => {
       openInspector();
     } finally {
       setRemovingBg(false);
+    }
+  };
+
+  /**
+   * Show the swap without doing it.
+   *
+   * The page paints each picture from `element.src`, so the preview is exactly the two `src` attributes the
+   * commit would write — swapped in the DOM, then written back. The truth lives in the saved values rather than
+   * in the document, so an interrupted hover (a re-render, a pointer lost off the bar) cannot leave a half-swap
+   * behind: the next render puts the real values back regardless.
+   */
+  const previewSwap = (pair: ImageElement[], on: boolean) => {
+    const [a, b] = pair;
+    const nodes: Array<[ImageElement, string | undefined]> = [
+      [a, on ? b.src : a.src],
+      [b, on ? a.src : b.src],
+    ];
+    for (const [element, src] of nodes) {
+      const img = document
+        .getElementById(`element-${element.id}`)
+        ?.querySelector('img');
+      if (img && src) img.src = src;
+      // `alt` travels with the picture, so the preview describes the right picture too.
+      const contents = on ? pictureContents(element === a ? b : a) : pictureContents(element);
+      if (img && contents.alt !== undefined) img.alt = contents.alt;
     }
   };
 
@@ -355,6 +395,28 @@ export const DesignerContextBar: React.FC = () => {
           <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
         </>;
       })()}
+
+      {/*
+        Swap two pictures' contents.
+        Placed with the other multi-select actions, and only for a pair — see `swapPair`.
+        Hovering previews the exchange on the page itself (two `src` attributes written straight to the DOM and
+        put back on leave), because the only real question this button raises is "which one is A and which is
+        B?", and the answer is easier to see than to read. Nothing touches the project until the press.
+      */}
+      {swapPair && (
+        <button
+          type="button"
+          onClick={() => swapPictureContents(swapPair[0].id, swapPair[1].id)}
+          onPointerEnter={() => previewSwap(swapPair, true)}
+          onPointerLeave={() => previewSwap(swapPair, false)}
+          onBlur={() => previewSwap(swapPair, false)}
+          className={labeledBtn(false)}
+          title="Swap the two pictures — each keeps its own frame, crop and effects"
+        >
+          <ArrowLeftRight size={14} />
+          <span>Swap pictures</span>
+        </button>
+      )}
 
       {/* Multi-select Align / Group / Boolean */}
       {hasMulti && (

@@ -16,6 +16,7 @@ import { projectBaseName } from '../utils/projectFile';
 import { requestDrawerClose } from '../utils/uiEvents';
 import { ARTBOARD_GAP } from '../constants/artboard';
 import { tidyArtboards } from '../utils/artboardLayout';
+import { canSwapPictures, swapPicturePatches } from '../utils/swapPictureContents';
 import type { Insets } from '../utils/canvasInsets';
 import { fillScaleFor, fitScaleFor, measureUsableViewport, FIT_CAP, FIT_PAD } from '../utils/canvasFit';
 import { liveUiScale } from '../utils/uiScale';
@@ -452,6 +453,14 @@ export interface PublisherContextType {
    * and leave history untouched, or Escape becomes a second way to make an undo entry.
    */
   cancelInteraction: () => void;
+  /**
+   * Trade the two pictures' contents: each one's image, description and pre-cut-out copy move into the other's
+   * frame, and every framing decision (size, crop, filters, border) stays where it is.
+   *
+   * One batch write, so it is one undo step, and its own inverse — pressing it twice is the same as not
+   * pressing it. Refuses anything that is not exactly two swappable pictures.
+   */
+  swapPictureContents: (idA: string, idB: string) => void;
   updateSelectedElements: (updates: Partial<PublisherElement>) => void;
   deleteSelectedElements: () => void;
   duplicateSelectedElements: () => void;
@@ -2563,6 +2572,21 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [isEditingMaster, currentElements, commitCurrentElements, project, commitProject]
   );
 
+  const swapPictureContents = useCallback(
+    (idA: string, idB: string) => {
+      const pair = currentElements.filter(
+        (el): el is ImageElement => (el.id === idA || el.id === idB) && el.type === 'image'
+      );
+      // The bar hides the button in these cases, but the action must hold on its own: a stale render, a
+      // keyboard path or a later caller can reach it without the bar having been shown.
+      if (!canSwapPictures(pair)) return;
+      const [a, b] = pair.sort((left, right) => (left.id === idA ? -1 : 1));
+      const [patchA, patchB] = swapPicturePatches(a, b);
+      updateElementsBatch({ ...patchA, ...patchB });
+    },
+    [currentElements, updateElementsBatch]
+  );
+
   const updateSelectedElements = useCallback(
     (updates: Partial<PublisherElement>) => {
       if (selectedElementIds.length === 0) return;
@@ -3896,6 +3920,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         beginInteraction,
         endInteraction,
         cancelInteraction,
+        swapPictureContents,
         updateSelectedElements,
         deleteSelectedElements,
         duplicateSelectedElements,
