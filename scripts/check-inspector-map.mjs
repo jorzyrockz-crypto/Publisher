@@ -37,6 +37,12 @@ const COLOUR_PANEL = readFile(new URL('../src/components/workspace/ColourControl
 const COLOUR_TYPES = readFile(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
 const TYPO_PANEL = readFile(new URL('../src/components/workspace/TypographyPanel.tsx', import.meta.url), 'utf8');
 const SHAPE_PANEL = readFile(new URL('../src/components/workspace/ShapePanel.tsx', import.meta.url), 'utf8');
+/*
+ * Corners moved out of the shape panel and into `CornerPanel`, which the picture panel shows too: one control, two
+ * kinds of element. The gate reads a panel as text, so a moved control would look like a deleted one — reading the
+ * card as part of the panel is what keeps "every field the Inspector wrote still has a control" true after a move.
+ */
+const CORNER_PANEL = readFile(new URL('../src/components/workspace/CornerPanel.tsx', import.meta.url), 'utf8');
 // The panel's Quick styles gallery renders `SHAPE_PRESETS`, so a preset's patch is a control the panel offers —
 // the coverage check below has to read that catalogue as well, or moving a writer into a pure module would look
 // like deleting it.
@@ -637,6 +643,8 @@ const SHAPE_COVERAGE = [
   ['pattern scale and strength', /label="Tile size"[\s\S]{0,400}label="Strength"/],
   ['clearing the pattern ground', /aria-label="Clear pattern ground"/],
   ['corner radius', /label="Corner radius"/],
+  ['the six corner styles', /CORNER_STYLES\.map/],
+  ['per-corner control', /Set each corner/],
   ['stroke width', /label="Width"/],
   ['stroke dash', /DASHES\.map/],
   ['drop shadow', /aria-label="Drop shadow"/],
@@ -648,7 +656,9 @@ const SHAPE_COVERAGE = [
   ['the connected diagram step', /addConnectedDiagramStep\('elbow'\)/],
 ];
 for (const [label, pattern] of SHAPE_COVERAGE) {
-  check(`the shape panel covers ${label}`, pattern.test(SHAPE_PANEL), label);
+  // A control that moved into `CornerPanel` is still the shape panel's control: the panel renders the card.
+  const source = pattern.test(SHAPE_PANEL) ? SHAPE_PANEL : CORNER_PANEL;
+  check(`the shape panel covers ${label}`, pattern.test(source), label);
 }
 // The bug this step nearly shipped: "pattern ink" opened the panel on `fill`, which writes fillColor, so the
 // button would have looked live and changed nothing visible. Every colour button must name a role the colour
@@ -741,6 +751,8 @@ const presetWrites = new Set(
 );
 const panelWrites = new Set([
   ...fieldsWritten(SHAPE_PANEL, 'patch', 'updateElement'),
+  // The Corners card the panel renders, on the same footing as the panel's own controls.
+  ...fieldsWritten(CORNER_PANEL, 'patch', 'updateElement'),
   ...presetWrites,
   ...usedRoles.map((role) => ROLE_FIELD[role]),
 ]);

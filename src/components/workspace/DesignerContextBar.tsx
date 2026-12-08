@@ -10,6 +10,7 @@ import { canSwapPictures, pictureContents } from '../../utils/swapPictureContent
 import { TABLE_THEMES } from '../../constants/tableThemes';
 import {
   revealDrawerCard,
+  CORNERS_CARD,
   SHAPE_EFFECTS_CARD,
   STICKER_BACKGROUND_CARD,
   STICKER_CARD,
@@ -179,6 +180,7 @@ export const DesignerContextBar: React.FC = () => {
     revealDrawerCard(card);
   };
   const openShapeEffects = () => openDrawerEffects(SHAPE_EFFECTS_CARD);
+  const openCorners = () => openDrawerEffects(CORNERS_CARD);
   const openTextEffects = () => openDrawerEffects(TEXT_EFFECTS_CARD);
   /** A sticker's controls are one panel, so its button lands on the panel's first card rather than on an "Effects" one. */
   const openStickerPanel = () => openDrawerEffects(STICKER_CARD);
@@ -366,13 +368,19 @@ export const DesignerContextBar: React.FC = () => {
           >
             Outline +
           </button>
+          {/*
+            Corners used to be `Round +`: +4 px on a `cornerRadius` nobody could see, and nothing at all on a shape
+            whose `adjustValue` the yellow handle had already taken over. It opens the drawer's Corners card now —
+            the same card the drawer shows, with the styles, the per-corner mode and a slider whose number is the
+            handle's number.
+          */}
           <button
             type="button"
-            onClick={() => updateElement(primary.id, { cornerRadius: Math.min(40, ((primary as ShapeElement).cornerRadius || 0) + 4) })}
+            onClick={openCorners}
             className={labeledBtn()}
-            title={`Round corners (current: ${(primary as ShapeElement).cornerRadius || 0})`}
+            title="Corners — styles, radius and per-corner control"
           >
-            Round +
+            Corners
           </button>
           <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
         </>

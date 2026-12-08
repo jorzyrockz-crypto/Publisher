@@ -22,6 +22,7 @@ import { dragOrClick } from '../../utils/pointerIntent';
 import { rememberCaretPoint } from '../../utils/textCaret';
 import { CANVAS_CHROME, chrome, chromeScale, paperPx } from '../../constants/canvasChrome';
 import { imageFit, imageHasFrame, imageMaskClip, panFromDrag, panRoom } from '../../utils/imageFrame';
+import { radiusFromAdjustValue } from '../../utils/cornerShape';
 import { useImageAspect } from '../../hooks/useImageAspect';
 import { PublisherElement, Page, ConnectorElement, ImageElement, PageGuide } from '../../types/publisher';
 import {
@@ -2062,9 +2063,32 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                 onRotate={(nrot) =>
                   updateElement(element.id, { rotation: nrot }, { transient: true })
                 }
-                onAdjustShape={(adjustValue) =>
-                  updateElement(element.id, { adjustValue })
-                }
+                onAdjustShape={(adjustValue) => {
+                  /*
+                   * For a rounded rectangle the yellow handle *is* the corner radius: the handle writes a fraction
+                   * of half the short side and the Corners panel writes pixels, so the two have to be one number.
+                   * Without this the handle moved the picture and the slider did not notice, which made two
+                   * sources of truth for one corner. `cornerShape` follows too, so a shape that has been given a
+                   * style keeps the style it was given.
+                   */
+                  if (element.type !== 'shape' || element.shapeType !== 'rounded-rect') {
+                    updateElement(element.id, { adjustValue });
+                    return;
+                  }
+                  const radius = radiusFromAdjustValue(adjustValue, element.width, element.height);
+                  updateElement(element.id, {
+                    adjustValue,
+                    cornerRadius: radius,
+                    ...(element.cornerShape
+                      ? {
+                          cornerShape: {
+                            ...element.cornerShape,
+                            radii: [radius, radius, radius, radius] as [number, number, number, number],
+                          },
+                        }
+                      : {}),
+                  });
+                }}
               />
             )}
 

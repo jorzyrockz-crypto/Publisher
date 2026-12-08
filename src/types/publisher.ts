@@ -1,6 +1,7 @@
 import type { CollageMeta } from '../utils/borderArtStyles';
 import type { IMAGE_MASK_SHAPES } from '../utils/imageFrame';
 import type { ThemeRole } from '../utils/themeLinks';
+import type { CornerShape } from '../utils/cornerShape';
 
 export type ElementType = 'text' | 'shape' | 'image' | 'table' | 'accent' | 'line' | 'qr' | 'connector';
 
@@ -316,6 +317,13 @@ export interface ShapeElement extends BaseElement {
   strokeWidth: number;
   strokeDash?: 'solid' | 'dashed' | 'dotted';
   cornerRadius?: number;
+  /**
+   * Per-corner rounding, when the Corners panel has been used on this shape.
+   *
+   * Wins over `cornerRadius` and `adjustValue` — the two older spellings, which stay readable so a saved document
+   * draws exactly as it did. Only `rectangle` and `rounded-rect` have corners to round; see `utils/cornerShape.ts`.
+   */
+  cornerShape?: CornerShape;
   adjustValue?: number; // PowerPoint yellow handle morph parameter (0 to 1)
   waveEdge?: 'none' | 'top' | 'bottom' | 'left' | 'right';
   waveAmplitude?: number;
@@ -354,6 +362,14 @@ export interface ImageElement extends BaseElement {
   borderWidth?: number;
   borderRadius?: number;
   borderArt?: BorderArtStyle;
+  /**
+   * Per-corner rounding of the frame, when the Corners panel has been used on this picture.
+   *
+   * A picture had no way to choose a radius before this: `maskShape: 'rounded'` painted a hard-coded 24 px, and
+   * `borderRadius` was read by three renderers that each did something different with it. This is the field that
+   * settles it; see `imageCornerShape` in `utils/cornerShape.ts`.
+   */
+  cornerShape?: CornerShape;
   borderArtColor?: string;
   borderArtColor2?: string;
   borderArtWidth?: number;

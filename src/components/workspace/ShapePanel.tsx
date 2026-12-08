@@ -8,6 +8,7 @@ import { GRADIENT_SWATCHES } from '../../constants/gradientSwatches';
 import { SHAPE_EFFECTS_CARD } from '../../utils/revealDrawerCard';
 import { ShapePreviewIcon } from '../common/ShapePreviewIcon';
 import { DrawerCard as Card } from './DrawerCard';
+import { CornerPanel } from './CornerPanel';
 import { drawerChip as CHIP, drawerSwatch as swatchStyle } from '../../constants/drawerStyles';
 import { DrawerSlider as Slider } from './DrawerSlider';
 import type { GradientSwatch } from '../../constants/gradientSwatches';
@@ -573,19 +574,12 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
         )}
       </Card>
 
-      {shape.shapeType === 'rounded-rect' && (
-        <Card title="Corners">
-          <Slider
-            label="Corner radius"
-            value={shape.cornerRadius ?? 12}
-            min={0}
-            max={80}
-            format={(v) => `${v}px`}
-            resetTo={12}
-            onChange={(cornerRadius) => patch({ cornerRadius })}
-          />
-        </Card>
-      )}
+      {/*
+        Corners, for the two shapes that have them. The radius slider that used to live here is inside `CornerPanel`
+        now, beside five other corner treatments and a per-corner mode, and it is the only writer of `cornerRadius`
+        in the drawer — the Inspector's copy is deleted, so the two cannot drift.
+      */}
+      {(shape.shapeType === 'rectangle' || shape.shapeType === 'rounded-rect') && <CornerPanel element={shape} />}
 
       {shape.shapeType === 'rectangle' && (
         <Card title="Wavy edge" hint="A rectangle with one side drawn as a wave — the tarpapel look without a picture.">

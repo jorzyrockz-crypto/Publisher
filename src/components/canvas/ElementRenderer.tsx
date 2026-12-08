@@ -34,6 +34,13 @@ import {
   maskOutlinePath,
 } from '../../utils/imageFrame';
 import {
+  cornerCssRadius,
+  cornerNeedsPath,
+  cornerPath,
+  cornerShapeOf,
+  imageCornerShape,
+} from '../../utils/cornerShape';
+import {
   STICKER_SHEEN_ANGLE,
   isStickerImage,
   mirroredGradientAngle,
@@ -992,6 +999,23 @@ const ShapeRenderer: React.FC<{ element: ShapeElement }> = ({ element }) => {
           />
         );
       case 'rounded-rect': {
+        /*
+         * The Corners panel's shape wins; without it this is the renderer it always was: the yellow handle's
+         * fraction, else the legacy pixel radius, else 12. `cornerShapeOf` owns that fallback chain so the canvas,
+         * the export and this agree on it — they used not to.
+         */
+        if (element.cornerShape) {
+          return (
+            <path
+              d={cornerPath(cornerShapeOf(element, width, height), width, height, strokeWidth)}
+              fill={overrideFill ?? effectiveFill}
+              stroke={strokeColor}
+              strokeWidth={strokeWidth}
+              strokeDasharray={dashArray}
+              strokeLinejoin="round"
+            />
+          );
+        }
         const maxR = Math.min(width, height) / 2;
         const rxVal =
           element.adjustValue !== undefined ? element.adjustValue * maxR : cornerRadius ?? 12;
@@ -1540,7 +1564,10 @@ const ImageRenderer: React.FC<{
    * two now come from one path, and the print renderer asks the same function.
    */
   const slotOpening = placeholderOpening(element);
-  const slotOutline = maskOutlinePath(slotOpening, element.width, element.height, 1);
+  // An empty slot traces the frame it will have: a picture with corners of its own shows those corners dashed, from
+  // the same `cornerPath` the picture itself will be clipped by once one is dropped in.
+  const slotCorners = imageCornerShape(element, element.width, element.height);
+  const slotOutline = maskOutlinePath(slotOpening, element.width, element.height, 1, slotCorners);
   const getFilterStyle = () => {
     const filters: string[] = [];
     if (element.brightness !== undefined && element.brightness !== 100) {
@@ -1594,6 +1621,17 @@ const ImageRenderer: React.FC<{
   const getMaskRadius = () => {
     if (isPhotoEditing) return undefined;
     if (element.maskShape === 'circle') return '50%';
+    /*
+     * The Corners panel's geometry, asked for once, here.
+     *
+     * `imageCornerShape` resolves all three legacy spellings — `maskShape: 'rounded'` (24 px, which this function
+     * and `FastPage` used to disagree about), a stray `borderRadius`, and nothing at all — so a picture's corner is
+     * the same number on the sheet, in the thumbnail and in the export.
+     */
+    const corners = imageCornerShape(element, element.width, element.height);
+    const css = corners ? cornerCssRadius(corners, element.width, element.height) : undefined;
+    if (css) return css;
+    if (corners && cornerNeedsPath(corners)) return undefined;
     if (element.maskShape === 'rounded') return '24px';
     return element.borderRadius ? `${element.borderRadius}px` : undefined;
   };
@@ -1604,6 +1642,12 @@ const ImageRenderer: React.FC<{
   const getClipPath = () => {
     if (isPhotoEditing) return undefined;
     if (element.maskShape === 'circle' || element.maskShape === 'rounded') return undefined;
+    // Cut and Squircle are chamfers and superellipses: CSS has no radius for them, so the frame is a clip path —
+    // which also clips the drop shadow, and is why the panel says so rather than letting a shadow vanish quietly.
+    const corners = imageCornerShape(element, element.width, element.height);
+    if (corners && cornerNeedsPath(corners)) {
+      return `path("${cornerPath(corners, element.width, element.height)}")`;
+    }
     return imageMaskClip(element);
   };
 

@@ -2,6 +2,7 @@ import React from 'react';
 import type { ImageElement, Page, TextElement } from '../../types/publisher';
 import { fastPageElements, textBars, FAST_PAGE_BADGE } from '../../utils/pageFidelity';
 import { imageBoxStyle, imageContentRect, imageFit, imageMaskClip } from '../../utils/imageFrame';
+import { cornerCssRadius, imageCornerShape } from '../../utils/cornerShape';
 import { useImageAspect } from '../../hooks/useImageAspect';
 
 /**
@@ -77,7 +78,17 @@ const FastImage: React.FC<{ element: ImageElement }> = ({ element }) => {
     { fit: imageFit(element), scale: element.imageScale || 1 },
     { panX: element.panX || 0, panY: element.panY || 0 }
   );
-  const radius = element.maskShape === 'rounded' || (!element.maskShape && element.borderRadius) ? `${element.borderRadius || 8}px` : undefined;
+  /*
+   * The picture's corners, from the same function the sheet and the export use.
+   *
+   * This line used to read `${element.borderRadius || 8}px` for a `rounded` mask, while `ElementRenderer` painted 24
+   * and `canvasRenderer` 24 — so a rounded picture in a thumbnail, in the sidebar and in the gallery was a different
+   * shape from the one on the page. It is 24 px here now because it is 24 px there, by construction.
+   */
+  const cornerShape = imageCornerShape(element, element.width, element.height);
+  const radius = cornerShape
+    ? cornerCssRadius(cornerShape, element.width, element.height)
+    : undefined;
   return (
     <div
       style={{
