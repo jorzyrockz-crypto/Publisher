@@ -57,12 +57,46 @@ refit the box so a new rim is not clipped by a frame sized for the old one. The 
 panel both call it, because a colour picked from the panel's row and a colour picked from the drawer must
 produce the same document.
 
+## Any colour at all: the wheel
+
+The row above the panel used to be: a `+`, the eyedropper, the colour in use, and five recents. The `+` was the odd
+one out — the only control there that was not a colour, and the only one that changed nothing when pressed (it
+re-picked the colour already stored, which is what a second press of the swatch beside it already did). It is now
+the colour selection itself.
+
+[`ColourWheel`](../src/components/common/ColourWheel.tsx) folds open under the row when its trigger is pressed:
+
+- **The disc** is hue and saturation — a full turn of hue, with saturation running out towards the middle — so one
+  gesture reaches every hue and every strength of it. It is painted by a `<canvas>` at device resolution and cached
+  per size: a CSS gradient can fake the hue but not the radius.
+- **The bar** is brightness, the third coordinate and the only one a disc cannot show. It is as tall as the disc
+  because they are one control.
+- **The wheel opens on the scheme's indigo**, not on red. The disc is rotated so the colour most of these documents
+  use is at 12 o'clock, where the eye lands first. `check:colour-wheel` asserts it from the same maths the canvas
+  uses.
+- **The disc's size is measured**, not fixed: a 296 px drawer gets a smaller wheel than a tablet pane, and neither
+  one overflows.
+- **A wheel pick is bespoke.** It goes through the same `onPick(hex, role?)` as every swatch, with no role — so a
+  field that was following the theme stops following it the moment somebody chooses a colour by hand. The theme rule
+  does not have an exception for this control.
+- **A drag is one undo step.** The wheel reports a colour on every move (`onChange`) and once at the end
+  (`onCommit`); the panel brackets that with `beginInteraction`/`endInteraction`, which is the same contract every
+  slider has. Sixty reported colours, one entry in the history.
+
+Fold it away again and the panel is the panel it was: the row, the suggestions, the hex field.
+
 ## The gate
 
-`npm run check:colour-panel` (79 checks) holds: the palette is rendered by exactly two components, no
+`npm run check:colour-panel` (83 checks) holds: the palette is rendered by exactly two components, no
 `canvas/` toolbar opens a popover, the brand panel is the only allowed exception, the Inspector's count can
 only fall from 34, every request kind resolves, every WordArt colour key has a row, the writer is shared, and
 the hex field — the rule for when typed text is a colour (three tables) and how `HexField` applies it (see
 `edit-panel.md`, *Fixed along the way*).
 
-**Not measured:** how the panel *feels* at 336 px with a long harmony line in the header — that needs eyes.
+`npm run check:colour-wheel` (38 checks) holds the wheel: `hexToHsv`/`hsvToHex` are inverses round the whole disc,
+the top of the wheel is the scheme's indigo, a press and a drag each report a hex with **no** theme role, the marker
+stays on the disc, and a drag opens exactly one gesture and closes it on release.
+
+**Not measured:** how the panel *feels* at 336 px with a long harmony line in the header — that needs eyes. The
+wheel's disc is checked as maths and as a rendered image (`docs/images/colour-wheel-preview.png`), not as a
+gesture on glass.

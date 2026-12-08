@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Pipette, Plus } from 'lucide-react';
+import { ChevronDown, Pipette } from 'lucide-react';
 import { SmartPalette } from './SmartPalette';
+import { ColourWheel } from './ColourWheel';
 import type { ColorTarget } from '../../utils/documentPalette';
 import { sameColour, settledHex, wholeHex } from '../../utils/hexInput';
 
@@ -117,6 +118,16 @@ interface SmartColourPanelProps {
   onRole?: (id: string) => void;
   /** Taller on a tablet, where the panel is the whole interaction. */
   maxHeightClass?: string;
+  /**
+   * The wheel is in a drag: a preview, not a step.
+   *
+   * The panel is a *view* of the colour, and every `onPick` it makes is a committed write — one Undo each. A wheel
+   * reports sixty positions in a gesture, so its owner has to bracket the drag: `begin` on the first move and
+   * `end` on the last, which is exactly the `beginInteraction`/`endInteraction` pair a slider uses. Optional,
+   * because a surface with no history to bracket (a gate, a plain form) has nothing to open.
+   */
+  beginColourGesture?: () => void;
+  endColourGesture?: () => void;
 }
 
 /**
@@ -139,8 +150,19 @@ export const SmartColourPanel: React.FC<SmartColourPanelProps> = ({
   role,
   onRole,
   maxHeightClass = 'max-h-[46vh]',
+  beginColourGesture,
+  endColourGesture,
 }) => {
   const [recent, setRecent] = useState<string[]>(readRecent);
+  /**
+   * The wheel is folded away by default.
+   *
+   * The row it replaces was one circle wide; an open wheel is 216 px and would push the suggestions — the thing this
+   * panel is *for* — off the first screen of a 296 px drawer. So the circle in the row is the colour in use and the
+   * way in: the panel opens with the wheel already unfolded when the colour is bespoke, because that is a person who
+   * is about to choose one.
+   */
+  const [wheelOpen, setWheelOpen] = useState(false);
 
   const pick = (hex: string, role?: string) => {
     onPick(hex, role);
@@ -195,14 +217,39 @@ export const SmartColourPanel: React.FC<SmartColourPanelProps> = ({
       <div>
         <SectionLabel>Current colours</SectionLabel>
         <div className="flex flex-wrap items-center gap-2">
+          {/*
+            The colour in use, and the way into the wheel. It used to be a `+` that re-picked the colour already
+            there — the only button in this row that was not a colour, and the only one that changed nothing when
+            pressed (it added the current colour to Recent, which pressing it twice already did). Now it is the
+            colour selection itself: the swatch shows the colour, and pressing it unfolds every colour there is.
+          */}
           <button
             type="button"
-            title="Keep this colour"
-            aria-label="Keep this colour"
-            onClick={() => pick(value === 'transparent' ? '#111827' : value)}
-            className="w-11 h-11 rounded-full border border-[#d3c9f9] bg-white flex items-center justify-center text-[#4a5661] active:scale-95 transition cursor-pointer touch-manipulation"
+            title={wheelOpen ? 'Hide the colour wheel' : 'Pick any colour — colour wheel'}
+            aria-label={wheelOpen ? 'Hide the colour wheel' : 'Pick any colour from the colour wheel'}
+            aria-expanded={wheelOpen}
+            onClick={() => setWheelOpen((open) => !open)}
+            className={`relative w-11 h-11 rounded-full border flex items-center justify-center active:scale-95 transition cursor-pointer touch-manipulation ${
+              wheelOpen ? 'border-[#6e56cf] ring-2 ring-[#d3c9f9]' : 'border-[#d3c9f9]'
+            }`}
+            style={{
+              background:
+                value === 'transparent'
+                  ? 'repeating-conic-gradient(#e5e9ee 0% 25%, #ffffff 0% 50%) 50% / 10px 10px'
+                  : value,
+            }}
           >
-            <Plus size={18} />
+            {/* A ring under a chevron, so the swatch stays readable whatever colour it is wearing. */}
+            <span
+              className="w-5 h-5 rounded-full bg-white/85 text-[#3d4854] flex items-center justify-center shadow-sm"
+              aria-hidden="true"
+            >
+              <ChevronDown
+                size={13}
+                strokeWidth={3}
+                className={`transition-transform ${wheelOpen ? 'rotate-180' : ''}`}
+              />
+            </span>
           </button>
           <button
             type="button"
@@ -237,6 +284,26 @@ export const SmartColourPanel: React.FC<SmartColourPanelProps> = ({
           ))}
         </div>
       </div>
+
+      {wheelOpen && (
+        <div className="rounded-[14px] border border-[#e2dcf7] bg-white/60 p-2.5">
+          {/*
+            A wheel pick is bespoke by definition: it is a colour the person chose, not a role they linked. So it
+            goes through `pick` with no role, which is the same sentence every other swatch obeys.
+          */}
+          <ColourWheel
+            value={value === 'transparent' ? '#ffffff' : value}
+            label={role ? `${role} colour` : 'Colour'}
+            onChange={(hex) => {
+              if (beginColourGesture) {
+                beginColourGesture();
+              }
+              pick(hex);
+            }}
+            onCommit={() => endColourGesture?.()}
+          />
+        </div>
+      )}
 
       <div>
         <SectionLabel>Suggestions</SectionLabel>

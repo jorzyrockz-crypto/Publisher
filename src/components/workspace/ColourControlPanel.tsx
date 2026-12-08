@@ -237,10 +237,26 @@ export const ColourControlPanel: React.FC = () => {
     isEditingMaster,
     masterPages,
     activeMasterId,
+    beginInteraction,
+    endInteraction,
   } = usePublisher();
 
   if (!colourControl) return null;
   const request = colourControl;
+
+  /*
+   * One wheel drag, one undo step.
+   *
+   * Every pick this panel makes is a committed write, so a drag round the wheel would otherwise fill the history
+   * with sixty entries — and one Ctrl+Z would step back a degree instead of undoing the colour. The wheel brackets
+   * its gesture; `beginInteraction` snapshots the document on the first move, and `endInteraction` keeps that
+   * snapshot as the single step. The page writers below commit through `commitProject` too, which pushes its own
+   * entry per call, so they get the same brackets for the same reason.
+   */
+  const gesture = {
+    beginColourGesture: beginInteraction,
+    endColourGesture: endInteraction,
+  };
 
   const pool: PublisherElement[] = isEditingMaster
     ? masterPages.find((m) => m.id === activeMasterId)?.elements || project.masterPage?.elements || []
@@ -255,6 +271,7 @@ export const ColourControlPanel: React.FC = () => {
   if (request.kind === 'page-fill') {
     return (
       <SmartColourPanel
+        {...gesture}
         value={activePage.backgroundColor || '#ffffff'}
         target="background"
         // The page is linked the same way an element is: a Theme pick links the fill, anything else unlinks it.
@@ -274,6 +291,7 @@ export const ColourControlPanel: React.FC = () => {
     const pattern = activePage.backgroundPattern ?? DEFAULT_BACKGROUND_PATTERN;
     return (
       <SmartColourPanel
+        {...gesture}
         value={pattern.color}
         target="fill"
         onPick={(hex, role) => setPageBackgroundPattern({ ...pattern, color: hex }, role ? (role as ThemeRole) : undefined)}
@@ -295,6 +313,7 @@ export const ColourControlPanel: React.FC = () => {
     const key = request.key;
     return (
       <SmartColourPanel
+        {...gesture}
         value={String(config[key] ?? '#ffffff')}
         target="fill"
         onPick={(hex, role) =>
@@ -314,6 +333,7 @@ export const ColourControlPanel: React.FC = () => {
     const value = String(table[request.role] ?? (request.role === 'altRowBg' ? '#f1f5f9' : '#ffffff'));
     return (
       <SmartColourPanel
+        {...gesture}
         value={value}
         // A table's colours sit behind text, so they are judged as surfaces, not as ink.
         target="background"
@@ -342,6 +362,7 @@ export const ColourControlPanel: React.FC = () => {
     const qr = element as QRElement;
     return (
       <SmartColourPanel
+        {...gesture}
         value={String(qr[request.role] ?? (request.role === 'fgColor' ? '#000000' : '#ffffff'))}
         target={request.role === 'fgColor' ? 'text' : 'background'}
         roles={QR_COLOUR_ROLES}
@@ -363,6 +384,7 @@ export const ColourControlPanel: React.FC = () => {
     const field = request.role === 'accent' ? 'borderArtColor2' : 'borderArtColor';
     return (
       <SmartColourPanel
+        {...gesture}
         value={String((image[field] as string | undefined) || (request.role === 'accent' ? '#4f46e5' : '#ffffff'))}
         // A frame sits around a picture, so it is judged against paper, not against ink.
         target="background"
@@ -396,6 +418,7 @@ export const ColourControlPanel: React.FC = () => {
     const tabs = stickerRolesFor(sticker, role);
     return (
       <SmartColourPanel
+        {...gesture}
         value={shown[role]}
         target={STICKER_TARGET[role]}
         roles={tabs.length > 1 ? tabs : undefined}
@@ -422,6 +445,7 @@ export const ColourControlPanel: React.FC = () => {
     const art = element as ImageElement;
     return (
       <SmartColourPanel
+        {...gesture}
         value={request.from}
         target="fill"
         onPick={(hex) => {
@@ -460,6 +484,7 @@ export const ColourControlPanel: React.FC = () => {
     };
     return (
       <SmartColourPanel
+        {...gesture}
         value={shown[role]}
         target={TEXT_TARGET[role]}
         roles={textRolesFor(text, role)}
@@ -512,6 +537,7 @@ export const ColourControlPanel: React.FC = () => {
 
   return (
     <SmartColourPanel
+        {...gesture}
       value={value}
       target={request.role === 'stroke' ? 'stroke' : request.role === 'label' ? 'text' : 'fill'}
       roles={isShape ? shapeRolesFor(shape, request.role) : undefined}
