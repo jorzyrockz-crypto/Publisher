@@ -37,6 +37,10 @@ const COLOUR_PANEL = readFile(new URL('../src/components/workspace/ColourControl
 const COLOUR_TYPES = readFile(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
 const TYPO_PANEL = readFile(new URL('../src/components/workspace/TypographyPanel.tsx', import.meta.url), 'utf8');
 const SHAPE_PANEL = readFile(new URL('../src/components/workspace/ShapePanel.tsx', import.meta.url), 'utf8');
+// The panel's Quick styles gallery renders `SHAPE_PRESETS`, so a preset's patch is a control the panel offers —
+// the coverage check below has to read that catalogue as well, or moving a writer into a pure module would look
+// like deleting it.
+const SHAPE_PRESETS_SRC = readFile(new URL('../src/utils/shapePresets.ts', import.meta.url), 'utf8');
 const TEXT_EFFECTS_PANEL = readFile(new URL('../src/components/workspace/TextEffectsPanel.tsx', import.meta.url), 'utf8');
 const TYPES_SRC = readFile(new URL('../src/types/publisher.ts', import.meta.url), 'utf8');
 const BATCH_PICTURE = readFile(new URL('../src/components/workspace/BatchPicturePanel.tsx', import.meta.url), 'utf8');
@@ -612,7 +616,9 @@ check(
 
 const SHAPE_COVERAGE = [
   ['geometry', /SHAPE_CATALOG\.map/],
-  ['quick styles', /QUICK_STYLES\.map/],
+  // Twelve presets in `utils/shapePresets.ts`, drawn as one gallery — the panel renders whatever the catalogue
+  // holds, so adding a thirteenth style is a data edit. `check:shape-presets` holds the catalogue itself.
+  ['quick styles', /SHAPE_PRESETS\.map|presets\.map/],
   ['fill mode', /FILL_TYPES\.map/],
   ['no fill', /aria-label="No fill"/],
   ['gradient angle', /label="Angle"/],
@@ -702,11 +708,30 @@ const NOT_A_PANEL_SETTING = {
   mergedBaseWidth: 'the frame the baked path was drawn for',
   mergedBaseHeight: 'the frame the baked path was drawn for',
   mergedParts: 'the pieces the baked path was made from',
-  shadowColor: 'set by templates only — no control, here or in the old card, has ever offered it (a known gap)',
-  shadowBlur: 'set by templates only — no control, here or in the old card, has ever offered it (a known gap)',
+// `shadowColor` and `shadowBlur` used to be excused here as "set by templates only", because no control had
+  // ever offered them. The Quick styles gallery writes both now (Neobrutalism's hard shadow is a blur of 0 and
+  // a colour of near-black), so the excuse is gone and the coverage check below insists on a writer.
 };
+/**
+ * Fields a preset catalogue writes.
+ *
+ * The panel's own writes are read out of `patch({…})` arguments. The catalogue is different: it writes plain
+ * object literals returned from `patch: () => ({ … })` and shared through `{ ...BASE }`, with no call to hook
+ * onto. So this reads the `ShapePresetPatch` interface for the list of fields a preset may write, and then asks
+ * which of them appear as keys anywhere in the catalogue — the interface is the contract, and a preset that
+ * omits a field is exactly what `check:shape-presets` exists to catch.
+ */
+const presetFieldList = (() => {
+  const start = SHAPE_PRESETS_SRC.indexOf('export interface ShapePresetPatch');
+  const body = SHAPE_PRESETS_SRC.slice(start, SHAPE_PRESETS_SRC.indexOf('\n}', start));
+  return [...body.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
+})();
+const presetWrites = new Set(
+  presetFieldList.filter((field) => new RegExp(`\\b${field}\\s*:`, 'm').test(SHAPE_PRESETS_SRC))
+);
 const panelWrites = new Set([
   ...fieldsWritten(SHAPE_PANEL, 'patch', 'updateElement'),
+  ...presetWrites,
   ...usedRoles.map((role) => ROLE_FIELD[role]),
 ]);
 const noControl = SHAPE_FIELDS.filter((field) => !panelWrites.has(field) && !(field in NOT_A_PANEL_SETTING));

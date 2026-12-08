@@ -1,4 +1,6 @@
-import { ColorScheme } from '../types/publisher';
+// Type-only: read as a value it makes the module unloadable by anything that strips types without a bundler
+// (the gates do).
+import type { ColorScheme } from '../types/publisher';
 
 export const COLOR_SCHEMES: ColorScheme[] = [
   {

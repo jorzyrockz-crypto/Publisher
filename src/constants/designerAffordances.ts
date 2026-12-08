@@ -406,6 +406,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     note: 'The last page control the Inspector owned outright. It is a page fill, so it sits under Page fill in Page mode, and the Inspector block is deleted rather than copied — two live copies of one field is the failure the drawer migration exists to end. Clear writes `undefined` rather than `{ type: \'none\' }`, so the page stays one a template can colour. The ink opens the Smart Colour panel on `page-pattern-ink`, a role of its own: pointing it at `page-fill` would write `backgroundColor` and change nothing visible. A slider drag is one undo step (one `beginInteraction`), not one per pointer move. The paint is untouched: the page canvas, the preview card, the thumbnails, Design ideas and the PNG/PDF exporter all still read `backgroundPattern` directly.',
   },
   {
+    id: 'shape-presets',
+    label: 'Shape: twelve Quick styles — cards, tints, gradients, glass, neobrutalism, glow',
+    surface: 'Edit drawer (one shape selected) · Quick styles',
+    designer: { file: 'src/utils/shapePresets.ts', symbol: 'SHAPE_PRESETS' },
+    origin: 'ShapeFormatting · quick styles (six)',
+    note: 'Data only: every preset writes existing ShapeElement fields, so the canvas and the PNG/PDF export agree by construction. Each is a complete visual patch (it names the off-fields too, or Neon → Elevated Card leaves a glow on), switches at most one of shadow/glow on (the exporter draws one or the other), and touches no geometry — corners, adjustValue and the wave edges survive. Six read COLOR_SCHEMES; four neutrals are fixed. The swatch is drawn from the same patch the press applies. `no backdrop-filter` is deliberate: it blurs the page in the browser and vanishes in the export, so Frosted Glass is a milky fill with a light rim.',
+  },
+  {
     id: 'picture-panel',
     label: 'Picture: crop, mask, style, tone and finish, in the drawer',
     surface: 'Edit drawer (one picture selected)',

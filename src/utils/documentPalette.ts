@@ -14,7 +14,8 @@
  * text readable.
  */
 
-import { DocumentProject, Page, PublisherElement } from '../types/publisher';
+// Types only — a value import of an interface makes this module unloadable without the bundler.
+import type { DocumentProject, Page, PublisherElement } from '../types/publisher';
 import { COLOR_SCHEMES } from '../constants/colorSchemes';
 
 /* ------------------------------------------------------------------ */

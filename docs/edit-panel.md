@@ -75,7 +75,8 @@ Inspector once its replacement is in and used:
    would be two things to reconcile); a WordArt headline keeps the five WordArt sections; and any change that
    moves the measure — columns, gap, indent, size — goes through `resizeTextBox`, so the frame is re-measured
    with the handles' own arithmetic rather than grown by a guess. Text effects followed it (step 8).
-6. **Done:** shapes → `ShapePanel`: the eighteen catalogue glyphs in one grid, the six quick styles, solid (or no
+6. **Done:** shapes → `ShapePanel`: the eighteen catalogue glyphs in one grid, the twelve Quick styles preset
+   gallery (`utils/shapePresets.ts`, see below), solid (or no
    fill) / gradient / pattern paint, outline width and dash, drop shadow, outer glow (colour and size), corner
    radius, the wavy edge for rectangles, the centre label, and `Add connected step` for diagrams. Its colour
    buttons need eight colour *roles* — `gradientEnd`, `patternInk`, `patternGround`, `patternGround2`, `label` and
@@ -135,6 +136,34 @@ Inspector once its replacement is in and used:
    `check:inspector-map` moved the row from `owns` to `moved`, `check:colour-panel` gained the new kind at both
    ends, and `check:page-patterns` holds the behaviour.
 11. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
+
+### Quick styles — twelve presets, data only
+
+The gallery is `src/utils/shapePresets.ts`, and four rules keep it honest (`npm run check:shape-presets`, 233
+checks):
+
+- **Data only.** A preset writes nothing but `ShapeElement` fields that already exist, so the canvas and the
+  PNG/PDF export show the same picture by construction rather than by two implementations agreeing.
+- **Complete patches.** `updateElement` merges, so every preset names every visual field including the ones it
+  switches *off* — otherwise Neon → Elevated Card leaves the glow shining through the card.
+- **One light source.** `shadow` and `glow` are exclusive in the exporter (`canvasRenderer.ts` draws one or the
+  other), so no preset switches both on; on screen it would look right and in the PDF it would not.
+- **Geometry is not appearance.** No preset touches `shapeType`, `cornerRadius`, `adjustValue` or the wave
+  settings. Verified live: a `rx="12"` rounded rect keeps `rx="12"` through every style.
+
+Six presets derive from `COLOR_SCHEMES` (Soft Tint, Hairline Outline, Tactile Accent, Aurora Gradient, Pill
+Badge, Dashed Callout, plus Neobrutalism's accent fill); the neutrals — Elevated Card, Bento Surface, Frosted
+Glass, Dark Specular — are fixed so they look the same in every document. The swatch above each name is drawn
+from the same patch the press applies (`presetSwatch`), so it cannot promise a shadow the press does not set.
+
+Two things the brief asked for that this app cannot do, and the substitutes:
+
+- **`backdrop-filter` glass** is impossible in data only: it would blur the page's own ground in the browser and
+  vanish in the PNG. Frosted Glass is a milky fill, a crisp light rim and a soft shadow — it reads as glass in
+  both.
+- **White type on primary → accent** fails contrast on three of the six palettes (white on amber is 2.15 : 1). The
+  gate caught it. Aurora Gradient now deepens its far stop until white clears 3 : 1 (or flips to the dark ink),
+  and Pill Badge flips its label rather than painting white on a pale accent.
 
 `docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`
 fails if a claim in it stops being true.
