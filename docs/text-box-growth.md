@@ -14,8 +14,13 @@ WordArt extremes.
 ## One rule across editing and resizing
 
 textBoxContentHeight in utils/textBoxGrowth.ts measures the space required at the chosen type
-size. projectTextGeometry, the single element-write funnel in PublisherContext, applies that
-measurement when text, font metrics, width, spacing, columns or text effects change.
+size. projectTextGeometry applies that measurement when text, font metrics, width, spacing, columns or
+text effects change. PublisherContext runs it on every committed element write: a master page, an added
+or removed element and a reorder (`commitCurrentElements`), a committed `updateElement` or
+`updateElementsBatch` on an ordinary page, and `commitElementsAndGroups`. It is several call sites and
+not one funnel, so a new writer has to ask for it; `npm run check:text-wiring` drives each of them through
+the real provider and fails for one that does not. A transient write is a preview in the middle of a gesture
+and skips it on purpose: the caller that previews paint or words (the WordArt rail) carries its own fit.
 
 The resize helper uses the same measurement:
 

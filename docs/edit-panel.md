@@ -180,15 +180,6 @@ the registry and the code cannot drift apart silently.
   and has not been done. A selection of several text boxes gets the Inspector's multi-selection cards, which have
   no text effects in them — as before; the old Effects tab was for one box too. A single picture or sticker has no
   Effects button at all: a picture's tools are behind its **Picture** button, a sticker's behind **Sticker**.
-- **A glow is cut off by its text box on an ordinary page.** Neon, Fire and Echo paint outside the words, and
-  `updateElement` commits straight to the project without re-fitting the box (`projectTextGeometry` runs only on
-  the `commitCurrentElements` and `commitElementsAndGroups` paths), so choosing the effect does not make room for
-  it. Measured at 2× on a fresh heading, as how far the nearest ink is from the box edge (0 means the glow runs
-  into the edge and is cut flat): Neon 0 px on the left and top, Fire 0 on the left, Neon, Fire and Echo all touch
-  the bottom edge, and a Shadow just fits with 2 px to spare. The Inspector's tab did exactly the same, so the
-  move loses nothing, and the Effects card makes no promise about room. `docs/text-box-growth.md` calls `projectTextGeometry` the
-  single funnel; for this path it is not. The fix is small and has not been made: run it over the page's
-  elements in the non-transient branches of `updateElement` and `updateElementsBatch`.
 - **A glossy sticker prints as a matte one.** The sheen is an overlay in `ElementRenderer`; `canvasRenderer.ts` has
   no path for it, so a PNG or a PDF carries none. The Inspector's card had the same gap, and the Finish card does
   not say so.
@@ -307,6 +298,43 @@ can be reverted alone.
     leaves the letters where the plain heading had them; the room above and below the block; the saved box above as
     a literal, its three arcs and the straight formula as numbers taken before the change; and an edit to a saved
     box. Eight mutants of the room's arithmetic and ten of the layout all fail it.
+
+- **A glow was cut off by its text box on an ordinary page.** Neon, Fire, Echo and Lift paint outside the words, and
+  `updateElement` and `updateElementsBatch` committed straight to the project without `projectTextGeometry` (it ran
+  on a master page, on an added, removed or reordered element, and in `commitElementsAndGroups`), so choosing the
+  effect — or a style from the WordArt gallery, or a bigger line height — on an ordinary page made no room for it.
+  `docs/text-box-growth.md` called that function the single funnel; it was a funnel with a hole in it. The
+  Inspector's tab wrote through the same two functions, so the move from the Inspector lost nothing and fixed
+  nothing, and this entry was a limit of the Effects card until now.
+  - **Measured** with real clicks in headless Chromium on a fresh heading, as how far the nearest ink is from the
+    box edge, in screen pixels at the harness's page zoom of 0.69 (0 means the paint runs into the edge and is cut
+    flat), before → after: Neon left 0 → 31.5, top 0 → 36, bottom 0 → 31; Fire left 0 → 28.5, top 1 → 32, bottom
+    0 → 30; Echo bottom 0 → 12; Lift bottom 0 → 16.5. Shadow, Outline, Splice and Glitch already fitted. The darkest
+    pixel on the box's outer edge (a flat cut) was 93/255 for Echo, 19 for Neon, 16 for Lift and 14 for Fire, and is
+    0 for every effect now. A line height the box could not hold (3, on a one-line heading) left the box 44 px tall
+    with none of the 6,287 px of the heading's ink visible; it now grows to 86 and keeps all of it. A gallery style
+    (*Gold 3D Extrusion*) picked on a fresh heading left its 220.8 × 44.2 box as it was, and now grows it to
+    249.8 × 75.2, with the letters at the same screen position on both builds (672.5, 199.8).
+  - **One write, one rule.** The non-transient branch of each of the two writers runs `projectTextGeometry` over the
+    page's elements, compared with the page as it was. A transient write is a preview in the middle of a gesture and
+    still skips it, so a slider drag does not grow the box on every tick; the caller that previews paint or words
+    (the WordArt rail) carries its own fit in each write, and the commit after it is compared with the state the
+    preview wrote, so it grows nothing a second time. The export reads the same `layoutText` and `verticalOffset` and
+    clips to the box: through the page's own exporter, a heading fitted for Neon keeps its letters on the same pixels
+    (the core ink box moved 0, 0, 0, 0 px; 0, −53, 0, −53 with the previous layout) and
+    the ink on the box's outer edge, where the export clips, goes from 52 px to 0 (top-aligned) and from 14 to 0
+    (middle and bottom).
+  - **What it changes.** Nothing in a saved document, on open. What changes is which edits grow a box: a committed
+    write on an ordinary page that touches an effect or a growth key (`TEXT_EFFECT_KEYS`, `TEXT_GROWTH_KEYS`) now
+    moves the box's `x`, `y`, `width`, `height`, `padding`, `effectInset` and `effectRoom`, as it did on a master
+    page, and a box that grew to hold its paint is fitted from then on.
+  - **Held by** `check:text-wiring` (80 checks, run in `npm run check`): both writers through the real provider —
+    an effect, a size, a line height, a batch, an element on a page that is not open, a transient preview, a caller
+    that carries its own fit, one Undo, a master page — against `projectTextGeometry` itself, and where the letters
+    end up through `layoutText` and `verticalOffset`. 27 of its 80 checks fail on the previous provider, and
+    eleven mutants of the two writers are all caught. The browser suite for it lives with the other browser suites,
+    outside the repository: 42 checks on the fixed tree against 29 passing and 13 failing on the old one, and with
+    only the layout half reverted it fails on the letters' drift (Neon 36.6 screen px, an arc 62.8).
 
 - **The flip buttons drew each other's pictures.** lucide 1.x kept `FlipHorizontal2` and `FlipVertical2` as aliases
   for the *opposite* glyphs (carets towards a horizontal axis, and towards a vertical one), so Flip H — a left-right
