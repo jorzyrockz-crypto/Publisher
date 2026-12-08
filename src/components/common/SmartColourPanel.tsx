@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ChevronDown, Pipette } from 'lucide-react';
 import { SmartPalette } from './SmartPalette';
 import { ColourWheel } from './ColourWheel';
+import { ColourCollections, type SmartColourCollections } from './ColourCollections';
 import type { ColorTarget } from '../../utils/documentPalette';
 import { sameColour, settledHex, wholeHex } from '../../utils/hexInput';
 
@@ -128,6 +129,15 @@ interface SmartColourPanelProps {
    */
   beginColourGesture?: () => void;
   endColourGesture?: () => void;
+  /**
+   * The curated Collections section: six fixed moods of eight, and sixteen gradients.
+   *
+   * Optional as a *pair of answers*, not as a feature: the caller says what this surface can take a gradient on, what
+   * is painted now, and who writes one. A surface that says nothing gets no section — a gate or a plain form has no
+   * document to paint, and a "Gradients" pill that wrote nowhere would be the one control in this app that looks live
+   * and does nothing.
+   */
+  collections?: SmartColourCollections;
 }
 
 /**
@@ -152,6 +162,7 @@ export const SmartColourPanel: React.FC<SmartColourPanelProps> = ({
   maxHeightClass = 'max-h-[46vh]',
   beginColourGesture,
   endColourGesture,
+  collections,
 }) => {
   const [recent, setRecent] = useState<string[]>(readRecent);
   /**
@@ -303,6 +314,10 @@ export const SmartColourPanel: React.FC<SmartColourPanelProps> = ({
             onCommit={() => endColourGesture?.()}
           />
         </div>
+      )}
+
+      {collections && (
+        <ColourCollections value={value} target={target} {...collections} />
       )}
 
       <div>

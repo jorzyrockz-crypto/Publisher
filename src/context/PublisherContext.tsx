@@ -383,6 +383,19 @@ export interface PublisherContextType {
   setPageBackgroundColor: (color: string, role?: ThemeRole) => void;
   setPageBackgroundGradient: (gradient: PageBackgroundGradient | undefined) => void;
   /**
+   * The page's fill and its gradient, in **one** commit.
+   *
+   * A curated gradient is one choice that happens to be two fields — a two-stop gradient *is* the page's ground, and
+   * a solid fill is the page's ground with no gradient. Writing them through two calls (`setPageBackgroundGradient`
+   * then `setPageBackgroundColor`) would put two entries in the history for one press, so undoing a gradient would
+   * step back to a half-applied page: the colours of the gradient with the fill of the preset. This is the one call
+   * that keeps the pair together, and it is why the palette gets a writer of its own rather than reusing two.
+   *
+   * `role` follows the same rule as `setPageBackgroundColor`: a Theme swatch links the fill, anything else unlinks it.
+   * Either way both fields are written, because a curated pick has decided about both.
+   */
+  applyPageFill: (fill: { color?: string; gradient?: PageBackgroundGradient | undefined }, role?: ThemeRole) => void;
+  /**
    * Write the page's pattern. `role` is a colour pick's theme role (a link); `keepLink` says "this edit is not about
    * the colour" — see the implementation for the three callers and why they differ.
    */
@@ -1941,6 +1954,28 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const newPages = project.pages.map((pg, idx) =>
         idx === project.activePageIndex ? { ...pg, backgroundGradient } : pg
       );
+      commitProject({ ...project, pages: newPages });
+    },
+    [project, commitProject]
+  );
+
+  /**
+   * The page's fill and gradient together — see `applyPageFill` in the context type.
+   *
+   * `gradient` is written whether or not it is `undefined`: a solid pick means "no gradient any more", and a writer
+   * that skipped the field on `undefined` would leave a gradient painted under a fill nobody can see.
+   */
+  const applyPageFill = useCallback(
+    (fill: { color?: string; gradient?: PageBackgroundGradient | undefined }, role?: ThemeRole) => {
+      const newPages = project.pages.map((pg, idx) => {
+        if (idx !== project.activePageIndex) return pg;
+        const next: Page = { ...pg, backgroundGradient: fill.gradient };
+        if (fill.color !== undefined) next.backgroundColor = fill.color;
+        next.themeLinks = role
+          ? withLink(pg.themeLinks as never, 'pageBackground' as ThemeField, role)
+          : withoutLink(pg.themeLinks as never, 'pageBackground' as ThemeField);
+        return next;
+      });
       commitProject({ ...project, pages: newPages });
     },
     [project, commitProject]
@@ -4054,6 +4089,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setPageMargins,
         setPageBackgroundColor,
         setPageBackgroundGradient,
+        applyPageFill,
         setPageBackgroundPattern,
         applyPageBackdrop,
         applyImageBackdrop,

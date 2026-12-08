@@ -98,7 +98,14 @@ const BUDGET = {
   // elements, the smaller half of a change that also taught this gate to price pack art. That fix is
   // what makes the number honest — before it, a card dressing its page from `./asset-packs/` spent
   // nothing here and pulled 1,396 kB of full-size cut-outs to paint a thumbnail.
-  jsGzip: 838 * 1024,
+  /*
+   * Raised 838 → 841 kB for curated Solid & Gradient Collections: six fixed sets of eight swatches and sixteen
+   * gradient presets, plus the strip that paints them. 3.6 kB gzip of the 8.3 kB raw is the catalogue — 48 hexes and
+   * 16 presets with their names and hints — and the rest is the strip and the per-role wiring. Measured, not guessed:
+   * HEAD built at 831.9 kB and this built at 835.4 kB. The old ceiling was already down to 6 kB of headroom, which is
+   * not enough for a feature whose entire content is colour, so the headroom is restored rather than eaten.
+   */
+  jsGzip: 841 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   catalogueChunkGzip: 184 * 1024,
