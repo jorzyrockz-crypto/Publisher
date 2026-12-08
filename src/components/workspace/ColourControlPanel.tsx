@@ -4,6 +4,7 @@ import { SmartColourPanel } from '../common/SmartColourPanel';
 import { resolveWordArtConfig } from '../../utils/wordArt';
 import { wordArtConfigPatch } from '../../utils/wordArtConfigWrite';
 import { wordArtColourPatch } from '../../types/colourControl';
+import { DEFAULT_BACKGROUND_PATTERN } from '../../utils/patternGenerator';
 import { IMAGE_COLOUR_ROLES, QR_COLOUR_ROLES, TABLE_COLOUR_ROLES } from '../../types/colourControl';
 import { buildTextEffectPainter, textEffectSwatch, textEffectUsesAccent } from '../../utils/textEffects';
 import type { ColorTarget } from '../../utils/documentPalette';
@@ -153,6 +154,7 @@ export const ColourControlPanel: React.FC = () => {
     activePage,
     project,
     setPageBackgroundColor,
+    setPageBackgroundPattern,
     updateElement,
     isEditingMaster,
     masterPages,
@@ -168,7 +170,9 @@ export const ColourControlPanel: React.FC = () => {
 
   /** The panel is about one thing; if that thing is gone, so is the panel. */
   const element =
-    request.kind === 'page-fill' ? undefined : pool.find((el) => el.id === request.elementId);
+    request.kind === 'page-fill' || request.kind === 'page-pattern-ink'
+      ? undefined
+      : pool.find((el) => el.id === request.elementId);
 
   if (request.kind === 'page-fill') {
     return (
@@ -176,6 +180,22 @@ export const ColourControlPanel: React.FC = () => {
         value={activePage.backgroundColor || '#ffffff'}
         target="background"
         onPick={(hex) => setPageBackgroundColor(hex)}
+      />
+    );
+  }
+
+  /*
+   * The page's pattern ink. The panel shows what is painted — the ink the tiles are currently drawn in — and
+   * writes only that field, never the page fill. A pattern with no ink to read (never set, or cleared) still
+   * opens, on the default the tiles would be seeded with, so the button is never a dead end.
+   */
+  if (request.kind === 'page-pattern-ink') {
+    const pattern = activePage.backgroundPattern ?? DEFAULT_BACKGROUND_PATTERN;
+    return (
+      <SmartColourPanel
+        value={pattern.color}
+        target="fill"
+        onPick={(hex) => setPageBackgroundPattern({ ...pattern, color: hex })}
       />
     );
   }

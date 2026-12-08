@@ -82,7 +82,7 @@ check('the applied scheme is visibly identified', /active && \(/.test(brand) && 
 
 // ── The request covers every kind of colour ────────────────────────────────────────────────────
 const types = read('src/types/colourControl.ts');
-for (const kind of ['page-fill', 'shape', 'text', 'wordart']) {
+for (const kind of ['page-fill', 'page-pattern-ink', 'shape', 'text', 'wordart']) {
   check(`the request can name a ${kind}`, types.includes(`kind: '${kind}'`));
 }
 check('the six WordArt colour keys are enumerated once', WORDART_COLOUR_KEYS.length === 6);
@@ -98,6 +98,14 @@ const host = read('src/components/workspace/ColourControlPanel.tsx');
 check('the host looks the element up on every render', host.includes('pool.find((el) => el.id === request.elementId)'));
 check('a deleted element says so instead of writing nowhere', host.includes('is no longer on the page'));
 check('the page fill is resolved through the same panel', host.includes("request.kind === 'page-fill'"));
+// The page's pattern ink is a field of its own (`backgroundPattern.color`), so it is a role of its own. A host
+// that showed the page fill under the name "Pattern ink" would have looked live and painted nothing — the same
+// bug the shape's pattern roles were given a table to prevent.
+check('the page pattern ink is a role of its own', host.includes("request.kind === 'page-pattern-ink'"));
+check(
+  '…and it writes the ink, never the page fill',
+  /request\.kind === 'page-pattern-ink'[\s\S]{0,700}setPageBackgroundPattern\(\{ \.\.\.pattern, color: hex \}\)/.test(host)
+);
 check('shape fill and frame are two roles of one panel', host.includes('SHAPE_ROLES') && host.includes("role === 'stroke'"));
 // A role is a promise to write one field. Pointing "pattern ink" at `fill` would have written fillColor and
 // done nothing visible — the kind of failure that looks like the panel being broken. So: every shape role is

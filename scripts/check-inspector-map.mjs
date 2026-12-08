@@ -114,14 +114,14 @@ const CASES = [
   {
     id: 'page',
     element: 'Page (nothing selected)',
-    range: [970, 1176],
-    probe: 'Seamless Background Pattern Generator',
-    // Only what the drawer should not own: the print pre-flight, brand kit management, and the gradient and
-    // pattern libraries. Size, orientation, margin presets and fill are the drawer's now — this card used to
-    // repeat all four beside it, which is what the screenshot that prompted this change showed.
+    range: [964, 1002],
+    probe: 'PagePrintCheck',
+    // Only what the drawer should not own: the print pre-flight, brand kit management, and the gradient library.
+    // Size, orientation, margin presets, fill and the seamless pattern are the drawer's now — this card used to
+    // repeat all four beside it, which is what the screenshot that prompted this change showed. The pattern moved
+    // last: `PagePatternCard` in Edit ▸ Page, the Inspector block deleted rather than copied.
     owns: [
       'Background gradient swatches',
-      'Seamless background pattern generator',
       'Active brand kit card (apply / detach)',
       'Print resolution check',
     ],
@@ -130,6 +130,7 @@ const CASES = [
       'Orientation',
       'Margin presets (normal / narrow / wide / none)',
       'Page fill',
+      'Seamless background pattern generator',
       'Master page (choose, edit, show/hide)',
       'Guides, grid, rulers, snapping, view mode',
     ],
@@ -207,7 +208,7 @@ const CASES = [
   {
     id: 'sticker',
     element: 'Sticker',
-    range: [2187, 2586],
+    range: [2004, 2414],
     probe: 'Double Contour Ring',
     owns: [
       'Die-cut contour border',
@@ -222,7 +223,7 @@ const CASES = [
   {
     id: 'image',
     element: 'Picture',
-    range: [2587, 2758],
+    range: [2415, 2592],
     probe: 'PrintResolution element',
     owns: [
       'Print resolution at the placed size',
@@ -288,7 +289,7 @@ const CASES = [
   {
     id: 'common',
     element: 'Any selection',
-    range: [2759, 2920],
+    range: [2593, 2745],
     probe: 'Blend Mode',
     // Step 5: opacity and layer order are here now; blend mode and rotation stay.
     owns: ['Blend mode'],

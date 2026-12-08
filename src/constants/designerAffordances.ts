@@ -398,6 +398,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     origin: 'PageDesignTab · setColorScheme',
   },
   {
+    id: 'page-patterns',
+    label: 'Page: the seamless background pattern — catalogue, ink, tile size, strength, weight, angle',
+    surface: 'Edit drawer (nothing selected) · Background card',
+    designer: { file: 'src/components/workspace/PagePatternCard.tsx', symbol: 'setPageBackgroundPattern' },
+    origin: 'PageDesignTab · Seamless Background Pattern Generator (Inspector)',
+    note: 'The last page control the Inspector owned outright. It is a page fill, so it sits under Page fill in Page mode, and the Inspector block is deleted rather than copied — two live copies of one field is the failure the drawer migration exists to end. Clear writes `undefined` rather than `{ type: \'none\' }`, so the page stays one a template can colour. The ink opens the Smart Colour panel on `page-pattern-ink`, a role of its own: pointing it at `page-fill` would write `backgroundColor` and change nothing visible. A slider drag is one undo step (one `beginInteraction`), not one per pointer move. The paint is untouched: the page canvas, the preview card, the thumbnails, Design ideas and the PNG/PDF exporter all still read `backgroundPattern` directly.',
+  },
+  {
     id: 'picture-panel',
     label: 'Picture: crop, mask, style, tone and finish, in the drawer',
     surface: 'Edit drawer (one picture selected)',

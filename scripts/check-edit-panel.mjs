@@ -58,6 +58,32 @@ check(
   panel.includes("{ kind: 'page-fill', label: 'Page fill' }")
 );
 check('every page size in the catalogue is offered', panel.includes('PAGE_SIZES.map'));
+/*
+ * The page's seamless pattern used to live only in the Inspector — the last page control the drawer did not own.
+ * It is `PagePatternCard` now, mounted in Page mode under Page fill, and the Inspector block is deleted. This
+ * holds the mount (a card that exists but is never rendered is the quiet version of the same bug) and the four
+ * writes it has to keep reachable. The behaviour is `npm run check:page-patterns`.
+ */
+// Inside `pageSection`, directly under the Page group — a pattern is the page fill, textured, so it is not
+// four groups further down past Master page and the view switches.
+const pageSectionBody = panel.slice(panel.indexOf('const pageSection = ('), panel.indexOf('<Group title="Master page"'));
+check(
+  'page mode owns the background pattern card, under Page fill',
+  pageSectionBody.includes('<PagePatternCard />')
+);
+const patternCard = read('src/components/workspace/PagePatternCard.tsx');
+for (const [name, symbol] of [
+  ['the ten-tile catalogue', 'PATTERN_CATALOG.map'],
+  ['the pattern ink', "{ kind: 'page-pattern-ink', label: 'Pattern ink' }"],
+  ['the tile size', "'Tile size',"],
+  ['the strength', "'Strength',"],
+  ['the weight', "'Weight',"],
+  ['the angle', "'Angle',"],
+  ['clearing it', 'onClick={() => set(undefined)}'],
+  ['a drag as one undo step', 'beginInteraction()'],
+]) {
+  check(`the pattern card keeps ${name}`, patternCard.includes(symbol), symbol);
+}
 check(
   'margins are the four named presets',
   ['Norm', 'Narrow', 'Wide', 'None'].every((label) => panel.includes(`label: '${label}'`))

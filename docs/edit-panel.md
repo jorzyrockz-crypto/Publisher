@@ -8,7 +8,7 @@ It has a subject now: **the thing you have selected**, and it changes to match.
 
 | Selection | Drawer | What it holds |
 | --- | --- | --- |
-| nothing | **Page** | page size, orientation, margins, page fill; the master page (pick, edit, hide); rulers, grid, snap, select/pan; the four view modes |
+| nothing | **Page** | page size, orientation, margins, page fill; the seamless background pattern (catalogue, ink, tile size, strength, weight, angle); the master page (pick, edit, hide); rulers, grid, snap, select/pan; the four view modes |
 | one element | **Selection** | name, lock, hide; X / Y / W / H and rotation as numbers; opacity; arrange ×4; duplicate, delete; align to the page ×6; and the editing that fits the kind — typography and colour for text, the five WordArt sections for a headline, the crop / mask / style / tone / finish cards for a picture (`PicturePanel.tsx`), a table's themes and rows (`TablePanel.tsx`), a QR's content and colours (`QrPanel.tsx`), and for ordinary text the typography block (`TypographyPanel.tsx`) |
 | several | **Arrange** | align ×6, distribute across/down (three or more), group, ungroup, boolean ops when they are all shapes, lock/unlock all, duplicate, delete |
 
@@ -16,7 +16,8 @@ The title in the drawer header says which: *Page*, *Selection* or *Arrange*.
 
 - **Panel:** [`DesignerEditPanel.tsx`](../src/components/workspace/DesignerEditPanel.tsx)
 - **Host:** [`DesignerToolRail.tsx`](../src/components/workspace/DesignerToolRail.tsx) — `pane === 'edit'`
-- **Gate:** `npm run check:edit-panel` (59 checks)
+- **Gates:** `npm run check:edit-panel` (68 checks) and `npm run check:page-patterns` (34, the pattern card's
+  behaviour against the real provider — the page carries the pattern, the card writes it)
 
 ## Why this shape
 
@@ -123,7 +124,17 @@ Inspector once its replacement is in and used:
    the entry chunk past its budget, so `PropertiesPanel` is now lazy — 5.1k lines that render nothing while the
    panel is closed. Entry went from 690 kB raw / 174 gzipped to 505 / 135, and the Inspector arrives when it is
    opened.
-10. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
+10. **Done:** the page's seamless background pattern → `PagePatternCard`, in Page mode directly under Page fill,
+   and the Inspector block deleted (170 lines, 2,919 → 2,745). It was the last page control with no home on the
+   left. Four things it had to keep true: **Clear writes `undefined`**, not `{ type: 'none' }`, so the page stays
+   one a template can re-colour; **the ink is a role of its own** (`page-pattern-ink`), because pointing it at
+   `page-fill` would have written `backgroundColor` and painted nothing — the same trap the shape's “Pattern ink”
+   fell into; **a drag is one undo step**, one `beginInteraction` for the gesture rather than one entry per
+   pointer move; and **the paint is untouched** — the canvas, the preview card, the thumbnails, Design ideas and
+   the PNG/PDF exporter all still read `backgroundPattern` directly, so this moved controls and not pixels.
+   `check:inspector-map` moved the row from `owns` to `moved`, `check:colour-panel` gained the new kind at both
+   ends, and `check:page-patterns` holds the behaviour.
+11. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 `docs/inspector-map.md` is the live inventory of what is left, with the reasons; `npm run check:inspector-map`
 fails if a claim in it stops being true.

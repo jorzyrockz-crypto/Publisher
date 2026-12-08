@@ -143,7 +143,31 @@ drawer does not own, and the gate that would keep the two copies honest does not
    pointing at `setPageBackgroundPattern`.
 6. Chromium pass: set a pattern, drag strength, undo once, reload, export a PNG and look at the tiles.
 
-## 8. Decision recorded
+## 8. Built — what changed against this plan
+
+`522a5dd` was the plan; the build follows it with three deviations worth naming:
+
+1. **The card is titled “Pattern”, not “Background”.** “Background” then “PATTERN” underneath was a heading
+   stacked on a heading; the drawer's own card titles are one line.
+2. **It sits *inside* `pageSection`, directly under the Page group** — not after `pageSection`, which put it below
+   Master page, Guides & grid and View, four groups away from the fill it is a texture of.
+3. **No new `check:page-patterns` count of ~20 — it is 34**, because the drag-as-one-undo check needed to drain the
+   history and count behaviourally (`canUndo`) rather than read a private array. Every check was verified against a
+   deliberate break: no batching, Clear writing `{ type: 'none' }`, a tile press that writes nothing, the ink
+   opening `page-fill`, and a slider writing the wrong field.
+
+Two facts found while building, both worth keeping:
+
+- **jsdom's range inputs do not reach React's `onChange` by assignment.** `input.value = x` updates React's value
+  tracker along with the DOM, so the synthesised `input` event looks like no change. The gate calls the
+  `HTMLInputElement.prototype` value setter instead, which leaves the tracker behind — the same state a real
+  gesture produces. Without this the sliders read as frozen and the gate blames the product.
+- **A Playwright click on a control near the bottom of the drawer can land on the What's-new bubble.** The first
+  live run reported “strength does not drag” when the slider was at y = 929 under that bubble; `scrollIntoViewIfNeeded`
+  before the drag is the difference between a product bug and a probe bug. Verified live afterwards: strength
+  20 % → 93 %, tile 32 → 95 px, weight 2 → 6 px, and one Ctrl+Z returned exactly the weight.
+
+## 9. Decision recorded
 
 **Recommendation: Edit ▸ Page, a “Background” card beside Page fill; Inspector block deleted.** The gradient
 swatches next to it stay put for now — they are a separate question (a gradient is one of two fill modes and arguably
