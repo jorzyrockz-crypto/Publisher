@@ -375,6 +375,14 @@ export interface Swatch {
   /** True when the swatch was auto-adjusted to stay accessible. */
   adjusted?: boolean;
   label?: string;
+  /**
+   * The scheme role this swatch stands for, when it came from the Theme group.
+   *
+   * Picking a swatch that has a role *links* the field to that role, so a later scheme switch recolours it;
+   * picking anything without one leaves the field bespoke. That is the whole theming rule, and it is decided by
+   * where the swatch came from rather than by a prompt or a hex match.
+   */
+  role?: string;
 }
 
 export interface SwatchGroup {
@@ -471,7 +479,18 @@ function toGroup(
  */
 export function buildSmartPalettes(
   palette: DocumentPalette,
-  options: BuildOptions = {}
+  options: BuildOptions = {},
+  /**
+   * The document's scheme, if the caller wants the **Theme** group first.
+   *
+   * It is a separate argument rather than a field on `DocumentPalette` because the two are different questions:
+   * the palette is what the artwork *contains*, the scheme is what the document *follows*. A blank page has no
+   * `hasArtworkColors` yet still has a scheme, and the theme colours are the ones a person is most often reaching
+   * for — they used to appear only after something already used them, which made "match the theme" a circular
+   * hunt. Every swatch still goes through `scoreSwatch`, so a theme colour is contrast-corrected for the target
+   * exactly like a mined one, and it carries the role it stands for.
+   */
+  scheme?: { id: string; name: string; primary: string; secondary: string; accent: string; dark: string; light: string; background: string }
 ): SwatchGroup[] {
   const anchorHsl = hexToHsl(palette.anchor);
   const surface = options.surface || palette.background;
@@ -506,7 +525,46 @@ export function buildSmartPalettes(
     mixHex(palette.anchor, palette.background, 0.75),
   ];
 
+  const themeGroup: SwatchGroup | null = scheme
+    ? (() => {
+        const roles: { role: string; hex: string; label: string }[] = [
+          { role: 'primary', hex: scheme.primary, label: 'Primary' },
+          { role: 'secondary', hex: scheme.secondary, label: 'Secondary' },
+          { role: 'accent', hex: scheme.accent, label: 'Accent' },
+          { role: 'dark', hex: scheme.dark, label: 'Ink' },
+          { role: 'light', hex: scheme.light, label: 'Tint' },
+          { role: 'background', hex: scheme.background, label: 'Paper' },
+        ];
+        const swatches: Swatch[] = [];
+        for (const { role, hex, label } of roles) {
+          const normalised = normalizeHex(hex);
+          if (!normalised) continue;
+          const scored = scoreSwatch(normalised, { ...options, surface });
+          if (!scored) continue;
+          swatches.push({ ...scored, label, role });
+        }
+        // Derived tints and shades of the primary, so a theme is a palette and not six chips.
+        for (const step of [0.2, 0.4, 0.62, 0.8]) {
+          const tint = mixHex(scheme.primary, '#ffffff', step);
+          const scored = scoreSwatch(tint, { ...options, surface });
+          if (scored) swatches.push({ ...scored, label: `${Math.round(step * 100)}% tint`, role: 'primary' });
+        }
+        for (const step of [0.18, 0.36]) {
+          const shade = mixHex(scheme.primary, '#000000', step);
+          const scored = scoreSwatch(shade, { ...options, surface });
+          if (scored) swatches.push({ ...scored, label: `${Math.round(step * 100)}% shade`, role: 'primary' });
+        }
+        return {
+          id: 'theme',
+          label: 'Theme',
+          hint: `${scheme.name} — these follow the colour scheme`,
+          swatches: swatches.slice(0, 10),
+        };
+      })()
+    : null;
+
   const groups: SwatchGroup[] = [
+    ...(themeGroup && themeGroup.swatches.length > 0 ? [themeGroup] : []),
     toGroup(
       'document',
       'In this document',

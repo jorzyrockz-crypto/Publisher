@@ -102,7 +102,13 @@ export interface ColourRole {
 interface SmartColourPanelProps {
   /** The colour in use, so the palette can mark it and the hex field can show it. */
   value: string;
-  onPick: (hex: string) => void;
+  /**
+   * `role` is present only when the colour came from the **Theme** group.
+   *
+   * That is the whole theming rule: a pick carrying a role *links* the field to it (so a scheme switch recolours
+   * it); a pick without one writes the hex and leaves the field bespoke. No prompt, no hex matching.
+   */
+  onPick: (hex: string, role?: string) => void;
   /** What the colour is for — the palette filters swatches by contrast for this role. */
   target: ColorTarget;
   /** The roles this colour can take. Omitted: one colour, one meaning. */
@@ -136,8 +142,8 @@ export const SmartColourPanel: React.FC<SmartColourPanelProps> = ({
 }) => {
   const [recent, setRecent] = useState<string[]>(readRecent);
 
-  const pick = (hex: string) => {
-    onPick(hex);
+  const pick = (hex: string, role?: string) => {
+    onPick(hex, role);
     setRecent((prev) => {
       const next = [hex, ...prev.filter((c) => c.toLowerCase() !== hex.toLowerCase())].slice(0, 8);
       try {

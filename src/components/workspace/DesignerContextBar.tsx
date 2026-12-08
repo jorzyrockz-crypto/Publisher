@@ -394,7 +394,7 @@ export const DesignerContextBar: React.FC = () => {
           <button type="button" onClick={removeRow} disabled={table.rows <= 1} className={iconBtn()} title="Remove last row"><Rows3 size={15}/><Minus size={10}/></button>
           <button type="button" onClick={addColumn} className={iconBtn()} title="Add column"><Columns3 size={15}/><Plus size={10}/></button>
           <button type="button" onClick={removeColumn} disabled={table.cols <= 1} className={iconBtn()} title="Remove last column"><Columns3 size={15}/><Minus size={10}/></button>
-          <button type="button" onClick={() => patchTable({ themeId: nextTheme.id, headerBg: nextTheme.headerBg, headerColor: nextTheme.headerColor, cellBg: nextTheme.cellBg, altRowBg: nextTheme.altRowBg, cellColor: nextTheme.cellColor, borderColor: nextTheme.borderColor, borderWidth: nextTheme.borderWidth, bandedRows: true, showHeaderRow: true })} className={labeledBtn()} title="Cycle table theme">Theme: {nextTheme.name}</button>
+          <button type="button" onClick={() => patchTable({ themeLinks: {}, themeId: nextTheme.id, headerBg: nextTheme.headerBg, headerColor: nextTheme.headerColor, cellBg: nextTheme.cellBg, altRowBg: nextTheme.altRowBg, cellColor: nextTheme.cellColor, borderColor: nextTheme.borderColor, borderWidth: nextTheme.borderWidth, bandedRows: true, showHeaderRow: true })} className={labeledBtn()} title="Cycle table theme">Theme: {nextTheme.name}</button>
           <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
         </>;
       })()}

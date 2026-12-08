@@ -1,5 +1,6 @@
 import type { CollageMeta } from '../utils/borderArtStyles';
 import type { IMAGE_MASK_SHAPES } from '../utils/imageFrame';
+import type { ThemeRole } from '../utils/themeLinks';
 
 export type ElementType = 'text' | 'shape' | 'image' | 'table' | 'accent' | 'line' | 'qr' | 'connector';
 
@@ -143,6 +144,14 @@ export interface BaseElement {
   flipV?: boolean;
   blendMode?: 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken';
   collageMeta?: CollageMeta;
+  /**
+   * Which of this element's colour fields follow the document's colour scheme.
+   *
+   * `fillColor: 'primary'` means "this shape is the scheme's primary", so switching schemes recolours it;
+   * a field absent from the map is bespoke and no switch will touch it. Raw hex is still stored on every field,
+   * so the renderer, the exporter and older documents are unaffected. See `utils/themeLinks.ts`.
+   */
+  themeLinks?: Partial<Record<string, ThemeRole>>;
 }
 
 /**
@@ -526,6 +535,14 @@ export interface Page {
   margins: PageMargins;
   guides: PageGuide[];
   elements: PublisherElement[];
+  /**
+   * The page's own theme links — its fill, its gradient's two stops and the pattern ink.
+   *
+   * Separate from an element's `themeLinks` because a page is not an element: it is one per sheet, it has no
+   * `id` to hang a map on, and its fields are named apart (`pageBackground` for the fill) so a table's
+   * `backgroundColor` can never be read as the paper's.
+   */
+  themeLinks?: Partial<Record<string, ThemeRole>>;
   masterId?: string;
   hideMaster?: boolean;
   /**

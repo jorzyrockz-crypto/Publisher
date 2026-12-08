@@ -52,8 +52,14 @@ export const PagePatternCard: React.FC = () => {
     COLOR_SCHEMES.find((scheme) => scheme.id === project.colorScheme)?.primary ??
     COLOR_SCHEMES[0].primary;
 
-  /** One commit — a tile press, Clear, or Match theme. A new tile seeds a readable size, as the Inspector did. */
-  const set = (next: PageBackgroundPattern | undefined) => setPageBackgroundPattern(next);
+  /**
+   * One commit — a tile press, Clear, or Match theme. A new tile seeds a readable size, as the Inspector did.
+   *
+   * `keepLink` because none of these is a colour choice: a tile, a size and a strength leave the ink where it is,
+   * including whether it follows the theme. Only the drawer changes that, and `Match theme` below, which links.
+   */
+  const set = (next: PageBackgroundPattern | undefined) =>
+    setPageBackgroundPattern(next, undefined, { keepLink: true });
 
   /*
    * One gesture, one undo step. The ref matters: a keyboard nudge fires `keydown` on every repeat, and without it
@@ -173,7 +179,11 @@ export const PagePatternCard: React.FC = () => {
               </span>
               <button
                 type="button"
-                onClick={() => set({ ...pattern, color: themeInk })}
+                // `Match theme` *is* a theme pick, so it links the ink: the pattern keeps following the scheme
+                // after the press, which is what the button promises. Any other pick — a swatch, the hex field,
+                // the eyedropper — arrives with no role and unlinks it, which is why the two must go through the
+                // same writer.
+                onClick={() => setPageBackgroundPattern({ ...pattern, color: themeInk }, 'primary')}
                 className="ml-auto text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#f4f2ff] text-[#5c4bb8] hover:bg-[#efeafd] transition cursor-pointer"
                 title="Use the document's theme colour"
               >

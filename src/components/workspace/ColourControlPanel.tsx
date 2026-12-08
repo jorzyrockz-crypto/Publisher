@@ -5,6 +5,7 @@ import { resolveWordArtConfig } from '../../utils/wordArt';
 import { wordArtConfigPatch } from '../../utils/wordArtConfigWrite';
 import { wordArtColourPatch } from '../../types/colourControl';
 import { DEFAULT_BACKGROUND_PATTERN } from '../../utils/patternGenerator';
+import type { ThemeField, ThemeRole } from '../../utils/themeLinks';
 import { IMAGE_COLOUR_ROLES, QR_COLOUR_ROLES, TABLE_COLOUR_ROLES } from '../../types/colourControl';
 import { buildTextEffectPainter, textEffectSwatch, textEffectUsesAccent } from '../../utils/textEffects';
 import { stickerOutlineColourPatch, stickerPaint } from '../../utils/stickerStyle';
@@ -19,6 +20,32 @@ import type {
   TableElement,
   TextElement,
 } from '../../types/publisher';
+
+/**
+ * How a colour pick from this drawer tells the document where the colour came from.
+ *
+ * Every panel here ends in `updateElement`, and `updateElement` links whatever field `themeField` names to
+ * whatever role `themeRole` carries. Spread this next to the hex: a pick that came from the Theme group links the
+ * field, any other pick unlinks it, and the width a stroke colour brings travels in the same write, so the whole
+ * gesture stays one Undo step. Stated once, here, rather than six times over.
+ */
+const themeOf = (field: ThemeField, role?: string) =>
+  ({ themeField: field, themeRole: role as ThemeRole | undefined }) as {
+    themeField: ThemeField;
+    themeRole?: ThemeRole;
+  };
+
+/**
+ * The two text colours that are document ink rather than an effect.
+ *
+ * A text's fill is its words; its highlight is the paper behind them. A stroke, an effect colour, a shadow and a
+ * border belong to the effect that paints them — a scheme that recoloured a neon glow would be changing the design,
+ * not the palette — so they are left out and stay bespoke.
+ */
+const TEXT_THEME_FIELD: Partial<Record<TextColourRole, ThemeField>> = {
+  fill: 'color',
+  highlight: 'backgroundColor',
+};
 
 const TEXT_ROLES = [
   { id: 'fill', label: 'Fill', glyph: 'Aa' },
@@ -230,7 +257,10 @@ export const ColourControlPanel: React.FC = () => {
       <SmartColourPanel
         value={activePage.backgroundColor || '#ffffff'}
         target="background"
-        onPick={(hex) => setPageBackgroundColor(hex)}
+        // The page is linked the same way an element is: a Theme pick links the fill, anything else unlinks it.
+        onPick={(hex, role) =>
+          setPageBackgroundColor(hex, role ? (role as ThemeRole) : undefined)
+        }
       />
     );
   }
@@ -246,7 +276,7 @@ export const ColourControlPanel: React.FC = () => {
       <SmartColourPanel
         value={pattern.color}
         target="fill"
-        onPick={(hex) => setPageBackgroundPattern({ ...pattern, color: hex })}
+        onPick={(hex, role) => setPageBackgroundPattern({ ...pattern, color: hex }, role ? (role as ThemeRole) : undefined)}
       />
     );
   }
@@ -267,7 +297,14 @@ export const ColourControlPanel: React.FC = () => {
       <SmartColourPanel
         value={String(config[key] ?? '#ffffff')}
         target="fill"
-        onPick={(hex) => updateElement(text.id, wordArtConfigPatch(text, wordArtColourPatch(key, hex)))}
+        onPick={(hex, role) =>
+          updateElement(text.id, {
+            ...wordArtConfigPatch(text, wordArtColourPatch(key, hex)),
+            // The WordArt colours live in the config blob, and the theme's roles do not name a blob field, so a
+            // WordArt colour is always bespoke: it writes the hex and leaves the theme alone.
+            themeField: undefined,
+          })
+        }
       />
     );
   }
@@ -289,7 +326,14 @@ export const ColourControlPanel: React.FC = () => {
             label: `${TABLE_COLOUR_ROLES.find((r) => r.id === role)?.label ?? role} colour`,
           })
         }
-        onPick={(hex) => updateElement(table.id, { [request.role]: hex } as Partial<TableElement>)}
+        onPick={(hex, role) =>
+          updateElement(table.id, {
+            [request.role]: hex,
+            // The same rule as everywhere else, and the reason a `TABLE_THEMES` preset survives a scheme switch:
+            // the preset writes its own three colours with no role, so the table ends up bespoke.
+            ...themeOf(request.role, role),
+          } as Partial<TableElement>)
+        }
       />
     );
   }
@@ -331,6 +375,7 @@ export const ColourControlPanel: React.FC = () => {
             label: `${IMAGE_COLOUR_ROLES.find((r) => r.id === role)?.label ?? role} colour`,
           })
         }
+        // A BorderArt colour is artwork, not document ink: it never follows the scheme.
         onPick={(hex) => updateElement(image.id, { [field]: hex } as Partial<ImageElement>)}
       />
     );
@@ -358,6 +403,8 @@ export const ColourControlPanel: React.FC = () => {
         onRole={(next) =>
           openColourControl({ ...request, role: next as StickerColourRole, label: STICKER_ROLE_TITLE[next as StickerColourRole] })
         }
+        // `picked` is deliberately unused: a sticker is artwork — its rim, ring and glow are part of the picture —
+        // so a pick here never links a field, even from the Theme group. The scheme recolours document ink.
         onPick={(hex) =>
           // A rim colour on a sticker with no rim would change nothing you can see, so it brings a width.
           updateElement(
@@ -420,8 +467,13 @@ export const ColourControlPanel: React.FC = () => {
         onRole={(next) =>
           openColourControl({ ...request, role: next as TextColourRole, label: TEXT_ROLE_TITLE[next as TextColourRole] })
         }
-        onPick={(hex) => {
-          const patch: Partial<TextElement> = { [field]: hex } as Partial<TextElement>;
+        onPick={(hex, picked) => {
+          const patch: Partial<TextElement> = {
+            [field]: hex,
+            // Only the text's own ink and its highlight are theme fields. A stroke, an effect colour, a shadow and
+            // a border are effects, not the document's palette, and the scheme leaves them alone.
+            ...(TEXT_THEME_FIELD[role] ? themeOf(TEXT_THEME_FIELD[role], picked) : {}),
+          } as Partial<TextElement>;
           // A stroke colour on text with no stroke would change nothing visible, so it brings a width. But if an
           // effect is already painting one (Outline paints 3 px with no `textStrokeWidth` at all), the pick must
           // keep that width — `!text.textStrokeWidth` alone thinned a 3 px outline to 2 px on the first colour.
@@ -472,12 +524,13 @@ export const ColourControlPanel: React.FC = () => {
           label: `${shapeRolesFor(shape, role as ShapeColourRole).find((r) => r.id === role)?.label ?? role} colour`,
         })
       }
-      onPick={(hex) =>
+      onPick={(hex, picked) =>
         updateElement(
           element.id,
           isShape
-            ? ({ [field]: hex } as Partial<PublisherElement>)
-            : ({ borderColor: hex } as Partial<PublisherElement>)
+            ? ({ [field]: hex, ...themeOf(field as ThemeField, picked) } as Partial<PublisherElement>)
+            : // A picture's BorderArt frame is artwork, like a sticker's rim: never linked.
+              ({ borderColor: hex } as Partial<PublisherElement>)
         )
       }
     />

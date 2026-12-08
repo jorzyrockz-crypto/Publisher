@@ -106,7 +106,13 @@ check('the page fill is resolved through the same panel', host.includes("request
 check('the page pattern ink is a role of its own', host.includes("request.kind === 'page-pattern-ink'"));
 check(
   '…and it writes the ink, never the page fill',
-  /request\.kind === 'page-pattern-ink'[\s\S]{0,700}setPageBackgroundPattern\(\{ \.\.\.pattern, color: hex \}\)/.test(host)
+  /request\.kind === 'page-pattern-ink'[\s\S]{0,900}setPageBackgroundPattern\(\{ \.\.\.pattern, color: hex \}/.test(host)
+);
+// The ink carries the pick's role, so a Theme swatch links the pattern while any other swatch unlinks it. A host
+// that wrote the hex and dropped the role would look identical on screen and would never follow a scheme switch.
+check(
+  '…and the pick\'s theme role goes with it',
+  /request\.kind === 'page-pattern-ink'[\s\S]{0,900}setPageBackgroundPattern\([^;]*,\s*role\b/.test(host)
 );
 check('shape fill and frame are two roles of one panel', host.includes('SHAPE_ROLES') && host.includes("role === 'stroke'"));
 // A role is a promise to write one field. Pointing "pattern ink" at `fill` would have written fillColor and
