@@ -24,7 +24,8 @@ import {
 } from './textLayout';
 import { buildTextEffectPainter } from './textEffects';
 import { elementClipPath } from './shapeClip';
-import { IMAGE_MASK_POINTS, imageContentRect, imageFit, maskOutlinePath } from './imageFrame';
+import { IMAGE_MASK_POINTS, flipsWholeElement, imageContentRect, imageFit, maskOutlinePath } from './imageFrame';
+import { isStickerImage, stickerPaint } from './stickerStyle';
 import { placeholderFrameInk, placeholderOpening } from './placeholderCatalog';
 import { resolveWordArtPaint, wordArtShadowChain, wordArtSpec } from './wordArt';
 import { renderWordArtCanvas } from './wordArtCanvas';
@@ -736,7 +737,7 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
       ? 6
       : 0);
   const effect = el.effectPreset || 'none';
-  const isStickerMode = effect === 'sticker' || Boolean(el.isSticker);
+  const isStickerMode = isStickerImage(el);
 
   const cardRadius =
     effect === 'clay' || art === 'puffy-clay'
@@ -902,10 +903,7 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
     }
 
     if (isStickerMode) {
-      const w1 = el.stickerOutlineWidth ?? 5;
-      const c1 = el.stickerOutlineColor || '#ffffff';
-      const w2 = el.stickerOutlineWidth2 ?? 0;
-      const c2 = el.stickerOutlineColor2 || '#4f46e5';
+      const { outlineWidth: w1, outlineColour: c1, ringWidth: w2, ringColour: c2, finish, glowColour } = stickerPaint(el);
 
       const stampContour = (radius: number, color: string) => {
         if (radius <= 0) return;
@@ -935,13 +933,13 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
       if (w1 > 0) stampContour(w1, c1);
 
       ctx.save();
-      if (el.stickerFinish === 'neon') {
-        ctx.shadowColor = el.stickerGlowColor || '#38bdf8';
+      if (finish === 'neon') {
+        ctx.shadowColor = glowColour;
         ctx.shadowBlur = 16;
       } else {
         ctx.shadowColor = 'rgba(15,23,42,0.24)';
-        ctx.shadowBlur = el.stickerFinish === 'puffy' ? 12 : 8;
-        ctx.shadowOffsetY = el.stickerFinish === 'puffy' ? 8 : 5;
+        ctx.shadowBlur = finish === 'puffy' ? 12 : 8;
+        ctx.shadowOffsetY = finish === 'puffy' ? 8 : 5;
       }
       ctx.drawImage(img, dx, dy, drawW, drawH);
       ctx.restore();
@@ -1373,7 +1371,9 @@ export async function renderPageModelToCanvas(
     ctx.globalAlpha = el.opacity !== undefined ? el.opacity : 1;
     ctx.translate(el.x + el.width / 2, el.y + el.height / 2);
     if (el.rotation) ctx.rotate((el.rotation * Math.PI) / 180);
-    if (el.flipH || el.flipV) ctx.scale(el.flipH ? -1 : 1, el.flipV ? -1 : 1);
+    // An image turns its own picture inside its frame (drawImageElement), so the frame, shadow and caption strip stay
+    // put. Turning the whole element here as well would turn the picture twice, which is not at all.
+    if (flipsWholeElement(el) && (el.flipH || el.flipV)) ctx.scale(el.flipH ? -1 : 1, el.flipV ? -1 : 1);
     ctx.translate(-el.width / 2, -el.height / 2);
 
     // Text, tables, QR codes etc. have no clip of their own — honour the frame

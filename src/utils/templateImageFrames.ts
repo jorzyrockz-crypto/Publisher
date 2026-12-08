@@ -1,5 +1,6 @@
 import type { DocumentProject, ImageElement } from '../types/publisher';
 import { IMAGE_MASK_SHAPES } from './imageFrame';
+import { isStickerImage } from './stickerStyle';
 
 export interface TemplateImageFrameNormalizationStats {
   imagesChecked: number;
@@ -45,7 +46,7 @@ export function normalizeTemplateImageFrames(
         const patch: Partial<ImageElement> = {};
 
         if (!FITS.has(String(image.objectFit))) {
-          patch.objectFit = image.isSticker || image.effectPreset === 'sticker' ? 'contain' : 'cover';
+          patch.objectFit = isStickerImage(image) ? 'contain' : 'cover';
           stats.fitDefaultsApplied += 1;
         }
 

@@ -520,6 +520,10 @@ export function resolveCurvePlan(el: TextElement): {
  */
 export function layoutText(el: TextElement, options: TextLayoutOptions = {}): TextLayoutResult {
   const padding = el.padding || 0;
+  // The part of `padding` that is room for the paint (`fitTextBoxToEffects`), not part of how the type is set.
+  // Read from `effectRoom`, not `effectInset`: a box saved before the field existed has an inset that was never
+  // room, and its arc was shaped from the whole padding.
+  const effectRoom = Math.min(padding, Math.max(0, el.effectRoom ?? 0));
   const columnCount = Math.max(1, Math.min(3, el.columns || 1));
   const columnGap = el.columnGap ?? 16;
   const boxW = Math.max(1, el.width - padding * 2);
@@ -561,7 +565,8 @@ export function layoutText(el: TextElement, options: TextLayoutOptions = {}): Te
             padding,
             boxW,
             curvePlan.amount,
-            size * lineHeightFactor
+            size * lineHeightFactor,
+            effectRoom
           )
         : buildCurveLayout(
             el,
@@ -574,7 +579,8 @@ export function layoutText(el: TextElement, options: TextLayoutOptions = {}): Te
             padding,
             boxW,
             curveBend,
-            size * lineHeightFactor
+            size * lineHeightFactor,
+            effectRoom
           );
 
     let size = baseSize;
@@ -874,10 +880,15 @@ function buildCurveLayout(
   padding: number,
   boxW: number,
   bend: number,
-  lineHeight: number
+  lineHeight: number,
+  effectRoom = 0
 ): { chars: CurveChar[]; contentHeight: number } {
   const font = buildFontString(el, baseSize);
   const chars: CurveChar[] = [];
+  // `padding` is where the arc starts in the box, and that includes the room an effect asked for. How the arc is
+  // shaped — how wide a line may be, how big the circle can get — depends on the padding the type was set with, not on
+  // that room, or choosing a glow would pinch the arc by the width of the glow.
+  const typePadding = padding - effectRoom;
   const pct = Math.max(-100, Math.min(100, Math.abs(bend))) / 100;
   const sweep = Math.PI * 2 * pct; // total angle the widest line covers
   const upward = bend > 0;
@@ -887,7 +898,7 @@ function buildCurveLayout(
     font,
     letterSpacing,
     wordSpacing,
-    Math.max(baseSize * 2, boxW - padding * 2)
+    Math.max(baseSize * 2, boxW - typePadding * 2)
   );
   const rows = lineTexts.map((line) => Array.from(line));
   if (rows.every((row) => row.length === 0)) return { chars, contentHeight: baseSize };
@@ -901,7 +912,7 @@ function buildCurveLayout(
   // (exactly what Canva does) instead of piling up on a tight bend.
   const minRadius = baseSize * 1.55;
   let radius = Math.max(minRadius, widest / Math.max(0.001, sweep));
-  const usableHalf = Math.max(minRadius, boxW / 2 - padding - baseSize * 0.5);
+  const usableHalf = Math.max(minRadius, boxW / 2 - typePadding - baseSize * 0.5);
   if (pct > 0.85) radius = Math.min(radius, Math.max(minRadius, usableHalf));
 
   const cx = padding + boxW / 2;
@@ -968,10 +979,13 @@ function buildWaveLayout(
   padding: number,
   boxW: number,
   amount: number,
-  lineHeight: number
+  lineHeight: number,
+  effectRoom = 0
 ): { chars: CurveChar[]; contentHeight: number } {
   const font = buildFontString(el, baseSize);
   const chars: CurveChar[] = [];
+  // As in the arc: the room an effect asked for moves where the wave starts, not how wide a row may be or where it centres.
+  const typePadding = padding - effectRoom;
   const strength = Math.max(0, Math.min(100, amount)) / 100;
   if (strength === 0) return { chars, contentHeight: baseSize * 1.35 };
 
@@ -981,7 +995,7 @@ function buildWaveLayout(
     font,
     letterSpacing,
     wordSpacing,
-    Math.max(baseSize * 2, boxW - padding * 2)
+    Math.max(baseSize * 2, boxW - typePadding * 2)
   );
   const rows = lineTexts.map((line) => Array.from(line));
   if (rows.every((row) => row.length === 0)) return { chars, contentHeight: baseSize * 1.35 };
@@ -993,7 +1007,7 @@ function buildWaveLayout(
 
   rows.forEach((row, lineIndex) => {
     const lineWidth = lineWidths[lineIndex];
-    const left = padding + Math.max(0, (boxW - padding * 2 - lineWidth) / 2);
+    const left = padding + Math.max(0, (boxW - typePadding * 2 - lineWidth) / 2);
     const rowTop = centre + lineIndex * rowGap;
     let cursor = 0;
     row.forEach((ch, index) => {
@@ -1021,12 +1035,26 @@ function buildWaveLayout(
   };
 }
 
-/** Vertical offset that aligns the block inside its frame. */
+/**
+ * Vertical offset that aligns the block inside its frame.
+ *
+ * `padding` moves a straight block in from the left and right (`textLeft`), but it never moved it down
+ * from the top edge: vertically it only narrows the room the block aligns in. The room a text effect
+ * asked for (`effectRoom`, see `fitTextBoxToEffects`) is part of that padding, and the fit grows the
+ * box upward by it, so on its own the letters rode up with the top edge by the whole room while they
+ * stayed put sideways. The room is added here, once, for both the canvas and the export, so the
+ * letters stay exactly where they were and the paint has its room above them.
+ *
+ * A curve places its own glyphs from `padding` (`arcTop`, `centre`), so it already honours the room
+ * and takes none here. A box with no `effectRoom` — every box without an effect, and every box saved
+ * before the field existed — renders exactly as it always did.
+ */
 export function verticalOffset(layout: TextLayoutResult, el: TextElement): number {
   const boxH = Math.max(1, el.height - layout.padding * 2);
-  if (el.verticalAlign === 'middle') return Math.max(0, (boxH - layout.contentHeight) / 2);
-  if (el.verticalAlign === 'bottom') return Math.max(0, boxH - layout.contentHeight);
-  return 0;
+  const room = layout.curve ? 0 : Math.min(layout.padding, Math.max(0, el.effectRoom ?? 0));
+  if (el.verticalAlign === 'middle') return room + Math.max(0, (boxH - layout.contentHeight) / 2);
+  if (el.verticalAlign === 'bottom') return room + Math.max(0, boxH - layout.contentHeight);
+  return room;
 }
 
 export function countWords(text: string): number {

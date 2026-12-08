@@ -88,8 +88,9 @@ export function growPatchToHold(el: TextElement, height: number): Partial<TextEl
 /**
  * The height patch that holds the words, or null if the box already holds them.
  *
- * Grow-only. Called from the single element-write funnel, so typing, pasting a longer headline,
- * switching to a font with wider metrics and pasting a new size all end in the same arithmetic.
+ * Grow-only. `projectTextGeometry` calls it for every committed element write, so typing, pasting a
+ * longer headline, switching to a font with wider metrics and pasting a new size all end in the same
+ * arithmetic.
  */
 export function growTextBoxToFitContent(el: TextElement): Partial<TextElement> | null {
   // Shrink-to-fit is an explicit fixed-frame mode. Do not grow the frame while
@@ -103,9 +104,10 @@ export function growTextBoxToFitContent(el: TextElement): Partial<TextElement> |
 }
 
 /**
- * The one place a text element's frame is allowed to change by itself.
+ * The one function that lets a text element's frame change by itself.
  *
- * Runs over the elements about to be written and answers, for each text box, "does the frame still
+ * Every committed writer in PublisherContext runs it over the elements about to be written (not
+ * transient previews; `check:text-wiring` lists the writers) and it answers, for each text box, "does the frame still
  * hold what is going to be painted in it?" Two things can say no: paint that reaches outside the
  * glyphs (a shadow, a glow, a WordArt extrusion — it grows the box on every side and insets the
  * text by the same amount, so the letters do not move), and words that need more lines (it grows

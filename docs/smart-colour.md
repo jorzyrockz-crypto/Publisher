@@ -59,8 +59,10 @@ produce the same document.
 
 ## The gate
 
-`npm run check:colour-panel` (42 checks) holds: the palette is rendered by exactly two components, no
+`npm run check:colour-panel` (79 checks) holds: the palette is rendered by exactly two components, no
 `canvas/` toolbar opens a popover, the brand panel is the only allowed exception, the Inspector's count can
-only fall from 34, every request kind resolves, every WordArt colour key has a row, and the writer is shared.
+only fall from 34, every request kind resolves, every WordArt colour key has a row, the writer is shared, and
+the hex field — the rule for when typed text is a colour (three tables) and how `HexField` applies it (see
+`edit-panel.md`, *Fixed along the way*).
 
 **Not measured:** how the panel *feels* at 336 px with a long harmony line in the header — that needs eyes.

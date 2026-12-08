@@ -2308,9 +2308,11 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     (nextElements: PublisherElement[]) => {
       // Text frames grow to hold their paint and their words — a shadow or a WordArt extrusion is
       // not clipped by the box that carries it, and a box never cuts off the last line typed into
-      // it. Running at the one place element writes land means the rule covers the ribbon, the
-      // panels, the WordArt gallery, the stroke controls and the caret alike.
-      // See utils/textBoxGrowth.
+      // it. This is where a master page, an added or removed element and a reorder land; a committed
+      // `updateElement` / `updateElementsBatch` on an ordinary page runs the same function in its own
+      // branch, and so does `commitElementsAndGroups`. It is not one funnel, so a new writer has to
+      // ask for it, and `check:text-wiring` is what notices one that does not. Transient writes are
+      // previews and skip it on purpose. See utils/textBoxGrowth.
       nextElements = projectTextGeometry(nextElements, currentElements);
 
       if (isEditingMaster) {
@@ -2486,12 +2488,22 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
       if (targetPageIdx === -1) return;
 
+      // A committed write makes room for the paint and the words it brought, as it does on a master page
+      // (`commitCurrentElements`). This branch used to commit straight to the project and skip that, so
+      // choosing Neon on an ordinary page left the glow cut off by its own box. A transient write, above,
+      // is a preview in the middle of a gesture and stays cheap, so it does not grow the box. A commit is
+      // compared with the state the preview already wrote, so a caller that previews paint or words
+      // carries its own fit into every write, as the WordArt rail does (`wordArtConfigPatch`).
+      // `check:text-wiring` holds all of this.
       const newPages = project.pages.map((pg, idx) =>
         idx === targetPageIdx
           ? {
               ...pg,
-              elements: pg.elements.map((el) =>
-                el.id === id ? ({ ...el, ...updates } as PublisherElement) : el
+              elements: projectTextGeometry(
+                pg.elements.map((el) =>
+                  el.id === id ? ({ ...el, ...updates } as PublisherElement) : el
+                ),
+                pg.elements
               ),
             }
           : pg
@@ -2557,12 +2569,16 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
       if (targetPageIdx === -1) return;
 
+      // Room for the paint and the words, as in `updateElement` above.
       const newPages = project.pages.map((pg, idx) =>
         idx === targetPageIdx
           ? {
               ...pg,
-              elements: pg.elements.map((el) =>
-                updatesById[el.id] ? ({ ...el, ...updatesById[el.id] } as PublisherElement) : el
+              elements: projectTextGeometry(
+                pg.elements.map((el) =>
+                  updatesById[el.id] ? ({ ...el, ...updatesById[el.id] } as PublisherElement) : el
+                ),
+                pg.elements
               ),
             }
           : pg

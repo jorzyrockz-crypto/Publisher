@@ -58,6 +58,7 @@ export default defineConfig({
             id.includes('/src/components/workspace/TablePanel') ||
             id.includes('/src/components/workspace/QrPanel') ||
             id.includes('/src/components/workspace/ShapePanel') ||
+            id.includes('/src/components/workspace/StickerPanel') ||
             id.includes('/src/components/workspace/TextEffectsPanel') ||
             id.includes('/src/components/workspace/BatchPicturePanel') ||
             id.includes('/src/components/workspace/BatchArrangePanel')

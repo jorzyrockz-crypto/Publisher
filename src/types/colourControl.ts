@@ -62,6 +62,19 @@ export const IMAGE_COLOUR_ROLES: { id: ImageColourRole; label: string; glyph: st
   { id: 'accent', label: 'Accent', glyph: '◈' },
 ];
 
+/**
+ * A sticker has three colours, and each is a field of its own — the lesson of the shape and text roles above:
+ *
+ *   · `outline` — the die-cut rim that hugs the artwork (`stickerOutlineColor`);
+ *   · `ring`    — the second ring outside it (`stickerOutlineColor2`);
+ *   · `glow`    — the neon finish's glow (`stickerGlowColor`).
+ *
+ * They are not `ImageColourRole`s. `frame` and `accent` colour a picture's BorderArt, which a sticker never
+ * draws — it is frameless — so pointing "Outline" at `frame` would have written `borderArtColor`, a field the
+ * sticker painters do not read: a swatch that looks live and changes nothing.
+ */
+export type StickerColourRole = 'outline' | 'ring' | 'glow';
+
 /** A table names its own colours; a QR code has an ink and a paper. */
 export type TableColourRole = 'headerBg' | 'altRowBg' | 'borderColor';
 export type QrColourRole = 'fgColor' | 'bgColor';
@@ -78,7 +91,7 @@ export const QR_COLOUR_ROLES: { id: QrColourRole; label: string; glyph: string }
 ];
 
 export const ROLE_LABELS: Record<
-  TextColourRole | ShapeColourRole | TableColourRole | QrColourRole | ImageColourRole,
+  TextColourRole | ShapeColourRole | TableColourRole | QrColourRole | ImageColourRole | StickerColourRole,
   string
 > = {
   fill: 'Fill',
@@ -100,6 +113,8 @@ export const ROLE_LABELS: Record<
   bgColor: 'Paper',
   frame: 'Frame',
   accent: 'Accent',
+  outline: 'Outline',
+  ring: 'Ring',
 };
 
 /**
@@ -128,7 +143,14 @@ export type ColourControlRequest =
   | { kind: 'wordart'; label: string; elementId: string; key: WordArtColourKey }
   | { kind: 'table'; label: string; elementId: string; role: TableColourRole }
   | { kind: 'qr'; label: string; elementId: string; role: QrColourRole }
-  | { kind: 'image'; label: string; elementId: string; role: ImageColourRole };
+  | { kind: 'image'; label: string; elementId: string; role: ImageColourRole }
+  | { kind: 'sticker'; label: string; elementId: string; role: StickerColourRole }
+  /**
+   * One colour of a sticker's own artwork, when it is an SVG. `from` is the hex it has *now*: every pick replaces
+   * it everywhere it appears in the art and the panel then follows the colour to its new value, so a second pick
+   * replaces the first pick rather than a colour that is no longer there.
+   */
+  | { kind: 'artwork'; label: string; elementId: string; from: string };
 
 export const wordArtColourPatch = (key: WordArtColourKey, hex: string): WordArtCustomConfig =>
   ({ [key]: hex }) as WordArtCustomConfig;
