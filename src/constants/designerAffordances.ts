@@ -398,6 +398,22 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     origin: 'PageDesignTab · setColorScheme',
   },
   {
+    id: 'page-patterns',
+    label: 'Page: the seamless background pattern — catalogue, ink, tile size, strength, weight, angle',
+    surface: 'Edit drawer (nothing selected) · Background card',
+    designer: { file: 'src/components/workspace/PagePatternCard.tsx', symbol: 'setPageBackgroundPattern' },
+    origin: 'PageDesignTab · Seamless Background Pattern Generator (Inspector)',
+    note: 'The last page control the Inspector owned outright. It is a page fill, so it sits under Page fill in Page mode, and the Inspector block is deleted rather than copied — two live copies of one field is the failure the drawer migration exists to end. Clear writes `undefined` rather than `{ type: \'none\' }`, so the page stays one a template can colour. The ink opens the Smart Colour panel on `page-pattern-ink`, a role of its own: pointing it at `page-fill` would write `backgroundColor` and change nothing visible. A slider drag is one undo step (one `beginInteraction`), not one per pointer move. The paint is untouched: the page canvas, the preview card, the thumbnails, Design ideas and the PNG/PDF exporter all still read `backgroundPattern` directly.',
+  },
+  {
+    id: 'shape-presets',
+    label: 'Shape: twelve Quick styles — cards, tints, gradients, glass, neobrutalism, glow',
+    surface: 'Edit drawer (one shape selected) · Quick styles',
+    designer: { file: 'src/utils/shapePresets.ts', symbol: 'SHAPE_PRESETS' },
+    origin: 'ShapeFormatting · quick styles (six)',
+    note: 'Data only: every preset writes existing ShapeElement fields, so the canvas and the PNG/PDF export agree by construction. Each is a complete visual patch (it names the off-fields too, or Neon → Elevated Card leaves a glow on), switches at most one of shadow/glow on (the exporter draws one or the other), and touches no geometry — corners, adjustValue and the wave edges survive. Six read COLOR_SCHEMES; four neutrals are fixed. The swatch is drawn from the same patch the press applies. `no backdrop-filter` is deliberate: it blurs the page in the browser and vanishes in the export, so Frosted Glass is a milky fill with a light rim.',
+  },
+  {
     id: 'picture-panel',
     label: 'Picture: crop, mask, style, tone and finish, in the drawer',
     surface: 'Edit drawer (one picture selected)',
@@ -460,6 +476,14 @@ export const DESIGNER_AFFORDANCES: AffordanceRow[] = [
     designer: { file: 'src/components/workspace/BatchPicturePanel.tsx', symbol: 'BatchPicturePanel' },
     origin: 'Inspector · Case 1 (multi-picture tools)',
     note: 'Step 5 of docs/inspector-map.md. "Make these twelve photos match" was behind a collapsed panel. Each press is one updateElementsBatch map, so a batch is one undo step; frame colours open the Smart Colour panel on the first picture, and the card says so rather than pretending it reached all of them.',
+  },
+  {
+    id: 'swap-pictures',
+    label: 'Two pictures: swap their contents',
+    surface: 'Canvas bar (exactly two pictures selected)',
+    designer: { file: 'src/components/workspace/DesignerContextBar.tsx', symbol: 'swapPictureContents' },
+    origin: 'New — not on the ribbon',
+    note: 'The pictures trade places, the frames do not: each keeps its size, crop, filters, mask and border, and the image, its alt text, its pre-cut-out copy and its background-removed flag travel together. One updateElementsBatch, so one undo step, and its own inverse — press it twice and nothing has happened. Offered for exactly two pictures and never for three: a button that silently ignores the third is worse than no button. Hovering previews the exchange on the page without touching the document.',
   },
   {
     id: 'batch-arrange',

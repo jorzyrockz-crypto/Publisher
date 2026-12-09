@@ -24,6 +24,7 @@ import {
 } from './textLayout';
 import { buildTextEffectPainter } from './textEffects';
 import { elementClipPath } from './shapeClip';
+import { cornerPath, cornerShapeOf, imageCornerShape } from './cornerShape';
 import { IMAGE_MASK_POINTS, flipsWholeElement, imageContentRect, imageFit, maskOutlinePath } from './imageFrame';
 import { isStickerImage, stickerPaint } from './stickerStyle';
 import { placeholderFrameInk, placeholderOpening } from './placeholderCatalog';
@@ -67,7 +68,20 @@ function createLinearGrad(
   return grad;
 }
 
-function drawPolygonMask(ctx: CanvasRenderingContext2D, mask: string | undefined, w: number, h: number, radius?: number) {
+/**
+ * The picture's frame, as a canvas path.
+ *
+ * The last fallback is the one that changed: a rounded frame used to be a hard-coded 24 px here, 8 px in `FastPage`
+ * and 24 px on screen. It now reads `imageCornerShape`, so the export and the page cannot disagree about a corner.
+ */
+function drawPolygonMask(
+  ctx: CanvasRenderingContext2D,
+  mask: string | undefined,
+  w: number,
+  h: number,
+  radius?: number,
+  cornerPathD?: string
+) {
   ctx.beginPath();
   if (mask === 'circle') {
     ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
@@ -83,6 +97,8 @@ function drawPolygonMask(ctx: CanvasRenderingContext2D, mask: string | undefined
       else ctx.lineTo(px * w, py * h);
     });
     ctx.closePath();
+  } else if (cornerPathD) {
+    ctx.clip(new Path2D(cornerPathD));
   } else {
     const r = mask === 'rounded' ? 24 : radius || 0;
     if (r > 0) ctx.roundRect(0, 0, w, h, r);
@@ -649,10 +665,20 @@ async function drawShapeElement(ctx: CanvasRenderingContext2D, el: ShapeElement)
       );
     } else if (el.shapeType === 'rectangle' || el.shapeType === 'rounded-rect') {
       const sw = strokeWidth || 0;
-      const r = el.shapeType === 'rounded-rect' ? el.cornerRadius ?? 12 : 0;
-      ctx.beginPath();
-      if (r > 0) ctx.roundRect(sw / 2, sw / 2, width - sw, height - sw, r);
-      else ctx.rect(sw / 2, sw / 2, width - sw, height - sw);
+      /*
+       * Corners: the Corners panel's own geometry when the shape has one, and the old `rx` when it does not.
+       *
+       * The fallback is deliberately untouched, character for character: sixty template constants carry a
+       * `cornerRadius` and every one of them has to keep drawing exactly what it drew before this existed.
+       */
+      if (el.cornerShape) {
+        pathStr = cornerPath(cornerShapeOf(el, width, height), width, height, sw);
+      } else {
+        const r = el.shapeType === 'rounded-rect' ? el.cornerRadius ?? 12 : 0;
+        ctx.beginPath();
+        if (r > 0) ctx.roundRect(sw / 2, sw / 2, width - sw, height - sw, r);
+        else ctx.rect(sw / 2, sw / 2, width - sw, height - sw);
+      }
     } else if (el.shapeType === 'circle') {
       const sw = strokeWidth || 0;
       ctx.beginPath();
@@ -752,6 +778,21 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
       ? 18
       : el.borderRadius;
 
+  /*
+   * The picture's own corners, when it has a style of its own.
+   *
+   * Only a plain frame — no BorderArt — gets this: a polaroid's white margin, a filmstrip's sprockets and a
+   * stitched border are designs with their own shape, and clamping a 34 px corner onto a polaroid is not what
+   * "round the corners of this picture" means. A polygon mask wins over it too: a star has corners already.
+   */
+  const cornerShape = imageCornerShape(el, width, height);
+  const cornerPathD =
+    !isStickerMode && art === 'none' && (!el.maskShape || el.maskShape === 'none' || el.maskShape === 'rounded')
+      ? cornerShape
+        ? cornerPath(cornerShape, width, height)
+        : undefined
+      : undefined;
+
   // Offset solid shadows (doodle-box / puffy-clay) before drawing card body
   if (!isStickerMode && art === 'puffy-clay') {
     ctx.save();
@@ -837,6 +878,9 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
     : artPad + (art === 'candy-stripe' ? 4 : 0);
   const innerW = Math.max(10, width - padL - padR);
   const innerH = Math.max(10, height - padT - padB);
+  // The same corners, measured for the picture inside the frame's padding rather than for the frame itself.
+  const innerCornerPathD =
+    cornerPathD && cornerShape ? cornerPath(cornerShape, innerW, innerH) : undefined;
 
   const img = await loadImage(el.src);
   ctx.save();
@@ -853,7 +897,8 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
         ? 18
         : art === 'stitched-scrapbook' || art === 'pastel-rainbow' || art === 'doodle-box' || art === 'dotted-double'
         ? 10
-        : el.borderRadius
+        : el.borderRadius,
+      innerCornerPathD
     );
     ctx.clip();
   }
@@ -959,10 +1004,11 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
      * mark should read as an invitation, not as a photograph that failed to load.
      */
     const opening = placeholderOpening(el);
+    const slotCorners = imageCornerShape(el, innerW, innerH);
     const ink = placeholderFrameInk;
     ctx.fillStyle = ink.plate;
     ctx.save();
-    ctx.clip(new Path2D(maskOutlinePath(opening, innerW, innerH)));
+    ctx.clip(new Path2D(maskOutlinePath(opening, innerW, innerH, 0, slotCorners)));
     ctx.fillRect(0, 0, innerW, innerH);
     ctx.restore();
 
@@ -971,7 +1017,7 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
     ctx.lineWidth = 1.5;
     ctx.setLineDash([6, 4]);
     // Half the stroke inwards: a clip would slice a centred hairline in half.
-    ctx.stroke(new Path2D(maskOutlinePath(opening, innerW, innerH, 1)));
+    ctx.stroke(new Path2D(maskOutlinePath(opening, innerW, innerH, 1, slotCorners)));
     ctx.setLineDash([]);
 
     const size = Math.min(innerW, innerH);

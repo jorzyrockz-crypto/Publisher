@@ -42,11 +42,19 @@ export const TablePanel: React.FC<{ table: TableElement }> = ({ table }) => {
 
   const patch = (values: Partial<TableElement>) => updateElement(table.id, values);
 
-  /** A theme sets all six colours and both switches at once — that is what makes it a theme. */
+  /**
+   * A theme sets all six colours and both switches at once — that is what makes it a theme.
+   *
+   * `themeLinks: {}` is the other half. A `TABLE_THEMES` preset is a finished design, so applying one makes the
+   * table bespoke: the header and the alternating rows stop following the document's colour scheme, and a scheme
+   * switch will not overwrite the preset the teacher just chose. Passing no role would have done the same for the
+   * three colours below, but an empty map also clears a link that was there before, which a partial write cannot.
+   */
   const applyTheme = (themeId: string) => {
     const theme = TABLE_THEMES.find((entry) => entry.id === themeId);
     if (!theme) return;
     patch({
+      themeLinks: {},
       themeId: theme.id,
       headerBg: theme.headerBg,
       headerColor: theme.headerColor,

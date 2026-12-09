@@ -102,6 +102,8 @@ export const TextControlsPanel: React.FC<{ variant?: 'card' | 'pane' }> = ({ var
     closeTextControl,
     activePage,
     updateElementsBatch,
+    beginInteraction,
+    endInteraction,
   } = usePublisher();
   const selection = useTextSelection();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -272,6 +274,9 @@ export const TextControlsPanel: React.FC<{ variant?: 'card' | 'pane' }> = ({ var
         <SmartColourPanel
           value={currentColor}
           onPick={applyColor}
+          // A batch write is one commit per pick, so a wheel drag is bracketed the way any slider drag is.
+          beginColourGesture={beginInteraction}
+          endColourGesture={endInteraction}
           target={SMART_TARGET[target]}
           roles={[
             { id: 'fill', label: 'Fill', glyph: 'Aa' },

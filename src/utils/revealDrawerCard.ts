@@ -25,6 +25,9 @@ export const DRAWER_CARD_ATTR = 'data-drawer-card';
 /** The shape panel's Effects card — the one the canvas bar's Effects button asks for. */
 export const SHAPE_EFFECTS_CARD = 'shape-effects';
 
+/** The Corners card — where the canvas bar's Corners button lands, on a shape or a picture. */
+export const CORNERS_CARD = 'corners';
+
 /** The text panel's Effects card — the same button's answer for a text box. */
 export const TEXT_EFFECTS_CARD = 'text-effects';
 

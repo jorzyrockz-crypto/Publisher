@@ -3,10 +3,12 @@ import { Scissors, Waves, Workflow } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { SHAPE_CATALOG } from '../../utils/shapePaths';
 import { PATTERN_CATALOG } from '../../utils/patternGenerator';
+import { SHAPE_PRESETS, presetSwatch, schemeFor, asShapePatch } from '../../utils/shapePresets';
 import { GRADIENT_SWATCHES } from '../../constants/gradientSwatches';
 import { SHAPE_EFFECTS_CARD } from '../../utils/revealDrawerCard';
 import { ShapePreviewIcon } from '../common/ShapePreviewIcon';
 import { DrawerCard as Card } from './DrawerCard';
+import { CornerPanel } from './CornerPanel';
 import { drawerChip as CHIP, drawerSwatch as swatchStyle } from '../../constants/drawerStyles';
 import { DrawerSlider as Slider } from './DrawerSlider';
 import type { GradientSwatch } from '../../constants/gradientSwatches';
@@ -79,45 +81,6 @@ const UNSET = {
 } as const;
 
 /** The Inspector's six one-press looks, unchanged — they set paint and outline together, which is the point. */
-const QUICK_STYLES: { name: string; bg: string; border: string; apply: Partial<ShapeElement> }[] = [
-  {
-    name: 'Outline',
-    bg: 'transparent',
-    border: '#6e56cf',
-    apply: { fillType: 'solid', fillColor: 'transparent', strokeColor: '#6e56cf', strokeWidth: 2.5, shadow: false, glow: false },
-  },
-  {
-    name: 'Iris',
-    bg: '#6e56cf',
-    border: '#4c39a8',
-    apply: { fillType: 'solid', fillColor: '#6e56cf', strokeColor: '#4c39a8', strokeWidth: 2, shadow: true, glow: false },
-  },
-  {
-    name: 'Gradient',
-    bg: 'linear-gradient(135deg, #0284c7, #38bdf8)',
-    border: '#0369a1',
-    apply: { fillType: 'linear-gradient', fillColor: '#0284c7', gradientColor2: '#38bdf8', gradientAngle: 135, strokeColor: '#0369a1', strokeWidth: 1.5, shadow: true, glow: false },
-  },
-  {
-    name: 'Sunset',
-    bg: 'linear-gradient(135deg, #ec4899, #f59e0b)',
-    border: '#be185d',
-    apply: { fillType: 'linear-gradient', fillColor: '#ec4899', gradientColor2: '#f59e0b', gradientAngle: 135, strokeColor: '#be185d', strokeWidth: 1.5, shadow: true, glow: false },
-  },
-  {
-    name: 'Neon',
-    bg: '#0f172a',
-    border: '#38bdf8',
-    apply: { fillType: 'solid', fillColor: '#0f172a', strokeColor: '#38bdf8', strokeWidth: 2, shadow: false, glow: true, glowColor: '#38bdf8', glowSize: 14 },
-  },
-  {
-    name: 'Gold',
-    bg: 'linear-gradient(135deg, #facc15, #b45309)',
-    border: '#92400e',
-    apply: { fillType: 'linear-gradient', fillColor: '#facc15', gradientColor2: '#b45309', gradientAngle: 135, strokeColor: '#92400e', strokeWidth: 2, shadow: true, glow: false },
-  },
-];
-
 /**
  * One colour, one button, one Smart Colour role. A colour in a drawer is never a popover — the panel is the
  * destination — and every role here is one the colour host maps to a field of its own (`check:colour-panel`).
@@ -177,9 +140,20 @@ const GradientSwatches: React.FC<{
 );
 
 export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
-  const { updateElement, addConnectedDiagramStep } = usePublisher();
+  const { updateElement, addConnectedDiagramStep, project } = usePublisher();
 
   const patch = (values: Partial<ShapeElement>) => updateElement(shape.id, values);
+
+  // Theme-derived presets read the scheme on every render, so a document recoloured in the Brand panel gets
+  // the gallery in its new colours without the panel remounting.
+  const scheme = schemeFor(project.colorScheme);
+  const presets = SHAPE_PRESETS.map((preset) => ({ preset, values: preset.patch(scheme) }));
+  /** Which preset the shape is currently wearing, if any — so the gallery marks it like everything else does. */
+  const worn = presets.find(({ values }) =>
+    (['fillColor', 'strokeColor', 'strokeWidth', 'strokeDash', 'shadow', 'glow'] as const).every(
+      (field) => shape[field] === values[field]
+    )
+  );
 
   const fillType = shape.fillType || 'solid';
   const clipped = Boolean(shape.clipPathD);
@@ -245,25 +219,44 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
 
       <Card
         title="Quick styles"
-        hint="Paint and outline together, the way PowerPoint's shape styles work. Five of them also switch on a shadow or a glow; you can change that under Effects."
+        hint={
+          worn
+            ? `${worn.preset.name} — ${worn.preset.useFor}`
+            : 'Twelve looks that change how a shape is painted, never its corners, size or colour of its text. One press, one undo.'
+        }
       >
-        <div className="grid grid-cols-6 gap-1">
-          {QUICK_STYLES.map((style) => (
-            <button
-              key={style.name}
-              type="button"
-              onClick={() => patch(style.apply)}
-              className="flex flex-col items-center gap-1 rounded-[7px] border border-[#e5e9ee] bg-white p-1 transition cursor-pointer hover:border-[#d3c9f9]"
-              title={style.name}
-              aria-label={`${style.name} style`}
-            >
-              <span
-                className="h-4 w-full rounded-[4px]"
-                style={{ background: style.bg, border: `2px solid ${style.border}` }}
-              />
-              <span className="text-[8.5px] font-semibold text-[#4a5661]">{style.name}</span>
-            </button>
-          ))}
+        <div className="grid grid-cols-4 gap-1.5">
+          {presets.map(({ preset, values }) => {
+            const active = worn?.preset.id === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => patch(asShapePatch(values))}
+                className={`flex flex-col items-center gap-1 rounded-[7px] border p-1 pt-1.5 transition cursor-pointer ${
+                  active
+                    ? 'border-[#6e56cf] ring-2 ring-[#6e56cf]/25 bg-[#faf9ff]'
+                    : 'border-[#e5e9ee] bg-white hover:border-[#d3c9f9]'
+                }`}
+                title={`${preset.name} — ${preset.useFor}`}
+                aria-label={`${preset.name} style`}
+                aria-pressed={active}
+              >
+                {/* The swatch is the preset's own patch, drawn by `presetSwatch`, so it cannot promise a
+                    shadow the press does not set (or a dash it forgets). */}
+                <span className="flex h-5 w-full items-center px-1">
+                  <span
+                    className="h-3.5 w-full rounded-[3px]"
+                    style={presetSwatch(values)}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="w-full text-center text-[8.5px] font-semibold leading-tight text-[#4a5661]">
+                  {preset.name}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </Card>
 
@@ -581,19 +574,12 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
         )}
       </Card>
 
-      {shape.shapeType === 'rounded-rect' && (
-        <Card title="Corners">
-          <Slider
-            label="Corner radius"
-            value={shape.cornerRadius ?? 12}
-            min={0}
-            max={80}
-            format={(v) => `${v}px`}
-            resetTo={12}
-            onChange={(cornerRadius) => patch({ cornerRadius })}
-          />
-        </Card>
-      )}
+      {/*
+        Corners, for the two shapes that have them. The radius slider that used to live here is inside `CornerPanel`
+        now, beside five other corner treatments and a per-corner mode, and it is the only writer of `cornerRadius`
+        in the drawer — the Inspector's copy is deleted, so the two cannot drift.
+      */}
+      {(shape.shapeType === 'rectangle' || shape.shapeType === 'rounded-rect') && <CornerPanel element={shape} />}
 
       {shape.shapeType === 'rectangle' && (
         <Card title="Wavy edge" hint="A rectangle with one side drawn as a wave — the tarpapel look without a picture.">

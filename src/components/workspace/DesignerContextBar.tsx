@@ -6,9 +6,11 @@ import { WordArtActionBar } from '../canvas/WordArtActionBar';
 import { useCollageSelection } from '../../hooks/useCollageSelection';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import type { ImageElement, ShapeElement, TableElement, QRElement } from '../../types/publisher';
+import { canSwapPictures, pictureContents } from '../../utils/swapPictureContents';
 import { TABLE_THEMES } from '../../constants/tableThemes';
 import {
   revealDrawerCard,
+  CORNERS_CARD,
   SHAPE_EFFECTS_CARD,
   STICKER_BACKGROUND_CARD,
   STICKER_CARD,
@@ -46,6 +48,7 @@ import {
   Rows3,
   Columns3,
   QrCode,
+  ArrowLeftRight,
 } from 'lucide-react';
 
 
@@ -75,6 +78,7 @@ export const DesignerContextBar: React.FC = () => {
     duplicateSelectedElements,
     deleteSelectedElements,
     toggleElementLock,
+    swapPictureContents,
   } = usePublisher();
 
   const replaceInputRef = useRef<HTMLInputElement>(null);
@@ -116,6 +120,18 @@ export const DesignerContextBar: React.FC = () => {
   const isSingleSticker = isSingleImage && isStickerImage(primary as ImageElement);
   const isPicturePanelImage = isSingleImage && !isSingleSticker;
   const isImageBatch = selectedElements.length >= 2 && selectedElements.every((el) => el.type === 'image');
+  /**
+   * Exactly two pictures, both swappable — the only shape "swap" means anything for.
+   *
+   * Three is not offered rather than offered-and-partial: a button that silently ignores the third picture is
+   * worse than no button. Two pictures *and nothing else*: a picture and a sticker have different models (a
+   * sticker carries a finish, a glow and outlines) and swapping a photograph into that frame would paint it with
+   * a puffy border, so the pair is pictures only.
+   */
+  const swapPair =
+    selectedElements.length === 2 && canSwapPictures(selectedElements as ImageElement[])
+      ? (selectedElements as ImageElement[])
+      : null;
   const openPicturePanel = () => requestStudioPanel('edit');
   const hasMulti = selectedElements.length >= 2;
   const allShapes = hasMulti && selectedElements.every((el) => el.type === 'shape');
@@ -164,6 +180,7 @@ export const DesignerContextBar: React.FC = () => {
     revealDrawerCard(card);
   };
   const openShapeEffects = () => openDrawerEffects(SHAPE_EFFECTS_CARD);
+  const openCorners = () => openDrawerEffects(CORNERS_CARD);
   const openTextEffects = () => openDrawerEffects(TEXT_EFFECTS_CARD);
   /** A sticker's controls are one panel, so its button lands on the panel's first card rather than on an "Effects" one. */
   const openStickerPanel = () => openDrawerEffects(STICKER_CARD);
@@ -198,6 +215,31 @@ export const DesignerContextBar: React.FC = () => {
       else openInspector();
     } finally {
       setRemovingBg(false);
+    }
+  };
+
+  /**
+   * Show the swap without doing it.
+   *
+   * The page paints each picture from `element.src`, so the preview is exactly the two `src` attributes the
+   * commit would write — swapped in the DOM, then written back. The truth lives in the saved values rather than
+   * in the document, so an interrupted hover (a re-render, a pointer lost off the bar) cannot leave a half-swap
+   * behind: the next render puts the real values back regardless.
+   */
+  const previewSwap = (pair: ImageElement[], on: boolean) => {
+    const [a, b] = pair;
+    const nodes: Array<[ImageElement, string | undefined]> = [
+      [a, on ? b.src : a.src],
+      [b, on ? a.src : b.src],
+    ];
+    for (const [element, src] of nodes) {
+      const img = document
+        .getElementById(`element-${element.id}`)
+        ?.querySelector('img');
+      if (img && src) img.src = src;
+      // `alt` travels with the picture, so the preview describes the right picture too.
+      const contents = on ? pictureContents(element === a ? b : a) : pictureContents(element);
+      if (img && contents.alt !== undefined) img.alt = contents.alt;
     }
   };
 
@@ -326,13 +368,19 @@ export const DesignerContextBar: React.FC = () => {
           >
             Outline +
           </button>
+          {/*
+            Corners used to be `Round +`: +4 px on a `cornerRadius` nobody could see, and nothing at all on a shape
+            whose `adjustValue` the yellow handle had already taken over. It opens the drawer's Corners card now —
+            the same card the drawer shows, with the styles, the per-corner mode and a slider whose number is the
+            handle's number.
+          */}
           <button
             type="button"
-            onClick={() => updateElement(primary.id, { cornerRadius: Math.min(40, ((primary as ShapeElement).cornerRadius || 0) + 4) })}
+            onClick={openCorners}
             className={labeledBtn()}
-            title={`Round corners (current: ${(primary as ShapeElement).cornerRadius || 0})`}
+            title="Corners — styles, radius and per-corner control"
           >
-            Round +
+            Corners
           </button>
           <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
         </>
@@ -354,7 +402,7 @@ export const DesignerContextBar: React.FC = () => {
           <button type="button" onClick={removeRow} disabled={table.rows <= 1} className={iconBtn()} title="Remove last row"><Rows3 size={15}/><Minus size={10}/></button>
           <button type="button" onClick={addColumn} className={iconBtn()} title="Add column"><Columns3 size={15}/><Plus size={10}/></button>
           <button type="button" onClick={removeColumn} disabled={table.cols <= 1} className={iconBtn()} title="Remove last column"><Columns3 size={15}/><Minus size={10}/></button>
-          <button type="button" onClick={() => patchTable({ themeId: nextTheme.id, headerBg: nextTheme.headerBg, headerColor: nextTheme.headerColor, cellBg: nextTheme.cellBg, altRowBg: nextTheme.altRowBg, cellColor: nextTheme.cellColor, borderColor: nextTheme.borderColor, borderWidth: nextTheme.borderWidth, bandedRows: true, showHeaderRow: true })} className={labeledBtn()} title="Cycle table theme">Theme: {nextTheme.name}</button>
+          <button type="button" onClick={() => patchTable({ themeLinks: {}, themeId: nextTheme.id, headerBg: nextTheme.headerBg, headerColor: nextTheme.headerColor, cellBg: nextTheme.cellBg, altRowBg: nextTheme.altRowBg, cellColor: nextTheme.cellColor, borderColor: nextTheme.borderColor, borderWidth: nextTheme.borderWidth, bandedRows: true, showHeaderRow: true })} className={labeledBtn()} title="Cycle table theme">Theme: {nextTheme.name}</button>
           <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
         </>;
       })()}
@@ -372,6 +420,28 @@ export const DesignerContextBar: React.FC = () => {
           <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
         </>;
       })()}
+
+      {/*
+        Swap two pictures' contents.
+        Placed with the other multi-select actions, and only for a pair — see `swapPair`.
+        Hovering previews the exchange on the page itself (two `src` attributes written straight to the DOM and
+        put back on leave), because the only real question this button raises is "which one is A and which is
+        B?", and the answer is easier to see than to read. Nothing touches the project until the press.
+      */}
+      {swapPair && (
+        <button
+          type="button"
+          onClick={() => swapPictureContents(swapPair[0].id, swapPair[1].id)}
+          onPointerEnter={() => previewSwap(swapPair, true)}
+          onPointerLeave={() => previewSwap(swapPair, false)}
+          onBlur={() => previewSwap(swapPair, false)}
+          className={labeledBtn(false)}
+          title="Swap the two pictures — each keeps its own frame, crop and effects"
+        >
+          <ArrowLeftRight size={14} />
+          <span>Swap pictures</span>
+        </button>
+      )}
 
       {/* Multi-select Align / Group / Boolean */}
       {hasMulti && (

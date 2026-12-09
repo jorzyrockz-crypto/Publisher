@@ -4,9 +4,12 @@ import { ElementRenderer } from './ElementRenderer';
 import { ContextMenu, type ContextMenuState, type MenuItem } from './CanvasContextMenu';
 import { SelectionBox } from './SelectionBox';
 import { calculateSnap } from '../../utils/snapping';
+import { beginGuideGesture } from '../../utils/guideGesture';
+import { isOverRuler, type GuideSnapInput } from '../../utils/guideSnap';
 import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
 import { computeTarpapelMetrics, computeTarpapelSheetGeometry } from '../../utils/printUtils';
-import { pxPerInchFor, PAPER_PX_PER_INCH } from '../../utils/printSize';
+import { pxPerInchFor } from '../../utils/printSize';
+import { gridStepFor } from '../../utils/gridStep';
 import { resizeTextBox } from '../../utils/textResize';
 import { unionBounds } from '../../utils/selectionBounds';
 import { collectDragStartPositions } from '../../utils/dragSelection';
@@ -19,8 +22,9 @@ import { dragOrClick } from '../../utils/pointerIntent';
 import { rememberCaretPoint } from '../../utils/textCaret';
 import { CANVAS_CHROME, chrome, chromeScale, paperPx } from '../../constants/canvasChrome';
 import { imageFit, imageHasFrame, imageMaskClip, panFromDrag, panRoom } from '../../utils/imageFrame';
+import { radiusFromAdjustValue } from '../../utils/cornerShape';
 import { useImageAspect } from '../../hooks/useImageAspect';
-import { PublisherElement, Page, ConnectorElement, ImageElement } from '../../types/publisher';
+import { PublisherElement, Page, ConnectorElement, ImageElement, PageGuide } from '../../types/publisher';
 import {
   AlignCenter,
   ArrowDownToLine,
@@ -53,11 +57,199 @@ interface PageCanvasProps {
   pageIndex?: number;
   cursorX?: number;
   cursorY?: number;
+  /** The guide currently being pulled out of a ruler, painted but not yet in the document. */
+  guideDraft?: { orientation: 'horizontal' | 'vertical'; position: number; outside: boolean } | null;
+  /** Lets the canvas hand a dragged guide's position back, so the ruler can keep showing it. */
+  onGuideDraftChange?: (
+    guide: { orientation: 'horizontal' | 'vertical'; position: number; outside: boolean } | null
+  ) => void;
 }
+
+/**
+ * One guide: a hairline you can see, inside a band you can grab, and a thing you can select.
+ *
+ * Two bugs were fixed in this markup. It was a `1px` box inside the page's `transform: scale(...)`, so it
+ * measured one *design* pixel — invisible at 25 % zoom, a 2 px slab at 200 %; the line is now `chrome(1, zoom)`.
+ * And the element *was* the hairline, so the hit target was 1 px against 8–10 px selection handles; it is now
+ * an 11 screen-px invisible band with the hairline drawn inside it.
+ *
+ * Deleting is deliberately *not* double-click. A double-click on a 1 px line is far too easy to trigger while
+ * aiming at it, and it was the only way to remove one. Now a guide can be selected (click it, or `Tab` to it)
+ * and removed with `Delete`/`Backspace`, dragged back onto a ruler, or cleared in bulk from Overlays.
+ */
+/** Exported so the guide checks can drive the real component, not a stand-in. */
+export const GuideLine: React.FC<{
+  guide: PageGuide;
+  zoom: number;
+  pageWidth: number;
+  pageHeight: number;
+  selected: boolean;
+  /** Page px → screen px threshold needs the zoom; the position maths uses the surface rect. */
+  surfaceRef: React.RefObject<HTMLDivElement | null>;
+  snap: () => Omit<GuideSnapInput, 'raw' | 'pageSize' | 'zoom' | 'orientation' | 'shift' | 'alt'>;
+  onMove: (id: string, position: number, options?: { transient?: boolean }) => void;
+  onRemove: (id: string) => void;
+  onSelect: (id: string | null) => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+  onDragCancel: () => void;
+}> = ({
+  guide,
+  zoom,
+  pageWidth,
+  pageHeight,
+  selected,
+  surfaceRef,
+  snap,
+  onMove,
+  onRemove,
+  onSelect,
+  onDragStart,
+  onDragEnd,
+  onDragCancel,
+}) => {
+  const [dragging, setDragging] = React.useState(false);
+  const [outside, setOutside] = React.useState(false);
+  const horizontal = guide.orientation === 'horizontal';
+  const GRAB = 11;
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    event.preventDefault();
+    onSelect(guide.id);
+
+    const surface = surfaceRef.current;
+    if (!surface) return;
+    const rect = surface.getBoundingClientRect();
+    const axisSize = horizontal ? pageHeight : pageWidth;
+    // `rect` is already scaled, so dividing by the page's own extent converts screen px to page px.
+    const scale = (horizontal ? rect.height : rect.width) / Math.max(1, axisSize);
+    const start = guide.position;
+
+    // The move is *transient* from the first frame, so the drag never writes history; `endInteraction`
+    // closes one undo step on release and `cancelInteraction` throws the whole thing away on Escape.
+    onDragStart();
+    setDragging(true);
+
+    beginGuideGesture(event.nativeEvent, {
+      orientation: guide.orientation,
+      zoom,
+      pageSize: axisSize,
+      pagePositionAt: (e) => {
+        // The rect is read once at press time; the paper does not move under a drag, and re-reading it per
+        // move would cost a layout flush per frame.
+        return (horizontal ? e.clientY - rect.top : e.clientX - rect.left) / (scale || 1);
+      },
+      // The cancel zone is the ruler, not the sheet's edge: dragging a guide back onto a ruler deletes it,
+      // and a guide is otherwise free to sit on the pasteboard.
+      isOutsidePage: (e) => isOverRuler(e.clientX, e.clientY, 0),
+      snap,
+      onDraft: (position, isOutside) => {
+        setOutside(isOutside);
+        if (position !== null) onMove(guide.id, position, { transient: true });
+      },
+      onCommit: (position) => {
+        onMove(guide.id, position, { transient: true });
+        setDragging(false);
+        setOutside(false);
+        onDragEnd();
+      },
+      onOutside: () => {
+        // Released back on a ruler: the guide is deleted, and the whole thing is one undo step. The
+        // snapshot taken by `beginInteraction` still holds the guide at `start`, so the delete's undo
+        // restores it where it was picked up without any extra write here.
+        setDragging(false);
+        setOutside(false);
+        onDragEnd();
+        onRemove(guide.id);
+      },
+      onCancel: () => {
+        // Escape: back to where it started, and no history entry — `cancelInteraction` restores the
+        // snapshot without recording a step.
+        setDragging(false);
+        setOutside(false);
+        onMove(guide.id, start, { transient: true });
+        onDragCancel();
+      },
+    });
+  };
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      event.stopPropagation();
+      onRemove(guide.id);
+    }
+    if (event.key === 'Escape') onSelect(null);
+  };
+
+  const thickness = chrome(1, zoom);
+  const band = chrome(GRAB, zoom);
+  const offset = `calc(${band} / -2)`;
+  const danger = outside;
+  const color = danger ? '#ef4444' : selected ? '#4f46e5' : '#06b6d4';
+
+  return (
+    <div
+      data-guide-id={guide.id}
+      data-guide-orientation={guide.orientation}
+      data-guide-selected={selected ? 'true' : undefined}
+      data-guide-outside={danger ? 'true' : undefined}
+      tabIndex={0}
+      role="separator"
+      aria-orientation={horizontal ? 'horizontal' : 'vertical'}
+      aria-label={`${horizontal ? 'Horizontal' : 'Vertical'} guide at ${Math.round(guide.position)} px`}
+      className={`absolute no-print group z-40 outline-none ${
+        horizontal ? 'w-full' : 'h-full'
+      } ${horizontal ? 'cursor-ns-resize' : 'cursor-ew-resize'}`}
+      style={{
+        top: horizontal ? guide.position : 0,
+        left: horizontal ? 0 : guide.position,
+        ...(horizontal
+          ? { height: band, marginTop: offset, width: '100%' }
+          : { width: band, marginLeft: offset, height: '100%' }),
+        background: dragging || selected ? 'rgba(6,182,212,0.16)' : 'transparent',
+        opacity: danger ? 0.55 : 1,
+        touchAction: 'none',
+      }}
+      title={`${Math.round(guide.position)} px · drag to move, drag onto a ruler or press Delete to remove`}
+      onPointerDown={onPointerDown}
+      onKeyDown={onKeyDown}
+      onFocus={() => onSelect(guide.id)}
+    >
+      <div
+        data-guide-line="true"
+        className="absolute"
+        style={{
+          backgroundColor: color,
+          ...(horizontal
+            ? { left: 0, right: 0, top: `calc(50% - ${thickness} / 2)`, height: thickness }
+            : { top: 0, bottom: 0, left: `calc(50% - ${thickness} / 2)`, width: thickness }),
+        }}
+      />
+      {/* The readout is shown on hover AND while dragging, which is when you need the number. */}
+      <div
+        data-guide-readout="true"
+        className={`absolute text-white text-[9px] px-1 py-0.5 rounded shadow pointer-events-none whitespace-nowrap ${
+          dragging || selected ? 'block' : 'hidden group-hover:block'
+        }`}
+        style={{
+          backgroundColor: color,
+          ...(horizontal ? { top: '100%', left: 4 } : { left: '100%', top: 4 }),
+        }}
+      >
+        {Math.round(guide.position)}px
+      </div>
+    </div>
+  );
+};
 
 export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
   page,
   pageIndex,
+  guideDraft,
+  onGuideDraftChange,
 }) => {
   const {
     project,
@@ -86,6 +278,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     updateElementsBatch,
     beginInteraction,
     endInteraction,
+    cancelInteraction,
     deleteSelectedElements,
     duplicateSelectedElements,
     copySelectedElements,
@@ -101,6 +294,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     undo,
     redo,
     removeGuide,
+    moveGuide,
     fillPlaceholderFromImageElement,
     openCollageEditor,
     openCollageControl,
@@ -136,11 +330,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
    * ruler does — half an inch on paper, six on a banner (where an inch is a smudge across a room) — so the
    * lines on screen are the lines a drag lands on.
    */
-  const gridStep = (() => {
-    const perInch = pxPerInchFor(targetPage);
-    const isBanner = perInch < PAPER_PX_PER_INCH;
-    return Math.max(8, Math.round((isBanner ? 6 : 0.5) * perInch));
-  })();
+  const gridStep = gridStepFor(targetPage);
   const targetPageIndex = pageIndex !== undefined ? pageIndex : project.activePageIndex;
   const isActivePage = targetPageIndex === project.activePageIndex;
 
@@ -159,6 +349,49 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
   const isFast = fidelity === 'fast';
 
   const canvasRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Which guide is selected, if any — the thing `Delete` acts on.
+   *
+   * Local, not document state: selection is a view concern, and putting it in the project would make
+   * selecting a hairline an undoable document change. It is cleared whenever the page changes, because a
+   * guide id from the previous page means nothing here.
+   */
+  const [selectedGuideId, setSelectedGuideId] = React.useState<string | null>(null);
+
+  /**
+   * What a guide may snap to, in priority order — read fresh on every move so a toggle flipped mid-drag
+   * takes effect without restarting the gesture.
+   *
+   * Centre and margins always apply (margins only while they are being shown, because a guide snapping to a
+   * line the user cannot see is a mystery); other guides only while `snapToGuides` is on; the grid only while
+   * `snapToGrid` is on, matching the element snap exactly.
+   */
+  const guideSnapFor = React.useCallback(
+    (guide: PageGuide) => {
+      const vertical = guide.orientation === 'vertical';
+      const size = vertical ? targetPage.width : targetPage.height;
+      const others = (targetPage.guides ?? [])
+        .filter((g) => g.id !== guide.id && g.orientation === guide.orientation)
+        .map((g) => g.position);
+      // Margins are always painted on the page (the dashed boundary), so they are always a snap target.
+      // A guide snapping to a line nobody can see would be a mystery, which is the only case that would
+      // warrant a toggle — and there isn't one.
+      const marginLines = vertical
+        ? [targetPage.margins.left, size - targetPage.margins.right]
+        : [targetPage.margins.top, size - targetPage.margins.bottom];
+      // Shift's clean increments: a tenth of an inch on paper. A tarpapel counts sheets rather than
+      // length, so there is no inch scale to snap to and the module falls back to whole 10 px.
+      const isTarpapel = Boolean(printSettings?.tarpapelCols && printSettings.tarpapelCols > 1);
+      return {
+        otherGuides: snapToGuides ? others : [],
+        margins: marginLines,
+        gridStep: snapToGrid ? gridStep : null,
+        pxPerInch: isTarpapel ? undefined : pxPerInchFor(targetPage),
+      };
+    },
+    [targetPage, snapToGuides, snapToGrid, gridStep, printSettings]
+  );
 
   /**
    * Where the dragged elements currently *look* like they are.
@@ -1259,25 +1492,39 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       {/* User Guides */}
       {guidesVisible &&
         targetPage.guides?.map((guide) => (
-          <div
+          <GuideLine
             key={guide.id}
-            className={`absolute no-print z-40 group ${
-              guide.orientation === 'horizontal'
-                ? 'w-full h-[1px] border-b border-cyan-500 cursor-row-resize'
-                : 'h-full w-[1px] border-r border-cyan-500 cursor-col-resize'
-            }`}
-            style={{
-              top: guide.orientation === 'horizontal' ? `${guide.position}px` : 0,
-              left: guide.orientation === 'vertical' ? `${guide.position}px` : 0,
-            }}
-            title="Double-click to remove guide"
-            onDoubleClick={() => removeGuide(guide.id)}
-          >
-            <div className="hidden group-hover:block absolute bg-cyan-600 text-white text-[9px] px-1 py-0.5 rounded shadow pointer-events-none">
-              {guide.position}px
-            </div>
-          </div>
+            guide={guide}
+            zoom={zoom}
+            pageWidth={targetPage.width}
+            pageHeight={targetPage.height}
+            selected={selectedGuideId === guide.id}
+            surfaceRef={canvasRef}
+            snap={() => guideSnapFor(guide)}
+            onMove={moveGuide}
+            onRemove={removeGuide}
+            onSelect={setSelectedGuideId}
+            onDragStart={beginInteraction}
+            onDragEnd={endInteraction}
+            onDragCancel={cancelInteraction}
+          />
         ))}
+
+      {/* The guide being pulled out of a ruler right now — painted, not yet in the document. */}
+      {guidesVisible && guideDraft && (
+        <div
+          data-guide-draft={guideDraft.orientation}
+          data-guide-outside={guideDraft.outside ? 'true' : undefined}
+          className="absolute no-print pointer-events-none z-40"
+          style={{
+            backgroundColor: guideDraft.outside ? '#ef4444' : '#06b6d4',
+            opacity: guideDraft.outside ? 0.4 : 0.75,
+            ...(guideDraft.orientation === 'horizontal'
+              ? { left: 0, width: '100%', top: guideDraft.position, height: chrome(1, zoom) }
+              : { top: 0, height: '100%', left: guideDraft.position, width: chrome(1, zoom) }),
+          }}
+        />
+      )}
 
       {/* Live Tarpapel Tile Grid Overlay on Canvas */}
       {tarpapelOverlayVisible && (() => {
@@ -1816,9 +2063,32 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                 onRotate={(nrot) =>
                   updateElement(element.id, { rotation: nrot }, { transient: true })
                 }
-                onAdjustShape={(adjustValue) =>
-                  updateElement(element.id, { adjustValue })
-                }
+                onAdjustShape={(adjustValue) => {
+                  /*
+                   * For a rounded rectangle the yellow handle *is* the corner radius: the handle writes a fraction
+                   * of half the short side and the Corners panel writes pixels, so the two have to be one number.
+                   * Without this the handle moved the picture and the slider did not notice, which made two
+                   * sources of truth for one corner. `cornerShape` follows too, so a shape that has been given a
+                   * style keeps the style it was given.
+                   */
+                  if (element.type !== 'shape' || element.shapeType !== 'rounded-rect') {
+                    updateElement(element.id, { adjustValue });
+                    return;
+                  }
+                  const radius = radiusFromAdjustValue(adjustValue, element.width, element.height);
+                  updateElement(element.id, {
+                    adjustValue,
+                    cornerRadius: radius,
+                    ...(element.cornerShape
+                      ? {
+                          cornerShape: {
+                            ...element.cornerShape,
+                            radii: [radius, radius, radius, radius] as [number, number, number, number],
+                          },
+                        }
+                      : {}),
+                  });
+                }}
               />
             )}
 

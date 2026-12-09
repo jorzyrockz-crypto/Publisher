@@ -7,6 +7,7 @@ import { useImageAspect } from '../../hooks/useImageAspect';
 import { removeImageBackground } from '../../utils/bgRemoval';
 import { DrawerCard as Card } from './DrawerCard';
 import { drawerChip as CHIP } from '../../constants/drawerStyles';
+import { CornerPanel } from './CornerPanel';
 import type { BorderArtStyle, ImageElement } from '../../types/publisher';
 
 /**
@@ -192,6 +193,13 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
           </button>
         </div>
       </Card>
+
+      {/*
+        Corners sit above Crop to shape, because a frame's corners are a property of the frame and a polygon crop
+        replaces the frame's outline entirely. They are the same card the shape drawer shows — one control, two
+        kinds of element — and the card itself explains the polygon case rather than this one hiding it.
+      */}
+      <CornerPanel element={image} />
 
       <Card title="Crop to shape">
         <div className="grid grid-cols-4 gap-1">

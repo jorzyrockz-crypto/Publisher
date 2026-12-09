@@ -130,6 +130,14 @@ export const ROLE_LABELS: Record<
  */
 export type ColourControlRequest =
   | { kind: 'page-fill'; label: string }
+  /**
+   * The ink a page's seamless pattern is drawn in.
+   *
+   * It is a role of its own and not `page-fill` because it writes a different field — `backgroundPattern.color`,
+   * not `backgroundColor` — and a panel that showed the page fill under the name "Pattern ink" would have looked
+   * live and painted nothing. The same lesson as the shape's `patternInk`.
+   */
+  | { kind: 'page-pattern-ink'; label: string }
   | { kind: 'shape'; label: string; elementId: string; role: ShapeColourRole }
   | { kind: 'text'; label: string; elementId: string; role: TextColourRole }
   | { kind: 'wordart'; label: string; elementId: string; key: WordArtColourKey }

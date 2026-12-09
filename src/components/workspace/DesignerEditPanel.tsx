@@ -65,6 +65,9 @@ const TextEffectsPanel = React.lazy(() =>
 const TablePanel = React.lazy(() => import('./TablePanel').then((m) => ({ default: m.TablePanel })));
 const QrPanel = React.lazy(() => import('./QrPanel').then((m) => ({ default: m.QrPanel })));
 const ShapePanel = React.lazy(() => import('./ShapePanel').then((m) => ({ default: m.ShapePanel })));
+const PagePatternCard = React.lazy(() =>
+  import('./PagePatternCard').then((m) => ({ default: m.PagePatternCard }))
+);
 const StickerPanel = React.lazy(() => import('./StickerPanel').then((m) => ({ default: m.StickerPanel })));
 const BatchPicturePanel = React.lazy(() =>
   import('./BatchPicturePanel').then((m) => ({ default: m.BatchPicturePanel }))
@@ -326,6 +329,11 @@ export const DesignerEditPanel: React.FC = () => {
           </div>
         </div>
       </Group>
+
+      {/* A pattern is the page fill, textured — so it sits directly under it, not four groups further down. */}
+      <React.Suspense fallback={null}>
+        <PagePatternCard />
+      </React.Suspense>
 
       <Group
         title="Master page"

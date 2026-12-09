@@ -27,7 +27,11 @@ export const DisplayPopover: React.FC = () => {
     tarpapelOverlayVisible,
     setTarpapelOverlayVisible,
     printSettings,
+    activePage,
+    clearGuides,
   } = usePublisher();
+
+  const guideCount = activePage?.guides?.length ?? 0;
 
   const overlays = [
     {
@@ -65,6 +69,22 @@ export const DisplayPopover: React.FC = () => {
       triggerIcon={<Eye size={12} />}
       badge={overlays.filter((overlay) => overlay.active).length}
       items={overlays.map((overlay) => ({ ...overlay, kind: 'switch' as const }))}
+      /*
+       * Clearing guides was impossible in bulk — the only route was double-clicking each one. It sits
+       * beside the visibility switch and only appears when there is something to clear, so the panel
+       * does not offer an action that would do nothing.
+       */
+      footer={
+        guideCount > 0
+          ? [
+              {
+                key: 'clear-guides',
+                label: `Clear ${guideCount} guide${guideCount === 1 ? '' : 's'}`,
+                onSelect: clearGuides,
+              },
+            ]
+          : undefined
+      }
     />
   );
 };

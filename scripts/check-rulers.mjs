@@ -371,7 +371,14 @@ check(
   `${measuredZero?.left} vs ${ORIGIN_X}`
 );
 
-// uiScale: rects are visual px, contents are layout px. The old guide maths divided by the scale.
+/*
+ * Guides are placed by DRAGGING now, not by clicking.
+ *
+ * `pointerdown` starts the gesture and `mouseup` commits it, so a bare click places nothing (Photoshop's
+ * rule, chosen deliberately). These helpers therefore dispatch a press, a move and a release, and read
+ * the position the release committed. The coordinate maths being asserted is unchanged — this is the
+ * same regression (multiply by 1/uiScale, do not divide), carried through the gesture that now exists.
+ */
 const clickAt = async (clientX, axis = 'horizontal', props = {}) => {
   let dropped = null;
   await renderRuler({ ...props, onAddGuide: (pos) => { dropped = pos; } });
@@ -383,8 +390,19 @@ const clickAt = async (clientX, axis = 'horizontal', props = {}) => {
   win.Element.prototype.getBoundingClientRect = function () {
     return { ...rect, right: rect.left + rect.width, bottom: rect.top + rect.height, x: rect.left, y: rect.top, toJSON() {} };
   };
-  const evt = new win.MouseEvent('mousedown', { bubbles: true, clientX, clientY: clientX });
-  await act(async () => { track.dispatchEvent(evt); });
+  const down = new win.MouseEvent('mousedown', { bubbles: true, clientX, clientY: clientX });
+  await act(async () => { track.dispatchEvent(down); });
+  // Clear the 2 px start threshold, then come back to the point under test and release there: the drag
+  // is what commits, and what it commits is the RELEASE position.
+  await act(async () => {
+    win.dispatchEvent(new win.MouseEvent('mousemove', { bubbles: true, clientX: clientX + 4, clientY: clientX + 4 }));
+  });
+  await act(async () => {
+    win.dispatchEvent(new win.MouseEvent('mousemove', { bubbles: true, clientX, clientY: clientX }));
+  });
+  await act(async () => {
+    win.dispatchEvent(new win.MouseEvent('mouseup', { bubbles: true, clientX, clientY: clientX }));
+  });
   win.Element.prototype.getBoundingClientRect = saved;
   return dropped;
 };

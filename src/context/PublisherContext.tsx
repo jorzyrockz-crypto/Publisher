@@ -16,6 +16,16 @@ import { projectBaseName } from '../utils/projectFile';
 import { requestDrawerClose } from '../utils/uiEvents';
 import { ARTBOARD_GAP } from '../constants/artboard';
 import { tidyArtboards } from '../utils/artboardLayout';
+import { canSwapPictures, swapPicturePatches } from '../utils/swapPictureContents';
+import {
+  withLink,
+  withoutLink,
+  themedFieldPatch,
+  THEME_FIELDS,
+  THEME_ROLES,
+  type ThemeRole,
+  type ThemeField,
+} from '../utils/themeLinks';
 import type { Insets } from '../utils/canvasInsets';
 import { fillScaleFor, fitScaleFor, measureUsableViewport, FIT_CAP, FIT_PAD } from '../utils/canvasFit';
 import { liveUiScale } from '../utils/uiScale';
@@ -370,9 +380,30 @@ export interface PublisherContextType {
   setPageOrientation: (orientation: 'portrait' | 'landscape') => void;
   updatePagePosition: (pageIndex: number, x: number, y: number) => void;
   setPageMargins: (margins: PageMargins) => void;
-  setPageBackgroundColor: (color: string) => void;
+  setPageBackgroundColor: (color: string, role?: ThemeRole) => void;
   setPageBackgroundGradient: (gradient: PageBackgroundGradient | undefined) => void;
-  setPageBackgroundPattern: (pattern: PageBackgroundPattern | undefined) => void;
+  /**
+   * The page's fill and its gradient, in **one** commit.
+   *
+   * A curated gradient is one choice that happens to be two fields — a two-stop gradient *is* the page's ground, and
+   * a solid fill is the page's ground with no gradient. Writing them through two calls (`setPageBackgroundGradient`
+   * then `setPageBackgroundColor`) would put two entries in the history for one press, so undoing a gradient would
+   * step back to a half-applied page: the colours of the gradient with the fill of the preset. This is the one call
+   * that keeps the pair together, and it is why the palette gets a writer of its own rather than reusing two.
+   *
+   * `role` follows the same rule as `setPageBackgroundColor`: a Theme swatch links the fill, anything else unlinks it.
+   * Either way both fields are written, because a curated pick has decided about both.
+   */
+  applyPageFill: (fill: { color?: string; gradient?: PageBackgroundGradient | undefined }, role?: ThemeRole) => void;
+  /**
+   * Write the page's pattern. `role` is a colour pick's theme role (a link); `keepLink` says "this edit is not about
+   * the colour" — see the implementation for the three callers and why they differ.
+   */
+  setPageBackgroundPattern: (
+    pattern: PageBackgroundPattern | undefined,
+    role?: ThemeRole,
+    options?: { keepLink?: boolean }
+  ) => void;
   applyPageBackdrop: (backdrop: {
     backgroundColor: string;
     backgroundGradient?: PageBackgroundGradient;
@@ -418,14 +449,32 @@ export interface PublisherContextType {
 
   // Guides
   addGuide: (orientation: 'horizontal' | 'vertical', position: number) => void;
+  /**
+   * Move an existing guide.
+   *
+   * `transient` is what makes a guide drag one history step instead of sixty: the drag writes the
+   * position on every frame without touching history, and the release commits through
+   * `endInteraction`, exactly as element dragging does.
+   */
+  moveGuide: (id: string, position: number, options?: { transient?: boolean }) => void;
+  /** Remove every guide on the current page, in one undo step. */
+  clearGuides: () => void;
   removeGuide: (id: string) => void;
 
   // Element actions
   addElement: (element: PublisherElement) => void;
   addElementsBatch: (elements: PublisherElement[]) => void;
+  /**
+   * Write fields on one element.
+   *
+   * `themeRole` and `themeField` are how a colour pick records where it came from: pass both and the field is
+   * *linked* to that scheme role, so a scheme switch recolours it; pass neither and the write is simply a write.
+   * They travel in the patch rather than as a fourth argument because a pick and the width that makes it visible
+   * (a stroke colour brings a stroke) must stay one write, and therefore one Undo step.
+   */
   updateElement: (
     id: string,
-    updates: Partial<PublisherElement>,
+    updates: Partial<PublisherElement> & { themeRole?: ThemeRole; themeField?: ThemeField },
     options?: { transient?: boolean }
   ) => void;
   updateElementsBatch: (
@@ -434,6 +483,22 @@ export interface PublisherContextType {
   ) => void;
   beginInteraction: () => void;
   endInteraction: () => void;
+  /**
+   * Abandon an interaction: restore the snapshot taken by `beginInteraction` and push nothing onto history.
+   *
+   * The difference from `endInteraction` is the whole reason this exists. `endInteraction` *keeps* whatever
+   * the drag wrote and records one undo step; a cancelled gesture must leave the document exactly as it was
+   * and leave history untouched, or Escape becomes a second way to make an undo entry.
+   */
+  cancelInteraction: () => void;
+  /**
+   * Trade the two pictures' contents: each one's image, description and pre-cut-out copy move into the other's
+   * frame, and every framing decision (size, crop, filters, border) stays where it is.
+   *
+   * One batch write, so it is one undo step, and its own inverse — pressing it twice is the same as not
+   * pressing it. Refuses anything that is not exactly two swappable pictures.
+   */
+  swapPictureContents: (idA: string, idB: string) => void;
   updateSelectedElements: (updates: Partial<PublisherElement>) => void;
   deleteSelectedElements: () => void;
   duplicateSelectedElements: () => void;
@@ -1117,6 +1182,12 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const beginInteraction = useCallback(() => {
     interactionSnapshotRef.current = projectRef.current;
+  }, []);
+
+  const cancelInteraction = useCallback(() => {
+    const snap = interactionSnapshotRef.current;
+    interactionSnapshotRef.current = null;
+    if (snap) setProjectState(snap);
   }, []);
 
   const endInteraction = useCallback(() => {
@@ -1821,21 +1892,58 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [project, commitProject]
   );
 
+  /**
+   * The page fill, and whether it follows the theme.
+   *
+   * `role` is set only when the colour came from the Theme group; passing it links the page's fill, and omitting
+   * it unlinks. Either way the hex is written, so the renderer and the exporter are unchanged.
+   */
   const setPageBackgroundColor = useCallback(
-    (backgroundColor: string) => {
+    (backgroundColor: string, role?: ThemeRole) => {
       const newPages = project.pages.map((pg, idx) =>
-        idx === project.activePageIndex ? { ...pg, backgroundColor } : pg
+        idx === project.activePageIndex
+          ? {
+              ...pg,
+              backgroundColor,
+              themeLinks: role
+                ? withLink(pg.themeLinks as never, 'pageBackground' as ThemeField, role)
+                : withoutLink(pg.themeLinks as never, 'pageBackground' as ThemeField),
+            }
+          : pg
       );
       commitProject({ ...project, pages: newPages });
     },
     [project, commitProject]
   );
 
+  /**
+   * The page's pattern, and where its ink came from.
+   *
+   * Three callers write this and they mean three different things by it, which is why the third argument exists:
+   *
+   *   · a colour pick from the drawer passes the `role` it came with — a Theme swatch links the ink, anything else
+   *     (`role` undefined) unlinks it, and a colour is the one edit that can change where the ink comes from;
+   *   · the pattern card's own controls — a tile, a slider, `Match theme` — pass `keepLink`, because changing the
+   *     tile or the size says nothing about the colour and must not quietly unlink it;
+   *   · Clear passes neither: a page with no pattern has no ink to follow, so the link goes with it.
+   *
+   * Without the distinction, nudging the strength slider on a themed pattern would have turned it bespoke, or a
+   * hex typed into the drawer would have left it following a scheme it no longer matched.
+   */
   const setPageBackgroundPattern = useCallback(
-    (backgroundPattern: PageBackgroundPattern | undefined) => {
-      const newPages = project.pages.map((pg, idx) =>
-        idx === project.activePageIndex ? { ...pg, backgroundPattern } : pg
-      );
+    (backgroundPattern: PageBackgroundPattern | undefined, role?: ThemeRole, options?: { keepLink?: boolean }) => {
+      const newPages = project.pages.map((pg, idx) => {
+        if (idx !== project.activePageIndex) return pg;
+        const links =
+          backgroundPattern === undefined
+            ? withoutLink(pg.themeLinks as never, 'patternColor' as ThemeField)
+            : role !== undefined
+              ? withLink(pg.themeLinks as never, 'patternColor' as ThemeField, role)
+              : options?.keepLink
+                ? pg.themeLinks
+                : withoutLink(pg.themeLinks as never, 'patternColor' as ThemeField);
+        return { ...pg, backgroundPattern, themeLinks: links };
+      });
       commitProject({ ...project, pages: newPages });
     },
     [project, commitProject]
@@ -1846,6 +1954,28 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const newPages = project.pages.map((pg, idx) =>
         idx === project.activePageIndex ? { ...pg, backgroundGradient } : pg
       );
+      commitProject({ ...project, pages: newPages });
+    },
+    [project, commitProject]
+  );
+
+  /**
+   * The page's fill and gradient together — see `applyPageFill` in the context type.
+   *
+   * `gradient` is written whether or not it is `undefined`: a solid pick means "no gradient any more", and a writer
+   * that skipped the field on `undefined` would leave a gradient painted under a fill nobody can see.
+   */
+  const applyPageFill = useCallback(
+    (fill: { color?: string; gradient?: PageBackgroundGradient | undefined }, role?: ThemeRole) => {
+      const newPages = project.pages.map((pg, idx) => {
+        if (idx !== project.activePageIndex) return pg;
+        const next: Page = { ...pg, backgroundGradient: fill.gradient };
+        if (fill.color !== undefined) next.backgroundColor = fill.color;
+        next.themeLinks = role
+          ? withLink(pg.themeLinks as never, 'pageBackground' as ThemeField, role)
+          : withoutLink(pg.themeLinks as never, 'pageBackground' as ThemeField);
+        return next;
+      });
       commitProject({ ...project, pages: newPages });
     },
     [project, commitProject]
@@ -1890,6 +2020,29 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   );
 
 
+  /**
+   * Switch the document's colour scheme.
+   *
+   * Two kinds of document arrive here, and the difference is whether anything has ever recorded a link.
+   *
+   * **Linked documents** (everything created since Theme links): only linked fields move. `themedFieldPatch` reads
+   * each element's and each page's own map, so a table whose header is linked follows, a table whose header was
+   * set by a `TABLE_THEMES` preset does not, and a hand-picked `#f59e0b` on a shape is never mistaken for another
+   * palette's accent. Nothing is forced: no `headerBg`, no `accentColor`, no fill — a field nobody linked keeps
+   * the colour the user chose.
+   *
+   * **Unlinked documents** (everything saved before links existed): there is nothing to follow, so the switch
+   * does what it always did for the colours it can attribute with certainty — an exact match on the *previous*
+   * scheme's own hex. The old code searched every scheme's primary/secondary/accent/light, which is how a custom
+   * pick that happened to be Neon's accent was hijacked; this reads `prevScheme` only, so a hex that is not one
+   * of the six the document was actually using is left alone. Tables are not touched at all, not even a legacy
+   * one: every `TABLE_THEMES` preset is built from hexes the schemes use too, so a preset cannot be told from a
+   * themed table by its hex, and the old code wrote `newScheme.primary/light/secondary` over every table in the
+   * document — wiping a preset on a scheme switch, which is the defect that started this. A table changes by a
+   * link, a Theme pick, or the Table panel.
+   *
+   * One commit either way, so a scheme switch is one Undo step.
+   */
   const setColorScheme = useCallback(
     (schemeId: string) => {
       const newScheme = COLOR_SCHEMES.find((s) => s.id === schemeId);
@@ -1897,67 +2050,92 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const prevScheme =
         COLOR_SCHEMES.find((s) => s.id === project.colorScheme) || COLOR_SCHEMES[0];
 
-      const primaryPool = new Set(COLOR_SCHEMES.map((s) => s.primary.toLowerCase()));
-      const secondaryPool = new Set(COLOR_SCHEMES.map((s) => s.secondary.toLowerCase()));
-      const accentPool = new Set(COLOR_SCHEMES.map((s) => s.accent.toLowerCase()));
-      const lightPool = new Set(COLOR_SCHEMES.map((s) => s.light.toLowerCase()));
+      const hexOf = (role: ThemeRole): string => newScheme[role];
+      const hexOfPrev = (role: ThemeRole): string => prevScheme[role];
 
-      const remapColor = (color: string | undefined): string | undefined => {
+      /** The legacy rule: an exact hit on the previous scheme's hex, and only that. */
+      const fromPrevScheme = (color: string | undefined): string | undefined => {
         if (!color) return color;
         const c = color.toLowerCase();
-        if (c === prevScheme.primary.toLowerCase() || primaryPool.has(c)) return newScheme.primary;
-        if (c === prevScheme.secondary.toLowerCase() || secondaryPool.has(c)) return newScheme.secondary;
-        if (c === prevScheme.accent.toLowerCase() || accentPool.has(c)) return newScheme.accent;
-        if (c === prevScheme.light.toLowerCase() || lightPool.has(c)) return newScheme.light;
+        for (const role of THEME_ROLES) {
+          if (c === hexOfPrev(role).toLowerCase()) return hexOf(role);
+        }
         return color;
+      };
+
+      const patchFor = (el: PublisherElement): Partial<PublisherElement> => {
+        // A table is never recoloured by the legacy rule, only by its links. Every `TABLE_THEMES` preset is built
+        // from hexes that appear in the schemes too — white paper, slate ink, a pale row — so a legacy table is a
+        // table whose header cannot be told apart from a preset's, and the old code resolved that by overwriting
+        // all of them. A table keeps the colours it has; a link, or the Table panel, is how it changes.
+        // …unless it has a map, which is a table that has since been linked.
+        if (el.type === 'table' && !el.themeLinks) return {};
+        const linkable = THEME_FIELDS.filter((field) => field in el) as ThemeField[];
+        const themed = el.themeLinks
+          ? themedFieldPatch(hexOf, el.themeLinks, linkable)
+          : {};
+        const out: Record<string, unknown> = {};
+
+        for (const field of linkable) {
+          const linkedHex = themed[field];
+          if (linkedHex !== undefined) {
+            out[field] = linkedHex;
+            continue;
+          }
+          // A document that has been linked at all is never read by the legacy rule: an unlinked field there is
+          // a decision the user made, not an old hex we failed to attribute.
+          if (el.themeLinks) continue;
+          const legacyHex = fromPrevScheme((el as unknown as Record<string, string>)[field]);
+          if (legacyHex !== undefined) out[field] = legacyHex;
+        }
+        return out as Partial<PublisherElement>;
       };
 
       const remapElements = (elements: PublisherElement[]): PublisherElement[] =>
         elements.map((el) => {
-          switch (el.type) {
-            case 'text':
-              return {
-                ...el,
-                color: remapColor(el.color) || el.color,
-                backgroundColor: remapColor(el.backgroundColor),
-                borderColor: remapColor(el.borderColor),
-              };
-            case 'shape':
-              return {
-                ...el,
-                fillColor: remapColor(el.fillColor) || el.fillColor,
-                gradientColor2: remapColor(el.gradientColor2),
-                strokeColor: remapColor(el.strokeColor) || el.strokeColor,
-              };
-            case 'table':
-              return {
-                ...el,
-                headerBg: newScheme.primary,
-                altRowBg: newScheme.light,
-                borderColor: newScheme.secondary,
-              };
-            case 'accent':
-              return {
-                ...el,
-                accentColor:
-                  typeof el.accentColor === 'string' &&
-                  el.accentColor.toLowerCase() === prevScheme.accent.toLowerCase()
-                    ? newScheme.accent
-                    : newScheme.primary,
-                secondaryColor: newScheme.secondary,
-              };
-            case 'line':
-              return {
-                ...el,
-                strokeColor: remapColor(el.strokeColor) || newScheme.primary,
-              };
-            default:
-              return el;
-          }
+          const patch = patchFor(el);
+          return Object.keys(patch).length ? ({ ...el, ...patch } as PublisherElement) : el;
         });
 
+      const remapPage = (pg: Page): Page => {
+        const out: Record<string, unknown> = {};
+        if (pg.themeLinks?.pageBackground) {
+          out.backgroundColor = hexOf(pg.themeLinks.pageBackground);
+        } else if (!pg.themeLinks) {
+          const legacy = fromPrevScheme(pg.backgroundColor);
+          if (legacy !== undefined) out.backgroundColor = legacy;
+        }
+        if (pg.backgroundGradient) {
+          const g = { ...pg.backgroundGradient };
+          let changed = false;
+          const c1 = pg.themeLinks?.gradientColor1
+            ? hexOf(pg.themeLinks.gradientColor1)
+            : pg.themeLinks
+              ? g.color1
+              : fromPrevScheme(g.color1);
+          if (c1 !== undefined && c1 !== g.color1) { g.color1 = c1; changed = true; }
+          const c2 = pg.themeLinks?.gradientColor2
+            ? hexOf(pg.themeLinks.gradientColor2)
+            : pg.themeLinks
+              ? g.color2
+              : fromPrevScheme(g.color2);
+          if (c2 !== undefined && c2 !== g.color2) { g.color2 = c2; changed = true; }
+          if (changed) out.backgroundGradient = g;
+        }
+        if (pg.backgroundPattern) {
+          const ink = pg.themeLinks?.patternColor
+            ? hexOf(pg.themeLinks.patternColor)
+            : pg.themeLinks
+              ? pg.backgroundPattern.color
+              : fromPrevScheme(pg.backgroundPattern.color);
+          if (ink !== undefined) out.backgroundPattern = { ...pg.backgroundPattern, color: ink };
+        }
+        return Object.keys(out).length ? ({ ...pg, ...out } as Page) : pg;
+      };
+
+      // A page's own link is the new spelling; a document that has never been touched keeps using the old one.
       const updatedPages = project.pages.map((pg) => ({
-        ...pg,
+        ...remapPage(pg),
         elements: remapElements(pg.elements),
       }));
 
@@ -2084,6 +2262,36 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     },
     [project, activePage, commitProject]
   );
+
+  const moveGuide = useCallback(
+    (id: string, position: number, options?: { transient?: boolean }) => {
+      const write = (prev: typeof project) => {
+        const newPages = prev.pages.map((pg, idx) =>
+          idx === prev.activePageIndex
+            ? {
+                ...pg,
+                guides: (pg.guides ?? []).map((g) => (g.id === id ? { ...g, position } : g)),
+              }
+            : pg
+        );
+        return { ...prev, pages: newPages };
+      };
+      if (options?.transient) {
+        setProjectState(write);
+        return;
+      }
+      commitProject(write(project));
+    },
+    [project, commitProject]
+  );
+
+  const clearGuides = useCallback(() => {
+    if (!activePage.guides?.length) return;
+    const newPages = project.pages.map((pg, idx) =>
+      idx === project.activePageIndex ? { ...pg, guides: [] } : pg
+    );
+    commitProject({ ...project, pages: newPages });
+  }, [project, activePage, commitProject]);
 
   const removeGuide = useCallback(
     (id: string) => {
@@ -2377,8 +2585,34 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [currentElements, activePage, commitCurrentElements, applyPageBackdrop]
   );
 
+  /**
+   * Wrap a patch so the element's `themeLinks` records what the colour came from.
+   *
+   * A role links the field; no role unlinks it. This is the one place element colours pass through, so the rule
+   * lives here rather than at each of the twelve call sites — and a caller that passes `{ fillColor }` with no
+   * role (a Quick style's own paint, a preset, a template) leaves the field bespoke by default, which is what
+   * "the style chose this, the user did not" should mean.
+   */
+  const withThemeLink = (
+    element: PublisherElement | undefined,
+    updates: Partial<PublisherElement> & { themeRole?: ThemeRole; themeField?: ThemeField }
+  ): Partial<PublisherElement> => {
+    const { themeRole, themeField, ...rest } = updates;
+    if (!themeField) return rest;
+    const links = 'themeLinks' in rest ? (rest as { themeLinks?: unknown }).themeLinks : element?.themeLinks;
+    return {
+      ...rest,
+      themeLinks: themeRole
+        ? withLink(links as never, themeField, themeRole)
+        : withoutLink(links as never, themeField),
+    } as Partial<PublisherElement>;
+  };
+
   const updateElement = useCallback(
-    (id: string, updates: Partial<PublisherElement>, options?: { transient?: boolean }) => {
+    (id: string, rawUpdates: Partial<PublisherElement>, options?: { transient?: boolean }) => {
+      // The element is looked up once here: the link needs to know what the map was before this write.
+      const target = currentElements.find((el) => el.id === id);
+      const updates = withThemeLink(target, rawUpdates as never);
       if (isEditingMaster) {
         if (options?.transient) {
           setProjectState((prev) => ({
@@ -2447,6 +2681,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       );
       commitProject({ ...project, pages: newPages, activePageIndex: targetPageIdx });
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [isEditingMaster, currentElements, commitCurrentElements, project, commitProject]
   );
 
@@ -2523,6 +2758,21 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       commitProject({ ...project, pages: newPages, activePageIndex: targetPageIdx });
     },
     [isEditingMaster, currentElements, commitCurrentElements, project, commitProject]
+  );
+
+  const swapPictureContents = useCallback(
+    (idA: string, idB: string) => {
+      const pair = currentElements.filter(
+        (el): el is ImageElement => (el.id === idA || el.id === idB) && el.type === 'image'
+      );
+      // The bar hides the button in these cases, but the action must hold on its own: a stale render, a
+      // keyboard path or a later caller can reach it without the bar having been shown.
+      if (!canSwapPictures(pair)) return;
+      const [a, b] = pair.sort((left, right) => (left.id === idA ? -1 : 1));
+      const [patchA, patchB] = swapPicturePatches(a, b);
+      updateElementsBatch({ ...patchA, ...patchB });
+    },
+    [currentElements, updateElementsBatch]
   );
 
   const updateSelectedElements = useCallback(
@@ -3230,6 +3480,10 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         borderWidth: 1,
         bandedRows: true,
         showHeaderRow: true,
+        // A new table is themed by default: its header and its alternating rows follow the scheme, so a scheme
+        // switch recolours them. The border is left bespoke — a frame that moves with the palette is rarely wanted.
+        // A caller that passes its own colours (`options`) gets those instead, and stays linked to the same roles.
+        themeLinks: { headerBg: 'primary', altRowBg: 'light' },
         ...options,
       };
       addElement(defaultTable);
@@ -3835,6 +4089,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setPageMargins,
         setPageBackgroundColor,
         setPageBackgroundGradient,
+        applyPageFill,
         setPageBackgroundPattern,
         applyPageBackdrop,
         applyImageBackdrop,
@@ -3848,6 +4103,8 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
         addGuide,
         removeGuide,
+        moveGuide,
+        clearGuides,
 
         addElement,
         addElementsBatch,
@@ -3855,6 +4112,8 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         updateElementsBatch,
         beginInteraction,
         endInteraction,
+        cancelInteraction,
+        swapPictureContents,
         updateSelectedElements,
         deleteSelectedElements,
         duplicateSelectedElements,

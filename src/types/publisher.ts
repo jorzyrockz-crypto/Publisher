@@ -1,5 +1,7 @@
 import type { CollageMeta } from '../utils/borderArtStyles';
 import type { IMAGE_MASK_SHAPES } from '../utils/imageFrame';
+import type { ThemeRole } from '../utils/themeLinks';
+import type { CornerShape } from '../utils/cornerShape';
 
 export type ElementType = 'text' | 'shape' | 'image' | 'table' | 'accent' | 'line' | 'qr' | 'connector';
 
@@ -143,6 +145,14 @@ export interface BaseElement {
   flipV?: boolean;
   blendMode?: 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken';
   collageMeta?: CollageMeta;
+  /**
+   * Which of this element's colour fields follow the document's colour scheme.
+   *
+   * `fillColor: 'primary'` means "this shape is the scheme's primary", so switching schemes recolours it;
+   * a field absent from the map is bespoke and no switch will touch it. Raw hex is still stored on every field,
+   * so the renderer, the exporter and older documents are unaffected. See `utils/themeLinks.ts`.
+   */
+  themeLinks?: Partial<Record<string, ThemeRole>>;
 }
 
 /**
@@ -307,6 +317,13 @@ export interface ShapeElement extends BaseElement {
   strokeWidth: number;
   strokeDash?: 'solid' | 'dashed' | 'dotted';
   cornerRadius?: number;
+  /**
+   * Per-corner rounding, when the Corners panel has been used on this shape.
+   *
+   * Wins over `cornerRadius` and `adjustValue` — the two older spellings, which stay readable so a saved document
+   * draws exactly as it did. Only `rectangle` and `rounded-rect` have corners to round; see `utils/cornerShape.ts`.
+   */
+  cornerShape?: CornerShape;
   adjustValue?: number; // PowerPoint yellow handle morph parameter (0 to 1)
   waveEdge?: 'none' | 'top' | 'bottom' | 'left' | 'right';
   waveAmplitude?: number;
@@ -345,6 +362,14 @@ export interface ImageElement extends BaseElement {
   borderWidth?: number;
   borderRadius?: number;
   borderArt?: BorderArtStyle;
+  /**
+   * Per-corner rounding of the frame, when the Corners panel has been used on this picture.
+   *
+   * A picture had no way to choose a radius before this: `maskShape: 'rounded'` painted a hard-coded 24 px, and
+   * `borderRadius` was read by three renderers that each did something different with it. This is the field that
+   * settles it; see `imageCornerShape` in `utils/cornerShape.ts`.
+   */
+  cornerShape?: CornerShape;
   borderArtColor?: string;
   borderArtColor2?: string;
   borderArtWidth?: number;
@@ -526,6 +551,14 @@ export interface Page {
   margins: PageMargins;
   guides: PageGuide[];
   elements: PublisherElement[];
+  /**
+   * The page's own theme links — its fill, its gradient's two stops and the pattern ink.
+   *
+   * Separate from an element's `themeLinks` because a page is not an element: it is one per sheet, it has no
+   * `id` to hang a map on, and its fields are named apart (`pageBackground` for the fill) so a table's
+   * `backgroundColor` can never be read as the paper's.
+   */
+  themeLinks?: Partial<Record<string, ThemeRole>>;
   masterId?: string;
   hideMaster?: boolean;
   /**

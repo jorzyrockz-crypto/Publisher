@@ -1,4 +1,12 @@
 import React from 'react';
+import { beginGuideGesture } from '../../utils/guideGesture';
+import { isOverRuler, type GuideSnapInput } from '../../utils/guideSnap';
+
+/** The default for a caller that has no snap context — an isolated ruler in a test or a preview. */
+const emptyGuideSnap = () => ({}) as Omit<
+  GuideSnapInput,
+  'raw' | 'pageSize' | 'zoom' | 'orientation' | 'shift' | 'alt'
+>;
 
 /**
  * The rulers measure the **paper**, across the **whole track**.
@@ -263,6 +271,25 @@ interface RulerBaseProps {
   trackLength: number;
   /** The paper's extent along this axis, in design px. */
   pageLength: number;
+  /**
+   * Pointer → design px along the guide's own axis, measured against **the paper on screen**.
+   *
+   * Supplied by the workspace, which is the only thing that knows where the active sheet actually is. It
+   * replaces the old `rect + origin + unit` arithmetic here, which was wrong three ways at once: it used the
+   * ruler's own axis (`clientX` on the top ruler, so pulling *down* never moved the guide), it measured the
+   * origin from whichever strip the press landed on rather than the axis the guide lives in, and it trusted a
+   * `origin` state that goes stale whenever the paper moves without a resize event.
+   */
+  measureGuide?: (clientX: number, clientY: number, orientation: 'horizontal' | 'vertical') => number;
+  /**
+   * The paper's extent on the **other** axis, in design px — its height for the top ruler, its width for the
+   * left one.
+   *
+   * This is the size of the guide the ruler creates: the top ruler draws a vertical guide, whose position is
+   * a y value, so it is bounded by the page's height. Optional so an isolated ruler (a check, a preview) can
+   * stand alone; when absent it falls back to `pageLength`, which is right for a square page.
+   */
+  pageCrossLength?: number;
   /** Design px → visual px. */
   zoom: number;
   /**
@@ -292,10 +319,108 @@ interface RulerBaseProps {
   sheet?: SheetRuler;
   /** Pointer position along the track, in layout px from the track's start. */
   cursor?: number;
+  /**
+   * A live, uncommitted guide position while the pointer is down on the ruler, or `null` when the
+   * gesture ends. The parent paints it; nothing is written to the document until the drag finishes.
+   *
+   * Present only because the old `onAddGuide`-on-press made the drag meaningless: the guide was
+   * committed at the press point and the movement was thrown away, so the gesture could not position
+   * what it created.
+   */
+  onGuideDraft?: (position: number | null, outside: boolean) => void;
+  /** Committed on release, inside the page only. A press with no movement commits nothing. */
   onAddGuide: (position: number) => void;
+  /**
+   * Everything snapping needs except the pointer: other guides, margins, grid, the inch scale. Called on
+   * every move so a toggle flipped mid-drag takes effect immediately.
+   */
+  guideSnap?: () => Omit<GuideSnapInput, 'raw' | 'pageSize' | 'zoom' | 'orientation' | 'shift' | 'alt'>;
 }
 
-/** Where the paper sits along the track, in layout px. Shared by both axes. */
+/**
+ * A press on a ruler begins a guide drag; the release commits it.
+ *
+ * Photoshop's gesture, and the one the rulers have always *claimed* in their tooltips: pull from the
+ * ruler, keep the button down, release where you want the line. The old code committed on press, so
+ * the drag did nothing and the only way to correct a guide was delete-and-retry.
+ *
+ * A press with no movement is deliberately a no-op now: the guide is created by dragging, not by
+ * clicking. `onAddGuide` therefore fires only when the pointer has actually moved.
+ */
+function beginGuideDrag(
+  event: React.MouseEvent<HTMLDivElement>,
+  /** The axis of the guide this ruler creates — `y` for a horizontal guide off the top ruler. */
+  guideAxis: 'x' | 'y',
+  inverseLayoutScale: number,
+  origin: number,
+  unit: number,
+  /** The page's extent **along this ruler's ticks** — its width for the top ruler, its height for the left. */
+  pageSize: number,
+  /**
+   * The page's extent **across** the guide this ruler creates — its height for the top ruler, its width for
+   * the left. The guide is measured against this, not against `pageSize`: a horizontal guide runs across the
+   * page's width but *lives* in its height, so clamping to the width put every horizontal guide at 816 px and
+   * limited a Letter page to 816 of its 1056. The two differ on every non-square page.
+   */
+  guideAxisSize: number,
+  onGuideDraft: ((position: number | null, outside: boolean) => void) | undefined,
+  onAddGuide: (position: number) => void,
+  snap: () => Omit<GuideSnapInput, 'raw' | 'pageSize' | 'zoom' | 'orientation' | 'shift' | 'alt'>,
+  zoom: number,
+  measureGuide?: (clientX: number, clientY: number, orientation: 'horizontal' | 'vertical') => number
+) {
+  if (event.button !== 0) return;
+  event.preventDefault();
+
+  const rect = event.currentTarget.getBoundingClientRect();
+  const scale = inverseLayoutScale > 0 ? inverseLayoutScale : 1;
+  /**
+   * The top ruler's ticks run along **x**; the guide it creates is **horizontal**, which lives at a **y**.
+   *
+   * The two axes were the same variable here, and that is what made the top ruler unusable in the browser:
+   * every pointer move was measured with `clientX`, which does not change as you pull *down*, so the draft
+   * froze at the x where the press began and the release committed that. The left ruler was coincidentally
+   * right, which is why the gesture "worked" in one direction and not the other.
+   */
+  const horizontalGuide = guideAxis === 'y';
+  /**
+   * Pointer → design px, measured against the paper.
+   *
+   * `measureGuide` is the real answer: the workspace reads the active sheet's rect, so the guide lands on the
+   * tick under the pointer at every zoom, scroll and panel state. The arithmetic below is the fallback for a
+   * ruler rendered on its own (a check, a preview) with no workspace to ask — it is right for the left ruler
+   * and only approximate for the top one, which is exactly the bug this prop exists to remove from the app.
+   */
+  const orientation = horizontalGuide ? 'horizontal' : 'vertical';
+  const designAt = (e: MouseEvent | React.MouseEvent) =>
+    measureGuide
+      ? measureGuide(e.clientX, e.clientY, orientation)
+      : ((horizontalGuide ? e.clientY - rect.top : e.clientX - rect.left) * scale - origin) /
+        (unit > 0 ? unit : 1);
+
+  beginGuideGesture(event, {
+    orientation,
+    zoom,
+    pageSize: guideAxisSize,
+    pagePositionAt: designAt,
+    /*
+     * The cancel zone is the ruler you pulled from, not the page's edge.
+     *
+     * A guide dragged out of the top ruler is abandoned by dragging it *back onto* that ruler — Publisher's
+     * model, and the one that lets a guide sit anywhere on the pasteboard rather than only over the sheet.
+     * A press begins inside the strip, so this reads false until the pointer has left and returned.
+     */
+    isOutsidePage: (e) => isOverRuler(e.clientX, e.clientY, 0),
+    snap,
+    onDraft: (position, outside) => onGuideDraft?.(position, outside),
+    onCommit: (position) => onAddGuide(position),
+    // Released back on the ruler: creating is cancelled. Nothing is added and nothing is recorded.
+    onOutside: () => onGuideDraft?.(null, false),
+    onCancel: () => onGuideDraft?.(null, false),
+  });
+}
+
+/** Where the paper sits along the track, in layout px. Shared by both axes. *//** Where the paper sits along the track, in layout px. Shared by both axes. */
 function paperSpan(trackLength: number, origin: number, pageLength: number, unit: number) {
   const span = pageLength * (unit > 0 ? unit : 1);
   const left = Math.max(0, Math.min(trackLength, origin));
@@ -311,6 +436,7 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
   theme = 'light',
   trackLength,
   pageLength,
+  pageCrossLength,
   zoom,
   inverseLayoutScale = 1,
   pxPerInch,
@@ -319,6 +445,9 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
   origin,
   cursorX,
   onAddGuide,
+  onGuideDraft,
+  guideSnap = emptyGuideSnap,
+  measureGuide,
 }) => {
   /**
    * Design unit → layout pixel, for everything drawn.
@@ -334,16 +463,25 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
     : trackTicks(trackLength, origin, pageLength, pxPerInch, unit);
   const paper = paperSpan(trackLength, origin, pageLength, unit);
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const inverseScale = inverseLayoutScale > 0 ? inverseLayoutScale : 1;
-    // `rect` and `clientX` are both *visual* px, so the delta converts to layout px by multiplying by
-    // `inverseLayoutScale` — the old code divided by the shell scale, which put a guide at 1/uiScale² of its
-    // click. Then layout px → design px by the same `unit` the ticks are drawn with, so a guide lands where
-    // the tick under the pointer says it will.
-    const fromTrack = (e.clientX - rect.left) * inverseScale;
-    onAddGuide(Math.round((fromTrack - origin) / (unit > 0 ? unit : 1)));
-  };
+  // `rect` and `clientX` are both *visual* px, so the delta converts to layout px by multiplying by
+  // `inverseLayoutScale` — the old code divided by the shell scale, which put a guide at 1/uiScale² of its
+  // click. Then layout px → design px by the same `unit` the ticks are drawn with, so a guide lands where
+  // the tick under the pointer says it will.
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) =>
+    beginGuideDrag(
+      e,
+      'y',
+      inverseLayoutScale,
+      origin,
+      unit,
+      pageLength,
+      pageCrossLength ?? pageLength,
+      onGuideDraft,
+      onAddGuide,
+      guideSnap,
+      zoom,
+      measureGuide
+    );
 
   return (
     <div
@@ -352,7 +490,7 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
       className="absolute inset-0 select-none overflow-hidden cursor-row-resize"
       style={{ width: '100%' }}
       onMouseDown={handleMouseDown}
-      title="Click and drag downwards to create a horizontal guide line"
+      title="Drag down to place a horizontal guide"
     >
       {/* Outside the paper: muted. The paper span itself: white. Both span the full track height. */}
       <div
@@ -428,6 +566,7 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
   theme = 'light',
   trackLength,
   pageLength,
+  pageCrossLength,
   zoom,
   inverseLayoutScale = 1,
   pxPerInch,
@@ -436,6 +575,9 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
   origin,
   cursorY,
   onAddGuide,
+  onGuideDraft,
+  guideSnap = emptyGuideSnap,
+  measureGuide,
 }) => {
   /** Design unit → layout pixel, for everything drawn. See `HorizontalRuler` for why the measurement wins. */
   const unit = measuredPageLength && pageLength > 0 ? measuredPageLength / pageLength : zoom * inverseLayoutScale;
@@ -444,12 +586,21 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
     : trackTicks(trackLength, origin, pageLength, pxPerInch, unit);
   const paper = paperSpan(trackLength, origin, pageLength, unit);
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const inverseScale = inverseLayoutScale > 0 ? inverseLayoutScale : 1;
-    const fromTrack = (e.clientY - rect.top) * inverseScale;
-    onAddGuide(Math.round((fromTrack - origin) / (unit > 0 ? unit : 1)));
-  };
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) =>
+    beginGuideDrag(
+      e,
+      'x',
+      inverseLayoutScale,
+      origin,
+      unit,
+      pageLength,
+      pageCrossLength ?? pageLength,
+      onGuideDraft,
+      onAddGuide,
+      guideSnap,
+      zoom,
+      measureGuide
+    );
 
   const fills = FILLS[theme];
 
@@ -460,7 +611,7 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
       className="absolute inset-0 select-none overflow-hidden cursor-col-resize"
       style={{ height: '100%' }}
       onMouseDown={handleMouseDown}
-      title="Click and drag rightwards to create a vertical guide line"
+      title="Drag right to place a vertical guide"
     >
       <div
         data-ruler-shade="before"

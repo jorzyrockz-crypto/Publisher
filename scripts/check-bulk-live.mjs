@@ -130,6 +130,11 @@ await build({
   ],
   build: {
     lib: { entry: 'src/components/modals/BulkCertificateModal.tsx', formats: ['es'], fileName: 'bulk' },
+    // The two builds share `outDir`, so the first one must not wipe the second's output. Left `true`, the
+    // `sp-notify.js` the modal treats as external was deleted by whichever build ran second — which is a race that
+    // only shows up when the whole chain runs, and it did: `npm run check` failed here while `check:modals-live`
+    // alone passed. Nothing to empty: the other builds in this chain write elsewhere.
+    emptyOutDir: false,
     outDir,
     emptyOutDir: true,
     rollupOptions: {

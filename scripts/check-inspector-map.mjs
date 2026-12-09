@@ -37,6 +37,16 @@ const COLOUR_PANEL = readFile(new URL('../src/components/workspace/ColourControl
 const COLOUR_TYPES = readFile(new URL('../src/types/colourControl.ts', import.meta.url), 'utf8');
 const TYPO_PANEL = readFile(new URL('../src/components/workspace/TypographyPanel.tsx', import.meta.url), 'utf8');
 const SHAPE_PANEL = readFile(new URL('../src/components/workspace/ShapePanel.tsx', import.meta.url), 'utf8');
+/*
+ * Corners moved out of the shape panel and into `CornerPanel`, which the picture panel shows too: one control, two
+ * kinds of element. The gate reads a panel as text, so a moved control would look like a deleted one — reading the
+ * card as part of the panel is what keeps "every field the Inspector wrote still has a control" true after a move.
+ */
+const CORNER_PANEL = readFile(new URL('../src/components/workspace/CornerPanel.tsx', import.meta.url), 'utf8');
+// The panel's Quick styles gallery renders `SHAPE_PRESETS`, so a preset's patch is a control the panel offers —
+// the coverage check below has to read that catalogue as well, or moving a writer into a pure module would look
+// like deleting it.
+const SHAPE_PRESETS_SRC = readFile(new URL('../src/utils/shapePresets.ts', import.meta.url), 'utf8');
 const TEXT_EFFECTS_PANEL = readFile(new URL('../src/components/workspace/TextEffectsPanel.tsx', import.meta.url), 'utf8');
 const STICKER_PANEL = readFile(new URL('../src/components/workspace/StickerPanel.tsx', import.meta.url), 'utf8');
 const TYPES_SRC = readFile(new URL('../src/types/publisher.ts', import.meta.url), 'utf8');
@@ -115,14 +125,14 @@ const CASES = [
   {
     id: 'page',
     element: 'Page (nothing selected)',
-    range: [963, 1169],
-    probe: 'Seamless Background Pattern Generator',
-    // Only what the drawer should not own: the print pre-flight, brand kit management, and the gradient and
-    // pattern libraries. Size, orientation, margin presets and fill are the drawer's now — this card used to
-    // repeat all four beside it, which is what the screenshot that prompted this change showed.
+    range: [957, 994],
+    probe: 'PagePrintCheck',
+    // Only what the drawer should not own: the print pre-flight, brand kit management, and the gradient library.
+    // Size, orientation, margin presets, fill and the seamless pattern are the drawer's now — this card used to
+    // repeat all four beside it, which is what the screenshot that prompted this change showed. The pattern moved
+    // last: `PagePatternCard` in Edit ▸ Page, the Inspector block deleted rather than copied.
     owns: [
       'Background gradient swatches',
-      'Seamless background pattern generator',
       'Active brand kit card (apply / detach)',
       'Print resolution check',
     ],
@@ -131,6 +141,7 @@ const CASES = [
       'Orientation',
       'Margin presets (normal / narrow / wide / none)',
       'Page fill',
+      'Seamless background pattern generator',
       'Master page (choose, edit, show/hide)',
       'Guides, grid, rulers, snapping, view mode',
     ],
@@ -231,7 +242,7 @@ const CASES = [
   {
     id: 'image',
     element: 'Picture',
-    range: [2187, 2357],
+    range: [2013, 2191],
     probe: 'PrintResolution element',
     owns: [
       'Print resolution at the placed size',
@@ -297,7 +308,7 @@ const CASES = [
   {
     id: 'common',
     element: 'Any selection',
-    range: [2358, 2519],
+    range: [2192, 2344],
     probe: 'Blend Mode',
     // Step 5: opacity and layer order are here now; blend mode and rotation stay.
     owns: ['Blend mode'],
@@ -621,7 +632,9 @@ check(
 
 const SHAPE_COVERAGE = [
   ['geometry', /SHAPE_CATALOG\.map/],
-  ['quick styles', /QUICK_STYLES\.map/],
+  // Twelve presets in `utils/shapePresets.ts`, drawn as one gallery — the panel renders whatever the catalogue
+  // holds, so adding a thirteenth style is a data edit. `check:shape-presets` holds the catalogue itself.
+  ['quick styles', /SHAPE_PRESETS\.map|presets\.map/],
   ['fill mode', /FILL_TYPES\.map/],
   ['no fill', /aria-label="No fill"/],
   ['gradient angle', /label="Angle"/],
@@ -630,6 +643,8 @@ const SHAPE_COVERAGE = [
   ['pattern scale and strength', /label="Tile size"[\s\S]{0,400}label="Strength"/],
   ['clearing the pattern ground', /aria-label="Clear pattern ground"/],
   ['corner radius', /label="Corner radius"/],
+  ['the six corner styles', /CORNER_STYLES\.map/],
+  ['per-corner control', /Set each corner/],
   ['stroke width', /label="Width"/],
   ['stroke dash', /DASHES\.map/],
   ['drop shadow', /aria-label="Drop shadow"/],
@@ -641,7 +656,9 @@ const SHAPE_COVERAGE = [
   ['the connected diagram step', /addConnectedDiagramStep\('elbow'\)/],
 ];
 for (const [label, pattern] of SHAPE_COVERAGE) {
-  check(`the shape panel covers ${label}`, pattern.test(SHAPE_PANEL), label);
+  // A control that moved into `CornerPanel` is still the shape panel's control: the panel renders the card.
+  const source = pattern.test(SHAPE_PANEL) ? SHAPE_PANEL : CORNER_PANEL;
+  check(`the shape panel covers ${label}`, pattern.test(source), label);
 }
 // The bug this step nearly shipped: "pattern ink" opened the panel on `fill`, which writes fillColor, so the
 // button would have looked live and changed nothing visible. Every colour button must name a role the colour
@@ -711,11 +728,32 @@ const NOT_A_PANEL_SETTING = {
   mergedBaseWidth: 'the frame the baked path was drawn for',
   mergedBaseHeight: 'the frame the baked path was drawn for',
   mergedParts: 'the pieces the baked path was made from',
-  shadowColor: 'set by templates only — no control, here or in the old card, has ever offered it (a known gap)',
-  shadowBlur: 'set by templates only — no control, here or in the old card, has ever offered it (a known gap)',
+// `shadowColor` and `shadowBlur` used to be excused here as "set by templates only", because no control had
+  // ever offered them. The Quick styles gallery writes both now (Neobrutalism's hard shadow is a blur of 0 and
+  // a colour of near-black), so the excuse is gone and the coverage check below insists on a writer.
 };
+/**
+ * Fields a preset catalogue writes.
+ *
+ * The panel's own writes are read out of `patch({…})` arguments. The catalogue is different: it writes plain
+ * object literals returned from `patch: () => ({ … })` and shared through `{ ...BASE }`, with no call to hook
+ * onto. So this reads the `ShapePresetPatch` interface for the list of fields a preset may write, and then asks
+ * which of them appear as keys anywhere in the catalogue — the interface is the contract, and a preset that
+ * omits a field is exactly what `check:shape-presets` exists to catch.
+ */
+const presetFieldList = (() => {
+  const start = SHAPE_PRESETS_SRC.indexOf('export interface ShapePresetPatch');
+  const body = SHAPE_PRESETS_SRC.slice(start, SHAPE_PRESETS_SRC.indexOf('\n}', start));
+  return [...body.matchAll(/^ {2}(\w+)\??:/gm)].map((m) => m[1]);
+})();
+const presetWrites = new Set(
+  presetFieldList.filter((field) => new RegExp(`\\b${field}\\s*:`, 'm').test(SHAPE_PRESETS_SRC))
+);
 const panelWrites = new Set([
   ...fieldsWritten(SHAPE_PANEL, 'patch', 'updateElement'),
+  // The Corners card the panel renders, on the same footing as the panel's own controls.
+  ...fieldsWritten(CORNER_PANEL, 'patch', 'updateElement'),
+  ...presetWrites,
   ...usedRoles.map((role) => ROLE_FIELD[role]),
 ]);
 const noControl = SHAPE_FIELDS.filter((field) => !panelWrites.has(field) && !(field in NOT_A_PANEL_SETTING));

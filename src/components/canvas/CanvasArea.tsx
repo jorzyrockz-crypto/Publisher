@@ -32,6 +32,7 @@ import { ArtboardCardChrome } from './ArtboardCardChrome';
 import { CanvasLayoutMenu } from './CanvasLayoutMenu';
 import { PagePreviewDock } from './PagePreviewDock';
 import { PageCanvas } from './PageCanvas';
+import { gridStepFor } from '../../utils/gridStep';
 import { HorizontalRuler, VerticalRuler } from './Ruler';
 import { useCanvasTouchGestures } from '../../hooks/useCanvasTouchGestures';
 import { useLiveZoom } from '../../hooks/useLiveZoom';
@@ -66,6 +67,8 @@ export const CanvasArea: React.FC = () => {
     zoomFit,
     rulerVisible,
     addGuide,
+    snapToGuides,
+    snapToGrid,
     clearSelection,
     closeWorkspacePanels,
     canAddPage,
@@ -496,6 +499,19 @@ export const CanvasArea: React.FC = () => {
   const leftStripRef = useRef<HTMLDivElement>(null);
 
   /**
+   * The guide being dragged, before it is committed.
+   *
+   * Local state on purpose: the alternative is writing the project on every mousemove, which re-renders
+   * the ribbon, both drawers and every thumbnail to move one hairline — the cost `PageCanvas`'s move-drag
+   * already goes out of its way to avoid. Nothing reaches the document until the release.
+   */
+  const [draftGuide, setDraftGuide] = useState<{
+    orientation: 'horizontal' | 'vertical';
+    position: number;
+    outside: boolean;
+  } | null>(null);
+
+  /**
    * Where the active page sits inside each ruler strip, in layout px — the rulers' zero.
    *
    * Previously the strips carried a hardcoded `marginLeft/Top: 40px`, which is a guess at the pasteboard's
@@ -547,6 +563,57 @@ export const CanvasArea: React.FC = () => {
       containerRef.current?.querySelector<HTMLElement>('[data-paper-canvas="true"]') ??
       null,
     []
+  );
+
+  /**
+   * What a guide pulled from a ruler may snap to. Read fresh on every move, so a toggle flipped mid-drag
+   * applies without restarting the gesture. Priority is the snap module's job — this only supplies facts.
+   */
+  const guideSnapForRuler = useCallback(
+    (orientation: 'horizontal' | 'vertical') => {
+      const vertical = orientation === 'vertical';
+      const size = vertical ? activePage.width : activePage.height;
+      return {
+        otherGuides: snapToGuides
+          ? (activePage.guides ?? [])
+              .filter((g) => g.orientation === orientation)
+              .map((g) => g.position)
+          : [],
+        margins: vertical
+          ? [activePage.margins.left, size - activePage.margins.right]
+          : [activePage.margins.top, size - activePage.margins.bottom],
+        gridStep: snapToGrid ? gridStepFor(activePage) : null,
+        pxPerInch: sheetGrid ? undefined : pxPerInchFor(activePage),
+      };
+    },
+    [activePage, snapToGuides, snapToGrid, sheetGrid]
+  );
+
+
+  /**
+   * Pointer → design px on the **active sheet**, measured now.
+   *
+   * The rulers' own `origin` state is a cached measurement and it goes stale: the paper moves when a panel
+   * opens, when the window is resized, when the pasteboard is scrolled — and the origin kept reporting where
+   * the paper *had* been (269 px against an actual 251), so every guide landed off by the difference.
+   *
+   * Rather than chase every way the layout can move, the ruler asks for the answer at the moment it needs it.
+   * One `getBoundingClientRect` per pointer move on a sheet that is already painted, and the guide lands under
+   * the pointer by construction — no cached origin, no second source of truth to drift from the paper.
+   */
+  const measureGuide = useCallback(
+    (clientX: number, clientY: number, orientation: 'horizontal' | 'vertical'): number => {
+      const paper = activePaperEl();
+      if (!paper) return 0;
+      const rect = paper.getBoundingClientRect();
+      // `rect` is visual px and the page is authored in design px, so the scale is the rect over the page's
+      // own extent — the browser's real rendering, not an assumed zoom.
+      if (orientation === 'horizontal') {
+        return (clientY - rect.top) / (rect.height > 0 ? rect.height / Math.max(1, activePage.height) : 1);
+      }
+      return (clientX - rect.left) / (rect.width > 0 ? rect.width / Math.max(1, activePage.width) : 1);
+    },
+    [activePaperEl, activePage.width, activePage.height]
   );
 
   const measureRulers = useCallback(() => {
@@ -1097,6 +1164,7 @@ export const CanvasArea: React.FC = () => {
               theme={theme}
               trackLength={rulerTrack.w}
               pageLength={activePage.width}
+              pageCrossLength={activePage.height}
               zoom={zoom}
               inverseLayoutScale={1 / uiScale}
               pxPerInch={pxPerInchFor(activePage)}
@@ -1104,7 +1172,17 @@ export const CanvasArea: React.FC = () => {
               sheet={sheetGrid?.x}
               origin={rulerOrigin.x}
               cursorX={rulerCursor.x}
-              onAddGuide={(pos) => addGuide('horizontal', pos)}
+              guideSnap={() => guideSnapForRuler('horizontal')}
+              measureGuide={measureGuide}
+              onGuideDraft={(pos, outside) =>
+                setDraftGuide(
+                  pos === null ? null : { orientation: 'horizontal', position: pos, outside }
+                )
+              }
+              onAddGuide={(pos) => {
+                setDraftGuide(null);
+                addGuide('horizontal', pos);
+              }}
             />
           </div>
         </div>
@@ -1127,6 +1205,7 @@ export const CanvasArea: React.FC = () => {
               theme={theme}
               trackLength={rulerTrack.h}
               pageLength={activePage.height}
+              pageCrossLength={activePage.width}
               zoom={zoom}
               inverseLayoutScale={1 / uiScale}
               pxPerInch={pxPerInchFor(activePage)}
@@ -1134,7 +1213,15 @@ export const CanvasArea: React.FC = () => {
               sheet={sheetGrid?.y}
               origin={rulerOrigin.y}
               cursorY={rulerCursor.y}
-              onAddGuide={(pos) => addGuide('vertical', pos)}
+              guideSnap={() => guideSnapForRuler('vertical')}
+              measureGuide={measureGuide}
+              onGuideDraft={(pos, outside) =>
+                setDraftGuide(pos === null ? null : { orientation: 'vertical', position: pos, outside })
+              }
+              onAddGuide={(pos) => {
+                setDraftGuide(null);
+                addGuide('vertical', pos);
+              }}
             />
           </div>
         )}
@@ -1186,7 +1273,7 @@ export const CanvasArea: React.FC = () => {
                   </button>
                 </div>
               )}
-              <PageCanvas />
+              <PageCanvas guideDraft={draftGuide} onGuideDraftChange={setDraftGuide} />
             </div>
           )}
 

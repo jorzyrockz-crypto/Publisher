@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Check, Sparkles } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
+import { schemeFor } from '../../utils/shapePresets';
 import {
   analyzeDocument,
   buildSmartPalettes,
@@ -16,7 +17,7 @@ interface SmartPaletteProps {
   target: ColorTarget;
   /** Surface the colour lands on. Defaults to the page background. */
   surface?: string;
-  onSelect: (hex: string) => void;
+  onSelect: (hex: string, role?: string) => void;
   /** The header says where the harmony comes from; hide it where a panel already says so. */
   showHeader?: boolean;
   /** Height of the scrolling swatch area. */
@@ -32,9 +33,12 @@ const SwatchButton: React.FC<{
   swatch: Swatch;
   active: boolean;
   target: ColorTarget;
-  onSelect: (hex: string) => void;
+  /** `role` is set only for a Theme swatch — it is what turns a pick into a link. */
+  onSelect: (hex: string, role?: string) => void;
   size: 'sm' | 'touch';
-}> = ({ swatch, active, target, onSelect, size }) => {
+  /** Set on a Theme swatch: the group it is in, so its name says it links a role and no two names collide. */
+  context?: string;
+}> = ({ swatch, active, target, onSelect, size, context }) => {
   const tooltip = [
     swatch.hex.toUpperCase(),
     swatch.ratio ? `${formatRatio(swatch.ratio)} contrast` : null,
@@ -42,13 +46,19 @@ const SwatchButton: React.FC<{
   ]
     .filter(Boolean)
     .join(' · ');
+  // A Theme swatch announces the role it links. That is the one thing it does differently from every other
+  // swatch in the list, and it is the one thing a colour cannot show.
+  const name =
+    context && swatch.label
+      ? `${context}: ${swatch.label}${swatch.role ? ` · ${swatch.role}` : ''}`
+      : tooltip;
 
   return (
     <button
       type="button"
-      onClick={() => onSelect(swatch.hex)}
-      title={tooltip}
-      aria-label={tooltip}
+      onClick={() => onSelect(swatch.hex, swatch.role)}
+      title={context && swatch.label ? `${name} · ${tooltip}` : tooltip}
+      aria-label={name}
       className={`relative ${
         size === 'touch'
           ? 'w-10 h-10 rounded-[12px] active:scale-90 touch-manipulation'
@@ -94,10 +104,16 @@ export const SmartPalette: React.FC<SmartPaletteProps> = ({
   const resolvedSurface = surface || palette.background;
   const groups = useMemo(
     () =>
-      buildSmartPalettes(palette, {
-        target,
-        surface: target === 'background' ? palette.textColor : resolvedSurface,
-      }),
+      buildSmartPalettes(
+        palette,
+        {
+          target,
+          surface: target === 'background' ? palette.textColor : resolvedSurface,
+        },
+        // The Theme group first: the scheme's own roles, so "match the theme" is a pick and not a hunt through
+        // the mined colours for the hex that happens to be the primary.
+        schemeFor(project.colorScheme)
+      ),
     [palette, target, resolvedSurface]
   );
 
@@ -144,6 +160,7 @@ export const SmartPalette: React.FC<SmartPaletteProps> = ({
                   target={target}
                   onSelect={onSelect}
                   size={size}
+                  context={group.id === 'theme' ? 'Theme' : undefined}
                 />
               ))}
             </div>

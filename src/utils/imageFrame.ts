@@ -1,5 +1,6 @@
 import { elementClipPath } from './shapeClip';
 import { isStickerImage } from './stickerStyle';
+import { cornerCssRadius, cornerPath, imageCornerShape, type CornerShape } from './cornerShape';
 
 /**
  * Frames: an image can be cropped to a preset mask or to any shape. Everything
@@ -105,7 +106,14 @@ export function maskOutlinePath(
   shape: ImageMaskShape | undefined,
   width: number,
   height: number,
-  inset = 0
+  inset = 0,
+  /**
+   * The picture's own corner treatment, when the Corners panel has been used on it.
+   *
+   * Passed rather than read off an element because two of the four callers have no element — a placeholder catalogue
+   * tile asks for a path from a shape name alone. A caller with the element passes `imageCornerShape(element, …)`.
+   */
+  corners?: ReturnType<typeof imageCornerShape>
 ): string {
   const w = Math.max(1, width);
   const h = Math.max(1, height);
@@ -137,6 +145,9 @@ export function maskOutlinePath(
       return `M ${cx - rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A ${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`;
     }
     case 'rounded': {
+      // A chosen corner treatment draws its own outline, so the dashed frame a picture shows before a photo is in it
+      // is the frame it will have once one is. Without one, the 24 px this has always been.
+      if (corners) return cornerPath(corners, w, h, pad);
       const r = Math.min(24, iw / 2, ih / 2);
       return `M ${x0 + r} ${y0} L ${x1 - r} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y0 + r} L ${x1} ${y1 - r} A ${r} ${r} 0 0 1 ${x1 - r} ${y1} L ${x0 + r} ${y1} A ${r} ${r} 0 0 1 ${x0} ${y1 - r} L ${x0} ${y0 + r} A ${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`;
     }
@@ -162,6 +173,10 @@ export interface FramedImage {
   clipPathD?: string;
   clipBaseWidth?: number;
   clipBaseHeight?: number;
+  /** The Corners panel's own treatment, when the picture has one. */
+  cornerShape?: CornerShape;
+  /** The picture's rect mask radius — read only to let a saved document keep the corner it had. */
+  borderRadius?: number;
 }
 
 /** True when this image is showing through a frame of some kind. */
@@ -174,6 +189,15 @@ export function imageMaskClip(el: FramedImage): string | undefined {
   if (el.clipPathD) {
     const clip = elementClipPath(el);
     if (clip) return `path("${clip}")`;
+  }
+  /*
+   * A picture with corners of its own is clipped by them, whatever preset it is carrying — that is the point of
+   * choosing them. `circle` stays a CSS ellipse because it must follow the frame's aspect ratio.
+   */
+  if (el.maskShape !== 'circle') {
+    const corners = imageCornerShape(el, el.width, el.height);
+    const css = corners ? cornerCssRadius(corners, el.width, el.height) : undefined;
+    if (css && el.maskShape !== 'rounded') return `inset(0 round ${css})`;
   }
   switch (el.maskShape) {
     case 'circle':
