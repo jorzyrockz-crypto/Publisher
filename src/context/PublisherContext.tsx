@@ -300,6 +300,8 @@ export interface PublisherContextType {
    */
   openColourControl: (request: ColourControlRequest, returnTo?: TextControlSection | null) => void;
   closeColourControl: () => void;
+  /** Closes the colour panel without returning to the section it was opened from. */
+  dismissColourControl: () => void;
   setIsBrandBoardModalOpen: (open: boolean) => void;
   setIsBrandKitModalOpen: (open: boolean) => void;
   saveBrandKit: (kit: BrandKit) => void;
@@ -1114,6 +1116,10 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     colourReturnRef.current = null;
     if (back) setTextControlSection(back);
   }, []);
+  const dismissColourControl = useCallback(() => {
+    colourReturnRef.current = null;
+    setColourControl(null);
+  }, []);
   const openTextControl = useCallback((section: TextControlSection) => {
     setTextControlSection(section);
     setColourControl(null);
@@ -1132,10 +1138,11 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     } catch {
       // ignore
     }
+    dismissColourControl();
     closeTextControl();
     closeCollageControl();
     requestDrawerClose();
-  }, [closeTextControl, closeCollageControl]);
+  }, [dismissColourControl, closeTextControl, closeCollageControl]);
 
 
   const [isBrandBoardModalOpen, setIsBrandBoardModalOpen] = useState(false);
@@ -4113,6 +4120,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         colourControl,
         openColourControl,
         closeColourControl,
+        dismissColourControl,
         closeTextControl,
         setIsBrandBoardModalOpen,
         setIsBrandKitModalOpen,

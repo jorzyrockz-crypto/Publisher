@@ -1749,6 +1749,7 @@ html.dark .bg-\[\#f4f2ff\] {
 
 html.dark .bg-white\/70:not([data-paper-canvas="true"] *),
 html.dark .bg-white\/60:not([data-paper-canvas="true"] *),
+html.dark .bg-white\/55:not([data-paper-canvas="true"] *),
 html.dark .bg-white\/50:not([data-paper-canvas="true"] *),
 html.dark .bg-white\/40:not([data-paper-canvas="true"] *),
 html.dark .bg-white\/30:not([data-paper-canvas="true"] *),
@@ -1756,10 +1757,24 @@ html.dark .bg-white\/25:not([data-paper-canvas="true"] *) {
   background-color: rgba(230, 235, 242, 0.14) !important;
 }
 
+html.dark .hover\:bg-white\/80:hover:not([data-paper-canvas="true"] *),
 html.dark .hover\:bg-white\/70:hover:not([data-paper-canvas="true"] *),
 html.dark .hover\:bg-white\/60:hover:not([data-paper-canvas="true"] *),
 html.dark .hover\:bg-white\/50:hover:not([data-paper-canvas="true"] *) {
   background-color: rgba(230, 235, 242, 0.2) !important;
+}
+
+/* Page-preview dock handle: the glass pill sits over the dark canvas in dark mode,
+   so it needs a darker frosted surface than the generic light-film mapping gives. */
+html.dark [data-page-preview-handle]:not(#sp-specificity-bump) {
+  background-color: rgba(45, 53, 69, 0.82) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #c3ccda !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+html.dark [data-page-preview-handle]:not(#sp-specificity-bump):hover {
+  background-color: rgba(58, 68, 88, 0.92) !important;
+  color: #d8cfff !important;
 }
 
 /* Near-white neutrals — a field, a band, a zebra stripe, a chip. One step above the card, which is what these

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Check, Layers } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, ChevronLeft, ChevronRight, Layers } from 'lucide-react';
 import {
   COLOR_COLLECTIONS,
   GRADIENT_PRESETS,
@@ -109,6 +109,9 @@ export const ColourCollections: React.FC<ColourCollectionsProps> = ({
   onGradient,
 }) => {
   const [activeId, setActiveId] = useState(readCollection);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
 
   /*
    * A panel can be open on something that cannot take a gradient — a stroke, a table cell — while the last pill
@@ -125,6 +128,39 @@ export const ColourCollections: React.FC<ColourCollectionsProps> = ({
   const choose = (id: string) => {
     setActiveId(id);
     writeCollection(id);
+  };
+
+  const updateScrollState = useCallback(() => {
+    const el = stripRef.current;
+    if (!el) return;
+    const maxScrollLeft = el.scrollWidth - el.clientWidth;
+    setCanScrollLeft(el.scrollLeft > 2);
+    setCanScrollRight(maxScrollLeft - el.scrollLeft > 2);
+  }, []);
+
+  useEffect(() => {
+    updateScrollState();
+    const el = stripRef.current;
+    if (!el) return;
+    const onScroll = () => updateScrollState();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onScroll) : null;
+    ro?.observe(el);
+    // Re-measure after pills render (e.g. when Gradients pill appears/disappears).
+    const raf = requestAnimationFrame(onScroll);
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      ro?.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [updateScrollState, canGradient, activeId]);
+
+  const scrollStrip = (dir: -1 | 1) => {
+    const el = stripRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(140, el.clientWidth * 0.6), behavior: 'smooth' });
   };
 
   const swatches: Swatch[] = buildCollectionSwatches(collection, target, surface);
@@ -144,50 +180,75 @@ export const ColourCollections: React.FC<ColourCollectionsProps> = ({
       </div>
 
       {/* One row, scrolled sideways: six moods is a row, not a grid. */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-0.5 px-0.5 [scrollbar-width:none]">
-        {COLOR_COLLECTIONS.map((option) => (
+      <div className="relative group/collections">
+        {canScrollLeft && (
           <button
-            key={option.id}
             type="button"
-            onClick={() => choose(option.id)}
-            aria-pressed={!showingGradients && option.id === collection.id}
-            title={option.hint}
-            className={`flex-shrink-0 min-h-[34px] px-2.5 rounded-full border text-[11px] font-semibold transition cursor-pointer active:scale-95 touch-manipulation ${
-              !showingGradients && option.id === collection.id
-                ? 'bg-white border-[#6e56cf] text-[#5c4bb8] shadow-xs'
-                : 'bg-[#f1eff9] border-[#e2dcf7] text-[#4a5661]'
-            }`}
+            onClick={() => scrollStrip(-1)}
+            aria-label="Scroll collections left"
+            className="absolute left-0 top-1/2 z-10 flex h-7 w-5 -translate-y-1/2 items-center justify-center rounded-r-[7px] border border-l-0 border-[#d3c9f9] bg-white/95 text-accent-ink shadow-[2px_0_6px_rgba(28,44,58,0.10)] transition hover:bg-[#f4f2ff] cursor-pointer"
           >
-            <span className="flex items-center gap-1.5">
-              <span className="flex -space-x-1" aria-hidden="true">
-                {option.colors.slice(0, 3).map((hex) => (
-                  <span key={hex} className="w-2.5 h-2.5 rounded-full border border-white" style={{ background: hex }} />
-                ))}
-              </span>
-              {option.label}
-            </span>
+            <ChevronLeft size={13} />
           </button>
-        ))}
-        {canGradient && (
+        )}
+        <div
+          ref={stripRef}
+          className="flex gap-1.5 overflow-x-auto pb-1 -mx-0.5 px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden scroll-smooth"
+        >
+          {COLOR_COLLECTIONS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => choose(option.id)}
+              aria-pressed={!showingGradients && option.id === collection.id}
+              title={option.hint}
+              className={`flex-shrink-0 min-h-[34px] px-2.5 rounded-full border text-[11px] font-semibold transition cursor-pointer active:scale-95 touch-manipulation ${
+                !showingGradients && option.id === collection.id
+                  ? 'bg-white border-[#6e56cf] text-[#5c4bb8] shadow-xs'
+                  : 'bg-[#f1eff9] border-[#e2dcf7] text-[#4a5661]'
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <span className="flex -space-x-1" aria-hidden="true">
+                  {option.colors.slice(0, 3).map((hex) => (
+                    <span key={hex} className="w-2.5 h-2.5 rounded-full border border-white" style={{ background: hex }} />
+                  ))}
+                </span>
+                {option.label}
+              </span>
+            </button>
+          ))}
+          {canGradient && (
+            <button
+              type="button"
+              onClick={() => choose(GRADIENTS_PILL)}
+              aria-pressed={showingGradients}
+              title="Two-stop gradients, at the angle each was drawn at"
+              className={`flex-shrink-0 min-h-[34px] px-2.5 rounded-full border text-[11px] font-semibold transition cursor-pointer active:scale-95 touch-manipulation ${
+                showingGradients
+                  ? 'bg-white border-[#6e56cf] text-[#5c4bb8] shadow-xs'
+                  : 'bg-[#f1eff9] border-[#e2dcf7] text-[#4a5661]'
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <span
+                  className="w-3.5 h-3.5 rounded-full border border-white"
+                  style={{ background: 'linear-gradient(135deg, #6366f1, #ec4899)' }}
+                  aria-hidden="true"
+                />
+                Gradients
+              </span>
+            </button>
+          )}
+        </div>
+        {canScrollRight && (
           <button
             type="button"
-            onClick={() => choose(GRADIENTS_PILL)}
-            aria-pressed={showingGradients}
-            title="Two-stop gradients, at the angle each was drawn at"
-            className={`flex-shrink-0 min-h-[34px] px-2.5 rounded-full border text-[11px] font-semibold transition cursor-pointer active:scale-95 touch-manipulation ${
-              showingGradients
-                ? 'bg-white border-[#6e56cf] text-[#5c4bb8] shadow-xs'
-                : 'bg-[#f1eff9] border-[#e2dcf7] text-[#4a5661]'
-            }`}
+            onClick={() => scrollStrip(1)}
+            aria-label="Scroll collections right"
+            className="absolute right-0 top-1/2 z-10 flex h-7 w-5 -translate-y-1/2 items-center justify-center rounded-l-[7px] border border-r-0 border-[#d3c9f9] bg-white/95 text-accent-ink shadow-[-2px_0_6px_rgba(28,44,58,0.10)] transition hover:bg-[#f4f2ff] cursor-pointer"
           >
-            <span className="flex items-center gap-1.5">
-              <span
-                className="w-3.5 h-3.5 rounded-full border border-white"
-                style={{ background: 'linear-gradient(135deg, #6366f1, #ec4899)' }}
-                aria-hidden="true"
-              />
-              Gradients
-            </span>
+            <ChevronRight size={13} />
           </button>
         )}
       </div>

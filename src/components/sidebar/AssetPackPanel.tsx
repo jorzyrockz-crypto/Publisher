@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Box, Download, Layers, Loader2, Package, Search, Trash2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Box, Download, Layers, Loader2, Package, Search, Trash2 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { ART_SOURCES, kitOriginLabel } from '../../constants/artSources';
 import { piecePlacement } from '../../utils/kitPlacement';
@@ -40,7 +40,7 @@ const LAYER_LABELS: Record<AssetLayer | 'all', string> = {
   badge: 'Badges',
 };
 
-export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
+export const AssetPackPanel: React.FC<{ embedded?: boolean; onBack?: () => void }> = ({ embedded = false, onBack }) => {
   const { addImage, activePage } = usePublisher();
   const [packs, setPacks] = useState<PackSummary[]>([]);
   const [activePackId, setActivePackId] = useState<string | null>(null);
@@ -202,21 +202,32 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
           : 'flex h-full min-h-0 w-[340px] flex-shrink-0 flex-col border-l border-line-soft bg-surface'
       }
     >
-      <div className="flex-shrink-0 space-y-2 border-b border-line-soft p-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-meta font-semibold text-ink">
-              <Box size={14} className="text-accent" />
-              <span className="truncate">{activePack?.name ?? 'Asset packs'}</span>
-            </div>
-            {/*
-              The kit's own line stays a count — it is about *this* pack. What is new is the sentence under the empty
-              state, which is where a reader who expected Stock lands: a kit is matched, a searched piece is not.
-            */}
-            <div className="text-[11px] text-ink-muted">
-              {activePack
-                ? `${total} pieces · v${activePack.version} · ${kitOriginLabel(activePack.source)}`
-                : `Nothing installed — ${ART_SOURCES.kit.hint.toLowerCase()}, browsed by layer`}
+      <div className="flex-shrink-0 space-y-1 border-b border-line-soft px-2.5 pt-1.5 pb-1.5">
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="min-w-0 flex items-center gap-1.5">
+            {onBack ? (
+              <button
+                type="button"
+                onClick={onBack}
+                className="flex-shrink-0 rounded-[6px] p-0.5 -ml-0.5 text-accent-ink transition hover:bg-accent-soft cursor-pointer"
+                title="Back to Tools"
+                aria-label="Back to Tools"
+              >
+                <ArrowLeft size={14} />
+              </button>
+            ) : (
+              <Box size={13} className="flex-shrink-0 text-accent" />
+            )}
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-1.5">
+                <span className="truncate text-[12px] font-semibold text-ink">{activePack?.name ?? 'Asset packs'}</span>
+                {activePack && <span className="flex-shrink-0 text-[9px] text-ink-muted">{total} pcs</span>}
+              </div>
+              <div className="truncate text-[9px] leading-tight text-ink-faint">
+                {activePack
+                  ? `v${activePack.version} · ${kitOriginLabel(activePack.source)}`
+                  : `Nothing installed — ${ART_SOURCES.kit.hint.toLowerCase()}, browsed by layer`}
+              </div>
             </div>
           </div>
           {activePack?.source === 'installed' && (
@@ -225,21 +236,21 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
               onClick={onRemove}
               disabled={busy}
               title="Remove this pack from this device"
-              className="rounded-chip border border-line-soft p-1.5 text-ink-muted transition hover:bg-surface-sunken hover:text-ink disabled:opacity-50"
+              className="rounded-chip border border-line-soft p-1 text-ink-muted transition hover:bg-surface-sunken hover:text-ink disabled:opacity-50"
             >
-              <Trash2 size={13} />
+              <Trash2 size={12} />
             </button>
           )}
         </div>
 
         {packs.length > 1 && (
-          <div className="flex flex-wrap gap-1">
+          <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {packs.map((pack) => (
               <button
                 key={pack.packId}
                 type="button"
                 onClick={() => setActivePackId(pack.packId)}
-                className={`rounded-chip border px-2 py-1 text-[11px] font-medium transition ${
+                className={`flex-shrink-0 rounded-chip border px-2 py-0.5 text-[10px] font-medium transition ${
                   pack.packId === activePackId
                     ? 'border-accent bg-accent-soft text-ink'
                     : 'border-line-soft text-ink-muted hover:bg-surface-sunken'
@@ -252,16 +263,16 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
         )}
 
         <label className="relative block">
-          <Search size={13} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-ink-faint" />
+          <Search size={12} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-ink-faint" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search this pack — owl, leaves, sign…"
-            className="w-full rounded-chip border border-line-soft bg-surface py-1.5 pl-7 pr-2 text-meta text-ink placeholder:text-ink-placeholder focus:border-accent focus:outline-none"
+            className="w-full rounded-chip border border-line-soft bg-surface py-1 pl-7 pr-2 text-[11px] text-ink placeholder:text-ink-placeholder focus:border-accent focus:outline-none"
           />
         </label>
 
-        <div className="flex flex-wrap gap-1">
+        <div className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {layers.map((item) => {
             const count =
               item === 'all'
@@ -272,7 +283,7 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
                 key={item}
                 type="button"
                 onClick={() => setLayer(item)}
-                className={`rounded-chip border px-2 py-1 text-[11px] font-medium transition ${
+                className={`flex-shrink-0 rounded-chip border px-2 py-0.5 text-[10px] font-medium transition ${
                   layer === item
                     ? 'border-accent bg-accent text-white'
                     : 'border-line-soft text-ink-muted hover:bg-surface-sunken'
@@ -296,14 +307,14 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-2.5">
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {visible.length === 0 ? (
           <div className="flex flex-col items-center gap-1 py-10 text-center text-meta text-ink-muted">
             <Layers size={18} className="text-ink-faint" />
             <span>{query ? `Nothing matches “${query}”.` : 'No pieces in this layer.'}</span>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-1.5">
             {visible.map((asset) => {
               const url = thumbs[`${activePack?.packId}:${asset.id}`];
               return (
@@ -357,7 +368,7 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
                       </span>
                     )}
                   </div>
-                  <span className="truncate px-1.5 py-1 text-[11px] font-medium text-ink group-hover:text-accent">
+                  <span className="truncate px-1.5 py-0.5 text-[10px] font-medium text-ink group-hover:text-accent">
                     {asset.label}
                   </span>
                 </button>
@@ -367,9 +378,9 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
         )}
       </div>
 
-      <div className="flex-shrink-0 space-y-1 border-t border-line-soft p-2.5">
-        <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-tile border border-line-soft px-3 py-2 text-meta font-semibold text-ink transition hover:bg-surface-sunken">
-          <Download size={13} />
+      <div className="flex-shrink-0 space-y-1 border-t border-line-soft px-2.5 py-1.5">
+        <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-tile border border-line-soft px-3 py-1.5 text-[11px] font-semibold text-ink transition hover:bg-surface-sunken">
+          <Download size={12} />
           <span>{busy ? 'Importing…' : 'Import a .zip pack'}</span>
           <input
             ref={importRef}
@@ -385,22 +396,24 @@ export const AssetPackPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fa
         {/* Every piece we author is already in the kit above, so this is not an "add" button — it
             is the file to hand someone who wants a pack to copy, and the thing the import route was
             tested against. One line, no primary action. */}
-        <a
-          href={FEATURED_PACK_ZIP}
-          download="eco-fiesta-v1.zip"
-          className="flex w-full items-center justify-center gap-1.5 py-1 text-[10px] leading-snug text-ink-faint underline decoration-dotted hover:text-accent"
-        >
-          <Package size={11} />
-          <span>Sample pack to copy from (.zip)</span>
-        </a>
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <a
+            href={FEATURED_PACK_ZIP}
+            download="eco-fiesta-v1.zip"
+            className="flex min-w-0 items-center gap-1 text-[10px] leading-snug text-ink-faint underline decoration-dotted hover:text-accent"
+          >
+            <Package size={10} className="flex-shrink-0" />
+            <span className="truncate">Sample pack (.zip)</span>
+          </a>
+          <span className="flex-shrink-0 text-[9px] text-ink-faint">Stored on this device</span>
+        </div>
         {/*
           The format, stated once. "Keep working offline" was an assertion nobody had tested as written: an imported
           pack lives in IndexedDB, so it survives a reload and a lost connection, but it does not survive the browser
           clearing site data — which is the thing a reader actually needs to know before removing a pack to save space.
         */}
-        <p className="px-1 text-[10px] leading-snug text-ink-faint">
-          A pack is a folder with a manifest.json plus thumbs and full-size artwork. Imported packs live
-          on this device — they keep working without a connection, and clearing site data removes them.
+        <p className="px-0.5 text-[9px] leading-[1.3] text-ink-faint">
+          Imported packs work offline; clearing site data removes them.
         </p>
       </div>
     </Wrapper>
