@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import type { PublisherElement, ShapeElement } from '../../types/publisher';
+import type { Page, PublisherElement, ShapeElement } from '../../types/publisher';
 import { RotateCw } from 'lucide-react';
 import { CANVAS_CHROME, chrome } from '../../constants/canvasChrome';
 import { resizeImageFrame } from '../../utils/imageFrame';
 import { cropFrame, croppedImage, cropsOnSide, type CropSide } from '../../utils/imageCrop';
+import { snapResizeEdges, snapThresholdFor, type SnapEdge } from '../../utils/snapping';
 import type { ImageElement } from '../../types/publisher';
 
 /** Selected = emerald. It is the one colour in the app that does not mean "brand". */
@@ -36,6 +37,18 @@ interface SelectionBoxProps {
    * slowly walk the whole box across the page.
    */
   gridStep?: number | null;
+  /**
+   * The page the box lives on, so a resize can snap its moving edges to the same lines a drag snaps to: page
+   * edges, margins, guides, the grid, and every *other* visible element's edges and centres.
+   *
+   * Resizing used to snap to the grid and nothing else, which meant a box could be dragged onto another box's left
+   * edge and then resized a few pixels off it with no indication that it had left the line.
+   */
+  snapPage?: Page | null;
+  /** Elements this gesture must not snap to — the box being resized (and anything moving with it). */
+  snapExcludeIds?: string[];
+  /** Alt / Option, read per move: hold to resize freely. */
+  snapEnabled?: { guides: boolean; objects: boolean };
   onResize: (
     newX: number,
     newY: number,
@@ -53,6 +66,11 @@ interface SelectionBoxProps {
    */
   onContextMenu?: (e: React.MouseEvent) => void;
   onAdjustShape?: (adjustValue: number) => void;
+  /**
+   * The lines a resize landed on, for the canvas to draw. Clearing is done by the same call with no arguments when
+   * the gesture ends, so there is one owner of "is a guide showing".
+   */
+  onEdgeSnap?: (vertical?: SnapEdge, horizontal?: SnapEdge) => void;
   onInteractionStart?: () => void;
   onInteractionEnd?: () => void;
   /**
@@ -69,6 +87,10 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
   element,
   zoom,
   gridStep = null,
+  snapPage = null,
+  snapExcludeIds,
+  snapEnabled,
+  onEdgeSnap,
   onResize,
   onRotate,
   onMoveMouseDown,
@@ -194,6 +216,37 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
         }
       }
 
+      /*
+       * Object snap, on the same terms as a drag.
+       *
+       * After the grid (so a grid line the person asked for is where the box lands) and before the image ratio (so
+       * a picture's proportions are preserved after the edge has been decided, not against it). Only the edges this
+       * handle moves are touched — the anchored side must not creep.
+       *
+       * Alt / Option bypasses everything for as long as it is held, the same key that frees a drag.
+       */
+      if (snapPage) {
+        const snapped = snapResizeEdges({
+          handle,
+          nextX,
+          nextY,
+          nextW,
+          nextH,
+          page: snapPage,
+          excludeIds: [...(snapExcludeIds ?? []), element.id],
+          threshold: snapThresholdFor(zoom),
+          snapToGuides: snapEnabled?.guides ?? true,
+          snapToObjects: snapEnabled?.objects ?? true,
+          grid: gridStep ? { step: gridStep } : null,
+          alt: moveEvent.altKey,
+        });
+        nextX = snapped.x;
+        nextY = snapped.y;
+        nextW = snapped.width;
+        nextH = snapped.height;
+        onEdgeSnap?.(snapped.verticalEdge, snapped.horizontalEdge);
+      }
+
       // Apply the image ratio after grid snapping so quantised edges cannot
       // leave the frame subtly stretched. The opposite corner/edge remains anchored.
       if (element.type === 'image') {
@@ -219,6 +272,8 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
 
     const handleMouseUp = () => {
       onInteractionEnd?.();
+      // One owner of "a guide is showing": the gesture that raised it also drops it.
+      onEdgeSnap?.();
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };

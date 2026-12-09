@@ -453,11 +453,72 @@ const GROUPS_2026_12_4_PDF: WhatsNewGroup = {
 
 const GROUPS_2026_12_4 = [GROUPS_2026_12_4_VECTOR, GROUPS_2026_12_4_PDF];
 
+/** December's fourth patch, kept whole now that a fifth is the current one. */
+const RELEASE_2026_12_5_PREVIOUS: WhatsNewRelease = {
+  id: '2026.12.4',
+  label: 'December 2026 · Import SVG & PDF',
+  groups: GROUPS_2026_12_4,
+  items: GROUPS_2026_12_4.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 5 — smart guides that say what they mean
+ * ------------------------------------------------------------------ */
+
+/*
+ * Snapping is invisible work: people do not ask for it, they ask why the boxes will not line up. So the notes are
+ * about the three moments a person notices — the group that jumps, the row with an uneven gap, and the resize that
+ * lands a pixel off — and what each one does now.
+ */
+const GROUPS_2026_12_5_GUIDES: WhatsNewGroup = {
+  id: 'smart-guides',
+  title: 'Guides that say what they mean',
+  image: './whats-new/smart-guides.webp',
+  imageAlt: 'Three clay tiles in a row with equal gaps, joined by a pink alignment rod and bracketed gaps with floating pills',
+  items: [
+    {
+      icon: 'fit',
+      title: 'The gap is measured while you drag',
+      detail:
+        'Drop a box between two others and it settles so both gaps are equal, with the two distances bracketed and counted in pixels — so a row of five is a row of five, not a row of five-ish. Drop one past the end of an existing pair and it holds that pair’s own gap instead of guessing a new one. The brackets and the pill are the measurement, so nothing has to be checked afterwards in the Inspector.',
+    },
+    {
+      icon: 'screen',
+      title: 'The line shows which box it belongs to',
+      detail:
+        'A smart guide used to be one pink line across the whole sheet, which told you something had lined up but not what with. It now runs solid between the two boxes it joins, with a badge saying which of your edges found it — left, centre or right. Guides still pull the same six screen pixels whether you are zoomed out at 25 % looking at the whole poster or zoomed in at 200 % nudging one label, so the feel never changes with the zoom.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_5_MOVING: WhatsNewGroup = {
+  id: 'snap-fixes',
+  title: 'Moving and resizing that behave',
+  image: './whats-new/snap-move.webp',
+  imageAlt: 'Three clay tiles travelling together as one group, with a pink alignment rod and a corner bracket at the edge being dragged',
+  items: [
+    {
+      icon: 'layers',
+      title: 'A group moves as one, not onto itself',
+      detail:
+        'Dragging three boxes together used to let the group snap to the boxes inside the group, so the selection jumped a hundred pixels towards itself and would not sit against anything else. Every box in the gesture is now left out of its own snap targets, so a group lines up against the page and the other objects the way a single box always did.',
+    },
+    {
+      icon: 'corners',
+      title: 'Resizing lands on the line too',
+      detail:
+        'Edges used to snap only to the grid, so a box could be dragged onto a header’s left edge and then resized straight off it. Every handle — the four sides and all four corners — now snaps the edge you are pulling to another object’s edges and centres, and shows the same guide while it does. A hidden layer is not a target any more; a locked one is, because a locked frame is exactly what you align the rest of the page against. Hold Alt to place anything by hand.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_5 = [GROUPS_2026_12_5_GUIDES, GROUPS_2026_12_5_MOVING];
+
 export const CURRENT_RELEASE: WhatsNewRelease = {
   id: CURRENT_RELEASE_ID,
   label: CURRENT_RELEASE_LABEL,
-  groups: GROUPS_2026_12_4,
-  items: GROUPS_2026_12_4.flatMap((group) => group.items),
+  groups: GROUPS_2026_12_5,
+  items: GROUPS_2026_12_5.flatMap((group) => group.items),
 };
 
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
@@ -466,4 +527,9 @@ export const CURRENT_RELEASE: WhatsNewRelease = {
  * still what a reader of this file checks a sentence against — but the panel's history window is three, and
  * the gate holds every release that is *in* the window to its vocabulary.
  */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_2, RELEASE_2026_12_1];
+/*
+ * Twenty-four twelve-four keeps its place in the file above as a written record, but the window is three — and the
+ * release that was current before this one is now the second entry, so somebody who has read the import notes is
+ * shown these.
+ */
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_5_PREVIOUS, RELEASE_2026_12_2];
