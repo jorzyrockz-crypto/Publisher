@@ -223,6 +223,46 @@ const RELEASE_TOPICS = [
     ],
   },
   {
+    release: '2026.12.7',
+    topics: [
+      {
+        topic: 'the format itself',
+        pattern: /\bpub\b|\bpublisher\b/i,
+        why: 'the notes have to name the file they are about',
+      },
+      {
+        topic: 'arriving as pages, not onto one page',
+        pattern: /\bpages?\b/i,
+        why: 'where a .pub lands is the first thing a reader will look for',
+      },
+      {
+        topic: 'the text that stays editable',
+        pattern: /\beditable text\b|\btext box/i,
+        why: 'editable text is what separates this from inserting a picture of a page',
+      },
+      {
+        topic: 'the paper it was designed on',
+        pattern: /\bpaper\b|\bPublishers? laid it out\b|\bsize\b/i,
+        why: 'a page that arrives at the wrong size is the failure the unit conversion exists to prevent',
+      },
+      {
+        topic: 'one undo for the whole import',
+        pattern: /\bone undo\b|\bundo\b/i,
+        why: 'the import must be one history step, and it is easy to regress',
+      },
+      {
+        topic: 'what happens with no converter',
+        pattern: /\bconverter\b/i,
+        why: 'the absence of the service is the feature’s other half, and users will hit it',
+      },
+      {
+        topic: 'save as PDF as the way out',
+        pattern: /\bsave it as PDF\b|\bsave as PDF\b/i,
+        why: 'the fallback has to end in something the reader can actually do',
+      },
+    ],
+  },
+  {
     release: '2026.12.6',
     topics: [
       {

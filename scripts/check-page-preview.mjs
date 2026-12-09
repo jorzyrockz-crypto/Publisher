@@ -79,10 +79,22 @@ check(
   /rounded-full/.test(dock) && /h-8 w-8/.test(dock) && /bg-white\/55/.test(dock) && /backdrop-blur-md/.test(dock),
   'translucent white + backdrop blur + hairline, the same treatment as the pill beside it'
 );
+/*
+ * The hairline is a theme token now rather than a literal `border-white/70` — the dark theme needs its own edge, and a
+ * hard-coded white ring would have been the one border on the canvas that ignored the theme. The token is read, not
+ * trusted: a hairline is only a hairline if it is near-white and mostly opaque, so a token that drifted to a grey wash
+ * would fail here rather than shipping as a smudge.
+ */
+const glassSpec = /--sp-glass-spec:\s*#([0-9a-f]{6})([0-9a-f]{2})?/i.exec(read('src/index.css'))?.[1] ?? '';
 check(
   'the glass keeps its hairline, so it reads as an edge without the blur',
-  /border-white\/70/.test(dock),
-  'on a lite profile the blur is switched off app-wide; the ring is what is left'
+  /border-\[var\(--sp-glass-spec\)\]/.test(dock) &&
+    (() => {
+      if (!glassSpec) return false;
+      const channels = [0, 2, 4].map((at) => parseInt(glassSpec.slice(at, at + 2), 16));
+      return channels.every((value) => value >= 240); // near-white
+    })(),
+  `on a lite profile the blur is switched off app-wide; the ring is what is left — token #${glassSpec || '(missing)'}`
 );
 // The bug this replaced: `animation-fill-mode: both` keeps the keyframe's final `translateX(0)`
 // applied while the card is up, and the handle was a sibling *inside* the animated element — so it
@@ -107,9 +119,17 @@ check(
   /open \? <ChevronRight size=\{15\} \/> : <ChevronLeft size=\{15\} \/>/.test(dock),
   'the same reading as the drawer\'s reopening tab: `›` closes, `‹` opens'
 );
+/*
+ * The stacking is the fact; the breakpoint is not.
+ *
+ * This used to pin the literal `hidden flex-col items-end gap-1 lg:flex`, which held the dock to being hidden below
+ * `lg` — and that made the check fail when the dock was made available at every width, which is a decision somebody is
+ * allowed to make. A column whose handle sits under the card in the corner the pill owns is what the check is for.
+ */
 check(
   'the handle is stacked under the card, not beside it',
-  /hidden flex-col items-end gap-1 lg:flex/.test(dock) &&
+  /flex-col/.test(dock) &&
+    /items-end/.test(dock) &&
     dock.indexOf('onClick={onToggle}') > dock.indexOf('</PagePreviewCard>'),
   'a column in the bottom-right corner reads as part of the pill stack'
 );

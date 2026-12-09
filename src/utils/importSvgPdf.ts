@@ -968,15 +968,22 @@ export function buildImportedPage(
 /* Reading a chosen file                                              */
 /* ------------------------------------------------------------------ */
 
-export const IMPORT_ACCEPT = '.svg,.pdf,image/svg+xml,application/pdf';
+export const IMPORT_ACCEPT = '.svg,.pdf,.pub,image/svg+xml,application/pdf';
 
-export type ImportKind = 'svg' | 'pdf' | null;
+export type ImportKind = 'svg' | 'pdf' | 'pub' | null;
 
-/** Which importer a chosen file needs, from its type or its extension — browsers disagree about the former. */
+/**
+ * Which importer a chosen file needs, from its type or its extension — browsers disagree about the former.
+ *
+ * `.pub` is the third kind and the only one that does not arrive ready to read: it has to be converted to PDF first,
+ * by the service named in `VITE_PUB_CONVERTER_URL`. It is listed here rather than handled only in the button so that
+ * every entry point — the picker, a drop, the command palette — recognises it the same way.
+ */
 export function importKindOf(file: Pick<File, 'name' | 'type'>): ImportKind {
   const name = file.name.toLowerCase();
   if (name.endsWith('.svg') || file.type === 'image/svg+xml') return 'svg';
   if (name.endsWith('.pdf') || file.type === 'application/pdf') return 'pdf';
+  if (name.endsWith('.pub')) return 'pub';
   return null;
 }
 
@@ -1006,5 +1013,14 @@ export async function readImportFile(
     ];
   }
   if (kind === 'pdf') return importPdfFile(file, options);
-  throw new Error(`${file.name} is not an SVG or a PDF. Choose a .svg or .pdf file.`);
+  /*
+   * A `.pub` never reaches here: converting it is a network round trip and a configuration question, both of which
+   * belong to the caller that can show a progress line and a sentence about `VITE_PUB_CONVERTER_URL`. Answering with a
+   * plain importer error is the honest thing for a caller that has not done the conversion — it should not silently
+   * start a request this function has no way to report on.
+   */
+  if (kind === 'pub') {
+    throw new Error(`${file.name} is a Publisher file. Convert it to PDF first, then import the PDF.`);
+  }
+  throw new Error(`${file.name} is not an SVG, a PDF or a .pub file. Choose one of those.`);
 }

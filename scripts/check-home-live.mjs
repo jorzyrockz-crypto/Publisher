@@ -138,10 +138,33 @@ await mount();
 
 const img = host.querySelector('img');
 check('the banner renders a picture', Boolean(img));
+/*
+ * The hero reuses the current release's *first* group banner rather than carrying an illustration of its own. Read
+ * from the release module instead of pinned to a filename: the file the hero names has to change every release, and
+ * hard-coding it here meant the next release needed this line edited by hand — which is exactly the kind of edit that
+ * gets forgotten, leaving Home advertising the previous release over its old artwork.
+ */
+const currentBanners = (() => {
+  const source = require('node:fs').readFileSync('src/constants/whatsNewRelease.ts', 'utf8');
+  // `const GROUPS_<release> = [GROUPS_A, GROUPS_B]` sits directly above CURRENT_RELEASE; each name is defined above
+  // with its own image, so the banners are those definitions' images in the order the release lists them.
+  const listAt = source.indexOf('export const CURRENT_RELEASE');
+  const list = /const (GROUPS_[A-Z0-9_]+) = \[([^\]]*)\]/.exec(
+    source.slice(source.lastIndexOf('const GROUPS_', listAt), listAt)
+  );
+  if (!list) return [];
+  return list[2]
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .map((name) => new RegExp(`const ${name}: WhatsNewGroup = \\{[\\s\\S]*?image: '\\./whats-new/([^']+)'`).exec(source))
+    .map((match) => match?.[1])
+    .filter(Boolean);
+})();
 check(
   'the picture is the release banner already in the repo',
-  img?.getAttribute('src') === './whats-new/features-clay.webp',
-  String(img?.getAttribute('src'))
+  currentBanners.length > 0 && img?.getAttribute('src') === `./whats-new/${currentBanners[0]}`,
+  `${String(img?.getAttribute('src'))} vs ./whats-new/${currentBanners[0] ?? '(none found)'}`
 );
 /*
  * Certificates used to have no banner, so this asserted a fixed count of four. It has one now — the app's own

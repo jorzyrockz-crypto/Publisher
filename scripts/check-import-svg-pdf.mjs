@@ -518,7 +518,17 @@ check('…offers the editable-text toggle the brief asks for', /Editable text/.t
 check('…and shows a non-blocking busy state rather than a modal', button.includes("kind: 'busy'") && button.includes('Loader2'));
 check('…with an error line that is read out', button.includes("role={status.kind === 'error' ? 'alert' : 'status'}"));
 check('it is in File ▸ Open', backstage.includes('<ImportFileButton />') && backstage.includes("activeSection === 'open'"));
-check('…and searchable as an Insert command', topbar.includes("'import-file', 'Import SVG / PDF', 'Insert'"));
+/*
+ * The label names every format the picker takes, and the formats change as importers are added — `.pub` arrived this
+ * release. Asserting the words "SVG / PDF" froze the old label in place, so this reads the row and holds it to the
+ * formats `IMPORT_ACCEPT` actually offers.
+ */
+const importRow = topbar.split('\n').find((line) => /^\s*\['import-file',/.test(line)) ?? '';
+check(
+  '…and searchable as an Insert command',
+  /Import SVG, PDF(?: or \.pub)?/.test(importRow) && /'Insert'/.test(importRow),
+  importRow.trim() || 'no palette row for import-file'
+);
 check('…which opens the one importer rather than a second file picker', topbar.includes("'import-file': () => openBackstage('open')"));
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));

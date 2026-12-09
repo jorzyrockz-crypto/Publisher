@@ -77,7 +77,7 @@ export const TopBar: React.FC = () => {
       ['qr', 'Insert QR Code', 'Insert', 'barcode'],
       // A file is an Insert in the sense people mean — "put this drawing on my page" — and the palette's search is
       // where a teacher who has never used the File menu will look for it.
-      ['import-file', 'Import SVG / PDF', 'Insert', 'svg pdf publisher import file drawing vector'],
+      ['import-file', 'Import SVG, PDF or .pub', 'Insert', 'svg pdf pub publisher import file drawing vector convert'],
       ['page-number', 'Insert Page Number', 'Insert', 'pagination'],
       ['brand', 'Brand Studio', 'Design', 'palette color colour fonts identity'],
       ['edit', 'Page Setup & Margins', 'Design', 'size orientation margin ruler guide grid'],

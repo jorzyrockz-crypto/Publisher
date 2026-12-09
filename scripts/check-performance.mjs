@@ -31,7 +31,9 @@ const check = (name, condition, detail = '') => {
   }
   failures.push(detail ? `${name} — ${detail}` : name);
 };
-const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
+// One decimal cannot show a budget that is missed by 4 bytes: 950.0 kB against a 950 kB ceiling reads as a pass. Two
+// decimals makes a miss visible when it is small, which is exactly when somebody needs to know it is a miss.
+const kb = (n) => `${(n / 1024).toFixed(2)} kB`;
 
 /* ── budgets ───────────────────────────────────────────────────────────────────────────── */
 
@@ -504,7 +506,22 @@ const entry = sizes.find((s) => isEntry(s.file)) ?? { gzip: 0, file: 'index-*' }
 // The catalogue travels with the editor context; the two chunks are one download in practice.
 const catalogue = sizes.find((s) => s.file.startsWith('PublisherContext-')) ?? { gzip: 0, file: '—' };
 
-check('the whole app stays under a budget on the wire', totalGzip <= BUDGET.jsGzip, kb(totalGzip));
+/*
+ * The detail line names the gap and the chunks to look at, because the budget is now tight enough that a failure will
+ * be a handful of bytes and "950.02 kB" on its own does not tell anyone where they went.
+ */
+check(
+  'the whole app stays under a budget on the wire',
+  totalGzip <= BUDGET.jsGzip,
+  totalGzip <= BUDGET.jsGzip
+    ? kb(totalGzip)
+    : `${kb(totalGzip)} — ${totalGzip - BUDGET.jsGzip} B over. Largest: ` +
+      [...sizes]
+        .sort((a, b) => b.gzip - a.gzip)
+        .slice(0, 3)
+        .map((s) => `${s.file.replace(/-[\w-]{8}\.js$/, '')} ${kb(s.gzip)}`)
+        .join(', ')
+);
 check(
   'opening the app does not download the export machinery',
   startup <= BUDGET.startupGzip,
