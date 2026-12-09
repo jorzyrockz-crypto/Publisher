@@ -185,8 +185,8 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
       {variant === 'row' && (
         <p className="text-[10.5px] text-ink-faint leading-snug">
           An SVG becomes shapes, text and pictures you can edit. A PDF becomes a crisp page picture with editable text
-          over it; multi-page files arrive as pages of their own. A .pub is converted to PDF first, so it lands the
-          same way. Either way, one Undo takes it all back.
+          over it; multi-page files arrive as pages of their own. A .pub converts to PDF first, so it lands the same
+          way. Either way, one Undo takes it all back.
         </p>
       )}
     </div>

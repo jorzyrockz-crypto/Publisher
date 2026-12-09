@@ -8,6 +8,15 @@
  * the failure paths can be checked without a browser.
  */
 
+/*
+ * The fallback, in one place.
+ *
+ * Every conversion failure ends by naming the route that always works, so the sentence is composed from this rather
+ * than repeated per branch — four copies of one clause is four chances for them to drift, and four copies is bytes on
+ * the wire for a phrase the reader only ever sees once.
+ */
+const SAVE_AS_PDF = 'save the file as PDF from Publisher and import that.';
+
 /** How long a conversion may take before it is treated as a failure. Publisher layouts are slow to render. */
 export const PUB_CONVERT_TIMEOUT_MS = 120_000;
 
@@ -63,8 +72,8 @@ async function postFile(
     const aborted = controller.signal.aborted || (error as { name?: string })?.name === 'AbortError';
     throw new Error(
       aborted
-        ? `The .pub converter did not answer within ${Math.round(timeoutMs / 1000)} seconds. Check it is running, or save the file as PDF from Publisher and import that.`
-        : 'The .pub converter could not be reached. Check it is running and that VITE_PUB_CONVERTER_URL points at it, or save the file as PDF from Publisher and import that.'
+        ? `The .pub converter did not answer within ${Math.round(timeoutMs / 1000)} seconds. Check it is running, or ${SAVE_AS_PDF}`
+        : `The .pub converter could not be reached. Check it is running and that VITE_PUB_CONVERTER_URL points at it, or ${SAVE_AS_PDF}`
     );
   } finally {
     clearTimeout(timer);
@@ -78,7 +87,7 @@ async function postFile(
     throw new Error(
       `The .pub converter could not convert “${file.name}” (HTTP ${response.status}).${
         said ? ` It said: ${said}` : ''
-      } Try saving the file as PDF from Publisher and importing that instead.`
+      } ${SAVE_AS_PDF.charAt(0).toUpperCase()}${SAVE_AS_PDF.slice(1)}`
     );
   }
   if (!type.includes('application/pdf')) {
@@ -136,8 +145,7 @@ export async function convertPubToPdfFile(
  * with the route the person at the screen can take unaided.
  */
 export const PUB_CONVERTER_MISSING_MESSAGE =
-  'This build has no .pub converter configured (VITE_PUB_CONVERTER_URL). Ask whoever runs it to set one, or save the ' +
-  'file as PDF from Microsoft Publisher and import that PDF here.';
+  `This build has no .pub converter configured (VITE_PUB_CONVERTER_URL). Ask whoever runs it to set one, or ${SAVE_AS_PDF}`;
 
 /**
  * What should actually be read, for a file the picker just handed over: *is this a `.pub`, is there a converter, and if

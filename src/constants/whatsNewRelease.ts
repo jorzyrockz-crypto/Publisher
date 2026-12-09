@@ -621,13 +621,13 @@ const GROUPS_2026_12_7_PUB: WhatsNewGroup = {
       icon: 'type',
       title: 'The words stay yours to change',
       detail:
-        'The same Editable text tick that governs a PDF governs a .pub, so a headline to fix or a date that moved is a text box you can type into. Turn it off and the page arrives as one picture.',
+        'The same Editable text tick that governs a PDF governs a .pub, so a headline to fix is a text box you can type into. Turn it off and the page arrives as one picture.',
     },
     {
       icon: 'fit',
       title: 'If this install has no converter, it says so',
       detail:
-        'Publisher’s format is closed, so the file becomes a PDF first, through a converter your install can switch on. With none you get one straight sentence, not a spinner, and the answer that always works: save it as PDF from Publisher and import that here.',
+        'Publisher’s format is closed, so the file becomes a PDF first, through a converter your install can switch on. With none you get one straight sentence, not a spinner, and the answer that always works: save it as PDF from Publisher and import that.',
     },
   ],
 };
@@ -649,13 +649,13 @@ const GROUPS_2026_12_7_FALLBACK: WhatsNewGroup = {
       icon: 'layers',
       title: 'One file, and the same pages as the PDF it became',
       detail:
-        'A .pub holds a whole publication, so it never merges onto the page you have open: it arrives as pages of its own, as a multi-sheet PDF does. A four-page newsletter is four pages you can reorder.',
+        'A .pub holds a whole publication, so it never merges onto the page you have open: it arrives as pages of its own, like a multi-sheet PDF. A four-page newsletter is four pages you can reorder and print.',
     },
     {
       icon: 'screen',
       title: 'A failed conversion leaves nothing behind',
       detail:
-        'If the converter is down or hands back something that is not a PDF, the import stops before a layer is written — no half-imported page, nothing extra in the history to undo. The message says which happened.',
+        'If the converter is down or hands back something that is not a PDF, the import stops before a layer is written — no half-imported page, nothing extra in the history. The message says which happened.',
     },
   ],
 };
