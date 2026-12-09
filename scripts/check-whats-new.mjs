@@ -223,6 +223,76 @@ const RELEASE_TOPICS = [
     ],
   },
   {
+    release: '2026.12.4',
+    topics: [
+      {
+        topic: 'the file formats it takes',
+        pattern: /\bsvg\b|\bpdf\b/i,
+        why: 'a new import that does not name its formats is a note nobody can act on',
+      },
+      {
+        topic: 'a drawing arriving as editable layers',
+        pattern: /\btext box\b|\bshapes?\b[\s\S]{0,60}\b(?:fill|radius|layers?)\b/i,
+        why: 'editable-versus-a-picture is the whole difference from inserting an image',
+      },
+      {
+        topic: 'the page fits around the drawing',
+        pattern: /\bfits?\b[\s\S]{0,60}\b(?:page|sheet|paper)\b|\bproportion\b/i,
+        why: 'scaling to the sheet is the thing that was broken in every early attempt',
+      },
+      {
+        topic: 'points becoming paper-relative pixels',
+        pattern: /\bpoints?\b|\bpaper size\b|\btoo small\b/i,
+        why: 'a PDF imported 25% small is the failure the unit conversion exists to prevent',
+      },
+      {
+        topic: 'PDF text as editable text',
+        pattern: /\beditable text\b|\btext box\b/i,
+        why: 'the editable-text toggle is the feature; the picture alone is not',
+      },
+      {
+        topic: 'one undo for the whole import',
+        pattern: /\bone undo\b|\bundo\b/i,
+        why: 'a forty-step import would be worse than no import, and it is easy to regress',
+      },
+      {
+        topic: 'multi-page files becoming pages',
+        pattern: /\bpages?\b[\s\S]{0,60}\b(?:beside|laid out|many pages|ten pages|its own)\b|\bmulti-?page\b/i,
+        why: 'a ten-page PDF arriving as one page is the other half of the journey',
+      },
+    ],
+  },
+  {
+    release: '2026.12.3',
+    topics: [
+      {
+        topic: 'the curated palettes',
+        pattern: /\bpastel\b|\bneon\b[\s\S]{0,60}\bcertificate\b|\bcollections?\b/i,
+        why: 'six fixed moods are the feature; naming one is the fastest way to say so',
+      },
+      {
+        topic: 'gradients, and where they are offered',
+        pattern: /\bgradients?\b/i,
+        why: 'the pill appearing only on gradient-capable roles is the part people will ask about',
+      },
+      {
+        topic: 'the contrast rule',
+        pattern: /\b4\.5\b|\bcontrast\b|\breadab/i,
+        why: 'a curated swatch that silently changes on text is the thing that would look like a bug',
+      },
+      {
+        topic: 'the six corner styles',
+        pattern: /\bsquircle\b|\bticket\b|\bleaf\b|\bcorner\b/i,
+        why: 'a radius becoming six styles is visible on every card in the app',
+      },
+      {
+        topic: 'the colour wheel',
+        pattern: /\bwheel\b/i,
+        why: 'the wheel replaced the one control in that row that changed nothing',
+      },
+    ],
+  },
+  {
     release: '2026.12.2',
     topics: [
       {

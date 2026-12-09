@@ -314,11 +314,150 @@ const GROUPS_2026_12_2_CARDS: WhatsNewGroup = {
 
 const GROUPS_2026_12_2 = [GROUPS_2026_12_2_STORY, GROUPS_2026_12_2_CARDS];
 
+const RELEASE_2026_12_2: WhatsNewRelease = {
+  id: '2026.12.2',
+  label: 'December 2026 · Story Spread',
+  groups: GROUPS_2026_12_2,
+  items: GROUPS_2026_12_2.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 3 — collections, corners, and the wheel
+ * ------------------------------------------------------------------ */
+
+/*
+ * Three colour-and-shape tools, in the order a person meets them: the panel now has fixed palettes to start from,
+ * shapes and pictures take six corner treatments, and the row above the panel — which had a `+` that re-picked the
+ * colour already in use — is a wheel. The notes say what each one *does*, because "curated collections" is a phrase
+ * that means nothing until you have seen a Pastel swatch land on a shape.
+ */
+const GROUPS_2026_12_3_COLLECTIONS: WhatsNewGroup = {
+  id: 'collections',
+  title: 'Collections',
+  image: './whats-new/colour-collections.webp',
+  imageAlt: 'A clay paint palette, two gradient clay tiles and a fan of colour swatch cards',
+  items: [
+    {
+      icon: 'palette',
+      title: 'Six palettes that are already a look',
+      detail:
+        'The colour panel suggests colours mined from your own page, which is right when you have no idea and useless when you have decided: a neon sports day, a kraft-paper bulletin board, a formal certificate. Collections adds six fixed sets of eight — Pastel, Neon, Earth, Jewel, Retro and Minimal — and every swatch is exactly the colour it says, on any document. Open any colour control and the strip is above Suggestions; the one you used last is still there when you come back.',
+    },
+    {
+      icon: 'fit',
+      title: 'Gradients on the things that can actually hold one',
+      detail:
+        'Sixteen two-stop gradients, in the same strip behind a Gradients pill — Aurora, Sunset, Ocean, Midnight and the rest. It appears for the colours that can really be a gradient: a shape fill, a pattern ground, the page behind your design, and a WordArt face. A stroke, a pattern ink, a letter, a table cell or a QR colour is one colour by nature, so the pill is simply not there rather than there and doing nothing. One press paints the whole gradient as one step, and one Undo takes it off.',
+    },
+    {
+      icon: 'type',
+      title: 'Readable where it has to be, exact where it does not',
+      detail:
+        'A pale Pastel is lovely as a shape and unreadable as a word, so the panel treats the two differently: a fill or a page keeps the exact swatch you pressed and shows its contrast beside it, while text is nudged to the 4.5:1 that WCAG asks for and marked so you know it moved. A colour you chose by hand also stops following the theme, so switching schemes later will not repaint it.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_3_CORNERS: WhatsNewGroup = {
+  id: 'corners',
+  title: 'Corners',
+  image: './whats-new/corner-styles.webp',
+  imageAlt: 'Six clay tiles with different corner treatments above a clay ruler and a corner tool',
+  items: [
+    {
+      icon: 'corners',
+      title: 'Six corners, not one radius',
+      detail:
+        'Round + in the shape bar only ever gave you a radius. A card, a ticket, a leaf-shaped label and a soft app icon are four different corners, so shapes now offer Square, Round, Cut, Ticket, Leaf and Squircle, and the corner you pick is drawn the same way on the canvas, in the preview, and in the export. Set each corner separately when one shape needs a ticket notch on two sides only.',
+    },
+    {
+      icon: 'screen',
+      title: 'Pictures take the same corners',
+      detail:
+        'The same six styles are in the picture panel, above Crop to shape, so a photograph can sit in a rounded frame without being masked by hand. Documents and templates made before this release draw exactly as they did — the corner style is stored only when you choose one.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_3_WHEEL: WhatsNewGroup = {
+  id: 'colour-wheel',
+  title: 'Any colour at all',
+  image: './whats-new/colour-wheel.webp',
+  imageAlt: 'A clay colour wheel with a pointer on the rim, beside a clay slider',
+  items: [
+    {
+      icon: 'palette',
+      title: 'The colour wheel is the colour you are choosing',
+      detail:
+        'That round button in Current colours used to re-pick the colour it was already showing, which is the one thing a button there could not usefully do. Press it now and a wheel unfolds: drag round the disc for hue and strength, slide the bar for lightness, and the panel follows. It opens on your scheme’s own indigo rather than a stray red, because that is where these documents’ colour usually lives.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_3 = [
+  GROUPS_2026_12_3_COLLECTIONS,
+  GROUPS_2026_12_3_CORNERS,
+  GROUPS_2026_12_3_WHEEL,
+];
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 4 — files from outside become pages
+ * ------------------------------------------------------------------ */
+
+/*
+ * Two groups, because importing a drawing and importing a document are two different promises. An SVG arrives as
+ * objects you can click; a PDF arrives as the page it was printed to look like. The notes have to say which is which,
+ * or the first person to import a Publisher file and find a picture where they expected paragraphs will call it broken.
+ */
+const GROUPS_2026_12_4_VECTOR: WhatsNewGroup = {
+  id: 'import-svg',
+  title: 'Drawings become layers',
+  image: './whats-new/import-clay.webp',
+  imageAlt: 'A stack of clay pages feeding a folded clay page, beside three clay pages carrying a circle, a triangle and a star',
+  items: [
+    {
+      icon: 'layers',
+      title: 'An SVG is shapes, type and pictures — not a picture',
+      detail:
+        'File ▸ Open ▸ Import a file takes a drawing and puts it on the page you are working on, as the things it is actually made of: a rectangle is a shape with its own fill and corner radius, a circle is a circle, a word is a text box you can retype, an embedded picture is an image layer. Grouped artwork keeps its arrangement, a gradient keeps its first colour, and a shape with no fill or no outline arrives with neither rather than a black edge nobody drew.',
+    },
+    {
+      icon: 'fit',
+      title: 'It fits the sheet, whoever drew it',
+      detail:
+        'A logo drawn on a 24 px canvas and a poster drawn on a 2000 px one both land inside the page with a margin to spare, centred and in proportion: the drawing scales to the paper, not the paper to the drawing. Nothing arrives off canvas and nothing arrives three times too big, and the placement is ordinary — drag it, resize it, delete one layer of it.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_4_PDF: WhatsNewGroup = {
+  id: 'import-pdf',
+  title: 'PDFs, page for page',
+  image: './whats-new/pdf-pages.webp',
+  imageAlt: 'Five clay pages fanned out like a hand of cards, with a clay magnifying glass reading the words on the front one',
+  items: [
+    {
+      icon: 'print',
+      title: 'A PDF arrives at paper size, as many pages as it has',
+      detail:
+        'A Letter PDF becomes a Letter page at the size this studio prints — not a page a quarter too small, which is what happens when a program treats points as pixels. Ten pages become ten pages, laid out beside each other on the canvas and named by the paper they are. A single page drops onto the page you are already on.',
+    },
+    {
+      icon: 'type',
+      title: 'The words are still words',
+      detail:
+        'Each page comes in as a crisp high-resolution picture of itself, so a complicated layout survives exactly as it was designed — and on top of it, every line of text as a text box in its right place, so a paragraph you need to change is your paragraph to change. Editable text is a tick you can turn off when the picture alone is what you want. Either way the whole import is one Undo.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_4 = [GROUPS_2026_12_4_VECTOR, GROUPS_2026_12_4_PDF];
+
 export const CURRENT_RELEASE: WhatsNewRelease = {
   id: CURRENT_RELEASE_ID,
   label: CURRENT_RELEASE_LABEL,
-  groups: GROUPS_2026_12_2,
-  items: GROUPS_2026_12_2.flatMap((group) => group.items),
+  groups: GROUPS_2026_12_4,
+  items: GROUPS_2026_12_4.flatMap((group) => group.items),
 };
 
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
@@ -327,4 +466,4 @@ export const CURRENT_RELEASE: WhatsNewRelease = {
  * still what a reader of this file checks a sentence against — but the panel's history window is three, and
  * the gate holds every release that is *in* the window to its vocabulary.
  */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_1, RELEASE_2026_12];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_2, RELEASE_2026_12_1];

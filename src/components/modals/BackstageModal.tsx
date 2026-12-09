@@ -1,5 +1,6 @@
 ﻿import React, { useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
+import { ImportFileButton } from '../workspace/ImportFileButton';
 import confetti from 'canvas-confetti';
 import { Page } from '../../types/publisher';
 import { StudioPressLogo } from '../common/StudioPressLogo';
@@ -251,6 +252,19 @@ export const BackstageModal: React.FC = () => {
         {activeSection === 'open' && (
           <div className="max-w-3xl mx-auto space-y-6">
             <h1 className="text-3xl font-bold text-slate-800 tracking-tight">Open Publication</h1>
+
+            {/*
+              Import sits above the saved documents because that is the order people look: "what can I get in", then
+              "what have I got". An SVG or a PDF is not a StudioPress document and never will be, so it has its own
+              row rather than being mixed into the list of publications.
+            */}
+            <div className="bg-white p-6 rounded-2xl border border-[#e5e9ee] shadow-sm space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-bold text-sm text-slate-800">Import a file</h3>
+                <span className="text-[11px] text-slate-400">SVG drawings, PDFs — including Publisher saved as PDF</span>
+              </div>
+              <ImportFileButton />
+            </div>
 
             {/* Open Workspace Tabs Switcher */}
             {workspaceTabs.length > 0 && (

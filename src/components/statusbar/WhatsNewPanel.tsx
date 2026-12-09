@@ -12,6 +12,8 @@ import {
   ZoomIn,
   Move,
   Check,
+  Palette,
+  Squircle,
 } from 'lucide-react';
 import type { WhatsNewItem } from '../../constants/whatsNew';
 import { CURRENT_RELEASE } from '../../constants/whatsNewRelease';
@@ -47,6 +49,8 @@ const ICONS: Record<WhatsNewItem['icon'], React.ReactNode> = {
   type: <Type size={11} />,
   print: <Printer size={11} />,
   brand: <Bird size={11} />,
+  palette: <Palette size={11} />,
+  corners: <Squircle size={11} />,
 };
 
 const ITEM_TITLE = 'block text-[11.5px] font-semibold leading-snug text-[#161a22]';
