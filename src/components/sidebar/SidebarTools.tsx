@@ -155,7 +155,7 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
         <button
           type="button"
           onClick={() => setView('tools')}
-          className="group flex h-9 shrink-0 cursor-pointer items-center gap-1.5 border-b border-[#eef1f5] px-3 text-[11px] font-bold text-[#5c4bb8] transition hover:bg-[#f8f6ff]"
+          className="group flex h-8 shrink-0 cursor-pointer items-center gap-1.5 border-b border-[#eef1f5] px-3 text-[11px] font-bold text-[#5c4bb8] transition hover:bg-[#f8f6ff]"
         >
           <ArrowLeft size={13} className="transition-transform group-hover:-translate-x-0.5" />
           Tools
@@ -166,23 +166,11 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
   }
 
   if (view === 'storykit') {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <button
-          type="button"
-          onClick={() => setView('tools')}
-          className="group flex items-center gap-1.5 px-3 h-9 shrink-0 border-b border-[#eef1f5] text-[11px] font-bold text-[#5c4bb8] hover:bg-[#f8f6ff] transition cursor-pointer"
-        >
-          <ArrowLeft size={13} className="transition-transform group-hover:-translate-x-0.5" />
-          Tools
-        </button>
-        <AssetPackPanel embedded />
-      </div>
-    );
+    return <AssetPackPanel embedded onBack={() => setView('tools')} />;
   }
 
   return (
-    <div className={`px-3 pt-2.5 pb-2.5 shrink-0 ${showLabel ? 'border-b border-[#eef1f5]' : ''}`}>
+    <div className={`px-3 pt-2.5 pb-2.5 min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--sp-accent-line)_transparent] ${showLabel ? 'border-b border-[#eef1f5]' : ''}`}>
       {/*
         The list's own intro, in the drawer, when the drawer is the only thing on screen.
 

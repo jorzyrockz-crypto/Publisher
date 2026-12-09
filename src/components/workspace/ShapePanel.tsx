@@ -2,7 +2,7 @@ import React from 'react';
 import { Scissors, Waves, Workflow } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { SHAPE_CATALOG } from '../../utils/shapePaths';
-import { PATTERN_CATALOG } from '../../utils/patternGenerator';
+import { PATTERN_CATALOG, buildPatternBackgroundStyle } from '../../utils/patternGenerator';
 import { SHAPE_PRESETS, presetSwatch, schemeFor, asShapePatch } from '../../utils/shapePresets';
 import { GRADIENT_SWATCHES } from '../../constants/gradientSwatches';
 import { SHAPE_EFFECTS_CARD } from '../../utils/revealDrawerCard';
@@ -389,18 +389,46 @@ export const ShapePanel: React.FC<{ shape: ShapeElement }> = ({ shape }) => {
         {fillType === 'pattern' && (
           <>
             <div className="grid grid-cols-5 gap-1">
-              {PATTERN_CATALOG.map((pattern) => (
-                <button
-                  key={pattern.id}
-                  type="button"
-                  onClick={() => patch({ patternType: pattern.id as BackgroundPatternType })}
-                  className={CHIP((shape.patternType || 'dots') === pattern.id)}
-                  aria-pressed={(shape.patternType || 'dots') === pattern.id}
-                  title={pattern.label}
-                >
-                  {pattern.label.split(' ')[0]}
-                </button>
-              ))}
+              {PATTERN_CATALOG.map((pattern) => {
+                const active = (shape.patternType || 'dots') === pattern.id;
+                const previewScale = Math.max(8, Math.round((shape.patternScale ?? UNSET.patternScale) * 0.45));
+                const patternStyle = buildPatternBackgroundStyle({
+                  type: pattern.id as BackgroundPatternType,
+                  color: shape.patternColor ?? UNSET.ink,
+                  opacity: shape.patternOpacity ?? UNSET.patternOpacity,
+                  scale: previewScale,
+                  strokeWidth: 1.5,
+                  rotation: 0,
+                });
+                const groundStyle = groundIsGradient
+                  ? { backgroundImage: `linear-gradient(${shape.patternBgAngle ?? 90}deg, ${ground}, ${ground2})` }
+                  : { backgroundColor: noGround ? '#ffffff' : ground };
+                return (
+                  <button
+                    key={pattern.id}
+                    type="button"
+                    onClick={() => patch({ patternType: pattern.id as BackgroundPatternType })}
+                    className={`flex flex-col items-center gap-0.5 rounded-[7px] border p-1 transition cursor-pointer ${
+                      active
+                        ? 'border-[#6e56cf] bg-[#f8f6ff] ring-1 ring-[#6e56cf]/25'
+                        : 'border-[#e5e9ee] bg-white hover:border-[#d3c9f9] hover:bg-[#f4f2ff]'
+                    }`}
+                    aria-pressed={active}
+                    title={pattern.label}
+                  >
+                    <span
+                      className="relative h-6 w-full overflow-hidden rounded-[4px] border border-black/[0.06]"
+                      style={groundStyle}
+                      aria-hidden="true"
+                    >
+                      <span className="absolute inset-0" style={patternStyle} />
+                    </span>
+                    <span className={`w-full truncate text-center text-[8px] font-semibold leading-tight ${active ? 'text-[#5c4bb8]' : 'text-[#5b6673]'}`}>
+                      {pattern.label.split(' ')[0]}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
             <Slider
               label="Tile size"

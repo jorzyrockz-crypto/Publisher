@@ -44,7 +44,7 @@ export const PagePreviewDock: React.FC<{ open: boolean; onToggle: () => void }> 
   }, [open]);
 
   return (
-    <div className="hidden flex-col items-end gap-1 lg:flex">
+    <div className="flex flex-col items-end gap-1">
       {mounted && (
         <div id="page-preview-card" data-page-preview="true" aria-hidden={!open}>
           {/* The motion lives on a wrapper inside the dock, never on the dock itself.
@@ -82,12 +82,13 @@ export const PagePreviewDock: React.FC<{ open: boolean; onToggle: () => void }> 
           It is here whether the card is out or folded, so the way back is always visible. */}
       <button
         type="button"
+        data-page-preview-handle
         onClick={onToggle}
         aria-expanded={open}
         aria-controls="page-preview-card"
         title={open ? 'Hide the page preview' : 'Show the page preview'}
         aria-label={open ? 'Hide the page preview' : 'Show the page preview'}
-        className="flex h-8 w-8 flex-shrink-0 touch-manipulation items-center justify-center rounded-full border border-white/70 bg-white/55 text-[#6a7682] shadow-[0_4px_16px_rgba(28,44,58,0.16)] backdrop-blur-md transition hover:bg-white/80 hover:text-[#5c4bb8] active:scale-95"
+        className="flex h-8 w-8 flex-shrink-0 touch-manipulation items-center justify-center rounded-full border border-[var(--sp-glass-spec)] bg-white/55 text-ink-placeholder shadow-[0_4px_16px_rgba(28,44,58,0.16)] backdrop-blur-md transition hover:bg-white/80 hover:text-accent-ink active:scale-95"
       >
         {open ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
       </button>
