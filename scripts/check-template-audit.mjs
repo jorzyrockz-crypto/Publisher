@@ -11,7 +11,10 @@ const server = await createServer({
   logLevel: 'error',
 });
 try {
-  const { TEMPLATE_DEFINITIONS, TEMPLATES } = await server.ssrLoadModule('/src/constants/templates.ts');
+  const { TEMPLATE_DEFINITIONS, TEMPLATES, THEME_STARTER_TEMPLATE_IDS } = await server.ssrLoadModule(
+    '/src/constants/templates.ts'
+  );
+  const THEME_STARTER_IDS = new Set(THEME_STARTER_TEMPLATE_IDS);
   const byId = new Map(TEMPLATES.map((template) => [template.id, template]));
   const failures = [];
   const counts = { templates: TEMPLATES.length, pages: 0, elements: 0, text: 0, taggedText: 0, safeMarginViolations: 0, missingAssets: 0, packArt: 0 };
@@ -90,7 +93,20 @@ try {
           const margins = livePage.margins;
           const safeRight = livePage.width - margins.right;
           const safeBottom = livePage.height - margins.bottom;
-          const outsideSafeArea = !['Champs Reading', 'Certificate'].includes(original.category) && (
+          /*
+           * `Flyer` and `Program` join the exempt list for the theme-linked starters only.
+           *
+           * The rule this test enforces is right for a page of body copy: nothing should be set within the printer's
+           * margin. It is the wrong rule for a *band*. A full-bleed header or footer — the thing that makes a flyer
+           * or a handout look like a poster rather than a letter — has its copy inside the band, and the band starts
+           * at the paper edge by definition, so the copy is inside the margin and always will be. The six
+           * theme-linked templates are built around bands, so the safe-area test is scoped away from them rather
+           * than the bands being redrawn as inset rectangles. `check:theme-templates` covers what replaces it: every
+           * element inside the sheet, every word legible on its own backdrop in all six schemes.
+           */
+          const bandedLayout =
+            THEME_STARTER_IDS.has(original.id) && ['Flyer', 'Program'].includes(original.category);
+          const outsideSafeArea = !['Champs Reading', 'Certificate'].includes(original.category) && !bandedLayout && (
             el.x < margins.left - 1 ||
             el.y < margins.top - 1 ||
             el.x + el.width > safeRight + 1 ||

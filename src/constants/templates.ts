@@ -13,6 +13,19 @@ import { CHAMPS_READING_TEMPLATES } from './champsReadingTemplates';
 import { CHAMPS_TARPAPEL_TEMPLATES } from './champsTarpapel';
 import { SLIDESHOW_TEMPLATES } from './slideshowTemplates';
 import { GAD_PAMPHLET_TEMPLATES } from './gadPamphletTemplates';
+import { THEME_STARTER_TEMPLATES } from './themeStarterTemplates';
+
+/**
+ * The six theme-linked starter templates.
+ *
+ * Kept as a set of ids rather than a category or a flag on the definition, because what makes them different is not
+ * where they are filed — a flyer is a flyer — but that their geometry is authored and their colour is linked. Two
+ * things read this: the catalogue, which skips the design passes for them, and `check:theme-templates`, which holds
+ * them to the promises the rest of the library does not make.
+ */
+export const THEME_STARTER_TEMPLATE_IDS: readonly string[] = THEME_STARTER_TEMPLATES.map((tpl) => tpl.id);
+
+export const isThemeStarterTemplate = (id: string): boolean => THEME_STARTER_TEMPLATE_IDS.includes(id);
 
 export type TemplateCategory =
   | 'Brochure'
@@ -4996,6 +5009,12 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   ...CHAMPS_TARPAPEL_TEMPLATES,
   ...SLIDESHOW_TEMPLATES,
   ...GAD_PAMPHLET_TEMPLATES,
+  /**
+   * Last, so the paper they are drawn on is the first sheet the gallery sees is not the point — the point is
+   * grouping: the six theme-linked starters read as one block at the end of the catalogue, which is where a person
+   * looking for "the ones that change colour" will find them in a single scroll.
+   */
+  ...THEME_STARTER_TEMPLATES,
 ];
 
 /**
@@ -5007,7 +5026,22 @@ export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) =>
   // Precision layouts keep their authored geometry; image-frame metadata can
   // still be normalized safely because it does not move or resize any element.
   let project: DocumentProject;
-  if (tpl.category === 'Champs Reading' || tpl.category === 'Presentation') {
+  if (isThemeStarterTemplate(tpl.id)) {
+    /*
+     * A theme-linked page is authored, not tidied.
+     *
+     * `enhanceProject` and `polishProject` exist to repair hand-drawn pages: they re-seat blocks on even spacing,
+     * snap edges to margins, tag text with quick styles, and — the one that matters here — walk a text colour toward
+     * ink until it clears AA against whatever is under it. On a themed page that last rule is actively wrong: the
+     * ink was chosen for the *worst* of the six schemes, and the pass judges it against the one scheme currently
+     * stored, so it would rewrite a bespoke colour that is already correct and leave a document that no longer
+     * re-skins cleanly. `placeArtwork` would also drop a stock photograph behind a page designed as flat colour.
+     *
+     * The only pass that runs is the shared image-frame normaliser below, which repairs fit metadata without moving
+     * anything. `check:theme-templates` proves the geometry came through untouched.
+     */
+    project = tpl.project;
+  } else if (tpl.category === 'Champs Reading' || tpl.category === 'Presentation') {
     project = {
       ...tpl.project,
       pages: tpl.project.pages.map((page) => ({
