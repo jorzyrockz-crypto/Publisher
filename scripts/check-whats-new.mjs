@@ -223,6 +223,36 @@ const RELEASE_TOPICS = [
     ],
   },
   {
+    release: '2026.12.3',
+    topics: [
+      {
+        topic: 'the curated palettes',
+        pattern: /\bpastel\b|\bneon\b[\s\S]{0,60}\bcertificate\b|\bcollections?\b/i,
+        why: 'six fixed moods are the feature; naming one is the fastest way to say so',
+      },
+      {
+        topic: 'gradients, and where they are offered',
+        pattern: /\bgradients?\b/i,
+        why: 'the pill appearing only on gradient-capable roles is the part people will ask about',
+      },
+      {
+        topic: 'the contrast rule',
+        pattern: /\b4\.5\b|\bcontrast\b|\breadab/i,
+        why: 'a curated swatch that silently changes on text is the thing that would look like a bug',
+      },
+      {
+        topic: 'the six corner styles',
+        pattern: /\bsquircle\b|\bticket\b|\bleaf\b|\bcorner\b/i,
+        why: 'a radius becoming six styles is visible on every card in the app',
+      },
+      {
+        topic: 'the colour wheel',
+        pattern: /\bwheel\b/i,
+        why: 'the wheel replaced the one control in that row that changed nothing',
+      },
+    ],
+  },
+  {
     release: '2026.12.2',
     topics: [
       {

@@ -17,7 +17,7 @@
 
 export interface WhatsNewItem {
   /** Glyph key, resolved to a real icon by the panel — this file holds data, not JSX. */
-  icon: 'layers' | 'fit' | 'zoom' | 'screen' | 'capacity' | 'type' | 'print' | 'brand';
+  icon: 'layers' | 'fit' | 'zoom' | 'screen' | 'capacity' | 'type' | 'print' | 'brand' | 'palette' | 'corners';
   title: string;
   detail: string;
 }
