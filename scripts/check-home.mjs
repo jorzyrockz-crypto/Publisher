@@ -375,14 +375,37 @@ const ok = (cond, msg, extra = '') => {
     'the banner has to sit above the question — news below the fold is not news'
   );
 
-  // The art is the release's own group banner. A second hand-made illustration is exactly the thing that goes
-  // stale the first time the notes are rewritten, and it would be new bytes on the wire for no new meaning.
+  /*
+   * The art is the release's own group banner. A second hand-made illustration is exactly the thing that goes stale
+   * the first time the notes are rewritten, and it would be new bytes on the wire for no new meaning.
+   *
+   * The filename is read from the release rather than pinned here: it changes every release, and pinning it meant the
+   * next release failed this check for the right reason with the wrong message — leaving whoever bumped the release
+   * to work out that the gate wanted a *new* filename in it rather than the old one.
+   */
+  const currentArt = (() => {
+    const source = readFileSync('src/constants/whatsNewRelease.ts', 'utf8');
+    const listAt = source.indexOf('export const CURRENT_RELEASE');
+    const list = /const (GROUPS_[A-Z0-9_]+) = \[([^\]]*)\]/.exec(
+      source.slice(source.lastIndexOf('const GROUPS_', listAt), listAt)
+    );
+    if (!list) return null;
+    const firstName = list[2].split(',')[0].trim();
+    return (
+      new RegExp(`const ${firstName}: WhatsNewGroup = \\{[\\s\\S]*?image: '\\./whats-new/([^']+)'`).exec(source)?.[1] ??
+      null
+    );
+  })();
+  const bannerSrc = /src="([^"]+)"/.exec(banner)?.[1] ?? '';
   ok(
-    /src=["'{]?[^>]*whats-new\/features-clay\.webp/.test(banner),
-    'the banner must use the release art that already ships'
+    Boolean(currentArt) && bannerSrc === `./whats-new/${currentArt}`,
+    `the banner must use the release art that already ships — ${bannerSrc || '(none)'} vs ./whats-new/${currentArt ?? '(none found)'}`
   );
+  // Built with `RegExp` because the release's filename has to be *interpolated*: written inside a literal, `${…}` is
+  // just those characters, and the lookahead then rejects every asset whose name is not the word `features-clay`.
+  const otherAsset = new RegExp(`whats-new/(?!${(currentArt ?? 'features-clay').replace(/\./g, '\\.')})`);
   ok(
-    !/whats-new\/(?!features-clay)/.test(banner.replace(/src=\{[^}]*\}/g, '')),
+    !otherAsset.test(banner.replace(/src=\{[^}]*\}/g, '')),
     'the banner references a second image asset'
   );
   ok(

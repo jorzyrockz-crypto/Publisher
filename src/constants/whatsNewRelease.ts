@@ -583,11 +583,94 @@ const GROUPS_2026_12_6_PALETTES: WhatsNewGroup = {
 
 const GROUPS_2026_12_6 = [GROUPS_2026_12_6_STARTERS, GROUPS_2026_12_6_PALETTES];
 
+/** December's sixth patch, kept whole now that a seventh is the current one. */
+const RELEASE_2026_12_6: WhatsNewRelease = {
+  id: '2026.12.6',
+  label: 'December 2026 · Themed Templates',
+  groups: GROUPS_2026_12_6,
+  items: GROUPS_2026_12_6.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 7 — Publisher files, without a parser
+ * ------------------------------------------------------------------ */
+
+/*
+ * The notes are written the way a person meets the feature, because the mechanism is the least interesting part of it:
+ * they have a `.pub`, and until now the answer was "save it as PDF first". They still may have to — the conversion is
+ * something whoever runs the install switches on — so the notes say that plainly rather than pretending the file opens
+ * by itself.
+ *
+ * The banner is a new clay render: a folder, one sheet travelling along an arrow, and three finished pages with a tick.
+ * That is the whole feature, and no part of it is a screenshot of a toolbar.
+ */
+const GROUPS_2026_12_7_PUB: WhatsNewGroup = {
+  id: 'pub-import',
+  title: 'Publisher files open',
+  image: './whats-new/pub-import.webp',
+  imageAlt:
+    'A clay folder releasing a sheet that travels along a mint arrow to a stack of three finished pages, with a mint tick above them',
+  items: [
+    {
+      icon: 'print',
+      title: 'A Publisher .pub imports like any other file',
+      detail:
+        'Import SVG, PDF or .pub now takes a Microsoft Publisher file, so a newsletter a co-teacher sent you as .pub no longer means starting again. It arrives as pages, the same way a PDF always has: each one a crisp picture of the sheet with its text as text boxes over it, on a page the size of the paper Publisher laid it out on, and the whole import is one Undo.',
+    },
+    {
+      icon: 'type',
+      title: 'The words stay yours to change',
+      detail:
+        'The same Editable text tick that governs a PDF governs a .pub, so a headline you need to fix, a date that moved, or a paragraph in the wrong place is a text box you can select and type into — over the picture of the exact layout Publisher produced. Turn the tick off and the page arrives as one picture, which is the right choice for a finished flyer nobody will edit.',
+    },
+    {
+      icon: 'fit',
+      title: 'If this install has no converter, it says so',
+      detail:
+        'Publisher’s format is closed, so the file is turned into a PDF first by a converter that whoever runs your install can switch on. If it is not switched on you get one straight sentence saying so — no spinner, no half-imported page — with the answer that always works: open the file in Microsoft Publisher, save it as PDF, and import that PDF here.',
+    },
+  ],
+};
+
+/*
+ * The second slide is the honest half of the feature. A `.pub` cannot be read by this app, so the file is converted to
+ * PDF first by a service the operator runs — and on an install without that service this is the whole experience. So
+ * the slide is about where a converted publication lands and what a failed conversion leaves behind, in sentences,
+ * because the one thing worse than a missing feature is a spinner that stops with no explanation.
+ */
+const GROUPS_2026_12_7_FALLBACK: WhatsNewGroup = {
+  id: 'pub-fallback',
+  title: 'And when it cannot, it tells you',
+  image: './whats-new/pub-fallback.webp',
+  imageAlt:
+    'A clay folder, a mint speech bubble with three lines in it, and an arrow leading to a cream page with a coral corner',
+  items: [
+    {
+      icon: 'layers',
+      title: 'One file, and the same pages as the PDF it became',
+      detail:
+        'A .pub holds a whole publication, so it never merges onto the page you happen to have open: it arrives as pages of its own, laid out beside it, exactly as a PDF with several sheets does. A four-page newsletter is four pages you can reorder, rename and print — not four sheets stacked inside one artboard.',
+    },
+    {
+      icon: 'screen',
+      title: 'A failed conversion leaves nothing behind',
+      detail:
+        'If the converter is down, slow, or hands back something that is not a PDF, the import stops before a single layer is written — so there is no half-imported page to clean up and nothing extra in the history to undo. The message says which of those happened, in a sentence, and the file picker is ready for the next attempt.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_7 = [GROUPS_2026_12_7_PUB, GROUPS_2026_12_7_FALLBACK];
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 7 is the current one
+ * ------------------------------------------------------------------ */
+
 export const CURRENT_RELEASE: WhatsNewRelease = {
   id: CURRENT_RELEASE_ID,
   label: CURRENT_RELEASE_LABEL,
-  groups: GROUPS_2026_12_6,
-  items: GROUPS_2026_12_6.flatMap((group) => group.items),
+  groups: GROUPS_2026_12_7,
+  items: GROUPS_2026_12_7.flatMap((group) => group.items),
 };
 
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
@@ -601,4 +684,4 @@ export const CURRENT_RELEASE: WhatsNewRelease = {
  * release that was current before this one is now the second entry, so somebody who has read the import notes is
  * shown these.
  */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_5, RELEASE_2026_12_4];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_6, RELEASE_2026_12_5];

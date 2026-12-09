@@ -69,15 +69,16 @@ export const HomeWhatsNewBanner: React.FC = () => {
       className="home-release relative isolate rounded-[var(--radius-feature)] border"
     >
       {/* The banner fills its own frame. `object-cover` crops the clay render to a shorter hero rather than
-          letterboxing it. This is the current release's easel-and-layers artwork, also used by its WordArt
-          slide, so the Home banner adds no second illustration. */}
+          letterboxing it. This is the current release's own banner — the same file the notes' first slide
+          carries — so the hero adds no second illustration, and the one asset cannot drift out of date
+          separately from the notes. */}
       <img
-        src="./whats-new/features-clay.webp"
+        src="./whats-new/pub-import.webp"
         alt=""
         aria-hidden="true"
         loading="lazy"
         decoding="async"
-        className="absolute inset-0 -z-10 h-full w-full rounded-[var(--radius-feature)] object-cover object-[62%_center]"
+        className="absolute inset-0 -z-10 h-full w-full rounded-[var(--radius-feature)] object-cover object-center"
       />
 
       {/* The scrim is why the headline stays legible over a photograph: a wash of the page's own violet,
@@ -97,11 +98,11 @@ export const HomeWhatsNewBanner: React.FC = () => {
             </span>
           </p>
           <h2 className="mt-1 text-lead font-bold leading-snug tracking-[-0.01em] text-ink sm:text-[15px]">
-            WordArt behaves, and School Clipart is back
+            Publisher files open, and the words stay editable
           </h2>
           <p className="mt-0.5 text-meta leading-snug text-ink-body">
-            Move WordArt after editing, keep background photos safe while you type, and browse all 72 school
-            illustrations.
+            A .pub now imports as pages with text boxes over them — and if this install has no converter, it says so
+            instead of failing quietly.
           </p>
         </div>
 
