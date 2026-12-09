@@ -30,6 +30,7 @@ import type { Insets } from '../utils/canvasInsets';
 import { fillScaleFor, fitScaleFor, measureUsableViewport, FIT_CAP, FIT_PAD } from '../utils/canvasFit';
 import { liveUiScale } from '../utils/uiScale';
 import { pageBudget } from '../utils/documentBudget';
+import { MAX_PAGES } from '../constants/documentBudget';
 import { projectTextGeometry } from '../utils/textBoxGrowth';
 import { applyBackdropToPages } from '../utils/pageBackdrop';
 import { FONT_SCHEMES, CUSTOM_FONT_SCHEME_ID } from '../constants/fontSchemes';
@@ -464,6 +465,19 @@ export interface PublisherContextType {
   // Element actions
   addElement: (element: PublisherElement) => void;
   addElementsBatch: (elements: PublisherElement[]) => void;
+  /**
+   * Import a file's pages into the document, in **one** history entry.
+   *
+   * Every import is one gesture — a teacher chose a file and pressed Import — so it must not arrive as forty undo
+   * steps, one per layer, nor as one per page. This is the only writer that adds pages and elements together, which is
+   * why it exists here rather than in the importer: `commitProject` owns history, so an atomic import has to be one
+   * call to it, and nothing outside this context can make that call.
+   *
+   * A single imported sheet lands on the current page, on top of what is there. Several sheets become pages of their
+   * own, placed after the current one in reading order, and the last one is left selected so the import is visible.
+   * Returns the number of pages written, so a caller can say what happened.
+   */
+  importPages: (pages: Page[], options?: { intoCurrentPage?: boolean }) => number;
   /**
    * Write fields on one element.
    *
@@ -2509,6 +2523,63 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [currentElements, commitCurrentElements]
   );
 
+  /**
+   * The one writer that can add pages *and* elements in a single history step. See `importPages` in the type.
+   *
+   * Three decisions, all of them the difference between an import that feels native and one that feels like a plugin:
+   *
+   *   · **One `commitProject`.** Every page and every layer goes in at once, so Ctrl+Z is the import and not a layer.
+   *   · **The budget is respected, not discovered.** Pages are trimmed to what is left, and the trim is reported by
+   *     the count returned rather than by a document that silently grew past its cap.
+   *   · **Artboards do not overlap.** Imported pages are laid out to the right of the current paper with the same gap
+   *     the artboard itself uses, so a five-page PDF arrives as five sheets in a row rather than five stacked on top
+   *     of each other.
+   */
+  const importPages = useCallback(
+    (pages: Page[], options?: { intoCurrentPage?: boolean }) => {
+      if (pages.length === 0) return 0;
+      const intoCurrent = options?.intoCurrentPage ?? pages.length === 1;
+
+      if (intoCurrent) {
+        const sheet = pages[0];
+        const offsetX = Math.max(0, Math.round((activePage.width - sheet.width) / 2));
+        const offsetY = Math.max(0, Math.round((activePage.height - sheet.height) / 2));
+        const inserted = sheet.elements.map((element) => ({
+          ...element,
+          x: element.x + offsetX,
+          y: element.y + offsetY,
+        }));
+        commitCurrentElements([...currentElements, ...inserted]);
+        setSelectedElementIds(inserted.map((element) => element.id));
+        return 1;
+      }
+
+      const room = Math.max(0, MAX_PAGES - project.pages.length);
+      const accepted = pages.slice(0, room);
+      if (accepted.length === 0) return 0;
+
+      let nextX = 80;
+      project.pages.forEach((pg, idx) => {
+        const px = pg.x ?? 80 + idx * (pg.width + ARTBOARD_GAP);
+        nextX = Math.max(nextX, px + pg.width + ARTBOARD_GAP);
+      });
+      const baseY = activePage.y ?? 80;
+      const added = accepted.map((sheet, index) => ({
+        ...sheet,
+        x: nextX + index * (sheet.width + ARTBOARD_GAP),
+        y: baseY,
+      }));
+      commitProject({
+        ...project,
+        pages: [...project.pages, ...added],
+        activePageIndex: project.pages.length + added.length - 1,
+      });
+      setSelectedElementIds([]);
+      return added.length;
+    },
+    [project, activePage, currentElements, commitCurrentElements, commitProject]
+  );
+
   const replaceCollageGroup = useCallback(
     (nextElements: PublisherElement[], groupId?: string, elementId?: string) => {
       const remaining = currentElements.filter((el) => {
@@ -4108,6 +4179,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
         addElement,
         addElementsBatch,
+        importPages,
         updateElement,
         updateElementsBatch,
         beginInteraction,

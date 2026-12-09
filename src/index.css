@@ -2062,6 +2062,12 @@ html.dark .text-\[\#0b5c56\]:not([data-paper-canvas="true"] *) {
   color: #6fd8cd !important;
 }
 
+/* The importer's "it landed" line. #0f7b4f is a good green on white and unreadable on #1a1f2b, and a confirmation
+   nobody can read is indistinguishable from a failure. Mint is already the palette's success hue in dark. */
+html.dark .text-\[\#0f7b4f\]:not([data-paper-canvas="true"] *) {
+  color: #6fd8cd !important;
+}
+
 /* Tools banners — clay art on two grounds.
    The pictures carry their own light, so dark mode swaps the render rather than filtering it: a
    pastel clay object lit for daylight, inverted, reads as a photograph of a ghost. The card takes

@@ -400,11 +400,64 @@ const GROUPS_2026_12_3 = [
   GROUPS_2026_12_3_WHEEL,
 ];
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 4 — files from outside become pages
+ * ------------------------------------------------------------------ */
+
+/*
+ * Two groups, because importing a drawing and importing a document are two different promises. An SVG arrives as
+ * objects you can click; a PDF arrives as the page it was printed to look like. The notes have to say which is which,
+ * or the first person to import a Publisher file and find a picture where they expected paragraphs will call it broken.
+ */
+const GROUPS_2026_12_4_VECTOR: WhatsNewGroup = {
+  id: 'import-svg',
+  title: 'Drawings become layers',
+  image: './whats-new/import-clay.webp',
+  imageAlt: 'A stack of clay pages feeding a folded clay page, beside three clay pages carrying a circle, a triangle and a star',
+  items: [
+    {
+      icon: 'layers',
+      title: 'An SVG is shapes, type and pictures — not a picture',
+      detail:
+        'File ▸ Open ▸ Import a file takes a drawing and puts it on the page you are working on, as the things it is actually made of: a rectangle is a shape with its own fill and corner radius, a circle is a circle, a word is a text box you can retype, an embedded picture is an image layer. Grouped artwork keeps its arrangement, a gradient keeps its first colour, and a shape with no fill or no outline arrives with neither rather than a black edge nobody drew.',
+    },
+    {
+      icon: 'fit',
+      title: 'It fits the sheet, whoever drew it',
+      detail:
+        'A logo drawn on a 24 px canvas and a poster drawn on a 2000 px one both land inside the page with a margin to spare, centred and in proportion: the drawing scales to the paper, not the paper to the drawing. Nothing arrives off canvas and nothing arrives three times too big, and the placement is ordinary — drag it, resize it, delete one layer of it.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_4_PDF: WhatsNewGroup = {
+  id: 'import-pdf',
+  title: 'PDFs, page for page',
+  image: './whats-new/pdf-pages.webp',
+  imageAlt: 'Five clay pages fanned out like a hand of cards, with a clay magnifying glass reading the words on the front one',
+  items: [
+    {
+      icon: 'print',
+      title: 'A PDF arrives at paper size, as many pages as it has',
+      detail:
+        'A Letter PDF becomes a Letter page at the size this studio prints — not a page a quarter too small, which is what happens when a program treats points as pixels. Ten pages become ten pages, laid out beside each other on the canvas and named by the paper they are. A single page drops onto the page you are already on.',
+    },
+    {
+      icon: 'type',
+      title: 'The words are still words',
+      detail:
+        'Each page comes in as a crisp high-resolution picture of itself, so a complicated layout survives exactly as it was designed — and on top of it, every line of text as a text box in its right place, so a paragraph you need to change is your paragraph to change. Editable text is a tick you can turn off when the picture alone is what you want. Either way the whole import is one Undo.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_4 = [GROUPS_2026_12_4_VECTOR, GROUPS_2026_12_4_PDF];
+
 export const CURRENT_RELEASE: WhatsNewRelease = {
   id: CURRENT_RELEASE_ID,
   label: CURRENT_RELEASE_LABEL,
-  groups: GROUPS_2026_12_3,
-  items: GROUPS_2026_12_3.flatMap((group) => group.items),
+  groups: GROUPS_2026_12_4,
+  items: GROUPS_2026_12_4.flatMap((group) => group.items),
 };
 
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
