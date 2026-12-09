@@ -68,6 +68,7 @@ export const DesignerToolRail: React.FC = () => {
     collageControlSection,
     colourControl,
     closeColourControl,
+    dismissColourControl,
     closeCollageControl,
   } = usePublisher();
 
@@ -84,10 +85,15 @@ export const DesignerToolRail: React.FC = () => {
   // one gesture (`closeWorkspacePanels`). Same setter the tab press uses, so the drawer cannot be
   // half-closed.
   useEffect(() => {
-    const onCloseDrawer = () => setDrawerOpen(false);
+    const onCloseDrawer = () => {
+      closeTextControl();
+      closeCollageControl();
+      dismissColourControl();
+      setDrawerOpen(false);
+    };
     window.addEventListener(CLOSE_DRAWER_EVENT, onCloseDrawer);
     return () => window.removeEventListener(CLOSE_DRAWER_EVENT, onCloseDrawer);
-  }, []);
+  }, [closeTextControl, closeCollageControl, dismissColourControl]);
 
   // First run opens on Edit — page size, margins, view mode and the studio panels — because that is
   // the drawer a newcomer needs before the Text one can do anything useful.
@@ -130,6 +136,7 @@ export const DesignerToolRail: React.FC = () => {
   const handleSelectRailTab = (tab: DesignerDrawerTab) => {
     closeTextControl();
     closeCollageControl();
+    dismissColourControl();
     if (drawerOpen && activeDrawer === tab) {
       setDrawerOpen(false);
       return;
@@ -506,7 +513,7 @@ export const DesignerToolRail: React.FC = () => {
             onClick={() => {
               closeTextControl();
               closeCollageControl();
-              closeColourControl();
+              dismissColourControl();
               setDrawerOpen(false);
             }}
             className="absolute right-0 top-1/2 z-40 flex h-14 w-6 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-[#e5e9ee] bg-white text-[#6a7682] shadow-sm transition hover:border-[#d9d0f7] hover:text-[#5c4bb8] cursor-pointer touch-manipulation active:scale-95"
