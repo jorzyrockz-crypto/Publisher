@@ -77,7 +77,7 @@ const scriptsIn = (source) => {
  * `getRef` and `getContent` 404 — the "first run" path, which is the branch a real merge takes. Every other call
  * resolves to an empty object, so a script that only reads a result never trips over a mock that returned nothing.
  */
-const mockGithub = (calls) => {
+const mockGithub = (calls, comments, options) => {
   const rest = new Proxy(
     {},
     {
@@ -96,6 +96,29 @@ const mockGithub = (calls) => {
                   throw error;
                 };
               }
+              /*
+               * `pulls.create` fails the way the real repository does unless a scenario says otherwise: this repo does
+               * not let Actions open pull requests, and a mock that allowed it hid exactly that. A mock is a claim
+               * about the outside world, and the claim it was making here was false.
+               */
+              if (method === 'create' && area === 'pulls') {
+                return async () => {
+                  if (options.allowPullCreation) return { data: { number: 999, html_url: 'u' } };
+                  throw new Error(
+                    options.pullCreationError ?? 'GitHub Actions is not permitted to create or approve pull requests.'
+                  );
+                };
+              }
+              if (method === 'getBranch') {
+                // The shape the real API returns, not an empty object: the script reads `commit.sha` from it.
+                return async () => ({ data: { commit: { sha: '0'.repeat(40) } } });
+              }
+              if (method === 'createComment') {
+                return async (args) => {
+                  comments.push(args);
+                  return { data: {} };
+                };
+              }
               return async () => ({ data: [] });
             },
           }
@@ -107,7 +130,17 @@ const mockGithub = (calls) => {
     rest,
     paginate: async (endpoint) => {
       calls.push(`paginate(${String(endpoint)})`);
-      return [];
+      /*
+       * A merged PR that touched the app *and* files that are not user-facing, so the filter is exercised rather than
+       * vacuously satisfied: a workflow file, a doc and a test must all be dropped, and the two source files kept.
+       */
+      return [
+        { filename: 'src/utils/importPub.ts', additions: 175, deletions: 0 },
+        { filename: 'src/components/workspace/ImportFileButton.tsx', additions: 60, deletions: 12 },
+        { filename: '.github/workflows/ci.yml', additions: 2, deletions: 1 },
+        { filename: 'docs/whats-new-plan.md', additions: 1, deletions: 0 },
+        { filename: 'src/utils/importPub.test.ts', additions: 9, deletions: 0 },
+      ];
     },
   };
 };
@@ -129,10 +162,11 @@ const mockContext = (workflow) => ({
   },
 });
 
-const runScript = async (script, workflow) => {
+const runScript = async (script, workflow, options = {}) => {
   const calls = [];
   const notices = [];
-  const github = mockGithub(calls);
+  const comments = [];
+  const github = mockGithub(calls, comments, options);
   const core = {
     notice: (message) => notices.push(String(message)),
     warning: (message) => notices.push(String(message)),
@@ -147,7 +181,7 @@ const runScript = async (script, workflow) => {
     `return (async () => {\n${script}\n})();`
   );
   await fn(github, core, mockContext(workflow), Buffer);
-  return { calls, notices };
+  return { calls, notices, comments };
 };
 
 /* ── every workflow ───────────────────────────────────────────────────────────────────────────── */
@@ -155,6 +189,7 @@ const runScript = async (script, workflow) => {
 check('there are workflows to check', files.length > 0, `${files.length} files in ${DIR}`);
 
 let scriptCount = 0;
+const outcomes = new Map();
 
 for (const file of files) {
   const source = readFileSync(join(DIR, file), 'utf8');
@@ -186,7 +221,7 @@ for (const file of files) {
     check(`${label} compiles`, true);
 
     try {
-      const { calls } = await runScript(script, file);
+      const { calls, comments } = await runScript(script, file);
       check(`${label} runs against the API without throwing`, true);
       /*
        * A script that reached for the API at least once proves the vocabulary it used exists in the mock — which is the
@@ -198,6 +233,7 @@ for (const file of files) {
         calls.length > 0,
         'nothing was called, so this script cannot be doing its job'
       );
+      outcomes.set(file, comments);
     } catch (error) {
       check(`${label} runs against the API without throwing`, false, String(error?.message ?? error));
     }
@@ -230,6 +266,73 @@ check(
   !/createOrUpdateFileContents\(\{[\s\S]{0,400}path:\s*'src\//.test(drafter),
   'it writes a draft file, never `whatsNewRelease.ts`'
 );
+
+/*
+ * The two outcomes of the drafter, both asserted — because "it ran" is not the same as "a person can find the draft".
+ *
+ *   1. PR creation not permitted (the state of this repository today): a comment is posted on the merged PR with a link
+ *      to the draft file, so the hand-off survives the setting.
+ *   2. PR creation permitted: a draft PR is opened and no comment is needed.
+ *
+ * Scenario 1 is the one that just happened in production, and nothing was checking it.
+ */
+{
+  const script = scriptsIn(drafter)[0] ?? '';
+  const fallback = await runScript(script, 'whats-new-after-merge.yml', { allowPullCreation: false });
+  check(
+    'when Actions may not open a PR, the draft is announced on the merged pull request',
+    fallback.comments.length === 1 && fallback.comments[0]?.issue_number === 1,
+    `comments: ${fallback.comments.length}`
+  );
+  check(
+    '…with a link to the draft file on its own branch',
+    /automation\/whats-new-pr-1\/docs\/whats-new-drafts\/pr-1\.md/.test(fallback.comments[0]?.body ?? ''),
+    (fallback.comments[0]?.body ?? '').slice(0, 120)
+  );
+  check(
+    '…and it says how to stop needing the fallback',
+    /Allow GitHub Actions to create and approve pull requests/.test(fallback.comments[0]?.body ?? ''),
+    'a fallback nobody can switch off is a permanent workaround'
+  );
+
+  const allowed = await runScript(script, 'whats-new-after-merge.yml', { allowPullCreation: true });
+  check(
+    'when Actions may open a PR, it opens one and posts no comment',
+    allowed.comments.length === 0 && allowed.notices.some((n) => /draft PR #999/.test(n)),
+    `comments: ${allowed.comments.length}, notices: ${allowed.notices.join(' | ')}`
+  );
+
+  /*
+   * And a failure that is *not* the permissions message must still fail the run. Proven by execution, in both
+   * directions, because either half alone proves nothing:
+   *
+   *   · the shipped script, failing for some other reason, throws — so the fallback is not a catch-all;
+   *   · the same script with the guard forced open does not throw — so this check can tell the two apart, and would
+   *     catch a future edit that widened it.
+   *
+   * Testing a *permission* error here would prove neither: not throwing is the whole point of that case.
+   */
+  const generic = { pullCreationError: 'Validation Failed: something unrelated went wrong' };
+  const guardOpen = script.replace('if (!notPermitted) throw error;', 'if (false) throw error;');
+  check('the catch-all mutation actually changed the script', guardOpen !== script, 'the line being replaced moved');
+
+  for (const [name, source, shouldThrow] of [
+    ['the shipped script', script, true],
+    ['a catch-all that swallows everything', guardOpen, false],
+  ]) {
+    let threw = false;
+    try {
+      await runScript(source, 'whats-new-after-merge.yml', { allowPullCreation: false, ...generic });
+    } catch {
+      threw = true;
+    }
+    check(
+      `${name} ${shouldThrow ? 'fails' : 'does not fail'} the run on an unrelated error`,
+      threw === shouldThrow,
+      'a failure swallowed here is a green tick over a broken drafter'
+    );
+  }
+}
 
 const deploy = readFileSync(join(DIR, 'deploy.yml'), 'utf8');
 check(

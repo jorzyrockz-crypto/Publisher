@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
 
 concurrency:
   group: whats-new-draft-${{ github.event.pull_request.number }}
@@ -120,20 +121,57 @@ jobs:
               return;
             }
 
-            const created = await github.rest.pulls.create({
-              owner, repo,
-              title: `[What's New draft] ${title}`,
-              head: branch,
-              base: 'master',
-              draft: true,
-              body: [
-                `Automatic release-note draft for merged PR #${number}.`,
-                '',
-                'This PR is intentionally **draft-only**. It does not alter the live release panel until the copy is reviewed and deliberately promoted.',
-                '',
-                `Source PR: ${pr.html_url}`,
-                '',
-                'Please edit the draft file, then promote the approved note into the live release data and run the release-note checks.'
-              ].join('\n')
-            });
-            core.notice(`Opened What's New draft PR #${created.data.number}: ${created.data.html_url}`);
+            /*
+             * Opening a pull request from a workflow needs "Allow GitHub Actions to create and approve pull requests" in
+             * the repository settings, and that is off here. It is a setting only a repository admin can change, so the
+             * run must not end in a red X because of it: the draft *file* is the deliverable, and the branch it lives on
+             * is one click away from a PR. So the PR is attempted, and if the token is not allowed to make one, the
+             * draft is announced on the merged pull request instead.
+             *
+             * This is also why the workflow could fail for six merges without anyone noticing what it was for: a
+             * failure that says "not permitted" is indistinguishable, from the outside, from one that says the file was
+             * never written. The two outcomes are now reported differently on purpose.
+             */
+            const fileUrl = `${pr.html_url.replace(/\/pull\/\d+$/, '')}/blob/${branch}/${path}`;
+            try {
+              const created = await github.rest.pulls.create({
+                owner, repo,
+                title: `[What's New draft] ${title}`,
+                head: branch,
+                base: 'master',
+                draft: true,
+                body: [
+                  `Automatic release-note draft for merged PR #${number}.`,
+                  '',
+                  'This PR is intentionally **draft-only**. It does not alter the live release panel until the copy is reviewed and deliberately promoted.',
+                  '',
+                  `Source PR: ${pr.html_url}`,
+                  '',
+                  'Please edit the draft file, then promote the approved note into the live release data and run the release-note checks.'
+                ].join('\n')
+              });
+              core.notice(`Opened What's New draft PR #${created.data.number}: ${created.data.html_url}`);
+            } catch (error) {
+              const notPermitted = /not permitted to create or approve pull requests/i.test(String(error?.message ?? ''));
+              if (!notPermitted) throw error;
+
+              core.warning(
+                'This repository does not let GitHub Actions open pull requests, so the draft was left on ' +
+                `${branch}. Enable "Allow GitHub Actions to create and approve pull requests" to get a PR instead.`
+              );
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: number,
+                body: [
+                  `**Release-note draft ready for #${number}.**`,
+                  '',
+                  `The draft is written and waiting on [\`${branch}\`](${fileUrl}) — open that link, then create the pull request from the branch GitHub offers at the top of the page.`,
+                  '',
+                  '> GitHub Actions is not permitted to open pull requests in this repository, so this comment is the hand-off. A repository admin can enable **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests** to have the draft PR opened automatically.',
+                  '',
+                  '_This draft does not change the live release panel._'
+                ].join('\n')
+              });
+              core.notice(`Announced the draft on #${number} instead of opening a PR.`);
+            }
