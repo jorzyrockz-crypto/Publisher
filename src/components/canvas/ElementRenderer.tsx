@@ -65,6 +65,13 @@ import { useFontsReady } from '../../hooks/useFontsReady';
 import { cssFontFamily } from '../../utils/textLayout';
 import { elementClipPath } from '../../utils/shapeClip';
 import { assetFor, type AssetVariant } from '../../utils/assetThumb';
+import {
+  buildImageCssFilter,
+  isPixelEffectPreset,
+  LINE_DETAIL_DEFAULT,
+  LINE_STRENGTH_DEFAULT,
+} from '../../utils/pictureEffects';
+import { getStylizedDataUrl, PREVIEW_MAX_SIDE } from '../../utils/lineArtFilter';
 
 interface ElementRendererProps {
   element: PublisherElement;
@@ -1552,7 +1559,47 @@ const ImageRenderer: React.FC<{
   // If a thumb is missing (art added after the last regeneration), fall straight back to the
   // original plate rather than showing a broken picture in the gallery.
   const [thumbFailed, setThumbFailed] = useState(false);
-  const imageSrc = assetVariant === 'thumb' && !thumbFailed ? assetFor(element.src, 'thumb') : element.src;
+  const fallbackSrc = assetVariant === 'thumb' && !thumbFailed ? assetFor(element.src, 'thumb') : element.src;
+  /*
+   * A pixel effect has no CSS chain: the drawing *is* a bitmap derived from the picture, so the
+   * `<img>` below swaps to it while `element.src` — the photograph — is left exactly where it was.
+   * `el.src` is never rewritten; the effect is re-derived when the picture or its parameters change,
+   * exactly like a tone slider re-applies.
+   */
+  const pixelPreset = isPixelEffectPreset(element.effectPreset) ? element.effectPreset : null;
+  const effectSource = pixelPreset ? fallbackSrc : null;
+  /*
+   * What has been derived, and for which picture. Keyed by source rather than by parameters on
+   * purpose: while a slider is being dragged the *previous* drawing stays on screen until the new
+   * one lands (no flicker back to the photograph), and a picture whose source has changed shows the
+   * photograph until its own drawing is ready — never the old picture's drawing on the new one.
+   * The "no pixel preset" case is answered during render, so the effect never has to clear state,
+   * and a source that will not decode simply never lands: the photograph shows through unfiltered,
+   * because a filter that breaks a picture is worse than one that did not run.
+   */
+  const [derived, setDerived] = useState<{ source: string; url: string } | null>(null);
+  useEffect(() => {
+    if (!pixelPreset || !effectSource) return;
+    let cancelled = false;
+    void getStylizedDataUrl(effectSource, {
+      preset: pixelPreset,
+      lineDetail: element.lineDetail ?? LINE_DETAIL_DEFAULT,
+      lineStrength: element.lineStrength ?? LINE_STRENGTH_DEFAULT,
+      knockoutWhite: element.knockoutWhite ?? false,
+      maxSide: PREVIEW_MAX_SIDE,
+    })
+      .then((url) => {
+        if (!cancelled && url) setDerived({ source: effectSource, url });
+      })
+      .catch(() => {
+        // A source that will not decode, or a canvas that taints: leave the photograph showing.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pixelPreset, effectSource, element.lineDetail, element.lineStrength, element.knockoutWhite]);
+  const stylizedSrc = pixelPreset && derived && derived.source === effectSource ? derived.url : null;
+  const imageSrc = stylizedSrc ?? fallbackSrc;
   const placeholderInputRef = useRef<HTMLInputElement>(null);
   // Compact certificate logo slots need a smaller icon and single-line label.
   const isCompactPlaceholder = element.width < 80 || element.height < 80;
@@ -1568,38 +1615,10 @@ const ImageRenderer: React.FC<{
   // the same `cornerPath` the picture itself will be clipped by once one is dropped in.
   const slotCorners = imageCornerShape(element, element.width, element.height);
   const slotOutline = maskOutlinePath(slotOpening, element.width, element.height, 1, slotCorners);
-  const getFilterStyle = () => {
-    const filters: string[] = [];
-    if (element.brightness !== undefined && element.brightness !== 100) {
-      filters.push(`brightness(${element.brightness}%)`);
-    }
-    if (element.contrast !== undefined && element.contrast !== 100) {
-      filters.push(`contrast(${element.contrast}%)`);
-    }
-    if (element.saturate !== undefined && element.saturate !== 100) {
-      filters.push(`saturate(${element.saturate}%)`);
-    }
-    if (element.grayscale !== undefined && element.grayscale > 0) {
-      filters.push(`grayscale(${element.grayscale}%)`);
-    }
-    if (element.sepia !== undefined && element.sepia > 0) {
-      filters.push(`sepia(${element.sepia}%)`);
-    }
-    if (element.blur !== undefined && element.blur > 0) {
-      filters.push(`blur(${element.blur}px)`);
-    }
-    if (element.hueRotate !== undefined && element.hueRotate !== 0) {
-      filters.push(`hue-rotate(${element.hueRotate}deg)`);
-    }
-    if (element.effectPreset === 'retro-film') {
-      filters.push('sepia(35%) contrast(112%) saturate(90%) brightness(102%)');
-    } else if (element.effectPreset === 'duotone-pop') {
-      filters.push('saturate(175%) contrast(125%) brightness(104%)');
-    } else if (element.effectPreset === 'cartoon') {
-      filters.push('contrast(130%) saturate(135%)');
-    }
-    return filters.length > 0 ? filters.join(' ') : undefined;
-  };
+  // One chain, one builder: `buildImageCssFilter` is the same string the exporter paints
+  // (`canvasRenderer.drawImageElement`), so a preset cannot look right here and wrong in the PNG.
+  // `''` means nothing applies; `undefined` keeps React from writing an empty `filter` property.
+  const getFilterStyle = () => buildImageCssFilter(element) || undefined;
 
   const getBorderArtClasses = () => {
     const hoverLift =

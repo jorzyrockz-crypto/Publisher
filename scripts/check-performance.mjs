@@ -126,7 +126,15 @@ const BUDGET = {
    * one import touches. So the ceiling moves to 900 kB and the fact that a PDF import costs 93.5 kB is written down
    * here rather than discovered later as "why is the bundle 100 kB bigger".
    */
-  jsGzip: 950 * 1024,
+  /*
+   * Raised 950 → 953 kB for the Clean Line Art / Hand-Drawn Doodle pixel filters — measured, not
+   * estimated. Merged master builds every chunk at 949.97 kB, i.e. thirty bytes of headroom, so this
+   * branch (951.60 kB) would have tripped the ceiling with or without anything else shipping. The
+   * 1.63 kB is the engine (`lineArtFilter.ts`, 4.0 kB raw) plus the two presets and their parameter
+   * guard. Splitting the engine into a lazy chunk would not buy anything here: this budget sums every
+   * chunk, lazy ones included. 953 kB leaves ~1.4 kB of room for the next change to argue from.
+   */
+  jsGzip: 953 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   /*
@@ -135,7 +143,17 @@ const BUDGET = {
    * gate is the one that notices a page's *theme links* as well as its copy: a link is an extra ~15
    * bytes of JSON per painted field, and the six pages carry 44 of them.
    */
-  catalogueChunkGzip: 187 * 1024,
+  /*
+   * Raised 187 → 189 kB for the Clean Line Art / Hand-Drawn Doodle pixel filters. The bytes are
+   * measured, and there are two buyers. The engine (`lineArtFilter.ts`, 4.0 kB raw) rides into this
+   * chunk through `printUtils → canvasRenderer` — the export path already lives here, and the
+   * catalogue does not import the engine directly (that edge is forbidden by `check:line-art`,
+   * precisely so the presets stay cheaper than this). The rest is the two presets and the parameter
+   * guard in `pictureEffects`. Measured against the merged master: it builds this chunk at 185.6 kB
+   * and this branch at 188.0 kB; the ceiling keeps a full kilobyte of headroom, because a ceiling
+   * with 120 bytes of headroom is a tripwire on whatever ships next.
+   */
+  catalogueChunkGzip: 189 * 1024,
 };
 
 /* ── the catalogue ─────────────────────────────────────────────────────────────────────── */

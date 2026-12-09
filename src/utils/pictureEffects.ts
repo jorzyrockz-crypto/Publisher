@@ -66,6 +66,15 @@ const BASE_TONES: Pick<
   hueRotate: 0,
 };
 
+/**
+ * The defaults of the pixel-effect parameters: what a field left unset paints as, and what the Line
+ * Art preset bakes. They live beside `BASE_TONES` because that is what they are — the catalogue's
+ * answer to "nothing was chosen" — and because `lineArtFilter` deliberately imports nothing at all:
+ * the engine is pulled in by the renderers, never by the preset table the catalogue chunk carries.
+ */
+export const LINE_DETAIL_DEFAULT = 50;
+export const LINE_STRENGTH_DEFAULT = 50;
+
 export const FILTER_EFFECT_PRESETS: FilterEffectDefinition[] = [
   { name: 'Original', vals: { ...BASE_TONES, effectPreset: 'none' } },
   {
@@ -97,7 +106,96 @@ export const FILTER_EFFECT_PRESETS: FilterEffectDefinition[] = [
   { name: 'Vivid', vals: { ...BASE_TONES, brightness: 108, contrast: 118, saturate: 155, effectPreset: 'none' } },
   { name: 'Cool', vals: { ...BASE_TONES, brightness: 102, contrast: 110, saturate: 110, hueRotate: 195, effectPreset: 'none' } },
   { name: 'Soft Blur', vals: { ...BASE_TONES, brightness: 108, contrast: 95, saturate: 95, blur: 3, effectPreset: 'none' } },
+  /*
+   * The two that are *not* a CSS chain. Their look is a derived bitmap (`utils/lineArtFilter.ts`)
+   * painted from `src` on every render, so these numbers are parameters of that pass rather than
+   * filter functions — `buildImageCssFilter` answers `''` for them, and the tone sliders on top of
+   * them still apply as CSS, over the drawing.
+   */
+  {
+    name: 'Line Art',
+    vals: {
+      ...BASE_TONES,
+      effectPreset: 'line-art',
+      lineDetail: LINE_DETAIL_DEFAULT,
+      lineStrength: 55,
+      knockoutWhite: false,
+    },
+  },
+  {
+    name: 'Doodle',
+    vals: {
+      ...BASE_TONES,
+      effectPreset: 'doodle',
+      lineDetail: 45,
+      lineStrength: 60,
+      knockoutWhite: false,
+    },
+  },
 ];
+
+/**
+ * Whether a preset is painted by the pixel engine instead of a CSS chain.
+ *
+ * The renderers ask this before deriving a bitmap, the drawer asks it before showing the Line & ink
+ * controls, and it is the one test for "is this a pixel effect" — the same rule `isStickerImage`
+ * applies to sticker mode, for the same reason: spelled twice, it drifts.
+ */
+export function isPixelEffectPreset(preset?: ImageEffectPreset): preset is 'line-art' | 'doodle' {
+  return preset === 'line-art' || preset === 'doodle';
+}
+
+/**
+ * The CSS `filter` string for a picture — the one builder every surface shares.
+ *
+ * The screen renderer (`ElementRenderer.getFilterStyle`) and the exporter
+ * (`canvasRenderer.drawImageElement`) each used to spell this chain out, in the same order, with the
+ * same guards; two spellings is one edit away from a preset that looks right on the page and wrong
+ * in the PNG. This is that chain, written once:
+ *
+ *   · tone fields first, in the order the sliders show them — brightness, contrast, saturate,
+ *     grayscale, sepia, blur, hue — with the guards both renderers always used: `!== 100` for the
+ *     percentages, `> 0` for grayscale/sepia/blur, `!== 0` for hue;
+ *   · then the `effectPreset`'s own extra chain (`retro-film`, `duotone-pop`, `cartoon`), appended
+ *     *after* the tone values exactly as it was, so a preset's stack does not reorder.
+ *
+ * **Returns `''` when nothing applies — never `'none'`.** Callers read `''` as "no filter": the
+ * screen renderer does `buildImageCssFilter(el) || undefined` so React omits the property, the
+ * exporter does `if (filter) ctx.filter = filter`, and the collage preview maps `''` to `undefined`
+ * because an empty `filter` is a property set to nothing.
+ */
+export function buildImageCssFilter(element: Partial<ImageElement>): string {
+  const filters: string[] = [];
+  if (element.brightness !== undefined && element.brightness !== 100) {
+    filters.push(`brightness(${element.brightness}%)`);
+  }
+  if (element.contrast !== undefined && element.contrast !== 100) {
+    filters.push(`contrast(${element.contrast}%)`);
+  }
+  if (element.saturate !== undefined && element.saturate !== 100) {
+    filters.push(`saturate(${element.saturate}%)`);
+  }
+  if (element.grayscale !== undefined && element.grayscale > 0) {
+    filters.push(`grayscale(${element.grayscale}%)`);
+  }
+  if (element.sepia !== undefined && element.sepia > 0) {
+    filters.push(`sepia(${element.sepia}%)`);
+  }
+  if (element.blur !== undefined && element.blur > 0) {
+    filters.push(`blur(${element.blur}px)`);
+  }
+  if (element.hueRotate !== undefined && element.hueRotate !== 0) {
+    filters.push(`hue-rotate(${element.hueRotate}deg)`);
+  }
+  if (element.effectPreset === 'retro-film') {
+    filters.push('sepia(35%) contrast(112%) saturate(90%) brightness(102%)');
+  } else if (element.effectPreset === 'duotone-pop') {
+    filters.push('saturate(175%) contrast(125%) brightness(104%)');
+  } else if (element.effectPreset === 'cartoon') {
+    filters.push('contrast(130%) saturate(135%)');
+  }
+  return filters.join(' ');
+}
 
 export const BORDER_ART_OPTIONS: {
   id: BorderArtStyle;

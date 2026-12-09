@@ -120,7 +120,9 @@ export type ImageEffectPreset =
   | 'cartoon'
   | 'animation'
   | 'retro-film'
-  | 'duotone-pop';
+  | 'duotone-pop'
+  | 'line-art'
+  | 'doodle';
 
 export interface BaseElement {
   id: string;
@@ -384,6 +386,18 @@ export interface ImageElement extends BaseElement {
   sepia?: number; // 0 to 100
   blur?: number; // 0 to 10
   hueRotate?: number; // 0 to 360
+  /**
+   * The three parameters of the *pixel* effects (`line-art`, `doodle`) — the ones a CSS chain cannot
+   * express, so they drive a derived bitmap instead (`utils/lineArtFilter.ts`).
+   *
+   * They are style, not content: like `brightness` they describe how the frame presents whatever
+   * picture is in it, so a swap leaves them where they are, and like every other tone field they are
+   * written on the element and re-derived on every render — `src` is never rewritten. All three are
+   * inert unless `effectPreset` is a pixel preset, which is what `isPixelEffectPreset` asks.
+   */
+  lineDetail?: number; // 0 to 100, default 50 — blur/smoothing radius of the line pass
+  lineStrength?: number; // 0 to 100, default 50 — ink darkness / threshold curve
+  knockoutWhite?: boolean; // default false — near-white pixels become transparent alpha
   objectFit?: 'cover' | 'contain' | 'fill';
   imageScale?: number; // 1 to 2.5
   imageRotation?: 0 | 90 | 180 | 270;

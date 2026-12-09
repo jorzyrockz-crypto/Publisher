@@ -1,7 +1,14 @@
 import React from 'react';
 import { Crop, Eraser, ImageIcon, Loader2, RotateCw, Upload, Unlink } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { BORDER_ART_OPTIONS, FILTER_EFFECT_PRESETS, computeAspectCropUpdates } from '../../utils/pictureEffects';
+import {
+  BORDER_ART_OPTIONS,
+  FILTER_EFFECT_PRESETS,
+  computeAspectCropUpdates,
+  isPixelEffectPreset,
+  LINE_DETAIL_DEFAULT,
+  LINE_STRENGTH_DEFAULT,
+} from '../../utils/pictureEffects';
 import { IMAGE_MASK_SHAPES, imageFit, panRoom } from '../../utils/imageFrame';
 import { useImageAspect } from '../../hooks/useImageAspect';
 import { removeImageBackground } from '../../utils/bgRemoval';
@@ -68,7 +75,8 @@ const TONES = [
 ] as const;
 
 export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
-  const { updateElement, activePage, detachImageFromPlaceholder } = usePublisher();
+  const { updateElement, activePage, detachImageFromPlaceholder, beginInteraction, endInteraction } =
+    usePublisher();
   const [cleaning, setCleaning] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [customWidth, setCustomWidth] = React.useState('4');
@@ -77,6 +85,44 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const patch = (values: Partial<ImageElement>) => updateElement(image.id, values);
+
+  /*
+   * One gesture, one undo step — the contract every slider in this app already has (the WordArt
+   * sliders' `SliderRow`, the canvas drag gestures): the gesture writes `transient` on every tick,
+   * which previews the document without touching history, and `endInteraction` closes it by pushing
+   * the snapshot `beginInteraction` took as a single entry. The tone sliders used to commit per tick,
+   * so dragging Brightness from 100 to 140 was forty Undo presses.
+   *
+   * Both input devices ride the same three events: `pointerdown`/`keydown` opens the gesture,
+   * `change` previews, `pointerup`/`keyup` closes it — and `blur` catches a gesture that ends by the
+   * focus leaving instead (Tab away with the pointer still down). The guard flag keeps a stray second
+   * `begin` from opening a second entry mid-drag, and makes `end` idempotent when pointer, key and
+   * blur all report the same ending. A keyboard arrow therefore commits as cleanly as a drag: one
+   * press is one entry, and a held key (repeated `keydown`s) is still one.
+   */
+  const toneGestureOpen = React.useRef(false);
+  const startToneGesture = () => {
+    if (toneGestureOpen.current) return;
+    toneGestureOpen.current = true;
+    beginInteraction();
+  };
+  const endToneGesture = () => {
+    if (!toneGestureOpen.current) return;
+    toneGestureOpen.current = false;
+    endInteraction();
+  };
+  /**
+   * A tone tick: the preview. A change that arrives with no gesture open around it (a browser that
+   * writes the value without a pointer or key event behind it) commits on its own instead, so no
+   * transient write can be left standing with nothing to close it into undo history.
+   */
+  const previewTone = (values: Partial<ImageElement>) => {
+    if (!toneGestureOpen.current) {
+      patch(values);
+      return;
+    }
+    updateElement(image.id, values, { transient: true });
+  };
 
   const cropTo = (ratio: number) =>
     patch(computeAspectCropUpdates(image, ratio, activePage.width, activePage.height));
@@ -312,7 +358,16 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
                 min={tone.min}
                 max={tone.max}
                 value={value}
-                onChange={(event) => patch({ [tone.key]: Number(event.target.value) } as Partial<ImageElement>)}
+                onPointerDown={startToneGesture}
+                onPointerUp={endToneGesture}
+                onPointerCancel={endToneGesture}
+                onBlur={endToneGesture}
+                onKeyDown={startToneGesture}
+                onKeyUp={endToneGesture}
+                onChange={(event) =>
+                  previewTone({ [tone.key]: Number(event.target.value) } as Partial<ImageElement>)
+                }
+                // Reset stays one committed update: a click the user means to keep, not a drag.
                 onDoubleClick={() => patch({ [tone.key]: tone.def } as Partial<ImageElement>)}
                 aria-label={tone.label}
                 className="w-full cursor-pointer accent-[#6e56cf]"
@@ -322,6 +377,78 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
         })}
       </Card>
 
+      {/*
+        Line art and doodle are the one card that is not a tone slider: they are parameters of the
+        derived bitmap (`utils/lineArtFilter.ts`), so they only mean anything while the preset is a
+        pixel one, and they drag through the same gesture as the sliders above — transient ticks,
+        one undo step on release. The photograph underneath is never touched: `src` stays as it is
+        and the drawing is re-derived from it on every render.
+      */}
+      {isPixelEffectPreset(image.effectPreset) && (
+        <Card
+          title="Line & ink"
+          hint="Drawn from the picture on every render — the photograph itself is never changed. Double-click a slider to reset it."
+        >
+          {[
+            {
+              label: 'Line detail',
+              key: 'lineDetail' as const,
+              def: LINE_DETAIL_DEFAULT,
+              hint: 'Higher keeps the fine lines; lower smooths them into a wash.',
+            },
+            {
+              label: 'Ink strength',
+              key: 'lineStrength' as const,
+              def: LINE_STRENGTH_DEFAULT,
+              hint: 'Higher darkens the ink and pushes the paper to white.',
+            },
+          ].map((control) => {
+            const value = image[control.key] ?? control.def;
+            return (
+              <div key={control.key}>
+                <div className="mb-0.5 flex justify-between text-[10px] font-medium text-[#4a5661]">
+                  <span>{control.label}</span>
+                  <span className="tabular-nums">{value}</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={value}
+                  onPointerDown={startToneGesture}
+                  onPointerUp={endToneGesture}
+                  onPointerCancel={endToneGesture}
+                  onBlur={endToneGesture}
+                  onKeyDown={startToneGesture}
+                  onKeyUp={endToneGesture}
+                  onChange={(event) =>
+                    previewTone({ [control.key]: Number(event.target.value) } as Partial<ImageElement>)
+                  }
+                  onDoubleClick={() => patch({ [control.key]: control.def } as Partial<ImageElement>)}
+                  aria-label={control.label}
+                  className="w-full cursor-pointer accent-[#6e56cf]"
+                />
+                <p className="text-[9px] leading-snug text-[#9aa4af]">{control.hint}</p>
+              </div>
+            );
+          })}
+          <label className="flex cursor-pointer items-start justify-between gap-2 border-t border-[#e5e9ee] pt-2">
+            <span className="space-y-0.5">
+              <span className="text-[11px] font-semibold text-[#161a22]">Knock out white</span>
+              <span className="block text-[9px] leading-snug text-[#9aa4af]">
+                Turns the paper transparent so the drawing sits straight on a coloured frame.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={image.knockoutWhite ?? false}
+              onChange={() => patch({ knockoutWhite: !image.knockoutWhite })}
+              className="mt-0.5 h-3.5 w-3.5 accent-[#6e56cf]"
+              aria-label="Knock out white"
+            />
+          </label>
+        </Card>
+      )}
 
       <Card title="Image source">
         <input
