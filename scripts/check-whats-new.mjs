@@ -223,6 +223,41 @@ const RELEASE_TOPICS = [
     ],
   },
   {
+    release: '2026.12.6',
+    topics: [
+      {
+        topic: 'the six templates',
+        pattern: /\bsix\b[\s\S]{0,60}\btemplates?\b|\btemplates?\b[\s\S]{0,60}\bsix\b/i,
+        why: 'six named layouts are the whole release, and "templates" alone does not say how many',
+      },
+      {
+        topic: 'the colour scheme doing the work',
+        pattern: /\bcolou?r scheme\b|\bpalettes?\b/i,
+        why: 'the notes have to name the control the reader is being sent to',
+      },
+      {
+        topic: 'the whole page changing at once',
+        pattern: /\bwhole page\b|\bpage changes? colou?r\b|\brecolou?r/i,
+        why: 'a band changing is not the feature; the page changing is',
+      },
+      {
+        topic: 'the single undo step',
+        pattern: /\bone undo\b|\bundoin/i,
+        why: 'a scheme switch that cost forty undos would be worse than not switching',
+      },
+      {
+        topic: 'the ink that works on the bright accents',
+        pattern: /\bblack\b|\bink\b|\breadable\b/i,
+        why: 'the accent is the one scheme role with no obvious ink, so the notes say which one it takes',
+      },
+      {
+        topic: 'your own colours left alone',
+        pattern: /\b(?:own|your|hand)\b[\s\S]{0,60}\bcolou?rs?\b|\bbespoke\b/i,
+        why: 'the fear a themed document raises is that a hand-picked colour will be hijacked',
+      },
+    ],
+  },
+  {
     release: '2026.12.5',
     topics: [
       {

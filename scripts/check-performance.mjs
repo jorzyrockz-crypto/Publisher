@@ -36,7 +36,7 @@ const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
 /* ── budgets ───────────────────────────────────────────────────────────────────────────── */
 
 const BUDGET = {
-  templates: 110,
+  templates: 116,
   /**
    * Four professional five-slide decks add 124.7 kB raw / 11.1 kB gzip of native editable content
    * over the 87-template baseline. The 640 / 68 kB ceilings retain a small margin for that real
@@ -45,8 +45,15 @@ const BUDGET = {
   // Raised 660 → 686 kB raw / 72 → 74 kB gzip for the Read-Aloud Story Spread. The merged master
   // measured 664.2 kB raw, which left 4 kB of headroom, and a poster-shaped page is 5.2 kB of
   // project data — so the ceiling moves before the next template has to argue for it.
-  projectDataRaw: 686 * 1024,
-  projectDataGzip: 74 * 1024,
+  /*
+   * Raised 686 → 712 kB raw / 74 → 79 kB gzip for the six theme-linked starter templates. This is
+   * the largest single-template move in the catalogue and it buys something the other 93 do not
+   * have: six complete layouts whose every decorative fill is linked to the colour scheme, which is
+   * ~4.9 kB raw / 1.6 kB gzip each. The number was measured, not estimated — the merged master is
+   * 664.2 kB and this is 693.8 kB — and the ceilings keep ~18 kB raw of room for the next page.
+   */
+  projectDataRaw: 712 * 1024,
+  projectDataGzip: 79 * 1024,
   elements: 2000,
   elementsPerTemplate: 260,
   /** Eight cards are roughly what a phone shows while scrolling a group. */
@@ -120,7 +127,13 @@ const BUDGET = {
   jsGzip: 950 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
-  catalogueChunkGzip: 184 * 1024,
+  /*
+   * Raised 184 → 187 kB for the same six templates. The catalogue chunk is `PublisherContext` — every
+   * template project is in it because the gallery and the editor both need the whole list — so this
+   * gate is the one that notices a page's *theme links* as well as its copy: a link is an extra ~15
+   * bytes of JSON per painted field, and the six pages carry 44 of them.
+   */
+  catalogueChunkGzip: 187 * 1024,
 };
 
 /* ── the catalogue ─────────────────────────────────────────────────────────────────────── */

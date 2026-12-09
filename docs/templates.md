@@ -8,6 +8,13 @@ behind a poster. None of it is *wrong*; all of it is unfinished.
 This pass gives every template the same three things a studio would give it: real artwork, a
 tidied grid, and — where the page is type-led — a composition.
 
+## 0. Six templates the polish pass does not touch
+
+Every rule below is a repair, and repairs move things. Six templates — the theme-linked starters — are built so that
+nothing may move: their geometry is authored and their colour follows the document's scheme through `themeLinks`.
+They skip `enhanceProject` and `polishProject` entirely, and `npm run check:theme-templates` compares what ships
+against what was drawn. See [theme-templates.md](theme-templates.md).
+
 ## 1. Artwork is ours
 
 Eight images were generated for the library and committed to `public/templates/` (1.3 MB total,

@@ -454,7 +454,7 @@ const GROUPS_2026_12_4_PDF: WhatsNewGroup = {
 const GROUPS_2026_12_4 = [GROUPS_2026_12_4_VECTOR, GROUPS_2026_12_4_PDF];
 
 /** December's fourth patch, kept whole now that a fifth is the current one. */
-const RELEASE_2026_12_5_PREVIOUS: WhatsNewRelease = {
+const RELEASE_2026_12_4: WhatsNewRelease = {
   id: '2026.12.4',
   label: 'December 2026 · Import SVG & PDF',
   groups: GROUPS_2026_12_4,
@@ -514,11 +514,80 @@ const GROUPS_2026_12_5_MOVING: WhatsNewGroup = {
 
 const GROUPS_2026_12_5 = [GROUPS_2026_12_5_GUIDES, GROUPS_2026_12_5_MOVING];
 
+/**
+ * December 2026 · patch 5 is the release before this one.
+ *
+ * It stays in this file under its own name rather than being deleted: `RELEASE_TOPICS` in `check:whatsnew` holds
+ * every release in the three-deep window to its vocabulary, and a release whose sentences vanished could not be
+ * checked. It is also the answer to "what did smart guides actually say", which is a question worth being able to
+ * answer a month later.
+ */
+const RELEASE_2026_12_5: WhatsNewRelease = {
+  id: '2026.12.5',
+  label: 'December 2026 · Smart Guides',
+  groups: GROUPS_2026_12_5,
+  items: GROUPS_2026_12_5.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 6 — six templates that take the document's colour
+ * ------------------------------------------------------------------ */
+
+/*
+ * The notes are about a thing nobody has seen before, so they are written the way a person meets it: press a
+ * template, press a palette, watch the page change. The mechanism (`themeLinks`) is mentioned once and only in the
+ * service of the behaviour — "linked" is the word that explains why a colour stays put, and it is the word the
+ * editor uses.
+ */
+const GROUPS_2026_12_6_STARTERS: WhatsNewGroup = {
+  id: 'theme-starters',
+  title: 'Six templates that take your colours',
+  image: './whats-new/theme-templates.webp',
+  imageAlt: 'Two identical clay layout cards side by side, one indigo and white, the other emerald and cream, showing the same design in two colour schemes',
+  items: [
+    {
+      icon: 'corners',
+      title: 'Six layouts that reskin themselves',
+      detail:
+        'A flyer, a certificate, a two-column newsletter, a promo poster, a workshop handout and an invitation — each drawn so that every band, badge, divider, seal and table row follows the document’s colour scheme. Pick one, then pick a palette, and the whole page changes colour in one undo step: no element is selected, no shape is hunted down, and not a single word moves.',
+    },
+    {
+      icon: 'palette',
+      title: 'The accent is built for every palette',
+      detail:
+        'A themed page is only as good as its worst scheme, so the ink on these templates was chosen against all six palettes rather than the one you happen to be looking at. White type sits only on primary and dark, near-black only on light and the page, and the bright accents take true black — which is the one value that stays readable on amber, sky, yellow, rose and both greens.',
+    },
+    {
+      icon: 'layers',
+      title: 'Your own colours are left alone',
+      detail:
+        'Only the fields a template marked as themed follow the scheme. Recolour a band by hand from anywhere but the Theme group and that band becomes yours: it keeps the colour you gave it through every later palette change, while the rest of the page carries on following the theme.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_6_PALETTES: WhatsNewGroup = {
+  id: 'theme-palettes',
+  title: 'Palettes you can trust',
+  image: './whats-new/theme-schemes.webp',
+  imageAlt: 'A row of six clay paint chips in indigo, sky, terracotta, plum, emerald and slate, with a larger amber and cream two-tone chip in front',
+  items: [
+    {
+      icon: 'screen',
+      title: 'One switch, one undo',
+      detail:
+        'Changing the colour scheme is a single step in the history, not one per element. Whole documents recolour together — page ground, gradients, pattern ink, tables and every themed shape — so undoing a palette change puts the document back exactly as it was, including the scheme it was using, rather than leaving a half-recoloured page behind.',
+    },
+  ],
+};
+
+const GROUPS_2026_12_6 = [GROUPS_2026_12_6_STARTERS, GROUPS_2026_12_6_PALETTES];
+
 export const CURRENT_RELEASE: WhatsNewRelease = {
   id: CURRENT_RELEASE_ID,
   label: CURRENT_RELEASE_LABEL,
-  groups: GROUPS_2026_12_5,
-  items: GROUPS_2026_12_5.flatMap((group) => group.items),
+  groups: GROUPS_2026_12_6,
+  items: GROUPS_2026_12_6.flatMap((group) => group.items),
 };
 
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
@@ -532,4 +601,4 @@ export const CURRENT_RELEASE: WhatsNewRelease = {
  * release that was current before this one is now the second entry, so somebody who has read the import notes is
  * shown these.
  */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_5_PREVIOUS, RELEASE_2026_12_2];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_5, RELEASE_2026_12_4];
