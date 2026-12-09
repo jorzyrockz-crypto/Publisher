@@ -522,10 +522,28 @@ check('…and searchable as an Insert command', topbar.includes("'import-file', 
 check('…which opens the one importer rather than a second file picker', topbar.includes("'import-file': () => openBackstage('open')"));
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+/*
+ * Not "some font files are present" — *every name pdfjs can ask for* is present. The renderer builds the request as
+ * `${standardFontDataUrl}${filename}` from a fixed table in the worker, so the table is the specification, and a
+ * partial copy of it is a 404 on a page that happens to use an italic. Read the names out of the worker we bundle.
+ */
+const shippedFonts = readdirSync(new URL('../public/pdf-standard-fonts', import.meta.url));
+const requestedFonts = [
+  ...new Set(
+    [...readFileSync(new URL('../node_modules/pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url), 'utf8').matchAll(
+      /"(Foxit[A-Za-z]*\.pfb|LiberationSans[A-Za-z-]*\.ttf)"/g
+    )].map((match) => match[1])
+  ),
+];
+check('the worker asks for the 14 standard faces we expect', requestedFonts.length >= 14, String(requestedFonts.length));
 check(
-  'the standard-font data ships with the app, so text is drawn in its own face and not a substitute',
-  readdirSync(new URL('../public/pdf-standard-fonts', import.meta.url)).filter((name) => /[.](pfb|ttf)$/i.test(name)).length >= 14,
-  String(readdirSync(new URL('../public/pdf-standard-fonts', import.meta.url)).length)
+  'every face pdfjs can ask for is shipped — a missing one is a 404 on the one page that uses an italic',
+  requestedFonts.every((name) => shippedFonts.includes(name)),
+  requestedFonts.filter((name) => !shippedFonts.includes(name)).join(', ')
+);
+check(
+  '…with their licences, because they are redistributed binaries',
+  shippedFonts.includes('LICENSE_FOXIT') && shippedFonts.includes('LICENSE_LIBERATION')
 );
 check(
   '…and is pointed at, relative to the document, not a CDN',
