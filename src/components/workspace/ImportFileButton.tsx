@@ -8,6 +8,7 @@ import {
   readImportFile,
   type ImportedPage,
 } from '../../utils/importSvgPdf';
+import { sourceForImport } from '../../utils/importPub';
 
 type Status =
   | { kind: 'idle' }
@@ -16,7 +17,7 @@ type Status =
   | { kind: 'error'; label: string };
 
 /**
- * Import SVG or PDF — the button, the state and the words.
+ * Import SVG, PDF or .pub — the button, the state and the words.
  *
  * The parsing lives in `utils/importSvgPdf`; this is the part that has to be honest with a person while it works,
  * which for a PDF is not instant: a ten-page Publisher file at 144 dpi is a couple of seconds of rendering, and a
@@ -31,6 +32,12 @@ type Status =
  *   · **Errors are sentences.** A password-protected PDF says so and says what to do about it, rather than
  *     "InvalidPDFException".
  *
+ * A `.pub` is the one file that needs a second step. Publisher's format cannot be read directly, so it is converted to
+ * PDF by a service the operator configures and then handed to the same PDF importer — same pages, same editable-text
+ * toggle, same single undo. With no service configured the button still opens, still lists `.pub`, and says in one
+ * sentence what is missing and what to do instead; a file picker that silently refuses a file the menu offers is the
+ * behaviour this avoids.
+ *
  * `variant` is the same control in two places: a full row in File ▸ Open (where somebody goes looking for it) and a
  * compact pill in the Insert command palette's result.
  */
@@ -44,14 +51,43 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
     if (!file) return;
     const kind = importKindOf(file);
     if (!kind) {
-      setStatus({ kind: 'error', label: `${file.name} is not an SVG or a PDF.` });
+      setStatus({ kind: 'error', label: `${file.name} is not an SVG, a PDF or a .pub file.` });
       return;
     }
 
-    setStatus({ kind: 'busy', label: kind === 'pdf' ? 'Reading the PDF…' : 'Reading the SVG…' });
+    /*
+     * A `.pub` is converted first, and the conversion is the part that can fail for reasons the person can fix:
+     * no converter configured, a converter that is down, a file Publisher itself would refuse. Each of those is
+     * reported as its own sentence and nothing is written to the document, so "one atomic undo step" stays true —
+     * there is nothing to undo until there is something to import.
+     *
+     * The decision itself lives in `sourceForImport`, so it can be checked without a browser; what stays here is the
+     * part that is about being a button — saying what is happening while it happens.
+     */
+    let source = file;
+    let converting = false;
+    if (kind === 'pub') setStatus({ kind: 'busy', label: 'Converting .pub file…' });
+    try {
+      const resolved = await sourceForImport(file);
+      source = resolved.source;
+      converting = resolved.converted;
+    } catch (error) {
+      setStatus({
+        kind: 'error',
+        label: error instanceof Error ? error.message : 'That file could not be imported.',
+      });
+      if (inputRef.current) inputRef.current.value = '';
+      return;
+    }
+
+    const readKind = kind === 'pub' ? 'pdf' : kind;
+    setStatus({
+      kind: 'busy',
+      label: converting ? 'Reading the converted PDF…' : readKind === 'pdf' ? 'Reading the PDF…' : 'Reading the SVG…',
+    });
     try {
       const pages: ImportedPage[] = await readImportFile(
-        file,
+        source,
         { width: activePage.width, height: activePage.height },
         { extractText, scale: 2 }
       );
@@ -65,7 +101,8 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
         buildImportedPage(sheet, activePage, sheet.name ?? `Page ${index + 1}`, index)
       );
 
-      const written = importPages(prepared, { intoCurrentPage: kind === 'svg' });
+      // A converted .pub behaves exactly as the PDF it became: its own pages, never merged onto the current one.
+      const written = importPages(prepared, { intoCurrentPage: readKind === 'svg' });
       const layers = prepared.slice(0, written).reduce((sum, page) => sum + page.elements.length, 0);
       if (written === 0) {
         setStatus({ kind: 'error', label: 'This document is full — no page was added. Delete a page and try again.' });
@@ -73,7 +110,7 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
         setStatus({
           kind: 'done',
           label:
-            kind === 'svg'
+            readKind === 'svg'
               ? `Imported ${layers} layer${layers === 1 ? '' : 's'} onto this page.`
               : written === 1
                 ? `Imported page 1 as ${layers} layer${layers === 1 ? '' : 's'}.`
@@ -107,7 +144,7 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
           type="button"
           disabled={busy}
           onClick={() => inputRef.current?.click()}
-          title="Import an SVG drawing or a PDF as editable layers"
+          title="Import an SVG drawing, a PDF, or a Publisher .pub file as editable layers"
           className={
             variant === 'row'
               ? 'flex items-center gap-2 px-3.5 py-2 rounded-xl border border-accent-line bg-surface text-xs font-semibold text-ink-secondary hover:border-accent hover:text-accent-ink transition-colors cursor-pointer disabled:opacity-60'
@@ -115,7 +152,7 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
           }
         >
           {busy ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />}
-          <span>Import SVG / PDF</span>
+          <span>Import SVG, PDF or .pub</span>
         </button>
 
         <label className="flex items-center gap-1.5 text-[11px] text-ink-placeholder cursor-pointer select-none">
@@ -151,7 +188,8 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
       {variant === 'row' && (
         <p className="text-[10.5px] text-ink-faint leading-snug">
           An SVG becomes shapes, text and pictures you can edit. A PDF becomes a crisp page picture with editable text
-          over it; multi-page files arrive as pages of their own. Either way, one Undo takes the whole import back.
+          over it; multi-page files arrive as pages of their own. A Publisher .pub is converted to PDF first, so it
+          arrives the same way. Either way, one Undo takes the whole import back.
         </p>
       )}
     </div>
