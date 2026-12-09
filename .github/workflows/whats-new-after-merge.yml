@@ -40,7 +40,7 @@ jobs:
             );
 
             if (userFacing.length === 0) {
-              core.notice('No user-facing application files changed; no What's New draft was opened.');
+              core.notice('No user-facing application files changed; no release-note draft was opened.');
               return;
             }
 
@@ -82,7 +82,7 @@ jobs:
               `- Merged PR: ${pr.html_url}`,
               `- Merge commit: ${pr.merge_commit_sha || 'not supplied'}`,
               '',
-              '_Generated automatically after the merge. This draft does not change the live What's New panel._',
+              '_Generated automatically after the merge. This draft does not change the live release panel._',
               ''
             ].join('\n');
 
