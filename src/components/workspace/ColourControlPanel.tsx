@@ -10,6 +10,8 @@ import { IMAGE_COLOUR_ROLES, QR_COLOUR_ROLES, TABLE_COLOUR_ROLES } from '../../t
 import { buildTextEffectPainter, textEffectSwatch, textEffectUsesAccent } from '../../utils/textEffects';
 import { stickerOutlineColourPatch, stickerPaint } from '../../utils/stickerStyle';
 import { GRADIENT_PRESETS } from '../../constants/colorCollections';
+import type { SmartColourCollections } from '../common/ColourCollections';
+import type { PaintFields } from '../../utils/colorCollections';
 import {
   activeGradientPreset,
   isGradientStop,
@@ -26,6 +28,8 @@ import type { ColorTarget } from '../../utils/documentPalette';
 import type { ShapeColourRole, StickerColourRole, TextColourRole } from '../../types/colourControl';
 import type {
   ImageElement,
+  PageBackgroundGradient,
+  PageBackgroundPattern,
   PublisherElement,
   QRElement,
   ShapeElement,
@@ -244,6 +248,8 @@ export const ColourControlPanel: React.FC = () => {
     activePage,
     project,
     setPageBackgroundColor,
+    setPageBackgroundGradient,
+    applyPageFill,
     setPageBackgroundPattern,
     updateElement,
     isEditingMaster,
@@ -312,6 +318,7 @@ export const ColourControlPanel: React.FC = () => {
     gradient?: (preset: (typeof GRADIENT_PRESETS)[number]) => Record<string, unknown> | null;
   }): SmartColourCollections => ({
     gradient: showsGradients(request),
+    paint: spec.paint,
     activeGradientId: activeGradientPreset(request, spec.paint, activePage.backgroundGradient)?.id,
     /*
      * The `End` tab of a gradient fill is a *stop*, not a gradient of its own: the pill strip is still there (the
@@ -534,7 +541,9 @@ export const ColourControlPanel: React.FC = () => {
           paint: {},
           surface: request.role === 'fgColor' ? qr.bgColor || '#ffffff' : undefined,
           solid: (hex) => ({ [request.role]: hex }),
-          write: elementWrite(qr, [request.role]),
+          // `fgColor` and `bgColor` are not theme fields — a QR is scanned, not restyled — so there is no link to
+          // clear and the array is empty on purpose. The write still goes through one path.
+          write: elementWrite(qr, []),
         })}
       />
     );
