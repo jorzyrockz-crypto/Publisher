@@ -3,7 +3,8 @@ import { usePublisher } from '../../context/PublisherContext';
 import { ElementRenderer } from './ElementRenderer';
 import { ContextMenu, type ContextMenuState, type MenuItem } from './CanvasContextMenu';
 import { SelectionBox } from './SelectionBox';
-import { calculateSnap } from '../../utils/snapping';
+import { calculateSnap, snapThresholdFor, type EqualGap, type SnapEdge } from '../../utils/snapping';
+import { SmartGuides } from './SmartGuides';
 import { beginGuideGesture } from '../../utils/guideGesture';
 import { isOverRuler, type GuideSnapInput } from '../../utils/guideSnap';
 import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
@@ -305,8 +306,24 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
 
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
 
-  const [activeAlignGuideH, setActiveAlignGuideH] = useState<number | undefined>();
-  const [activeAlignGuideV, setActiveAlignGuideV] = useState<number | undefined>();
+  /*
+   * The guides are now edges, not bare numbers: which of the box's three edges found the line, and which box the
+   * line belongs to. That is what lets the line span just the two boxes instead of the whole sheet, and the badge
+   * say "centre" rather than leaving the person to guess why the box stopped moving.
+   */
+  const [activeAlignEdgeH, setActiveAlignEdgeH] = useState<SnapEdge | undefined>();
+  const [activeAlignEdgeV, setActiveAlignEdgeV] = useState<SnapEdge | undefined>();
+  /** The matched neighbouring gap, when the move is holding a rhythm rather than landing on a line. */
+  const [activeEqualGap, setActiveEqualGap] = useState<EqualGap | null>(null);
+  /**
+   * The stretch of each guide the two boxes share — the range of the elements the line belongs to, unioned with
+   * the moving box. Without it the guide is a line across the whole sheet that says "something lined up
+   * somewhere"; with it, the line visibly joins the two boxes it is about.
+   */
+  const [activeGuideBox, setActiveGuideBox] = useState<{
+    moved: { x: number; y: number; width: number; height: number };
+    owner: { x: number; y: number; width: number; height: number } | null;
+  } | null>(null);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   // A blur (including Escape) must close the contentEditable session, not merely remove focus.
   const endTextEditing = React.useCallback(() => setEditingTextId(null), []);
@@ -321,6 +338,25 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
   } | null>(null);
 
   const targetPage = page || activePage;
+
+  /**
+   * The stretch of a guide the two boxes share.
+   *
+   * A line across the whole sheet says "something lined up"; a line that runs from one box to the other says
+   * *what* lined up. When the snapped line belongs to another element, the span is the union of that element and
+   * the moving box along the line's perpendicular; a page line or a user guide belongs to nothing, so there is no
+   * span and the line stays full length.
+   */
+  const guideSpan = (axis: 'vertical' | 'horizontal'): { from: number; to: number } | undefined => {
+    const box = activeGuideBox;
+    if (!box?.owner) return undefined;
+    const start = axis === 'vertical' ? 'y' : 'x';
+    const size = axis === 'vertical' ? 'height' : 'width';
+    return {
+      from: Math.min(box.moved[start], box.owner[start]),
+      to: Math.max(box.moved[start] + box.moved[size], box.owner[start] + box.owner[size]),
+    };
+  };
 
   /**
    * The grid step, in design px — the same number the overlay draws and the snap pulls to.
@@ -764,6 +800,14 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       const rawNextX = primary.startX + deltaX;
       const rawNextY = primary.startY + deltaY;
 
+      /*
+       * Every box this gesture is moving is excluded from its own candidate set. A three-box drag used to snap
+       * the group to the members of the group — the guides chased the box next to the one under the pointer, and
+       * the group could never be placed against anything else.
+       *
+       * Alt / Option suspends the pull for as long as it is held, read per move so pressing it mid-drag takes
+       * effect immediately and releasing it restores snapping without a re-press.
+       */
       const snap = calculateSnap(
         element.id,
         rawNextX,
@@ -774,14 +818,33 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
         snapToGuides,
         true,
         // Six screen pixels, so the pull feels the same zoomed out as zoomed in.
-        6 / Math.max(zoom, 0.05),
-        // `snapToGrid` finally reaches the snap. The step follows the publication: a half inch on paper, six
-        // inches on a banner, one sheet slot on a tarpapel — the same ladder the ruler ticks.
-        snapToGrid ? { step: gridStep } : null
+        snapThresholdFor(zoom),
+        {
+          excludeIds: initialElementsPos.map((item) => item.id),
+          alt: moveEvent.altKey,
+          // `snapToGrid` finally reaches the snap. The step follows the publication: a half inch on paper, six
+          // inches on a banner, one sheet slot on a tarpapel — the same ladder the ruler ticks.
+          grid: snapToGrid ? { step: gridStep } : null,
+        }
       );
 
-      setActiveAlignGuideH(snap.horizontalGuide);
-      setActiveAlignGuideV(snap.verticalGuide);
+      setActiveAlignEdgeV(snap.verticalEdge);
+      setActiveAlignEdgeH(snap.horizontalEdge);
+      setActiveEqualGap(snap.equalGap ?? null);
+      /*
+       * The moving box's own bounds as it will land, which is what the guide span needs — plus the owner box when
+       * the line belongs to one. Computed from the snapped position so the line and the box agree; using the raw
+       * pointer position would leave the line a pixel short of the box it is meant to touch.
+       */
+      setActiveGuideBox({
+        moved: { x: snap.x, y: snap.y, width: primary.width, height: primary.height },
+        owner:
+          targetPage.elements.find(
+            (el) =>
+              (snap.verticalEdge?.elementId !== undefined && el.id === snap.verticalEdge.elementId) ||
+              (snap.horizontalEdge?.elementId !== undefined && el.id === snap.horizontalEdge.elementId)
+          ) ?? null,
+      });
 
       const effectiveDeltaX = snap.x - primary.startX;
       const effectiveDeltaY = snap.y - primary.startY;
@@ -824,8 +887,12 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       }
       setDragPreview(null);
 
-      setActiveAlignGuideH(undefined);
-      setActiveAlignGuideV(undefined);
+      setActiveAlignEdgeH(undefined);
+      setActiveAlignEdgeV(undefined);
+      setActiveEqualGap(null);
+      // The span belonged to the boxes in that gesture; leaving it behind would draw the next guide across the
+      // last one's edges.
+      setActiveGuideBox(null);
       setDragOverPlaceholderId(null);
       if (activeDropTargetId) {
         fillPlaceholderFromImageElement(element.id, activeDropTargetId);
@@ -1577,19 +1644,15 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
         );
       })()}
 
-      {/* Smart Alignment Guides (Horizontal & Vertical Pink/Cyan lines during dragging) */}
-      {activeAlignGuideH !== undefined && (
-        <div
-          className="absolute left-0 right-0 h-[1.5px] bg-pink-500 z-50 pointer-events-none shadow-[0_0_4px_#ec4899]"
-          style={{ top: `${activeAlignGuideH}px` }}
-        />
-      )}
-      {activeAlignGuideV !== undefined && (
-        <div
-          className="absolute top-0 bottom-0 w-[1.5px] bg-pink-500 z-50 pointer-events-none shadow-[0_0_4px_#ec4899]"
-          style={{ left: `${activeAlignGuideV}px` }}
-        />
-      )}
+      <SmartGuides
+        vertical={activeAlignEdgeV}
+        horizontal={activeAlignEdgeH}
+        verticalSpan={guideSpan('vertical')}
+        horizontalSpan={guideSpan('horizontal')}
+        gap={activeEqualGap}
+        pageWidth={targetPage.width}
+        pageHeight={targetPage.height}
+      />
 
       {/* Marquee Drag Selection Box */}
       {marquee && (
@@ -2027,6 +2090,20 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                 element={element}
                 zoom={zoom}
                 gridStep={snapToGrid ? gridStep : null}
+                snapPage={targetPage}
+                snapExcludeIds={selectedElementIds}
+                snapEnabled={{ guides: snapToGuides, objects: true }}
+                onEdgeSnap={(vertical, horizontal) => {
+                  setActiveAlignEdgeV(vertical);
+                  setActiveAlignEdgeH(horizontal);
+                  // A resize has no equal-gap story to tell: only the edge being pulled is on a line.
+                  setActiveEqualGap(null);
+                  setActiveGuideBox(
+                    vertical || horizontal
+                      ? { moved: { x: element.x, y: element.y, width: element.width, height: element.height }, owner: null }
+                      : null
+                  );
+                }}
                 onInteractionStart={beginInteraction}
                 onInteractionEnd={endInteraction}
                 onContextMenu={(e) => openElementMenu(element, e.clientX, e.clientY)}

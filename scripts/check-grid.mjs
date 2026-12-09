@@ -31,19 +31,25 @@ const page = (w, h, m = 48) => ({
 
 /* ---- 1. the grid candidate ------------------------------------------------------------- */
 const letter = page(1056, 816);
-const off = calculateSnap('e', 290, 200, 100, 50, letter, false, false, 6, null);
+/*
+ * The options are one object now (`{ excludeIds, grid, alt }`), and the grid travels inside it, so a call site
+ * cannot silently forget the exclusion set by passing one argument too many. `excludeIds: ['e']` is the old
+ * `currentElementId` — the dragged box — kept explicit rather than assumed.
+ */
+const O = { excludeIds: ['e'] };
+const off = calculateSnap('e', 290, 200, 100, 50, letter, false, false, 6, O);
 check('grid off: no snapping', off.x === 290, `x=${off.x}`);
 
-const on = calculateSnap('e', 290, 200, 100, 50, letter, false, false, 6, { step: 48 });
+const on = calculateSnap('e', 290, 200, 100, 50, letter, false, false, 6, { ...O, grid: { step: 48 } });
 check('grid on: left edge lands on the nearest line', on.x === 288, `x=${on.x}`);
 check('grid on: reports the line it snapped to', on.verticalGuide === 288, `guide=${on.verticalGuide}`);
 
-const far = calculateSnap('e', 350, 200, 100, 50, letter, false, false, 6, { step: 48 });
+const far = calculateSnap('e', 350, 200, 100, 50, letter, false, false, 6, { ...O, grid: { step: 48 } });
 check('grid on: no pull beyond the threshold', far.x === 350, `x=${far.x}`);
 
 // The centre snaps too — and only the centre, so the box keeps its own width around the line.
 // x=488, width 80: centre is 528 (a grid line), both edges are 8 px from one — outside the 6 px pull.
-const centred = calculateSnap('e', 488, 200, 80, 50, letter, false, false, 6, { step: 48 });
+const centred = calculateSnap('e', 488, 200, 80, 50, letter, false, false, 6, { ...O, grid: { step: 48 } });
 check('grid on: centre edge snaps', centred.x === 488 && centred.verticalGuide === 528,
   `x=${centred.x} guide=${centred.verticalGuide}`);
 
@@ -52,11 +58,11 @@ const withGuide = {
   ...letter,
   guides: [{ id: 'g1', orientation: 'vertical', position: 291 }],
 };
-const guideWins = calculateSnap('e', 290, 200, 100, 50, withGuide, true, false, 6, { step: 48 });
+const guideWins = calculateSnap('e', 290, 200, 100, 50, withGuide, true, false, 6, { ...O, grid: { step: 48 } });
 check('guides win when closer', guideWins.x === 291, `x=${guideWins.x}`);
 
 // Step 0 / negative step must not divide by zero or snap everything.
-const bad = calculateSnap('e', 290, 200, 100, 50, letter, false, false, 6, { step: 0 });
+const bad = calculateSnap('e', 290, 200, 100, 50, letter, false, false, 6, { ...O, grid: { step: 0 } });
 check('zero step is ignored', bad.x === 290, `x=${bad.x}`);
 
 /* ---- 2. tarpapel `auto` resolves to A4 sheets -------------------------------------------- */
@@ -147,7 +153,7 @@ const canvasSrc = readFileSync(new URL('../src/components/canvas/PageCanvas.tsx'
 const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const code = strip(canvasSrc);
 check('PageCanvas reads snapToGrid', /snapToGrid,/.test(code) || /\bsnapToGrid\b/.test(code));
-check('the grid reaches calculateSnap', /snapToGrid\s*\?\s*\{\s*step: gridStep\s*\}\s*:\s*null/.test(code));
+check('the grid reaches calculateSnap', /grid:\s*snapToGrid\s*\?\s*\{\s*step: gridStep\s*\}\s*:\s*null/.test(code));
 check('the overlay draws the same step', /data-grid-step=\{gridStep\}/.test(code));
 
 // Resize snapping lives in SelectionBox and has to be wired from the same switch.

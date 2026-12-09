@@ -223,6 +223,46 @@ const RELEASE_TOPICS = [
     ],
   },
   {
+    release: '2026.12.5',
+    topics: [
+      {
+        topic: 'equal spacing between neighbours',
+        pattern: /\bequal\b[\s\S]{0,40}\bgaps?\b|\bgaps?\b[\s\S]{0,40}\bequal\b/i,
+        why: 'matching a neighbouring gap is the headline of this release',
+      },
+      {
+        topic: 'the measured distance',
+        pattern: /\bmeasured\b|\bpixels?\b|\bdistances?\b/i,
+        why: 'the pill is the visible proof that the gap is right',
+      },
+      {
+        topic: 'the guide naming its owner',
+        pattern: /\bbadge\b|\bwhich of your edges\b|\bbelongs to\b/i,
+        why: 'a line that does not say what it joined is the thing this release fixed',
+      },
+      {
+        topic: 'zoom-independent pull',
+        pattern: /\b25\s?%\b|\b200\s?%\b|\bzoomed?\b/i,
+        why: 'the six screen pixels promise is stated as a comparison across zoom',
+      },
+      {
+        topic: 'the multi-select that snapped to itself',
+        pattern: /\bgroup\b[\s\S]{0,80}\b(?:itself|own)\b|\bselection\b[\s\S]{0,60}\bself\b/i,
+        why: 'the self-snapping group is the bug people reported without knowing it',
+      },
+      {
+        topic: 'resize snapping',
+        pattern: /\bresiz/i,
+        why: 'edges snapping during a resize is the second half of the feature',
+      },
+      {
+        topic: 'hidden versus locked targets',
+        pattern: /\blocked\b|\bhidden\b/i,
+        why: 'locking a frame to align to it is a deliberate decision, not an accident',
+      },
+    ],
+  },
+  {
     release: '2026.12.4',
     topics: [
       {
