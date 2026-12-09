@@ -615,19 +615,19 @@ const GROUPS_2026_12_7_PUB: WhatsNewGroup = {
       icon: 'print',
       title: 'A Publisher .pub imports like any other file',
       detail:
-        'Import SVG, PDF or .pub now takes a Microsoft Publisher file, so a newsletter a co-teacher sent you as .pub no longer means starting again. It arrives as pages, the same way a PDF always has: each one a crisp picture of the sheet with its text as text boxes over it, on a page the size of the paper Publisher laid it out on, and the whole import is one Undo.',
+        'Import SVG, PDF or .pub now takes a Microsoft Publisher file. It arrives as pages, the way a PDF does: a crisp picture of each sheet with its text as text boxes over it, on a page the paper’s own size, and one Undo takes it all back.',
     },
     {
       icon: 'type',
       title: 'The words stay yours to change',
       detail:
-        'The same Editable text tick that governs a PDF governs a .pub, so a headline you need to fix, a date that moved, or a paragraph in the wrong place is a text box you can select and type into — over the picture of the exact layout Publisher produced. Turn the tick off and the page arrives as one picture, which is the right choice for a finished flyer nobody will edit.',
+        'The same Editable text tick that governs a PDF governs a .pub, so a headline to fix or a date that moved is a text box you can type into. Turn it off and the page arrives as one picture.',
     },
     {
       icon: 'fit',
       title: 'If this install has no converter, it says so',
       detail:
-        'Publisher’s format is closed, so the file is turned into a PDF first by a converter that whoever runs your install can switch on. If it is not switched on you get one straight sentence saying so — no spinner, no half-imported page — with the answer that always works: open the file in Microsoft Publisher, save it as PDF, and import that PDF here.',
+        'Publisher’s format is closed, so the file becomes a PDF first, through a converter your install can switch on. With none you get one straight sentence, not a spinner, and the answer that always works: save it as PDF from Publisher and import that here.',
     },
   ],
 };
@@ -649,13 +649,13 @@ const GROUPS_2026_12_7_FALLBACK: WhatsNewGroup = {
       icon: 'layers',
       title: 'One file, and the same pages as the PDF it became',
       detail:
-        'A .pub holds a whole publication, so it never merges onto the page you happen to have open: it arrives as pages of its own, laid out beside it, exactly as a PDF with several sheets does. A four-page newsletter is four pages you can reorder, rename and print — not four sheets stacked inside one artboard.',
+        'A .pub holds a whole publication, so it never merges onto the page you have open: it arrives as pages of its own, as a multi-sheet PDF does. A four-page newsletter is four pages you can reorder.',
     },
     {
       icon: 'screen',
       title: 'A failed conversion leaves nothing behind',
       detail:
-        'If the converter is down, slow, or hands back something that is not a PDF, the import stops before a single layer is written — so there is no half-imported page to clean up and nothing extra in the history to undo. The message says which of those happened, in a sentence, and the file picker is ready for the next attempt.',
+        'If the converter is down or hands back something that is not a PDF, the import stops before a layer is written — no half-imported page, nothing extra in the history to undo. The message says which happened.',
     },
   ],
 };

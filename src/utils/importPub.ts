@@ -1,23 +1,11 @@
 /**
  * Microsoft Publisher (`.pub`) import, by way of the PDF importer.
  *
- * A `.pub` is a closed, undocumented compound-document format. Re-implementing a reader for it would be a project of
- * its own, it would still get the page furniture wrong, and it would be obsolete the moment Microsoft changed a
- * record — so this does not try. Publisher itself (and LibreOffice, given a run at it) can lay a `.pub` out and print
- * it to PDF, and PR #119 already turns a PDF into real editable pages: a rendered page picture with text boxes over
- * it, laid out on artboards the size of the original paper.
+ * A `.pub` is closed and undocumented, so this does not read one: Publisher (or LibreOffice) prints it to PDF, and PR
+ * #119 already turns a PDF into editable pages. So: `.pub` ──▶ `/convert/pub-to-pdf` ──▶ `importPdfFile()` ──▶ pages.
  *
- * So the job here is one conversion and one hand-off:
- *
- *     .pub  ──POST /convert/pub-to-pdf──▶  .pdf  ──importPdfFile()──▶  pages
- *
- * The conversion is deliberately *not* baked in. `VITE_PUB_CONVERTER_URL` names a service the operator runs; with no
- * variable set the feature is absent rather than broken, and the UI says so in a sentence that offers the two things
- * a person can actually do about it. The reference service lives in `services/pub-converter/`.
- *
- * Everything in this file takes its `fetch` as an argument. That is not ceremony: the one thing worth testing about
- * network code is what it does when the network misbehaves, and a module that reaches for the global `fetch` cannot be
- * asked that question without a browser.
+ * With no `VITE_PUB_CONVERTER_URL` the feature is absent rather than broken. `fetch` is a parameter throughout, so
+ * the failure paths can be checked without a browser.
  */
 
 /** How long a conversion may take before it is treated as a failure. Publisher layouts are slow to render. */
@@ -52,7 +40,7 @@ export const pdfNameFor = (name: string): string => name.replace(/\.pub$/i, '.pd
  * Resolves with the HTTP status and body, or rejects with a *sentence*.
  *
  * A `TypeError: Failed to fetch` in front of a teacher is a support ticket; "the converter did not answer" is
- * something they can act on. So the reason for a failure is turned into prose here, once, rather than at every call.
+ * something they can act on. So the reason for a failure is turned into prose here, once.
  */
 async function postFile(
   url: string,
@@ -75,8 +63,8 @@ async function postFile(
     const aborted = controller.signal.aborted || (error as { name?: string })?.name === 'AbortError';
     throw new Error(
       aborted
-        ? `The .pub converter did not answer within ${Math.round(timeoutMs / 1000)} seconds. Check that it is running, or save the file as PDF from Publisher and import that.`
-        : 'The .pub converter could not be reached. Check that it is running and that VITE_PUB_CONVERTER_URL points at it, or save the file as PDF from Publisher and import that.'
+        ? `The .pub converter did not answer within ${Math.round(timeoutMs / 1000)} seconds. Check it is running, or save the file as PDF from Publisher and import that.`
+        : 'The .pub converter could not be reached. Check it is running and that VITE_PUB_CONVERTER_URL points at it, or save the file as PDF from Publisher and import that.'
     );
   } finally {
     clearTimeout(timer);
@@ -95,7 +83,7 @@ async function postFile(
   }
   if (!type.includes('application/pdf')) {
     throw new Error(
-      `The .pub converter answered with ${type || 'no content type'} instead of a PDF. It is probably not a Publisher converter — check VITE_PUB_CONVERTER_URL.`
+      `The .pub converter answered with ${type || 'no content type'} instead of a PDF — check VITE_PUB_CONVERTER_URL.`
     );
   }
   return { ok: true, status: response.status, type, body: await response.blob(), text: '' };
@@ -104,9 +92,9 @@ async function postFile(
 /**
  * Converts one `.pub` to a `.pdf` `File`, ready for `importPdfFile()`.
  *
- * Returns a real `File` rather than an `ArrayBuffer` because the hand-off is the point: the PDF importer takes a
- * `File`, reads `file.name` for its page names and `file.type` for nothing at all, and a caller that had to rebuild
- * the object at every step would eventually get the name wrong — which shows up as layers called `newsletter.pub PDF`.
+ * A real `File` rather than an `ArrayBuffer` because the hand-off is the point: the importer reads `file.name` for its
+ * page names, and a caller that rebuilt the object at every step would eventually get the name wrong — which shows up
+ * as layers called `newsletter.pub PDF`.
  */
 export async function convertPubToPdfFile(
   file: File,
@@ -126,7 +114,7 @@ export async function convertPubToPdfFile(
 
   const { body } = await postFile(endpoint, file, fetchImpl, timeoutMs);
   if (!body || body.size === 0) {
-    throw new Error('The .pub converter returned an empty PDF. Nothing was imported.');
+    throw new Error('The .pub converter returned an empty PDF.');
   }
 
   /*
@@ -141,25 +129,23 @@ export async function convertPubToPdfFile(
 }
 
 /**
- * The sentence shown when nobody has configured a converter.
+ * Shown when nobody has configured a converter.
  *
- * Exported rather than inlined in the button: it is the thing the gate holds to "fails gracefully with a clear user
- * message", and a copy of it in the check would pass while the shipped one rotted.
+ * Exported, not inlined in the button: it is what the gate holds to "fails gracefully", and a copy of it in the check
+ * would pass while the shipped one rotted. It names the variable because whoever runs the install can fix it, and ends
+ * with the route the person at the screen can take unaided.
  */
 export const PUB_CONVERTER_MISSING_MESSAGE =
-  'Importing a .pub file needs a converter, and this build has none configured (VITE_PUB_CONVERTER_URL). ' +
-  'Either ask whoever runs this install to set it, or open the file in Microsoft Publisher, save it as PDF, and import that PDF here.';
+  'This build has no .pub converter configured (VITE_PUB_CONVERTER_URL). Ask whoever runs it to set one, or save the ' +
+  'file as PDF from Microsoft Publisher and import that PDF here.';
 
 /**
- * What should actually be read, for a file the picker just handed over.
- *
- * The decision this encodes is small and it is the one worth testing: *is this a `.pub`, is there a converter, and if
- * so what did it give back?* Keeping it here rather than inside the button means the answer can be checked without a
- * browser, a document or a PDF renderer — and the button keeps only the part that is genuinely about being a button,
- * which is saying what is happening.
+ * What should actually be read, for a file the picker just handed over: *is this a `.pub`, is there a converter, and if
+ * so what did it give back?* The button keeps only the part that is genuinely about being a button, which is saying
+ * what is happening.
  *
  * `converterUrl` is normally omitted (the app reads its own configuration); a caller may pass one explicitly, which is
- * how a test asks "what happens when one *is* configured" on a machine where it is not.
+ * how a check asks "what happens when one *is* configured" on a machine where it is not.
  */
 export async function sourceForImport(
   file: File,

@@ -95,9 +95,16 @@ check(
 // Pressing `<` has to close the whole stack, or a nested panel holds the drawer open and the handle becomes a
 // button that does nothing.
 const collapseBody = SOURCE.slice(SOURCE.indexOf('Collapse drawer') - 500, SOURCE.indexOf('Collapse drawer'));
+/*
+ * `dismissColourControl`, not `closeColourControl`. Closing the colour panel deliberately returns the drawer to the
+ * text section that opened it — the right behaviour for the panel's own close button, and the wrong behaviour for
+ * folding the whole drawer, which would leave that section standing. Both functions exist, so the check names the one
+ * that means "put it away" and accepts either, rather than pinning whichever name happened to be in the file first.
+ */
 check(
   'the collapse tab closes nested panels too',
-  ['closeTextControl', 'closeCollageControl', 'closeColourControl'].every((fn) => collapseBody.includes(`${fn}();`)),
+  ['closeTextControl', 'closeCollageControl'].every((fn) => collapseBody.includes(`${fn}();`)) &&
+    ['dismissColourControl', 'closeColourControl'].some((fn) => collapseBody.includes(`${fn}();`)),
   'folding with a colour panel open used to leave the drawer up'
 );
 check(

@@ -17,6 +17,16 @@ type Status =
   | { kind: 'error'; label: string };
 
 /**
+ * An error a person can read, from a throw they cannot.
+ *
+ * Every failure this button shows is a written sentence already — the converter's, the importer's — so the only case
+ * needing a default is a throw that is not an `Error` at all. One helper, rather than the same `instanceof` ladder in
+ * both catch blocks.
+ */
+const failureSentence = (error: unknown): string =>
+  error instanceof Error ? error.message : 'That file could not be imported.';
+
+/**
  * Import SVG, PDF or .pub — the button, the state and the words.
  *
  * The parsing lives in `utils/importSvgPdf`; this is the part that has to be honest with a person while it works,
@@ -55,15 +65,8 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
       return;
     }
 
-    /*
-     * A `.pub` is converted first, and the conversion is the part that can fail for reasons the person can fix:
-     * no converter configured, a converter that is down, a file Publisher itself would refuse. Each of those is
-     * reported as its own sentence and nothing is written to the document, so "one atomic undo step" stays true —
-     * there is nothing to undo until there is something to import.
-     *
-     * The decision itself lives in `sourceForImport`, so it can be checked without a browser; what stays here is the
-     * part that is about being a button — saying what is happening while it happens.
-     */
+    // A `.pub` converts first (the step that can fail for reasons a person can fix); nothing is written until there is
+    // a PDF to read, so "one atomic undo" stays true. The decision lives in `sourceForImport`, the words stay here.
     let source = file;
     let converting = false;
     if (kind === 'pub') setStatus({ kind: 'busy', label: 'Converting .pub file…' });
@@ -72,10 +75,7 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
       source = resolved.source;
       converting = resolved.converted;
     } catch (error) {
-      setStatus({
-        kind: 'error',
-        label: error instanceof Error ? error.message : 'That file could not be imported.',
-      });
+      setStatus({ kind: 'error', label: failureSentence(error) });
       if (inputRef.current) inputRef.current.value = '';
       return;
     }
@@ -118,10 +118,7 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
         });
       }
     } catch (error) {
-      setStatus({
-        kind: 'error',
-        label: error instanceof Error ? error.message : 'That file could not be imported.',
-      });
+      setStatus({ kind: 'error', label: failureSentence(error) });
     } finally {
       if (inputRef.current) inputRef.current.value = '';
       window.setTimeout(() => setStatus((current) => (current.kind === 'done' ? { kind: 'idle' } : current)), 6000);
@@ -188,8 +185,8 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
       {variant === 'row' && (
         <p className="text-[10.5px] text-ink-faint leading-snug">
           An SVG becomes shapes, text and pictures you can edit. A PDF becomes a crisp page picture with editable text
-          over it; multi-page files arrive as pages of their own. A Publisher .pub is converted to PDF first, so it
-          arrives the same way. Either way, one Undo takes the whole import back.
+          over it; multi-page files arrive as pages of their own. A .pub is converted to PDF first, so it lands the
+          same way. Either way, one Undo takes it all back.
         </p>
       )}
     </div>

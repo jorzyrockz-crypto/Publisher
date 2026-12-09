@@ -171,11 +171,27 @@ check(
     BUILTIN_PACKS.every((pack) => existsSync(`public/${pack.baseUrl.replace('./', '')}manifest.json`)),
   'built-in manifest missing'
 );
+/*
+ * The word is allowed exactly once, and only where it is true.
+ *
+ * This check began as "the word *offline* appears nowhere", because the old sentence — "installed and offline" — was
+ * false in both halves. But an imported pack really does live in IndexedDB, so it really does survive a lost
+ * connection; what it does not survive is the browser clearing site data. So the panel now says both of those in one
+ * line, and the blanket ban failed a sentence that had been corrected rather than repeated. The claim being policed
+ * is the promise, not the vocabulary: no "installed and offline", no "works offline", and — if the word is used at all
+ * — the one that qualifies it ("clearing site data") has to be in the same breath.
+ */
+const panelCopy = read('src/components/sidebar/AssetPackPanel.tsx').replace(/\/\*[\s\S]*?\*\//g, '');
 check(
   'so the copy no longer promises offline for a kit',
   !/installed and offline|works offline/i.test(ART_SOURCES.kit.blurb) &&
-    !/offline/i.test(read('src/components/sidebar/AssetPackPanel.tsx').replace(/\/\*[\s\S]*?\*\//g, '')),
+    !/installed and offline|works offline/i.test(panelCopy),
   'offline claim'
+);
+check(
+  'and where it does say offline, it says what undoes it',
+  !/offline/i.test(panelCopy) || /offline[\s\S]{0,120}(?:site data|clearing)/i.test(panelCopy),
+  'an unqualified "offline" is the claim that was false'
 );
 check(
   'the two origins are named, and neither is called "built-in" in copy',

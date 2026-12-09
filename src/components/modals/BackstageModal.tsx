@@ -261,9 +261,7 @@ export const BackstageModal: React.FC = () => {
             <div className="bg-white p-6 rounded-2xl border border-[#e5e9ee] shadow-sm space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-bold text-sm text-slate-800">Import a file</h3>
-                <span className="text-[11px] text-slate-400">
-                  SVG drawings, PDFs, and Publisher .pub files
-                </span>
+                <span className="text-[11px] text-slate-400">SVG, PDF, and Publisher .pub</span>
               </div>
               <ImportFileButton />
             </div>

@@ -31,7 +31,9 @@ const check = (name, condition, detail = '') => {
   }
   failures.push(detail ? `${name} — ${detail}` : name);
 };
-const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
+// One decimal cannot show a budget that is missed by 4 bytes: 950.0 kB against a 950 kB ceiling reads as a pass. Two
+// decimals makes a miss visible when it is small, which is exactly when somebody needs to know it is a miss.
+const kb = (n) => `${(n / 1024).toFixed(2)} kB`;
 
 /* ── budgets ───────────────────────────────────────────────────────────────────────────── */
 
