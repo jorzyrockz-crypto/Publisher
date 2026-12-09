@@ -640,7 +640,7 @@ const GROUPS_2026_12_7_PUB: WhatsNewGroup = {
  */
 const GROUPS_2026_12_7_FALLBACK: WhatsNewGroup = {
   id: 'pub-fallback',
-  title: 'And when it cannot, it tells you',
+  title: 'After you pick the file',
   image: './whats-new/pub-fallback.webp',
   imageAlt:
     'A clay folder, a mint speech bubble with three lines in it, and an arrow leading to a cream page with a coral corner',
