@@ -1,6 +1,7 @@
 import React from 'react';
 import { BorderArtStyle, ImageEffectPreset, ImageElement, BackgroundPatternType } from '../types/publisher';
 import { buildPatternSvg } from './patternGenerator';
+import { buildImageCssFilter } from './pictureEffects';
 
 export type BorderArtId =
   | 'none'
@@ -857,17 +858,19 @@ export function getBackdropPreviewStyle(backdrop: CollageBackdropConfig): React.
       };
 }
 
+/**
+ * The preset's own CSS chain, for the collage modal's slot preview.
+ *
+ * This delegates to `buildImageCssFilter` because the collage's effect *becomes* `effectPreset` on
+ * the picture (`toPublisherEffect` → `collageBuild`), so its preview chain is the renderers' chain —
+ * a third spelling of it would be a slot that previews one look and lands on the page as another.
+ *
+ * `'none'`, `'sticker'` and `'clay'` carry no CSS of their own (they are card radius, outer shadow
+ * and sticker mode, not a tone stack), so they still answer `undefined` rather than `''`: the
+ * preview writes this straight into a `style` object, and `''` would set the property to nothing.
+ */
 export function getEffectCssFilter(effect: StyleEffectId): string | undefined {
-  switch (effect) {
-    case 'retro-film':
-      return 'sepia(35%) contrast(112%) saturate(90%) brightness(102%)';
-    case 'duotone-pop':
-      return 'saturate(175%) contrast(125%) brightness(104%)';
-    case 'cartoon':
-      return 'contrast(130%) saturate(135%)';
-    default:
-      return undefined;
-  }
+  return buildImageCssFilter({ effectPreset: toPublisherEffect(effect) }) || undefined;
 }
 
 export function toPublisherBorderArt(id: BorderArtId): BorderArtStyle {

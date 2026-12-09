@@ -26,6 +26,13 @@ import { buildTextEffectPainter } from './textEffects';
 import { elementClipPath } from './shapeClip';
 import { cornerPath, cornerShapeOf, imageCornerShape } from './cornerShape';
 import { IMAGE_MASK_POINTS, flipsWholeElement, imageContentRect, imageFit, maskOutlinePath } from './imageFrame';
+import {
+  buildImageCssFilter,
+  isPixelEffectPreset,
+  LINE_DETAIL_DEFAULT,
+  LINE_STRENGTH_DEFAULT,
+} from './pictureEffects';
+import { EXPORT_MAX_SIDE, getStylizedCanvas } from './lineArtFilter';
 import { isStickerImage, stickerPaint } from './stickerStyle';
 import { placeholderFrameInk, placeholderOpening } from './placeholderCatalog';
 import { resolveWordArtPaint, wordArtShadowChain, wordArtSpec } from './wordArt';
@@ -740,6 +747,27 @@ async function drawShapeElement(ctx: CanvasRenderingContext2D, el: ShapeElement)
   }
 }
 
+/**
+ * The pixels to blit for a picture: its derived bitmap when the preset is a pixel effect, else the
+ * photograph itself.
+ *
+ * Geometry (`imageContentRect`) is still solved against the source image, because the derived
+ * bitmap keeps the picture's proportions exactly — only what gets drawn changes, which is what
+ * makes the sheet match the screen (`ElementRenderer` derives the same pass at preview size). The
+ * photograph is the fallback: a source that will not decode prints unfiltered rather than missing.
+ */
+async function paintSourceFor(el: ImageElement, img: HTMLImageElement): Promise<CanvasImageSource> {
+  if (!isPixelEffectPreset(el.effectPreset)) return img;
+  const stylized = await getStylizedCanvas(el.src, {
+    preset: el.effectPreset,
+    lineDetail: el.lineDetail ?? LINE_DETAIL_DEFAULT,
+    lineStrength: el.lineStrength ?? LINE_STRENGTH_DEFAULT,
+    knockoutWhite: el.knockoutWhite ?? false,
+    maxSide: EXPORT_MAX_SIDE,
+  });
+  return stylized ?? img;
+}
+
 async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement) {
   const { width, height } = el;
 
@@ -904,22 +932,13 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
   }
 
   if (img) {
-    const filters: string[] = [];
-    if (el.brightness !== undefined && el.brightness !== 100) filters.push(`brightness(${el.brightness}%)`);
-    if (el.contrast !== undefined && el.contrast !== 100) filters.push(`contrast(${el.contrast}%)`);
-    if (el.saturate !== undefined && el.saturate !== 100) filters.push(`saturate(${el.saturate}%)`);
-    if (el.grayscale) filters.push(`grayscale(${el.grayscale}%)`);
-    if (el.sepia) filters.push(`sepia(${el.sepia}%)`);
-    if (el.blur) filters.push(`blur(${el.blur}px)`);
-    if (el.hueRotate) filters.push(`hue-rotate(${el.hueRotate}deg)`);
-    if (el.effectPreset === 'retro-film') {
-      filters.push('sepia(35%) contrast(112%) saturate(90%) brightness(102%)');
-    } else if (el.effectPreset === 'duotone-pop') {
-      filters.push('saturate(175%) contrast(125%) brightness(104%)');
-    } else if (el.effectPreset === 'cartoon') {
-      filters.push('contrast(130%) saturate(135%)');
-    }
-    if (filters.length > 0) ctx.filter = filters.join(' ');
+    // The same builder the screen renderer uses (`ElementRenderer.getFilterStyle`), so the export
+    // cannot drift from the page. `''` means nothing applies — leave `ctx.filter` alone.
+    const cssFilter = buildImageCssFilter(el);
+    if (cssFilter) ctx.filter = cssFilter;
+
+    // Line art and doodle paint from the derived bitmap; every other picture paints from itself.
+    const paint = await paintSourceFor(el, img);
 
     // Placement comes from the same helper the DOM renderer and the crop
     // gesture use, so the export cannot drift from what is on screen.
@@ -957,7 +976,9 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
         sil.height = Math.max(2, Math.round(drawH));
         const sCtx = sil.getContext('2d');
         if (!sCtx) return;
-        sCtx.drawImage(img, 0, 0, sil.width, sil.height);
+        // The silhouette is cut from what is actually painted, so a knocked-out doodle's rim
+        // follows the drawing's holes rather than the photograph's rectangle.
+        sCtx.drawImage(paint, 0, 0, sil.width, sil.height);
         sCtx.globalCompositeOperation = 'source-in';
         sCtx.fillStyle = color;
         sCtx.fillRect(0, 0, sil.width, sil.height);
@@ -986,10 +1007,10 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
         ctx.shadowBlur = finish === 'puffy' ? 12 : 8;
         ctx.shadowOffsetY = finish === 'puffy' ? 8 : 5;
       }
-      ctx.drawImage(img, dx, dy, drawW, drawH);
+      ctx.drawImage(paint, dx, dy, drawW, drawH);
       ctx.restore();
     } else {
-      ctx.drawImage(img, dx, dy, drawW, drawH);
+      ctx.drawImage(paint, dx, dy, drawW, drawH);
     }
     ctx.restore();
     ctx.filter = 'none';
