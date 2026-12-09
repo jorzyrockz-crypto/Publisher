@@ -105,6 +105,12 @@ was mutation-tested by reinstating the two bad links.
 
 Only the grounds are linked now: `headerBg`, `cellBg`, `altRowBg`, `borderColor`.
 
+## Release notes
+
+Shipped as **2026.12.6 · Themed Templates**, in two groups — *Six templates that take your colours* (three items, one
+banner) and *Palettes you can trust* (one item, one banner), each with its own `public/whats-new/*.webp`. `check:whatsnew`
+holds the copy to a vocabulary pinned per release id, so the sentences cannot quietly stop describing the work.
+
 ## Adding one
 
 1. Draw it in `themeStarterTemplates.ts` with `fill`/`frame`/`rule`/`text`/`agendaTable` — they take a role, not a hex.
