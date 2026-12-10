@@ -2,6 +2,7 @@ import { thumbSrc as thumbFor } from '../utils/assetThumb';
 import {
   SCHOOL_CLIPART,
   schoolClipartSrc,
+  schoolClipartThumbSrc,
   type SchoolClipartGroup,
 } from './schoolClipart';
 
@@ -19,7 +20,7 @@ export type StickerCategory =
   | 'objects'
   | 'school-office'
   | 'certificates'
-  /** The School & Classroom Clipart Kit — 72 pieces, filtered by `subcategory` in the panel. */
+  /** The School & Classroom Clipart library, filtered by `subcategory` in its panel. */
   | 'school-kit';
 
 export interface StickerDef {
@@ -652,12 +653,13 @@ export const STICKER_CATALOG: StickerDef[] = [
     './assets/certificates/cert-stk-values-heart.png'
   ),
 
-  // School & Classroom Clipart Kit — 72 text-free pieces cut in `schoolClipart.ts`, registered here
-  // so the one Sticker panel (and the sidebar's own kit panel) share a single catalogue.
+  // School & Classroom Clipart — the Tools library is reused here so the sticker browser and
+  // dedicated sidebar panel share one searchable catalogue.
   ...SCHOOL_CLIPART.map((item) => ({
     ...makeRasterSticker(item.id, item.name, 'school-kit', schoolClipartSrc(item), item.width),
     subcategory: item.group,
     hint: item.hint,
+    thumbSrc: schoolClipartThumbSrc(item),
   })),
 ];
 

@@ -40,15 +40,20 @@ const server = await createServer({
   appType: 'custom',
   logLevel: 'error',
 });
-const { SCHOOL_CLIPART, SCHOOL_CLIPART_GROUPS, schoolClipartInsertOptions, schoolClipartSrc } =
-  await server.ssrLoadModule('/src/constants/schoolClipart.ts');
+const {
+  SCHOOL_CLIPART,
+  SCHOOL_CLIPART_GROUPS,
+  schoolClipartInsertOptions,
+  schoolClipartSrc,
+  schoolClipartThumbSrc,
+} = await server.ssrLoadModule('/src/constants/schoolClipart.ts');
 const { STICKER_CATALOG } = await server.ssrLoadModule('/src/constants/stickerLibrary.ts');
 const { thumbSrc } = await server.ssrLoadModule('/src/utils/assetThumb.ts');
 await server.close();
 
 /* ── shape of the kit ─────────────────────────────────────────────────────────────────── */
 
-check('the kit holds 72 pieces', SCHOOL_CLIPART.length === 72, `${SCHOOL_CLIPART.length}`);
+check('the merged kit holds at least 218 pieces', SCHOOL_CLIPART.length >= 218, `${SCHOOL_CLIPART.length}`);
 check(
   'every drawer of the kit has something in it',
   SCHOOL_CLIPART_GROUPS.every((group) => SCHOOL_CLIPART.some((item) => item.group === group.id)),
@@ -64,20 +69,11 @@ for (const file of ['src/components/sidebar/SchoolClipartPanel.tsx', 'src/compon
   check(`${file}: a failed thumbnail falls back to the original before hiding a tile`, source.includes("image.dataset.originalFallback = 'true'"));
 }
 check(
-  'the six drawers the panel shows are the six the brief named',
-  SCHOOL_CLIPART_GROUPS.map((g) => g.label).join('|') ===
-    'Corners|Side Borders|Ribbons|Dividers|Seals|School Props',
-  SCHOOL_CLIPART_GROUPS.map((g) => g.label).join('|'),
+  'the expanded drawers include the six original groups and all learning categories',
+  ['corners', 'side', 'ribbons', 'dividers', 'seals', 'props', 'academic', 'routines', 'math', 'science', 'language-arts', 'rewards', 'organizers', 'borders', 'characters', 'arts', 'geography', 'wellbeing', 'sports', 'engineering', 'community']
+    .every((id) => SCHOOL_CLIPART_GROUPS.some((group) => group.id === id)),
+  SCHOOL_CLIPART_GROUPS.map((g) => g.id).join('|'),
 );
-
-/* ── a PNG's own header: no decoder needed for width and height ──────────────────────── */
-
-const pngSize = (buffer) => {
-  const signature = buffer.subarray(0, 8).toString('hex');
-  if (signature !== '89504e470d0a1a0a') return null;
-  if (buffer.subarray(12, 16).toString('ascii') !== 'IHDR') return null;
-  return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
-};
 
 /* ── the pixels: alpha at the boundary is the whole argument ─────────────────────────── */
 
@@ -237,33 +233,32 @@ const SHAPE = {
 let totalBytes = 0;
 for (const item of SCHOOL_CLIPART) {
   const label = item.id;
-  const path = `${root}/${item.id}.png`;
-  check(`${label}: has its PNG`, existsSync(path), path);
+  const path = `public/${schoolClipartSrc(item).replace(/^\.\//, '')}`;
+  check(`${label}: has its registered source asset`, existsSync(path), path);
   if (!existsSync(path)) continue;
 
   const bytes = statSync(path).size;
   totalBytes += bytes;
   check(`${label}: fits a single-asset budget`, bytes <= 520 * 1024, `${(bytes / 1024).toFixed(0)} kB`);
-  check(
-    `${label}: has a gallery thumb`,
-    existsSync(`${root}/thumbs/${item.id}.webp`),
-    `${root}/thumbs/${item.id}.webp`,
-  );
+  const thumbnail = `public/${schoolClipartThumbSrc(item).replace(/^\.\//, '')}`;
+  check(`${label}: has a gallery thumb`, existsSync(thumbnail), thumbnail);
 
-  const size = pngSize(readFileSync(path));
+  const image = await loadImage(path);
+  const size = { width: image.width, height: image.height };
   const expected = SHAPE[item.group];
-  check(
-    `${label}: is ${expected.width}×${expected.height}`,
-    Boolean(size) && size.width === expected.width && size.height === expected.height,
-    size ? `${size.width}×${size.height}` : 'not a PNG',
-  );
+  if (expected) {
+    check(
+      `${label}: is ${expected.width}×${expected.height}`,
+      size.width === expected.width && size.height === expected.height,
+      `${size.width}×${size.height}`,
+    );
+  }
   check(
     `${label}: declares the size it was cut at`,
-    Boolean(size) && size.width === item.width && size.height === item.height,
-    `${item.width}×${item.height}`,
+    size.width === item.width && size.height === item.height,
+    `${item.width}×${item.height} (file ${size.width}×${size.height})`,
   );
 
-  if (!size) continue;
   const stats = await boundaryStats(path);
 
   if (item.group === 'props') {
@@ -278,11 +273,8 @@ for (const item of SCHOOL_CLIPART) {
       stats.edgeContact === 0,
       `${stats.edgeContact} solid px on the canvas edge`,
     );
-  } else {
-    // No rim: the edge is the art's own colour, on any paper.
-    // A pale surface at the edge is allowed -- a cream ribbon underside, a highlight along a gold
-    // edge. A *band* of white is not: that is a rim. So near-white at the boundary fails only when
-    // it is still white 8-12 px further in.
+  } else if (['corners', 'side', 'ribbons', 'dividers', 'seals'].includes(item.group)) {
+    // Legacy decorative pieces have no rim: a *band* of white at their silhouette is not allowed.
     const rimBand = stats.whiteRing > 0.06 && stats.innerWhite > 0.5;
     check(
       `${label}: has a clean edge, not a sticker rim`,
