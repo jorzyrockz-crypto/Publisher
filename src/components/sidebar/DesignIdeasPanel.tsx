@@ -18,6 +18,7 @@ import {
 import { critiqueDesign, DesignCritique, storedCriticKey } from '../../utils/designCritic';
 import { LayoutScore, scoreLayout } from '../../utils/layoutScore';
 import { X, Sparkles, Wand2, Settings2, Check, ScanEye, Gauge } from 'lucide-react';
+import { PAPER_CANVAS } from '../../utils/paperCanvas';
 
 /** The score, as a badge: green A, blue B, amber C, red D. */
 const scoreTone = (score: LayoutScore) =>
@@ -349,6 +350,7 @@ export const DesignIdeasPanel: React.FC = () => {
               </button>
               <div className="flex justify-center bg-slate-100/80 rounded-xl p-2 relative overflow-hidden">
                 <div
+                  {...PAPER_CANVAS}
                   className="shadow-sm rounded-md overflow-hidden relative bg-white border border-slate-200/80"
                   style={{
                     width: `${renderW}px`,

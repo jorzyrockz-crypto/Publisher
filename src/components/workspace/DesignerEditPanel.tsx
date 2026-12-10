@@ -83,8 +83,9 @@ import type { ShapeColourRole, TextColourRole } from '../../types/colourControl'
  */
 export const EDIT_PANEL_ID = 'sp-edit-panel';
 
+import { DRAWER_CARD } from '../../constants/drawerStyles';
+
 const GROUP_LABEL = 'text-[10.5px] font-bold uppercase tracking-[0.09em] text-[#6a7682]';
-const CARD = 'space-y-2 p-2.5 rounded-[10px] border border-[#e5e9ee] bg-[#f8fafb]';
 const pill = (active: boolean) =>
   `h-7 px-2 rounded-[7px] border text-[11px] font-semibold transition cursor-pointer ${
     active
@@ -160,7 +161,7 @@ const Group: React.FC<{ title: string; children: React.ReactNode; hint?: string 
 }) => (
   <div className="space-y-1.5">
     <p className={GROUP_LABEL}>{title}</p>
-    <div className={CARD}>{children}</div>
+    <div className={DRAWER_CARD}>{children}</div>
     {hint && <p className="text-[10px] leading-snug text-[#9aa4af]">{hint}</p>}
   </div>
 );

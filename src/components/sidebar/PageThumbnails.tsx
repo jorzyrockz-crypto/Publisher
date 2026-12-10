@@ -17,6 +17,7 @@ import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
 import { MASTER_PAGE_PRESETS } from '../../constants/masterPresets';
 import { buildBookletSheets } from '../../utils/printUtils';
 import { useResizablePanel, useWindowWidth } from '../../hooks/useResizablePanel';
+import { PAPER_CANVAS } from '../../utils/paperCanvas';
 
 const MemoThumbnailElements = React.memo(
   ({
@@ -227,6 +228,7 @@ export const PageThumbnails: React.FC = () => {
               } ${isDropTarget ? 'border-t-2 border-indigo-600' : ''}`}
             >
               <div
+                {...PAPER_CANVAS}
                 className="bg-white border border-slate-200/90 shadow-sm rounded-lg relative overflow-hidden transition-all group-hover:scale-[1.02]"
                 style={{
                   width: `${Math.round(page.width * effectiveScale)}px`,
