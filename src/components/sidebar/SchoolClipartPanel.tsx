@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, CaretsToAxisDashedHorizontal, CaretsToAxisDashedVertical, CloudDownload, HardDriveDownload } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { thumbSrc } from '../../utils/assetThumb';
 import { remoteClipartInsertOptions } from '../../utils/remoteAssetCache';
 import { remotePackUrl, useRemoteClipartPack } from '../../hooks/useRemoteClipartPack';
 import {
@@ -9,6 +8,7 @@ import {
   SCHOOL_CLIPART_GROUPS,
   schoolClipartInsertOptions,
   schoolClipartSrc,
+  schoolClipartThumbSrc,
   type SchoolClipartGroup,
 } from '../../constants/schoolClipart';
 
@@ -29,9 +29,9 @@ export const SchoolClipartPanel: React.FC<{ embedded?: boolean }> = () => {
   const { addImage } = usePublisher();
   const [group, setGroup] = useState<SchoolClipartGroup | 'all'>('all');
   const [query, setQuery] = useState('');
-  // A piece whose original PNG has not been cut yet hides itself rather than drawing a broken tile.
-  // A failed thumbnail first falls back to that original: a preview-rendition problem must not make
-  // an otherwise complete catalogue look empty.
+  // A piece whose source art is missing hides itself rather than drawing a broken tile. A failed
+  // thumbnail first falls back to the original: a preview-rendition problem must not make an
+  // otherwise complete catalogue look empty.
   const [missing, setMissing] = useState<string[]>([]);
   // An external pack is optional: without a URL this panel is exactly what it was before. With one,
   // the pieces arrive from IndexedDB (or the network, once) as same-origin object URLs, so they can
@@ -45,7 +45,7 @@ export const SchoolClipartPanel: React.FC<{ embedded?: boolean }> = () => {
       if (missing.includes(item.id)) return false;
       if (group !== 'all' && item.group !== group) return false;
       if (!needle) return true;
-      return `${item.name} ${item.hint} ${item.group}`.toLowerCase().includes(needle);
+      return `${item.name} ${item.hint} ${item.group} ${(item.keywords ?? []).join(' ')}`.toLowerCase().includes(needle);
     });
   }, [group, query, missing]);
 
@@ -64,7 +64,7 @@ export const SchoolClipartPanel: React.FC<{ embedded?: boolean }> = () => {
           type="text"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search corners, ribbons, seals…"
+          placeholder="Search classroom clipart…"
           className="mb-2 w-full rounded-[8px] border border-[#e5e9ee] bg-[#f8fafb] px-2.5 py-1 text-[11px] outline-none focus:border-[#b3a4f2] focus:bg-white"
         />
         <div className="flex flex-wrap items-center gap-1">
@@ -97,7 +97,7 @@ export const SchoolClipartPanel: React.FC<{ embedded?: boolean }> = () => {
             >
               <span className="flex h-14 w-full items-center justify-center overflow-hidden">
                 <img
-                  src={thumbSrc(schoolClipartSrc(item))}
+                  src={schoolClipartThumbSrc(item)}
                   alt={item.name}
                   onError={(event) => {
                     const image = event.currentTarget;
