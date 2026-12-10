@@ -15,7 +15,8 @@
  *   - `bgRemoved` says whether the `src` is the cut-out or the photograph. It belongs to the same fact.
  *
  * Everything else in an `ImageElement` — `objectFit`, `imageScale`, `panX`/`panY`, brightness, contrast,
- * saturation, the line-art parameters (`lineDetail`, `lineStrength`, `knockoutWhite`), mask, effect preset,
+ * saturation, the line-art parameters (`lineDetail`, `lineStrength`, `knockoutWhite`,
+ * `lineInkColor`), mask, effect preset,
  * border art, shadow — describes how *this frame* presents whatever picture is in it, and stays. A swap moves
  * pixels, not the treatment: those three numbers ride with the tone fields rather than with `src`, so a frame
  * that has been told to draw line art keeps drawing it over whatever picture arrives — and one that has not

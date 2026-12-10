@@ -7,6 +7,7 @@ import {
   computeAspectCropUpdates,
   isPixelEffectPreset,
   LINE_DETAIL_DEFAULT,
+  LINE_INK_COLOR_DEFAULT,
   LINE_STRENGTH_DEFAULT,
 } from '../../utils/pictureEffects';
 import { IMAGE_MASK_SHAPES, imageFit, panRoom } from '../../utils/imageFrame';
@@ -73,6 +74,25 @@ const TONES = [
   { label: 'Blur', key: 'blur', min: 0, max: 10, def: 0, unit: 'px' },
   { label: 'Hue', key: 'hueRotate', min: 0, max: 360, def: 0, unit: '°' },
 ] as const;
+
+/**
+ * The classroom ink set for the pixel line pass. Chalk carries the knockout with it in the same
+ * committed patch: white ink on white paper is not a look, and the paper has to go for the chalk
+ * to show at all.
+ */
+const INK_SWATCHES: { name: string; hex: string; knockout?: boolean }[] = [
+  { name: 'Black', hex: '#000000' },
+  { name: 'Navy', hex: '#1e3a5f' },
+  { name: 'Forest', hex: '#1f513f' },
+  { name: 'Crimson', hex: '#8b2635' },
+  { name: 'Sepia', hex: '#5c4033' },
+  { name: 'Chalk', hex: '#ffffff', knockout: true },
+];
+
+/** Which swatch the element wears right now; anything else is a custom colour from the picker. */
+const inkNameOf = (hex: string | undefined): string =>
+  INK_SWATCHES.find((swatch) => swatch.hex === (hex ?? LINE_INK_COLOR_DEFAULT).toLowerCase())?.name ??
+  'Custom';
 
 export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
   const { updateElement, activePage, detachImageFromPlaceholder, beginInteraction, endInteraction } =
@@ -432,6 +452,53 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
               </div>
             );
           })}
+          {/*
+            A colour is a decision, not a drag: every swatch and the custom picker write straight
+            through `patch`, one commit, one undo. Chalk is the only one that touches a second
+            field — it knocks the paper out in the same patch so the white ink is visible at once.
+          */}
+          <div className="border-t border-[#e5e9ee] pt-2">
+            <div className="mb-1 flex justify-between text-[10px] font-medium text-[#4a5661]">
+              <span>Ink colour</span>
+              <span>{inkNameOf(image.lineInkColor)}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {INK_SWATCHES.map((swatch) => {
+                const active = (image.lineInkColor ?? LINE_INK_COLOR_DEFAULT).toLowerCase() === swatch.hex;
+                return (
+                  <button
+                    key={swatch.hex}
+                    type="button"
+                    title={swatch.name}
+                    aria-label={`Ink ${swatch.name}`}
+                    aria-pressed={active}
+                    onClick={() =>
+                      patch(
+                        swatch.knockout
+                          ? { lineInkColor: swatch.hex, knockoutWhite: true }
+                          : { lineInkColor: swatch.hex }
+                      )
+                    }
+                    className={`h-5 w-5 rounded-full border-2 ${
+                      active ? 'border-[#6e56cf]' : 'border-[#d7dce2]'
+                    } ${swatch.hex === '#ffffff' ? 'ring-1 ring-inset ring-[#c9d0d8]' : ''}`}
+                    style={{ backgroundColor: swatch.hex }}
+                  />
+                );
+              })}
+              <input
+                type="color"
+                value={(image.lineInkColor ?? LINE_INK_COLOR_DEFAULT).toLowerCase()}
+                onChange={(event) => patch({ lineInkColor: event.target.value })}
+                aria-label="Custom ink colour"
+                title="Custom ink colour"
+                className="ml-auto h-5 w-8 cursor-pointer rounded border border-[#d7dce2] bg-white p-0.5"
+              />
+            </div>
+            <p className="mt-1 text-[9px] leading-snug text-[#9aa4af]">
+              Tints the drawn lines. Chalk also knocks the paper out, so white ink shows on a dark frame.
+            </p>
+          </div>
           <label className="flex cursor-pointer items-start justify-between gap-2 border-t border-[#e5e9ee] pt-2">
             <span className="space-y-0.5">
               <span className="text-[11px] font-semibold text-[#161a22]">Knock out white</span>

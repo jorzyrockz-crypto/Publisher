@@ -30,6 +30,7 @@ import {
   buildImageCssFilter,
   isPixelEffectPreset,
   LINE_DETAIL_DEFAULT,
+  LINE_INK_COLOR_DEFAULT,
   LINE_STRENGTH_DEFAULT,
 } from './pictureEffects';
 import { EXPORT_MAX_SIDE, getStylizedCanvas } from './lineArtFilter';
@@ -763,6 +764,7 @@ async function paintSourceFor(el: ImageElement, img: HTMLImageElement): Promise<
     lineDetail: el.lineDetail ?? LINE_DETAIL_DEFAULT,
     lineStrength: el.lineStrength ?? LINE_STRENGTH_DEFAULT,
     knockoutWhite: el.knockoutWhite ?? false,
+    inkColor: el.lineInkColor ?? LINE_INK_COLOR_DEFAULT,
     maxSide: EXPORT_MAX_SIDE,
   });
   return stylized ?? img;

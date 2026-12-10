@@ -398,6 +398,7 @@ export interface ImageElement extends BaseElement {
   lineDetail?: number; // 0 to 100, default 50 — blur/smoothing radius of the line pass
   lineStrength?: number; // 0 to 100, default 50 — ink darkness / threshold curve
   knockoutWhite?: boolean; // default false — near-white pixels become transparent alpha
+  lineInkColor?: string; // 6-digit hex, default '#000000' — ink tint of the line pass
   objectFit?: 'cover' | 'contain' | 'fill';
   imageScale?: number; // 1 to 2.5
   imageRotation?: 0 | 90 | 180 | 270;

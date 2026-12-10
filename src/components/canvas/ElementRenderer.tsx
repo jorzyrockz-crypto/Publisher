@@ -69,6 +69,7 @@ import {
   buildImageCssFilter,
   isPixelEffectPreset,
   LINE_DETAIL_DEFAULT,
+  LINE_INK_COLOR_DEFAULT,
   LINE_STRENGTH_DEFAULT,
 } from '../../utils/pictureEffects';
 import { getStylizedDataUrl, PREVIEW_MAX_SIDE } from '../../utils/lineArtFilter';
@@ -1586,6 +1587,7 @@ const ImageRenderer: React.FC<{
       lineDetail: element.lineDetail ?? LINE_DETAIL_DEFAULT,
       lineStrength: element.lineStrength ?? LINE_STRENGTH_DEFAULT,
       knockoutWhite: element.knockoutWhite ?? false,
+      inkColor: element.lineInkColor ?? LINE_INK_COLOR_DEFAULT,
       maxSide: PREVIEW_MAX_SIDE,
     })
       .then((url) => {
@@ -1597,7 +1599,14 @@ const ImageRenderer: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [pixelPreset, effectSource, element.lineDetail, element.lineStrength, element.knockoutWhite]);
+  }, [
+    pixelPreset,
+    effectSource,
+    element.lineDetail,
+    element.lineStrength,
+    element.knockoutWhite,
+    element.lineInkColor,
+  ]);
   const stylizedSrc = pixelPreset && derived && derived.source === effectSource ? derived.url : null;
   const imageSrc = stylizedSrc ?? fallbackSrc;
   const placeholderInputRef = useRef<HTMLInputElement>(null);
