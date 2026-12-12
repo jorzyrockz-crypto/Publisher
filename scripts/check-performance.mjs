@@ -559,6 +559,27 @@ check(
   `${catalogue.file} ${kb(catalogue.gzip)}`,
 );
 
+/*
+ * The kit's words do not open the app.
+ *
+ * The School & Classroom Kit's hints, keywords and paths are 218 pieces' worth of prose — about 10 kB of gzip — and
+ * every one of them is reachable only from the Tools drawer. They used to ride in the eager chunk because
+ * `stickerLibrary.ts` spliced the kit into its catalogue at module load, so opening Home to pick a certificate template
+ * paid for a library nobody had searched. They now load from `schoolClipartCatalog-*.js` when the drawer opens.
+ *
+ * Held to the built output rather than to an import statement, because the mistake that undoes this is indirect: a
+ * static `import` anywhere in the drawer's own graph puts the words back in the eager chunks and nothing in the source
+ * would look wrong. The marker is a hint string, which is unique to the kit and cannot appear by accident.
+ */
+const kitHint = 'A clear, high-contrast apple icon';
+const withKitWords = sizes.filter((s) => readFileSync(`dist/assets/${s.file}`, 'utf8').includes(kitHint));
+check(
+  'the clipart kit loads its words with the drawer, not with the app',
+  withKitWords.length > 0 && withKitWords.every((s) => !isEntry(s.file) && !preloaded.has(s.file)),
+  withKitWords.map((s) => `${s.file}${isEntry(s.file) || preloaded.has(s.file) ? ' (EAGER)' : ''}`).join(', ') ||
+    'no chunk carries the kit at all — the drawer would open empty'
+);
+
 if (failures.length > 0) {
   console.error(`\n${failures.length} performance check(s) failed:\n`);
   for (const failure of failures) console.error(`  ✗ ${failure}`);

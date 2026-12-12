@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CaretsToAxisDashedHorizontal, CaretsToAxisDashedVertical, CloudDownload, HardDriveDownload } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { remoteClipartInsertOptions } from '../../utils/remoteAssetCache';
@@ -9,6 +9,8 @@ import {
   schoolClipartInsertOptions,
   schoolClipartSrc,
   schoolClipartThumbSrc,
+  type ClipartRef,
+  type SchoolClipart,
   type SchoolClipartGroup,
 } from '../../constants/schoolClipart';
 
@@ -38,14 +40,34 @@ export const SchoolClipartPanel: React.FC<{ embedded?: boolean }> = () => {
   // be placed and exported like any shipping clipart.
   const packUrl = useMemo(() => remotePackUrl(), []);
   const remote = useRemoteClipartPack(packUrl);
+  /*
+   * The kit's words — the tooltip and the search synonyms — live in their own chunk, because Home should not pay 15 kB
+   * of gzip for a drawer nobody has opened. The panel is the drawer, so it is exactly the right place to ask for them:
+   * the tiles paint from geometry the moment this mounts, and the tooltips and search fill in a beat later.
+   */
+  const [catalog, setCatalog] = useState<SchoolClipart[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import('../../constants/schoolClipartCatalog').then((m) => {
+      if (live) setCatalog(m.schoolClipartCatalog());
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const items = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return SCHOOL_CLIPART.filter((item) => {
+    /* Before the words arrive the tiles are still drawn from geometry, so nothing is empty while the chunk loads. */
+    const source: (SchoolClipart | ClipartRef)[] = catalog ?? SCHOOL_CLIPART;
+    return source.filter((item: SchoolClipart | ClipartRef) => {
       if (missing.includes(item.id)) return false;
       if (group !== 'all' && item.group !== group) return false;
       if (!needle) return true;
-      return `${item.name} ${item.hint} ${item.group} ${(item.keywords ?? []).join(' ')}`.toLowerCase().includes(needle);
+      const words = item as Partial<SchoolClipart>;
+      return `${item.name} ${item.hint ?? ''} ${item.group} ${(words.keywords ?? []).join(' ')}`
+        .toLowerCase()
+        .includes(needle);
     });
   }, [group, query, missing]);
 
@@ -91,7 +113,7 @@ export const SchoolClipartPanel: React.FC<{ embedded?: boolean }> = () => {
             <button
               key={item.id}
               type="button"
-              title={item.hint}
+              title={item.hint ?? item.name}
               onClick={() => addImage(schoolClipartSrc(item), schoolClipartInsertOptions(item))}
               className="cv-tile group/item flex cursor-pointer flex-col items-center gap-1 rounded-[8px] border border-[#e5e9ee] bg-white p-1.5 transition hover:border-[#6e56cf] hover:bg-[#f4f2ff]"
             >

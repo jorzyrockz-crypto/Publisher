@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { STICKER_CATALOG, type StickerCategory, type StickerDef } from '../../constants/stickerLibrary';
 import { thumbSrc } from '../../utils/assetThumb';
@@ -101,10 +101,30 @@ export const StickerLibrary: React.FC<StickerLibraryProps> = ({
   const [search, setSearch] = useState('');
   // Pieces whose art has not been cut yet bow out instead of drawing a broken tile.
   const [missing, setMissing] = useState<string[]>([]);
+  /*
+   * The School & Classroom Kit joins the catalogue when its chunk lands, not before.
+   *
+   * Its 218 pieces carry hints, keywords and paths — 15 kB of gzip — and every one of them is only reachable from this
+   * grid. Loading them into `stickerLibrary.ts` meant the template catalogue paid for a drawer it never opens, so the
+   * kit now registers itself here, on the one screen that browses it. A template resolving a kit piece by id would find
+   * nothing until this drawer opened; none does, because a template has no reason to — the pieces are searched for.
+   */
+  const [kit, setKit] = useState<StickerDef[]>([]);
+  useEffect(() => {
+    let live = true;
+    void import('../../constants/schoolClipartCatalog').then((m) => {
+      if (!live) return;
+      setKit(m.schoolClipartCatalog().map(m.stickerEntryFor));
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const catalog = useMemo(() => (kit.length ? [...STICKER_CATALOG, ...kit] : STICKER_CATALOG), [kit]);
 
   const items = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return STICKER_CATALOG.filter((stk) => {
+    return catalog.filter((stk) => {
       if (missing.includes(stk.id)) return false;
       if (needle && !stk.name.toLowerCase().includes(needle)) return false;
       if (category === 'all') return true;
@@ -114,14 +134,14 @@ export const StickerLibrary: React.FC<StickerLibraryProps> = ({
       }
       return stk.category === category;
     });
-  }, [category, clipartGroup, search, missing]);
+  }, [catalog, category, clipartGroup, search, missing]);
 
   const isPane = variant === 'pane';
 
   return (
     <div className={isPane ? 'flex min-h-0 flex-1 flex-col' : ''}>
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] font-bold text-[#161a22]">Stickers ({STICKER_CATALOG.length})</span>
+        <span className="text-[11px] font-bold text-[#161a22]">Stickers ({catalog.length})</span>
         <span className="text-[9.5px] text-[#6a7682] font-semibold">Includes Vibe Pack Stickers</span>
       </div>
 
