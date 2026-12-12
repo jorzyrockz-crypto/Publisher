@@ -859,6 +859,246 @@
       "quality": 78,
       "thumbBytes": 31566
     },
+    "assets/cliparts/school/sc-academic-apple-v1.webp": {
+      "bytes": 17392,
+      "width": 564,
+      "height": 633,
+      "thumb": "assets/cliparts/school/thumbs/sc-academic-apple-v1.webp",
+      "quality": 78,
+      "thumbBytes": 6194
+    },
+    "assets/cliparts/school/sc-academic-globe-v1.webp": {
+      "bytes": 43446,
+      "width": 505,
+      "height": 658,
+      "thumb": "assets/cliparts/school/thumbs/sc-academic-globe-v1.webp",
+      "quality": 78,
+      "thumbBytes": 14590
+    },
+    "assets/cliparts/school/sc-academic-graduation-cap-v1.webp": {
+      "bytes": 16498,
+      "width": 570,
+      "height": 522,
+      "thumb": "assets/cliparts/school/thumbs/sc-academic-graduation-cap-v1.webp",
+      "quality": 78,
+      "thumbBytes": 5616
+    },
+    "assets/cliparts/school/sc-academic-lightbulb-idea-v1.webp": {
+      "bytes": 14752,
+      "width": 450,
+      "height": 652,
+      "thumb": "assets/cliparts/school/thumbs/sc-academic-lightbulb-idea-v1.webp",
+      "quality": 78,
+      "thumbBytes": 6638
+    },
+    "assets/cliparts/school/sc-academic-magnifying-glass-v1.webp": {
+      "bytes": 21702,
+      "width": 650,
+      "height": 632,
+      "thumb": "assets/cliparts/school/thumbs/sc-academic-magnifying-glass-v1.webp",
+      "quality": 78,
+      "thumbBytes": 6392
+    },
+    "assets/cliparts/school/sc-academic-open-book-v1.webp": {
+      "bytes": 30330,
+      "width": 744,
+      "height": 552,
+      "thumb": "assets/cliparts/school/thumbs/sc-academic-open-book-v1.webp",
+      "quality": 78,
+      "thumbBytes": 6806
+    },
+    "assets/cliparts/school/sc-academic-paperclip-v1.webp": {
+      "bytes": 13474,
+      "width": 462,
+      "height": 554,
+      "thumb": "assets/cliparts/school/thumbs/sc-academic-paperclip-v1.webp",
+      "quality": 78,
+      "thumbBytes": 5728
+    },
+    "assets/cliparts/school/sc-academic-pencil-v1.webp": {
+      "bytes": 37274,
+      "width": 578,
+      "height": 635,
+      "thumb": "assets/cliparts/school/thumbs/sc-academic-pencil-v1.webp",
+      "quality": 78,
+      "thumbBytes": 11900
+    },
+    "assets/cliparts/school/sc-academic-ruler-v1.webp": {
+      "bytes": 46656,
+      "width": 1330,
+      "height": 732,
+      "thumb": "assets/cliparts/school/thumbs/sc-academic-ruler-v1.webp",
+      "quality": 78,
+      "thumbBytes": 6138
+    },
+    "assets/cliparts/school/sc-academic-scissors-v1.webp": {
+      "bytes": 53042,
+      "width": 1220,
+      "height": 717,
+      "thumb": "assets/cliparts/school/thumbs/sc-academic-scissors-v1.webp",
+      "quality": 78,
+      "thumbBytes": 8040
+    },
+    "assets/cliparts/school/sc-character-aac-learner-v1.webp": {
+      "bytes": 53676,
+      "width": 413,
+      "height": 854,
+      "thumb": "assets/cliparts/school/thumbs/sc-character-aac-learner-v1.webp",
+      "quality": 78,
+      "thumbBytes": 18076
+    },
+    "assets/cliparts/school/sc-character-classmates-collaborate-v1.webp": {
+      "bytes": 132934,
+      "width": 667,
+      "height": 960,
+      "thumb": "assets/cliparts/school/thumbs/sc-character-classmates-collaborate-v1.webp",
+      "quality": 78,
+      "thumbBytes": 24022
+    },
+    "assets/cliparts/school/sc-character-hearing-aid-student-v1.webp": {
+      "bytes": 53780,
+      "width": 357,
+      "height": 943,
+      "thumb": "assets/cliparts/school/thumbs/sc-character-hearing-aid-student-v1.webp",
+      "quality": 78,
+      "thumbBytes": 22028
+    },
+    "assets/cliparts/school/sc-character-hijab-reader-v1.webp": {
+      "bytes": 46974,
+      "width": 312,
+      "height": 912,
+      "thumb": "assets/cliparts/school/thumbs/sc-character-hijab-reader-v1.webp",
+      "quality": 78,
+      "thumbBytes": 21922
+    },
+    "assets/cliparts/school/sc-character-man-teacher-v1.webp": {
+      "bytes": 46016,
+      "width": 369,
+      "height": 930,
+      "thumb": "assets/cliparts/school/thumbs/sc-character-man-teacher-v1.webp",
+      "quality": 78,
+      "thumbBytes": 17552
+    },
+    "assets/cliparts/school/sc-character-raised-hand-student-v1.webp": {
+      "bytes": 49304,
+      "width": 372,
+      "height": 910,
+      "thumb": "assets/cliparts/school/thumbs/sc-character-raised-hand-student-v1.webp",
+      "quality": 78,
+      "thumbBytes": 18728
+    },
+    "assets/cliparts/school/sc-character-reading-circle-v1.webp": {
+      "bytes": 145788,
+      "width": 972,
+      "height": 761,
+      "thumb": "assets/cliparts/school/thumbs/sc-character-reading-circle-v1.webp",
+      "quality": 78,
+      "thumbBytes": 14254
+    },
+    "assets/cliparts/school/sc-character-student-artist-v1.webp": {
+      "bytes": 51804,
+      "width": 425,
+      "height": 943,
+      "thumb": "assets/cliparts/school/thumbs/sc-character-student-artist-v1.webp",
+      "quality": 78,
+      "thumbBytes": 16798
+    },
+    "assets/cliparts/school/sc-character-wheelchair-student-v1.webp": {
+      "bytes": 109734,
+      "width": 663,
+      "height": 926,
+      "thumb": "assets/cliparts/school/thumbs/sc-character-wheelchair-student-v1.webp",
+      "quality": 78,
+      "thumbBytes": 21928
+    },
+    "assets/cliparts/school/sc-character-woman-teacher-v1.webp": {
+      "bytes": 51484,
+      "width": 619,
+      "height": 856,
+      "thumb": "assets/cliparts/school/thumbs/sc-character-woman-teacher-v1.webp",
+      "quality": 78,
+      "thumbBytes": 12766
+    },
+    "assets/cliparts/school/sc-routine-clean-up-v1.webp": {
+      "bytes": 32996,
+      "width": 778,
+      "height": 768,
+      "thumb": "assets/cliparts/school/thumbs/sc-routine-clean-up-v1.webp",
+      "quality": 78,
+      "thumbBytes": 7610
+    },
+    "assets/cliparts/school/sc-routine-daily-schedule-v1.webp": {
+      "bytes": 21508,
+      "width": 518,
+      "height": 768,
+      "thumb": "assets/cliparts/school/thumbs/sc-routine-daily-schedule-v1.webp",
+      "quality": 78,
+      "thumbBytes": 9836
+    },
+    "assets/cliparts/school/sc-routine-line-up-v1.webp": {
+      "bytes": 53140,
+      "width": 952,
+      "height": 684,
+      "thumb": "assets/cliparts/school/thumbs/sc-routine-line-up-v1.webp",
+      "quality": 78,
+      "thumbBytes": 10004
+    },
+    "assets/cliparts/school/sc-routine-listening-ears-v1.webp": {
+      "bytes": 48776,
+      "width": 1154,
+      "height": 653,
+      "thumb": "assets/cliparts/school/thumbs/sc-routine-listening-ears-v1.webp",
+      "quality": 78,
+      "thumbBytes": 9492
+    },
+    "assets/cliparts/school/sc-routine-quiet-work-v1.webp": {
+      "bytes": 31922,
+      "width": 562,
+      "height": 598,
+      "thumb": "assets/cliparts/school/thumbs/sc-routine-quiet-work-v1.webp",
+      "quality": 78,
+      "thumbBytes": 9030
+    },
+    "assets/cliparts/school/sc-routine-raise-hand-v1.webp": {
+      "bytes": 22324,
+      "width": 342,
+      "height": 712,
+      "thumb": "assets/cliparts/school/thumbs/sc-routine-raise-hand-v1.webp",
+      "quality": 78,
+      "thumbBytes": 11206
+    },
+    "assets/cliparts/school/sc-routine-ready-backpack-v1.webp": {
+      "bytes": 26550,
+      "width": 810,
+      "height": 768,
+      "thumb": "assets/cliparts/school/thumbs/sc-routine-ready-backpack-v1.webp",
+      "quality": 78,
+      "thumbBytes": 6008
+    },
+    "assets/cliparts/school/sc-routine-take-turns-v1.webp": {
+      "bytes": 77636,
+      "width": 1379,
+      "height": 759,
+      "thumb": "assets/cliparts/school/thumbs/sc-routine-take-turns-v1.webp",
+      "quality": 78,
+      "thumbBytes": 10732
+    },
+    "assets/cliparts/school/sc-routine-walking-feet-v1.webp": {
+      "bytes": 18638,
+      "width": 743,
+      "height": 662,
+      "thumb": "assets/cliparts/school/thumbs/sc-routine-walking-feet-v1.webp",
+      "quality": 78,
+      "thumbBytes": 6484
+    },
+    "assets/cliparts/school/sc-routine-wash-hands-v1.webp": {
+      "bytes": 32062,
+      "width": 589,
+      "height": 633,
+      "thumb": "assets/cliparts/school/thumbs/sc-routine-wash-hands-v1.webp",
+      "quality": 78,
+      "thumbBytes": 11376
+    },
     "assets/slideshow/lac-session.jpg": {
       "bytes": 170425,
       "width": 1280,

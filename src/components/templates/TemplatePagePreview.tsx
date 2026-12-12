@@ -3,6 +3,7 @@ import { ConnectorElement, Page } from '../../types/publisher';
 import { ElementRenderer } from '../canvas/ElementRenderer';
 import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
 import type { AssetVariant } from '../../utils/assetThumb';
+import { PAPER_CANVAS } from '../../utils/paperCanvas';
 
 /**
  * A page drawn small, in the DOM.
@@ -43,7 +44,15 @@ export const TemplatePagePreview: React.FC<{
           <div className="absolute bottom-0 right-0 w-2.5 h-2.5 border-l border-t border-slate-700 pointer-events-none" />
         </>
       )}
+      {/*
+        A preview is a picture of a *document*, not a piece of chrome that follows the app's theme. Dark mode
+        rewrites utility classes — `html.dark .bg-white` is a dark panel — and every one of those rules is scoped
+        `:not([data-paper-canvas="true"] *)` so that a page keeps the colours it was designed with while the app
+        around it changes. Without the marker a template's white sheets paint dark, and the gallery lies about
+        what the template looks like.
+      */}
       <div
+        {...PAPER_CANVAS}
         className="relative shadow-md border border-line overflow-hidden bg-white"
         style={{
           width: `${scaledW}px`,

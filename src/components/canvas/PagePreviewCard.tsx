@@ -3,6 +3,7 @@ import { ChevronRight, Files } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { ElementRenderer } from './ElementRenderer';
 import { buildPatternBackgroundStyle } from '../../utils/patternGenerator';
+import { PAPER_CANVAS } from '../../utils/paperCanvas';
 
 /** The paper's width. 148 px is where a three-column A4 page still reads as three columns. */
 const CARD_WIDTH = 148;
@@ -74,6 +75,7 @@ export const PagePreviewCard: React.FC<{
         {/* The paper. The child is the page at full size, transformed down — the same trick the Pages
             drawer uses, so the two cannot disagree about what the page looks like. */}
         <span
+          {...PAPER_CANVAS}
           className="relative block overflow-hidden rounded-[3px] border border-[#e5e9ee] shadow-[0_1px_5px_rgba(28,44,58,0.12)]"
           style={{
             width,

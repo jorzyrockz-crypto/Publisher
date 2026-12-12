@@ -1,10 +1,5 @@
 import { thumbSrc as thumbFor } from '../utils/assetThumb';
-import {
-  SCHOOL_CLIPART,
-  schoolClipartSrc,
-  schoolClipartThumbSrc,
-  type SchoolClipartGroup,
-} from './schoolClipart';
+import type { SchoolClipartGroup } from './schoolClipart';
 
 export type StickerCategory =
   | 'celebration'
@@ -655,12 +650,6 @@ export const STICKER_CATALOG: StickerDef[] = [
 
   // School & Classroom Clipart — the Tools library is reused here so the sticker browser and
   // dedicated sidebar panel share one searchable catalogue.
-  ...SCHOOL_CLIPART.map((item) => ({
-    ...makeRasterSticker(item.id, item.name, 'school-kit', schoolClipartSrc(item), item.width),
-    subcategory: item.group,
-    hint: item.hint,
-    thumbSrc: schoolClipartThumbSrc(item),
-  })),
 ];
 
 export function getStickerById(id: string): StickerDef | undefined {

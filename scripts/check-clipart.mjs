@@ -41,28 +41,35 @@ const server = await createServer({
   logLevel: 'error',
 });
 const {
-  SCHOOL_CLIPART,
   SCHOOL_CLIPART_GROUPS,
   schoolClipartInsertOptions,
   schoolClipartSrc,
   schoolClipartThumbSrc,
 } = await server.ssrLoadModule('/src/constants/schoolClipart.ts');
+/*
+ * The kit's words now load with the drawer, not with the sheet: `stickerLibrary` registers a piece only once
+ * `schoolClipartCatalog` has been imported, which is what keeps 15 kB of hints and keywords out of the template
+ * bundle. This gate wants the whole kit, so it asks for the whole kit.
+ */
+const { schoolClipartCatalog } = await server.ssrLoadModule('/src/constants/schoolClipartCatalog.ts');
+const KIT = schoolClipartCatalog();
 const { STICKER_CATALOG } = await server.ssrLoadModule('/src/constants/stickerLibrary.ts');
+const { stickerEntryFor } = await server.ssrLoadModule('/src/constants/schoolClipartCatalog.ts');
 const { thumbSrc } = await server.ssrLoadModule('/src/utils/assetThumb.ts');
 await server.close();
 
 /* ── shape of the kit ─────────────────────────────────────────────────────────────────── */
 
-check('the merged kit holds at least 218 pieces', SCHOOL_CLIPART.length >= 218, `${SCHOOL_CLIPART.length}`);
+check('the merged kit holds at least 218 pieces', KIT.length >= 218, `${KIT.length}`);
 check(
   'every drawer of the kit has something in it',
-  SCHOOL_CLIPART_GROUPS.every((group) => SCHOOL_CLIPART.some((item) => item.group === group.id)),
-  SCHOOL_CLIPART_GROUPS.map((g) => `${g.id}:${SCHOOL_CLIPART.filter((i) => i.group === g.id).length}`).join(' '),
+  SCHOOL_CLIPART_GROUPS.every((group) => KIT.some((item) => item.group === group.id)),
+  SCHOOL_CLIPART_GROUPS.map((g) => `${g.id}:${KIT.filter((i) => i.group === g.id).length}`).join(' '),
 );
-check('ids are unique', new Set(SCHOOL_CLIPART.map((i) => i.id)).size === SCHOOL_CLIPART.length);
+check('ids are unique', new Set(KIT.map((i) => i.id)).size === KIT.length);
 check(
   'every School Clipart thumbnail stays relative to the project path',
-  SCHOOL_CLIPART.every((item) => thumbSrc(schoolClipartSrc(item)).startsWith('./assets/cliparts/school/thumbs/')),
+  KIT.every((item) => thumbSrc(schoolClipartSrc(item)).startsWith('./assets/cliparts/school/thumbs/')),
 );
 for (const file of ['src/components/sidebar/SchoolClipartPanel.tsx', 'src/components/common/StickerLibrary.tsx']) {
   const source = readFileSync(file, 'utf8');
@@ -231,7 +238,7 @@ const SHAPE = {
 };
 
 let totalBytes = 0;
-for (const item of SCHOOL_CLIPART) {
+for (const item of KIT) {
   const label = item.id;
   const path = `public/${schoolClipartSrc(item).replace(/^\.\//, '')}`;
   check(`${label}: has its registered source asset`, existsSync(path), path);
@@ -354,9 +361,13 @@ for (const item of SCHOOL_CLIPART) {
     [insert.effectPreset, insert.stickerOutlineWidth].filter(Boolean).join(','),
   );
 
-  // Registration: the panel draws the catalogue, not this file.
-  const registered = STICKER_CATALOG.find((entry) => entry.id === item.id);
-  check(`${label}: is in the sticker catalogue`, Boolean(registered));
+  /*
+   * Registration. The kit is no longer spliced into `STICKER_CATALOG` at module load — that put every piece's hint and
+   * keyword into the template bundle — so what has to be true instead is that the drawer's own adapter files it
+   * correctly. Same four assertions as before, now applied to the entry the sticker grid really builds.
+   */
+  const registered = stickerEntryFor(item);
+  check(`${label}: files into the sticker catalogue`, Boolean(registered));
   check(`${label}: is filed under the School Kit`, registered?.category === 'school-kit', registered?.category);
   check(`${label}: sits in its own drawer`, registered?.subcategory === item.group, registered?.subcategory);
   check(`${label}: resolves to its file`, registered?.dataUri === schoolClipartSrc(item), registered?.dataUri);
@@ -375,7 +386,7 @@ if (failures.length > 0) {
 
 console.log(`\nAll ${passed} clipart checks passed.\n`);
 console.log(
-  `  ${SCHOOL_CLIPART.length} pieces · ${(totalBytes / 1048576).toFixed(2)} MB · ` +
-    SCHOOL_CLIPART_GROUPS.map((g) => `${g.label} ${SCHOOL_CLIPART.filter((i) => i.group === g.id).length}`).join(' · '),
+  `  ${KIT.length} pieces · ${(totalBytes / 1048576).toFixed(2)} MB · ` +
+    SCHOOL_CLIPART_GROUPS.map((g) => `${g.label} ${KIT.filter((i) => i.group === g.id).length}`).join(' · '),
 );
 console.log('  ornaments cut with clean alpha, props die-cut with a baked rim\n');
