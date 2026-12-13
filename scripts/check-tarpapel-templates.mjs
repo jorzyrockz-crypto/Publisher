@@ -29,6 +29,7 @@
  */
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { GlobalFonts, createCanvas } from '@napi-rs/canvas';
 import { createServer } from 'vite';
 
 import { describeHazard, hazardOf } from '../src/constants/tarpapelAssetHazards.ts';
@@ -42,14 +43,14 @@ const verbose = process.argv.includes('--verbose');
  * Every entry is a to-do with the rule it breaks, so the list cannot quietly grow.
  */
 const PENDING_MIGRATION = new Set([
-  'tarpapel-reading-corner', // rule 4, 5, 8 — corner-frame stamps, gold medal
-  'tarpapel-graduation-backdrop', // rule 6, 8 — muddy plate, straw-coloured type
-  'tarpapel-tabloid-stage', // rule 6, 8 — muddy plate, straw-coloured type
-  'tarpapel-pta-meeting', // rule 3, 5, 8
-  'tarpapel-pasko', // rule 3, 5, 8
-  'tarpapel-letter-welcome', // rule 3, 5, 8
-  'tarpapel-a4-birthday', // rule 3, 5, 8
-  'tarpapel-legal-pep', // rule 3, 5, 8
+  /*
+   * Empty on purpose, and meant to stay that way.
+   *
+   * All ten posters were rebuilt against the skill in one pass; the set exists so a future migration
+   * can land incrementally if one is ever needed, not so a broken poster can be parked. An id added
+   * here turns its findings into warnings, so the gate cannot fail while it is there — which is
+   * exactly why nothing should be added without a date and a reason.
+   */
 ]);
 
 /** Padding between a text box and the card behind it, in canvas px. The skill asks 24–36. */
@@ -67,6 +68,48 @@ const BACKGROUND_COVERAGE = 0.94;
 const MUDDY_SATURATION = 0.22;
 const MUDDY_MIN_OPACITY = 0.15;
 const MUDDY_MAX_OPACITY = 0.92;
+
+/*
+ * The word-art face, registered so a title can be *measured* rather than guessed at.
+ *
+ * "No mid-word wrapping" is not a subjective rule: the renderer wraps at the box width, so a line
+ * wider than its box is a line that will break in the middle of a word. The fonts are the ones the
+ * poster styles name, and the widths are read off the real faces at the element's own size.
+ */
+const FONT_DIR = `${ROOT}public/fonts`;
+for (const [dir, family] of [
+  ['plus-jakarta-sans', 'Plus Jakarta Sans'],
+  ['fredoka', 'Fredoka'],
+  ['playfair-display', 'Playfair Display'],
+  ['baloo-2', 'Baloo 2'],
+  ['montserrat', 'Montserrat'],
+  ['nunito', 'Nunito'],
+  ['inter', 'Inter'],
+  ['kaushan-script', 'Kaushan Script'],
+]) {
+  const file = `${FONT_DIR}/${dir}/${dir}-latin-800-normal.woff2`;
+  const fallback = `${FONT_DIR}/${dir}/${dir}-latin-700-normal.woff2`;
+  for (const path of [file, fallback]) {
+    if (existsSync(path)) {
+      GlobalFonts.registerFromPath(path, family);
+      break;
+    }
+  }
+}
+const measureCtx = createCanvas(8, 8).getContext('2d');
+/**
+ * Width of a run at a size, in px.
+ *
+ * The weight is part of the request: a word-art title paints at 900, and measuring it at 400
+ * under-reports by about 6 % at these sizes. When the exact face is missing the browser would
+ * synthesise a wider one, so the fallback measures under the generic family, which is the
+ * conservative direction.
+ */
+const textWidth = (text, font, size, weight = '900') => {
+  /* The quotes matter: "Plus Jakarta Sans 40px" is not a font string, `"Plus Jakarta Sans" 40px` is. */
+  measureCtx.font = `${weight} ${size}px "${font}"`;
+  return measureCtx.measureText(text).width;
+};
 
 const findings = [];
 let checked = 0;
@@ -205,6 +248,49 @@ const checkTemplate = (tpl) => {
         'clip',
         `"${el.name || el.id}" has ${worst} px of padding inside "${card.name || card.id}" (needs ${MIN_PADDING}); ` +
           `T/B/L/R = ${pads.join('/')}${isBar ? ' — on a full-width bar only T/B are judged' : ''}`
+      );
+    }
+  }
+
+  /*
+   * 3b — type that does not fit its own box.
+   *
+   * The renderer wraps at the box, so anything wider breaks — and where it breaks is the question.
+   * Body copy breaking *between words* is typography; a display title breaking between words becomes
+   * two lines inside a card measured for one, and a single word wider than its box breaks *inside*
+   * the word, so RECOGNITION arrives on the wall as RECOGNI-TION. Both are measured here with the
+   * real face at the element's own size. A deliberate `\n` is the design, so the check looks at each
+   * authored line and at the widest single word, never at the paragraph as a run-on.
+   */
+  for (const el of els.filter((e) => e.type === 'text')) {
+    const pad = el.padding ?? 0;
+    const usable = el.width - pad * 2;
+    if (usable <= 0) continue;
+    const size = el.fontSize ?? 12;
+    /* The face the element actually paints with. A word-art style names its own family, and the
+     * template defaults the rest to Fredoka — falling back to a wider font would flag correct type. */
+    const family = el.fontFamily || 'Fredoka';
+    const widestOf = (text) => textWidth(text, family, size);
+    const display = el.isWordArt || size >= H * 0.04;
+    const lines = String(el.text ?? '').split('\n');
+    const label = `"${el.name || el.id}"`;
+
+    /* A single word wider than the box breaks inside the word, however the copy is authored. */
+    const words = lines.flatMap((line) => line.split(/\s+/).filter(Boolean));
+    const widestWord = words.reduce((best, w) => (widestOf(w) > widestOf(best) ? w : best), '');
+    if (widestWord && widestOf(widestWord) > usable) {
+      fail(
+        'fit',
+        `${label}: the word "${widestWord}" needs ${Math.round(widestOf(widestWord))} px at ${Math.round(size)} px but its box is ${Math.round(usable)} — it will break inside the word. Reduce the size or widen the box.`
+      );
+      continue;
+    }
+
+    /* A display title is one line by design: if it does not fit, it is the size that is wrong. */
+    if (display && lines.length === 1 && widestOf(lines[0]) > usable) {
+      fail(
+        'fit',
+        `${label} needs ${Math.round(widestOf(lines[0]))} px for "${lines[0].slice(0, 28)}" but its box is ${Math.round(usable)} — a display title must fit on one line, not wrap into the card.`
       );
     }
   }

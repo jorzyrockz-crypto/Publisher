@@ -27,10 +27,16 @@ const server = await createServer({
   logLevel: 'error',
 });
 try {
-  const { SCHOOL_TARPAPEL_TEMPLATES } = await server.ssrLoadModule('/src/constants/schoolTarpapelTemplates.ts');
-  const { tarpapelCanvasElements } = await server.ssrLoadModule('/src/constants/champsTarpapel.ts');
-  const spec = SCHOOL_TARPAPEL_TEMPLATES.find((s) => s.id === which);
-  const els = tarpapelCanvasElements(spec);
+  /*
+   * Load the shipping catalogue, not the spec. A tarpapel spec is the design as authored; the app
+   * renders it after `enhanceProject` and `polishProject` have re-seated blocks and nudged colour, and
+   * those passes move elements by tens of pixels. Previewing the spec would show a poster that no
+   * school ever sees — so this asks `TEMPLATES` for the page the canvas actually mounts.
+   */
+  const { TEMPLATES } = await server.ssrLoadModule('/src/constants/templates.ts');
+  const spec = TEMPLATES.find((s) => s.id === which);
+  if (!spec) throw new Error(`no template ${which}`);
+  const els = spec.project.pages[0].elements;
   const geoW = Math.max(...els.map((e) => e.x + e.width));
   const geoH = Math.max(...els.map((e) => e.y + e.height));
   const S = Number(widthArg ?? 1100) / geoW;

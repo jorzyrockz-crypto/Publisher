@@ -1162,7 +1162,17 @@ export function tarpapelCanvasElements(spec: TarpapelTemplate): PublisherElement
       wordArtStyle: isWordArt ? layer.wordArtId : undefined,
       textCurve: isWordArt && layer.arc ? Math.round(layer.arc * 100) : undefined,
       autoFit: 'none',
-      autoSizeText: true,
+      /*
+       * A tarpapel spec is geometry, not a sketch.
+       *
+       * `autoSizeText: true` invites the template design pass to grow type until it fills its box —
+       * up to 1.24× on a headline. On an A4 page that is a tidy repair; on an 871 mm banner it breaks
+       * the lockup the designer measured (a title that fitted its card at 96 pt arrives at 119 and
+       * overruns it), and `check:tarpapel-templates` then fails on geometry the spec never asked for.
+       * The spec names its sizes, the boxes are measured against them, and the passes are told to
+       * leave them alone.
+       */
+      autoSizeText: false,
     };
     out.push(element);
   });

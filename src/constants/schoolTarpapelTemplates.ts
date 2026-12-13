@@ -371,15 +371,19 @@ const BUWAN_NG_WIKA: TarpapelTemplate = {
 
 /**
  * The reading corner is the most-used group in the catalogue and the tarpapel category had no banner
- * for it. Same triptych as Buwan ng Wika, different ground: the storybook valley under a leaf canopy,
- * READING held above the row seam and CORNER below it, both inside the centre column, with the two
- * children reading in the outer columns.
+ * for it.
+ *
+ * **The design is the Buwan board, restated for books.** READING / CORNER / the tagline is one tight
+ * lockup on a cream board hung across the middle of the valley, the bunting and the canopy run along
+ * the top edge, the two reading children stand in the outer thirds, and the footer carries the grade,
+ * the adviser and the year. The pack's gold star medal used to sit at the board's shoulders; a medal
+ * belongs on a recognition poster, not on a library banner, so it is gone.
  */
 const READING_BANNER: TarpapelTemplate = {
   id: 'tarpapel-reading-corner',
   name: 'Reading Corner Banner (3×2)',
   description:
-    'An 871 × 410 mm reading-corner banner on one page, printed as six A4 landscape sheets and glued: a storybook valley under a leaf canopy, READING above the middle glue strip and CORNER below it inside the centre column, two children reading in the outer columns, and a footer of three blanks for grade, adviser and school year.',
+    'An 871 × 410 mm reading-corner banner on one page, printed as six A4 landscape sheets and glued: a storybook valley under a leaf canopy, a cream board across the middle carrying READING / CORNER / Read, Learn, Grow as one centred lockup, two children reading in the outer thirds under bunting, an owl on the left gatepost, and a footer of three blanks for grade, adviser and school year.',
   category: 'Tarpapel',
   packId: 'storybook-reading-v1',
   thumbnailColor: '#0e7490',
@@ -390,22 +394,30 @@ const READING_BANNER: TarpapelTemplate = {
   layers: [
     wash('#cfe9dd', '#fffdf4', 100),
     ground('valley', `${SB}bg-storybook-valley-wide.webp`, 0.97),
-    art('canopy', `${SB}frame-top-canopy.webp`, { x: 0, y: 0, w: 1, h: 0.12 }, 'frame'),
-    plate('board', '#fffaf0', { x: 0.339, y: 0.135, w: 0.322, h: 0.72 }, { opacity: 0.95, radius: 34, stroke: { color: '#0e7490', width: 7 } }),
-    wordart('title-reading', 'READING', { x: BANNER.c2.x, y: 0.165, w: BANNER.c2.w, h: 0.165 }, 'cartoon-bubble-blue', 126),
-    wordart('title-corner', 'CORNER', { x: BANNER.c2.x, y: 0.53, w: BANNER.c2.w, h: 0.12 }, 'cartoon-bubble-pink', 62),
-    text('tagline', 'Basa na!  •  Read, Learn, Grow', { x: BANNER.c2.x, y: 0.7, w: BANNER.c2.w, h: 0.05 }, { fontSizePt: 13, color: '#155e75', font: 'Lora', weight: 'bold' }),
-    text('shelf-note', 'Books for every reader, every day', { x: BANNER.c2.x, y: 0.755, w: BANNER.c2.w, h: 0.045 }, { fontSizePt: 14, color: '#0f766e', weight: '600' }),
-    art('reader-boy', `${SB}sticker-cartoon-boy-reading.webp`, { x: 0.105, y: 0.4, w: 0.115, h: 0.46 }, 'sticker'),
-    art('reader-girl', `${SB}sticker-cartoon-girl-reading.webp`, { x: 0.78, y: 0.4, w: 0.115, h: 0.46 }, 'sticker'),
-    art('owl', `${SB}sticker-reading-owl.webp`, { x: 0.05, y: 0.155, w: 0.08, h: 0.14 }, 'sticker'),
-    art('star-l', STAR, { x: 0.245, y: 0.6, w: 0.075, h: 0.135 }, 'sticker'),
-    art('star-r', STAR, { x: 0.685, y: 0.6, w: 0.075, h: 0.135 }, 'sticker'),
+    art('canopy', `${SB}frame-top-canopy.webp`, { x: 0, y: 0.0, w: 1, h: 0.055 }, 'frame'),
+
+    /* The board: cream, a teal rule and a gold inner line, hung on the valley. */
+    plate('board', '#fffaf0', { x: 0.215, y: 0.05, w: 0.57, h: 0.56 }, { opacity: 0.97, radius: 30, stroke: { color: '#0e7490', width: 9 } }),
+    plate('board-inner', 'transparent', { x: 0.229, y: 0.062, w: 0.542, h: 0.536 }, { opacity: 1, radius: 22, stroke: { color: '#f59e0b', width: 4 } }),
+
+    /* Tier 1 and 2 — one lockup, no daylight between the words. */
+    wordart('title-reading', 'READING', { x: 0.238, y: 0.082, w: 0.524, h: 0.2 }, 'cartoon-bubble-blue', 262),
+    wordart('title-corner', 'CORNER', { x: 0.238, y: 0.272, w: 0.524, h: 0.11 }, 'cartoon-bubble-pink', 140),
+    /* Tier 3 — the tagline on a teal rule, and the shelf line under it. */
+    band('tagline-band', '#0e7490', 0.418, 0.082, { x: 0.272, w: 0.456, radius: 8 }),
+    text('tagline', 'Basa na!  •  Read, Learn, Grow', { x: 0.284, y: 0.438, w: 0.432, h: 0.042 }, { fontSizePt: 15, color: '#ecfeff', font: 'Lora', weight: 'bold' }),
+    text('shelf-note', 'Books for every reader, every day', { x: 0.25, y: 0.518, w: 0.5, h: 0.042 }, { fontSizePt: 14, color: '#0f766e', weight: '600' }),
+
+    /* The readers grounded in the outer thirds, an owl on the right-hand bough. */
+    art('reader-boy', `${SB}sticker-cartoon-boy-reading.webp`, { x: 0.045, y: 0.47, w: 0.13, h: 0.42 }, 'sticker'),
+    art('reader-girl', `${SB}sticker-cartoon-girl-reading.webp`, { x: 0.825, y: 0.47, w: 0.13, h: 0.42 }, 'sticker'),
+    art('owl', `${SB}sticker-reading-owl.webp`, { x: 0.845, y: 0.19, w: 0.1, h: 0.15 }, 'sticker'),
+
     ...triptychFooter('#0e7490', '#ecfeff', [
       'Grade & Section: [Grade 1 – Section]',
       'Adviser: [Teacher Name]',
       'School Year 2026–2027',
-    ]),
+    ], { y: 0.912, h: 0.088, size: 13 }),
   ],
 
 };
@@ -415,39 +427,57 @@ const READING_BANNER: TarpapelTemplate = {
  * ------------------------------------------------------------------ */
 
 /**
- * The stage backdrop that says what the occasion is. Its predecessor was titled "Grand Stage Backdrop"
- * and lettered "ROAD TO THE CHAMPIONSHIP" — a different event — and it carried the only empty photo
- * frame in the set. This one is the commencement: laurel around the whole run, the star seal above the
- * title, RECOGNITION over the row seam and DAY under it, and a gold footer across the three columns.
+ * The stage backdrop that says what the occasion is, on the wall behind the graduates.
+ *
+ * **This one has to match its description, and the old one did not.** It promised "a deep-navy field
+ * under a laurel border" and painted itself navy — and then laid two of the pack's white-interior
+ * frames over the whole canvas, which are opaque: the poster was a blue border with a 92 % white
+ * middle and a few words floating on it. The deep navy is real now. A five-stop night gradient with a
+ * soft star wash, a gold laurel bough in each outer third, the star medal and the open-book medal as
+ * the two marks of the occasion, and RECOGNITION / DAY / the honorees as one centred lockup on a
+ * navy plate with a gold rule.
  */
 const GRADUATION_BACKDROP: TarpapelTemplate = {
   id: 'tarpapel-graduation-backdrop',
   name: 'Graduation & Recognition Backdrop (3×2)',
   description:
-    'An 871 × 410 mm stage backdrop on one page, printed as six A4 landscape sheets and glued: a deep-navy field under a laurel border, a gold star seal above the title, RECOGNITION over the middle glue strip and DAY under it inside the centre column, medals and study marks in the outer columns, and a gold footer for class, school and division.',
+    'An 871 × 410 mm graduation stage backdrop on one page, printed as six A4 landscape sheets and glued: a deep-navy night field with a soft star wash, gold laurel boughs in the outer thirds, the laurel-star medal above a centred RECOGNITION / DAY lockup and the open-book medal beside it as the two marks of the occasion, a line honouring excellence and service, and a gold footer for class, school and division.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#1e3a8a',
-  thumbnailGradient: 'linear-gradient(135deg, #1e1b4b 0%, #1d4ed8 50%, #fbbf24 100%)',
+  thumbnailGradient: 'linear-gradient(135deg, #0b1027 0%, #1e3a8a 55%, #fbbf24 100%)',
   tiling: { paper: 'A4', orientation: 'landscape', cols: 3, rows: 2, overlapMm: 10, cropMarks: true },
   canvas: { widthMm: 871, heightMm: 410 },
-  background: '#0f1a3c',
+  background: '#0b1027',
   layers: [
-    wash('#101c42', '#1e3a8a', 105),
-    art('laurel-wash', `${SP}sp-frame-faculty-meeting-laurel-border-v1.webp`, { x: 0, y: 0, w: 1, h: 1 }, 'frame', { opacity: 0.3 }),
-    art('award-corners', `${SP}sp-frame-faculty-meeting-award-corners-v1.webp`, { x: 0, y: 0, w: 1, h: 1 }, 'frame'),
-    art('seal', `${SP}sp-badge-faculty-meeting-laurel-star-v1.webp`, { x: 0.437, y: 0.075, w: 0.126, h: 0.23 }, 'sticker'),
-    wordart('title-recognition', 'RECOGNITION', { x: BANNER.c2.x, y: 0.325, w: BANNER.c2.w, h: 0.14 }, 'trophy-gold', 94),
-    wordart('title-day', 'DAY', { x: BANNER.c2.x, y: 0.545, w: BANNER.c2.w, h: 0.115 }, 'obsidian-gold', 62),
-    text('kicker', 'CULMINATION  •  SCHOOL YEAR 2026–2027', { x: BANNER.c2.x, y: 0.662, w: BANNER.c2.w, h: 0.075 }, { fontSizePt: 15, color: '#fde68a', spacing: 1.8 }),
-    text('honorees', 'Honoring excellence, leadership & service', { x: BANNER.c2.x, y: 0.745, w: BANNER.c2.w, h: 0.045 }, { fontSizePt: 14, color: '#dbeafe', weight: '600', font: 'Lora' }),
-    art('laurel-l', LAUREL, { x: 0.045, y: 0.375, w: 0.075, h: 0.16 }, 'sticker'),
-    art('laurel-r', LAUREL, { x: 0.88, y: 0.375, w: 0.075, h: 0.16 }, 'sticker'),
-    ...triptychFooter('#fbbf24', '#1e1b4b', [
+    wash('#0b1027', '#1e3a8a', 115),
+    /* The star wash is the night sky, not a photograph: a low-opacity field that keeps the type royal. */
+    ground('night', `${SB}bg-starlit-night.webp`, 0.34),
+
+    /* The plate: a navy card, because gold type cannot sit on a bare night field at four metres. */
+    plate('title-plate', '#0b1027', { x: 0.212, y: 0.108, w: 0.576, h: 0.53 }, { opacity: 0.94, radius: 26, stroke: { color: '#fbbf24', width: 8 } }),
+    plate('title-inner', 'transparent', { x: 0.214, y: 0.12, w: 0.572, h: 0.506 }, { opacity: 1, radius: 18, stroke: { color: '#1e3a8a', width: 4 } }),
+
+    /* Tier 1 — RECOGNITION, most of the plate, and DAY locked under it with no gap. */
+    wordart('title-recognition', 'RECOGNITION', { x: 0.23, y: 0.142, w: 0.54, h: 0.17 }, 'trophy-gold', 178),
+    wordart('title-day', 'DAY', { x: 0.24, y: 0.292, w: 0.52, h: 0.13 }, 'trophy-gold', 236),
+    /* Tier 2 — the honour line, on its own gold rule inside the plate. */
+    band('honour-band', '#fbbf24', 0.458, 0.09, { x: 0.257, w: 0.486, radius: 8 }),
+    text('honorees', 'HONORING EXCELLENCE, LEADERSHIP & SERVICE', { x: 0.268, y: 0.474, w: 0.464, h: 0.04 }, { fontSizePt: 14, color: '#0b1027', spacing: 1.6 }),
+    text('kicker', 'CULMINATION  •  SCHOOL YEAR 2026–2027', { x: 0.235, y: 0.556, w: 0.53, h: 0.042 }, { fontSizePt: 15, color: '#fde68a', spacing: 2 }),
+
+    /* The two marks of the occasion, in the outer thirds: a laurel star seal and an open-book medal. */
+    art('seal', `${SP}sp-badge-faculty-meeting-laurel-star-v1.webp`, { x: 0.052, y: 0.18, w: 0.135, h: 0.26 }, 'sticker'),
+    art('medal', `${SP}sp-badge-faculty-meeting-open-book-medal-v1.webp`, { x: 0.813, y: 0.18, w: 0.135, h: 0.26 }, 'sticker'),
+    /* Gold laurels grounded at the plate's feet, one each side, like a wreath on a lectern. */
+    art('laurel-l', `${SB}sticker-gold-laurel.webp`, { x: 0.06, y: 0.53, w: 0.13, h: 0.24 }, 'sticker'),
+    art('laurel-r', `${SB}sticker-gold-laurel.webp`, { x: 0.81, y: 0.53, w: 0.13, h: 0.24 }, 'sticker'),
+
+    ...triptychFooter('#fbbf24', '#0b1027', [
       'Class of [Year]',
       '[School Name]',
       'Schools Division of [Division]',
-    ]),
+    ], { y: 0.912, h: 0.088, size: 14 }),
   ],
 
 };
@@ -458,15 +488,21 @@ const GRADUATION_BACKDROP: TarpapelTemplate = {
 
 /**
  * The catalogue's one true banner: a wide backdrop for the stage itself, so the title is the loudest
- * thing on the wall and everything else is wings and dust. A deep violet field with a dotted wash, the
- * programme-stage art behind the lettering, trophies at the wings of the outer columns, and the title
- * held in the centre column.
+ * thing on the wall and everything else is wings and dust.
+ *
+ * **The design is the awards-night board.** A deep-violet night field with the programme stage held at
+ * 34 % behind it; a violet plate across the middle carrying ANNUAL / RECOGNITION / & AWARDS GALA / 2026
+ * as one lockup, the year on a gold band; a trophy standing in each outer third at the same depth as
+ * the plate; and a violet footer. It used to letter ANNUAL, RECOGNITION and & AWARDS GALA in three
+ * different word-art styles at three sizes inside a 0.33 column, which is the definition of "nothing
+ * leads" — and it laid a white-interior award-corners frame over the whole canvas at 55 %, so the
+ * middle of the poster was a white rectangle with trophies floating on it.
  */
 const STAGE_BACKDROP: TarpapelTemplate = {
   id: 'tarpapel-tabloid-stage',
   name: 'Grand Stage Backdrop (3×2 Tarpapel)',
   description:
-    'An 871 × 410 mm stage backdrop on one page, printed as six A4 landscape sheets and glued: a deep-violet field with a dotted wash, the programme-stage art behind the lettering, ANNUAL RECOGNITION / & AWARDS GALA 2026 in gold inside the centre column, trophy pairs at the wings, and a footer for date, venue and school.',
+    'An 871 × 410 mm awards-night stage backdrop on one page, printed as six A4 landscape sheets and glued: a deep-violet field with the programme stage behind the lettering, RECOGNITION / & AWARDS GALA as one centred lockup under an annual-programme credit line on a violet plate, the honour line on a gold band, a gold trophy in each outer third, and a footer for date, venue and school.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#7c3aed',
@@ -475,22 +511,42 @@ const STAGE_BACKDROP: TarpapelTemplate = {
   canvas: { widthMm: 871, heightMm: 410 },
   background: '#2b1a63',
   layers: [
-    wash('#2b1a63', '#7c3aed', 120),
-    ground('stage', `${SP}backdrop-school-program-stage.webp`, 0.34),
-    art('award-corners', `${SP}sp-frame-faculty-meeting-award-corners-v1.webp`, { x: 0, y: 0, w: 1, h: 1 }, 'frame', { opacity: 0.55 }),
-    plate('title-plate', '#120a33', { x: 0.336, y: 0.09, w: 0.328, h: 0.38 }, { opacity: 0.86, radius: 30 }),
-    wordart('title-annual', 'ANNUAL', { x: BANNER.c2.x, y: 0.11, w: BANNER.c2.w, h: 0.1 }, 'sticker-coral', 58),
-    wordart('title-recognition', 'RECOGNITION', { x: BANNER.c2.x, y: 0.205, w: BANNER.c2.w, h: 0.115 }, 'trophy-gold', 82),
-    wordart('title-gala', '& AWARDS GALA', { x: BANNER.c2.x, y: 0.325, w: BANNER.c2.w, h: 0.075 }, 'obsidian-gold', 40),
-    text('year', '2026', { x: BANNER.c2.x, y: 0.398, w: BANNER.c2.w, h: 0.078 }, { fontSizePt: 30, color: '#fde68a', spacing: 8 }),
-    text('sub', 'HONORING EXCELLENCE, LEADERSHIP & CREATIVE SPIRIT', { x: BANNER.c2.x, y: 0.525, w: BANNER.c2.w, h: 0.078 }, { fontSizePt: 15, color: '#ede9fe', spacing: 2.2 }),
-    art('trophy-l', TROPHY, { x: 0.115, y: 0.34, w: 0.11, h: 0.24 }, 'sticker'),
-    art('trophy-r', TROPHY, { x: 0.775, y: 0.34, w: 0.11, h: 0.24 }, 'sticker'),
+    wash('#211047', '#5b21b6', 120),
+    ground('stage', `${SP}backdrop-school-program-stage.webp`, 0.3),
+
+    /* The plate, violet with a gold rule: the gold type needs a dark, calm ground at four metres. */
+    plate('title-plate', '#1c0f42', { x: 0.196, y: 0.062, w: 0.608, h: 0.43 }, { opacity: 0.95, radius: 26, stroke: { color: '#fbbf24', width: 8 } }),
+    plate('title-inner', 'transparent', { x: 0.21, y: 0.075, w: 0.58, h: 0.404 }, { opacity: 1, radius: 18, stroke: { color: '#7c3aed', width: 4 } }),
+
+    /*
+     * Two lines and a date: RECOGNITION leads, & AWARDS GALA carries it.
+     *
+     * ANNUAL used to sit above RECOGNITION in a third style at half the size — three competing
+     * treatments in one lockup, which the skill rules out by name. It reads better in the kicker,
+     * where "ANNUAL RECOGNITION PROGRAMME" says the same thing in the voice of a credit line, and the
+     * plate is left with one clear lead and one subordinate line. The year moves down into the honour
+     * band, where a date belongs.
+     *
+     * Both boxes stand clear of each other on purpose. These faces are not cap-height type: Kaushan's
+     * swashes and the gold style's stacked drop-shadows paint well outside the glyph box, so a
+     * geometric fit is not a visual fit — the proof is `tarpapel:preview`, not the numbers.
+     */
+    text('kicker', 'ANNUAL RECOGNITION PROGRAMME  •  2026', { x: 0.222, y: 0.098, w: 0.556, h: 0.036 }, { fontSizePt: 13, color: '#fbbf24', spacing: 4 }),
+    wordart('title-recognition', 'RECOGNITION', { x: 0.22, y: 0.168, w: 0.56, h: 0.122 }, 'trophy-gold', 168),
+    wordart('title-gala', '& AWARDS GALA', { x: 0.22, y: 0.278, w: 0.56, h: 0.09 }, 'obsidian-gold', 104),
+    /* Tier 3 — the honour line, on a gold band where nothing competes with it. */
+    band('year-band', '#fbbf24', 0.392, 0.09, { x: 0.286, w: 0.428, radius: 8 }),
+    text('sub', 'HONORING EXCELLENCE & CREATIVE SPIRIT', { x: 0.3, y: 0.408, w: 0.4, h: 0.058 }, { fontSizePt: 12, color: '#1c0f42', spacing: 1.2 }),
+
+    /* A trophy standing in each outer third, on the same plane as the plate's feet. */
+    art('trophy-l', TROPHY, { x: 0.045, y: 0.5, w: 0.13, h: 0.32 }, 'sticker'),
+    art('trophy-r', TROPHY, { x: 0.825, y: 0.5, w: 0.13, h: 0.32 }, 'sticker'),
+
     ...triptychFooter('#4c1d95', '#ede9fe', [
       '[Date]  •  [Time]',
       '[School Name]',
       '[Venue]  •  School Year 2026–2027',
-    ], { size: 14 }),
+    ], { y: 0.912, h: 0.088, size: 14 }),
   ],
 
 };
@@ -541,8 +597,8 @@ const NUTRITION_MONTH: TarpapelTemplate = {
      * forest rule and a pale-green inner line, so the title sits on paper rather than on the
      * schoolhouse roof it is printed over.
      */
-    plate('hero-card', '#f7fdf4', { x: 0.031, y: 0.022, w: 0.938, h: 0.302 }, { opacity: 0.97, radius: 34, stroke: { color: '#15803d', width: 10 } }),
-    plate('hero-inner', 'transparent', { x: 0.045, y: 0.033, w: 0.91, h: 0.28 }, { opacity: 1, radius: 26, stroke: { color: '#bbf7d0', width: 4 } }),
+    plate('hero-card', '#f7fdf4', { x: 0.031, y: 0.022, w: 0.938, h: 0.316 }, { opacity: 0.97, radius: 34, stroke: { color: '#15803d', width: 10 } }),
+    plate('hero-inner', 'transparent', { x: 0.045, y: 0.033, w: 0.91, h: 0.294 }, { opacity: 1, radius: 26, stroke: { color: '#bbf7d0', width: 4 } }),
     /* Tier 3 first: the month and the observance, above the name, the way a masthead reads. */
     text('kicker', 'JULY 2026  •  NATIONAL NUTRITION MONTH', { x: 0.08, y: 0.046, w: 0.84, h: 0.042 }, { fontSizePt: 15, color: '#166534', spacing: 3 }),
     /* Tier 1 — two words, one lockup, 78 % of the width, tight: cap height 0.09 H each. */
@@ -580,14 +636,19 @@ const NUTRITION_MONTH: TarpapelTemplate = {
 
 /**
  * Every school holds them every quarter and the catalogue served none. A notice board poster, not a
- * banner: it goes up where parents queue, so the date and the room are the loudest things on it. Same
- * hierarchy as the rest of the portrait set — words left, pictures right.
+ * banner: it goes up where parents queue, so the date and the room are the loudest things on it.
+ *
+ * **The design is the nutrition poster's, for a meeting.** A cream card across the top carrying
+ * PARENT–TEACHER ASSOCIATION / PTA / MEETING as one centred lockup, the date and room on a violet
+ * ribbon, the agenda as the middle zone on a clean white card, the handshake and the circle of chairs
+ * grounded in the lower corners, and a violet footer. The left-column version broke its date in half
+ * ("[Month] [Day], 202" / "6") and hung an 8 % white-box frame off the top edge as a stamp.
  */
 const PTA_MEETING: TarpapelTemplate = {
   id: 'tarpapel-pta-meeting',
   name: 'PTA Meeting Poster (2×2)',
   description:
-    'A 410 × 584 mm PTA meeting poster on one page, printed as four A4 portrait sheets and glued: a school-hall ground under a collaboration border, PTA MEETING with the date and room plated in the left column clear of the glue strips, a handshake and parent-teacher marks in the right, and a box for the agenda.',
+    'A 410 × 584 mm PTA meeting poster on one page, printed as four A4 portrait sheets and glued: a school-hall ground under a centred cream card carrying PTA / MEETING and the association line, the date and room on a violet ribbon, the agenda on a white card, a handshake and a circle of chairs in the lower corners, and a violet footer for the school and the school year.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#7c3aed',
@@ -598,21 +659,33 @@ const PTA_MEETING: TarpapelTemplate = {
   layers: [
     wash('#e5e0fb', '#fdfcff', 110),
     ground('hall', `${SP}sp-backdrop-pta-meeting-school-hall-v1.webp`, 0.9),
-    art('collab-top', `${SP}sp-frame-pta-meeting-collaboration-top-v1.webp`, { x: 0, y: 0, w: 1, h: 0.08 }, 'frame'),
-    art('school-corners', `${SP}sp-frame-pta-meeting-school-corners-v1.webp`, { x: 0, y: 0.87, w: 1, h: 0.13 }, 'frame'),
-    text('kicker', 'PARENT–TEACHER ASSOCIATION', { x: TALL.c1.x, y: 0.096, w: TALL.c1.w, h: 0.048 }, { fontSizePt: 13, color: '#4c1d95', spacing: 2 }),
-    plate('title-plate', '#ffffff', { x: 0.028, y: 0.145, w: 0.45, h: 0.25 }, { opacity: 0.94, radius: 26, stroke: { color: '#7c3aed', width: 5 } }),
-    wordart('title-pta', 'PTA', { x: TALL.c1.x, y: 0.158, w: TALL.c1.w, h: 0.13 }, 'champs-basa-blue', 130),
-    wordart('title-meeting', 'MEETING', { x: TALL.c1.x, y: 0.295, w: TALL.c1.w, h: 0.09 }, 'cartoon-bubble-purple', 72),
-    plate('when-plate', '#4c1d95', { x: 0.028, y: 0.408, w: 0.45, h: 0.115 }, { opacity: 0.94, radius: 18 }),
-    text('when', '[Month] [Day], 2026', { x: TALL.c1.x, y: 0.412, w: TALL.c1.w, h: 0.05 }, { fontSizePt: 26, color: '#ffffff' }),
-    text('time', '3:00 PM  •  School Library', { x: TALL.c1.x, y: 0.466, w: TALL.c1.w, h: 0.036 }, { fontSizePt: 15, color: '#e9d5ff', weight: '600' }),
-    plate('agenda-plate', '#ffffff', { x: 0.028, y: 0.56, w: 0.45, h: 0.16 }, { opacity: 0.94, radius: 18, stroke: { color: '#c4b5fd', width: 4 } }),
-    text('agenda', 'Agenda\n[Topic 1]  •  [Topic 2]\n[Topic 3]  •  Open forum', { x: TALL.c1.x, y: 0.56, w: TALL.c1.w, h: 0.16 }, { fontSizePt: 14, color: '#3b0764', weight: '600', font: 'Lato' }),
-    text('quorum', 'Q3 General Assembly  •  All parents welcome', { x: TALL.c1.x, y: 0.741, w: TALL.c1.w, h: 0.048 }, { fontSizePt: 13, color: '#4c1d95', weight: '600' }),
-    art('handshake', `${SP}sp-sticker-pta-meeting-handshake-v1.webp`, { x: 0.565, y: 0.1, w: 0.37, h: 0.2 }, 'sticker'),
-    art('chairs', `${SP}sp-sticker-pta-meeting-circle-chairs-v1.webp`, { x: 0.6, y: 0.375, w: 0.3, h: 0.17 }, 'sticker'),
-    art('badge', `${SP}sp-badge-pta-meeting-partnership-star-v1.webp`, { x: 0.6, y: 0.695, w: 0.3, h: 0.16 }, 'sticker'),
+
+    /* The hero card, across the top of the sheet: solid cream with a violet rule. */
+    plate('hero-card', '#fbfaff', { x: 0.031, y: 0.022, w: 0.938, h: 0.278 }, { opacity: 0.97, radius: 34, stroke: { color: '#7c3aed', width: 10 } }),
+    plate('hero-inner', 'transparent', { x: 0.045, y: 0.033, w: 0.91, h: 0.256 }, { opacity: 1, radius: 26, stroke: { color: '#ddd6fe', width: 4 } }),
+    text('kicker', 'PARENT–TEACHER ASSOCIATION', { x: 0.08, y: 0.046, w: 0.84, h: 0.04 }, { fontSizePt: 13, color: '#4c1d95', spacing: 3 }),
+    /* Tier 1 — PTA and MEETING are one lockup, both lines sized to fit the card in one line each. */
+    wordart('title-pta', 'PTA', { x: 0.1, y: 0.09, w: 0.8, h: 0.085 }, 'champs-basa-blue', 200),
+    wordart('title-meeting', 'MEETING', { x: 0.1, y: 0.172, w: 0.8, h: 0.095 }, 'cartoon-bubble-purple', 172),
+
+    /* Tier 2 — when and where, on a ribbon that spans the sheet and covers the seam by design. */
+    band('when-band', '#4c1d95', 0.335, 0.085, { x: 0.035, w: 0.93, radius: 10 }),
+    text('when', '[Month] [Day], 2026  •  3:00 PM  •  School Library', { x: 0.055, y: 0.352, w: 0.89, h: 0.05 }, { fontSizePt: 16, color: '#ffffff' }),
+
+    /* The middle zone: the agenda on a white card, with air around it. */
+    plate('agenda-card', '#ffffff', { x: 0.09, y: 0.452, w: 0.82, h: 0.2 }, { opacity: 0.96, radius: 24, stroke: { color: '#c4b5fd', width: 6 } }),
+    text('agenda-title', 'AGENDA', { x: 0.13, y: 0.468, w: 0.74, h: 0.036 }, { fontSizePt: 14, color: '#4c1d95', spacing: 4 }),
+    text('agenda', '[Topic 1]  •  [Topic 2]\n[Topic 3]  •  Open forum\nQ3 General Assembly  •  All parents welcome', { x: 0.13, y: 0.512, w: 0.74, h: 0.125 }, { fontSizePt: 15, color: '#3b0764', weight: '600', font: 'Lato' }),
+
+    /* The marks, grounded in the lower corners rather than stacked down one column. */
+    art('handshake', `${SP}sp-sticker-pta-meeting-handshake-v1.webp`, { x: 0.045, y: 0.72, w: 0.24, h: 0.135 }, 'sticker'),
+    art('chairs', `${SP}sp-sticker-pta-meeting-circle-chairs-v1.webp`, { x: 0.075, y: 0.862, w: 0.19, h: 0.105 }, 'sticker'),
+    art('badge', `${SP}sp-badge-pta-meeting-partnership-star-v1.webp`, { x: 0.715, y: 0.72, w: 0.24, h: 0.135 }, 'sticker'),
+
+    /* The footer, and the school year a notice has to carry. */
+    band('footer-bar', '#4c1d95', 0.888, 0.112),
+    text('footer-1', '[School Name]  •  Parent–Teacher Association', { x: 0.06, y: 0.902, w: 0.88, h: 0.04 }, { fontSizePt: 14, color: '#ede9fe' }),
+    text('footer-2', 'School Year 2026–2027  •  All parents welcome', { x: 0.06, y: 0.948, w: 0.88, h: 0.038 }, { fontSizePt: 13, color: '#ddd6fe' }),
   ],
 
 };
@@ -623,14 +696,19 @@ const PTA_MEETING: TarpapelTemplate = {
 
 /**
  * December, and a whole pack — parol, belen, bibingka, caroling — sits in `public/` used by nothing.
- * The pasko courtyard is the ground, the parol garland the head, MALIGAYANG and PASKO stacked in the
- * left column either side of the row seam, and the lanterns and the belen in the right.
+ *
+ * **The design is the nutrition poster's, for Christmas.** The parol courtyard as the ground, a cream
+ * card across the top carrying MALIGAYANG / PASKO as one centred lockup, the Filipino greeting on a
+ * deep-red ribbon, the belen as the focal subject in the middle with the caroling children beside it
+ * and the bibingka below, and a red footer. The old version stacked everything in a left column of
+ * 0.45 and let the greeting ribbon run out of its own card; the gift stack was the shared accent set's
+ * Christmas piece, which is fine here and nowhere else.
  */
 const PASKO: TarpapelTemplate = {
   id: 'tarpapel-pasko',
   name: 'Pasko Christmas Tarpapel (2×2)',
   description:
-    'A 410 × 584 mm Christmas poster on one page, printed as four A4 portrait sheets and glued: a pasko courtyard under a parol garland, MALIGAYANG above the middle glue strip and PASKO below it in the left column, a parol lantern and the belen in the right, and a greeting for the school and the year.',
+    'A 410 × 584 mm Christmas poster on one page, printed as four A4 portrait sheets and glued: a parol courtyard under a parol garland, a cream card across the top carrying MALIGAYANG / PASKO as one centred lockup, the Filipino greeting on a deep-red ribbon, the belen as the focal subject with the caroling children and bibingka beside it, and a red footer for the school and the school year.',
   category: 'Tarpapel',
   packId: 'champs-christmas-v1',
   thumbnailColor: '#b91c1c',
@@ -641,20 +719,34 @@ const PASKO: TarpapelTemplate = {
   layers: [
     wash('#ffe4d6', '#fffdf8', 110),
     ground('courtyard', `${XM}bg-pasko-courtyard-wide.webp`, 0.94),
-    art('garland', `${XM}frame-parol-garland-top.webp`, { x: 0, y: 0, w: 1, h: 0.095 }, 'frame'),
-    art('candy-corners', `${XM}frame-corner-candy-holly.webp`, { x: 0, y: 0.86, w: 1, h: 0.14 }, 'frame'),
-    plate('title-plate', '#fffaf5', { x: 0.028, y: 0.125, w: 0.45, h: 0.32 }, { opacity: 0.93, radius: 26, stroke: { color: '#b91c1c', width: 5 } }),
-    wordart('title-maligayang', 'MALIGAYANG', { x: TALL.c1.x, y: 0.142, w: TALL.c1.w, h: 0.075 }, 'champs-kasadya-coral', 44),
-    wordart('title-pasko', 'PASKO', { x: TALL.c1.x, y: 0.225, w: TALL.c1.w, h: 0.16 }, 'sticker-teal', 108),
-    text('subtitle', 'Mula sa aming paaralan, para sa inyong pamilya', { x: TALL.c1.x, y: 0.392, w: TALL.c1.w, h: 0.045 }, { fontSizePt: 12, color: '#7f1d1d', font: 'Lora', weight: 'bold' }),
-    plate('greet-plate', '#7f1d1d', { x: 0.028, y: 0.53, w: 0.45, h: 0.075 }, { opacity: 0.93, radius: 16 }),
-    text('greeting', 'Maligayang Pasko at Manigong Bagong Taon!', { x: TALL.c1.x, y: 0.53, w: TALL.c1.w, h: 0.075 }, { fontSizePt: 15, color: '#fef3c7', font: 'Lora', weight: 'bold' }),
-    text('school', '[School Name]', { x: TALL.c1.x, y: 0.625, w: TALL.c1.w, h: 0.042 }, { fontSizePt: 20, color: '#7f1d1d' }),
-    text('year', 'School Year 2026–2027', { x: TALL.c1.x, y: 0.672, w: TALL.c1.w, h: 0.038 }, { fontSizePt: 14, color: '#991b1b', weight: '600' }),
-    text('note', 'Simbang Gabi  •  Pasko ng Pagkabuhay ng Paaralan', { x: TALL.c1.x, y: 0.745, w: TALL.c1.w, h: 0.038 }, { fontSizePt: 12, color: '#7f1d1d', weight: '600' }),
-    art('parol', `${XM}sticker-parol-lantern.webp`, { x: 0.565, y: 0.11, w: 0.37, h: 0.235 }, 'sticker'),
-    art('caroling', `${XM}sticker-caroling-kids.webp`, { x: 0.6, y: 0.6, w: 0.3, h: 0.145 }, 'sticker'),
-    art('gifts', GIFTS, { x: 0.6, y: 0.775, w: 0.3, h: 0.12 }, 'sticker'),
+    art('garland', `${XM}frame-parol-garland-top.webp`, { x: 0, y: 0, w: 1, h: 0.055 }, 'frame'),
+
+    /* The hero card: cream, a deep-red rule, an evergreen inner line. */
+    plate('hero-card', '#fffaf5', { x: 0.031, y: 0.026, w: 0.938, h: 0.27 }, { opacity: 0.97, radius: 34, stroke: { color: '#b91c1c', width: 10 } }),
+    plate('hero-inner', 'transparent', { x: 0.045, y: 0.036, w: 0.91, h: 0.25 }, { opacity: 1, radius: 26, stroke: { color: '#15803d', width: 4 } }),
+    text('kicker', 'PASKO 2026  •  SIMBANG GABI', { x: 0.08, y: 0.05, w: 0.84, h: 0.04 }, { fontSizePt: 13, color: '#991b1b', spacing: 3 }),
+    /* Tier 1 — MALIGAYANG over PASKO as one lockup, both fitted to the card in one line each. */
+    wordart('title-maligayang', 'MALIGAYANG', { x: 0.09, y: 0.096, w: 0.82, h: 0.078 }, 'champs-kasadya-coral', 96),
+    wordart('title-pasko', 'PASKO', { x: 0.09, y: 0.167, w: 0.82, h: 0.105 }, 'sticker-teal', 226),
+
+    /* Tier 2 — the greeting, on a ribbon that spans the sheet and covers the seam by design. */
+    band('greet-band', '#7f1d1d', 0.322, 0.078, { x: 0.035, w: 0.93, radius: 10 }),
+    text('greeting', 'Maligayang Pasko at Manigong Bagong Taon!', { x: 0.055, y: 0.338, w: 0.89, h: 0.046 }, { fontSizePt: 15, color: '#fef3c7', font: 'Lora', weight: 'bold' }),
+
+    /* The focal subject: the belen, centred, with the season's own pieces either side. */
+    art('belen', `${XM}sticker-belen-nativity-lantern.webp`, { x: 0.26, y: 0.44, w: 0.48, h: 0.29 }, 'sticker'),
+    art('caroling', `${XM}sticker-caroling-kids.webp`, { x: 0.035, y: 0.47, w: 0.215, h: 0.2 }, 'sticker'),
+    art('parol', `${XM}sticker-parol-lantern.webp`, { x: 0.755, y: 0.46, w: 0.21, h: 0.22 }, 'sticker'),
+    art('bibingka', `${XM}sticker-bibingka-puto-bumbong.webp`, { x: 0.775, y: 0.665, w: 0.2, h: 0.105 }, 'sticker'),
+
+    /* Tier 3 — the school's line, on its own cream card under the belen. */
+    plate('school-card', '#fffaf5', { x: 0.19, y: 0.75, w: 0.62, h: 0.115 }, { opacity: 0.95, radius: 22, stroke: { color: '#b91c1c', width: 6 } }),
+    text('school', '[School Name]', { x: 0.215, y: 0.768, w: 0.57, h: 0.042 }, { fontSizePt: 19, color: '#7f1d1d' }),
+    text('year', 'School Year 2026–2027', { x: 0.215, y: 0.808, w: 0.57, h: 0.036 }, { fontSizePt: 13, color: '#991b1b', weight: '600' }),
+
+    band('footer-bar', '#7f1d1d', 0.888, 0.112),
+    text('footer-1', 'Simbang Gabi begins December 16  •  All are welcome', { x: 0.06, y: 0.902, w: 0.88, h: 0.04 }, { fontSizePt: 14, color: '#fef3c7' }),
+    text('footer-2', '[School Name]  •  [Venue]  •  School Year 2026–2027', { x: 0.06, y: 0.948, w: 0.88, h: 0.038 }, { fontSizePt: 12, color: '#fecaca' }),
   ],
 
 };
@@ -664,15 +756,21 @@ const PASKO: TarpapelTemplate = {
  * ------------------------------------------------------------------ */
 
 /**
- * The welcome poster, rebuilt. Its predecessor's centrepiece was an empty image frame captioned
- * "School Emblem / Photo", which printed as nothing; the school-hall photograph from the pack now
- * fills that slot, and the lettering moved into the left column where the glue strip cannot find it.
+ * The welcome poster, on the gate the children actually walk through.
+ *
+ * **The design is the nutrition poster's, for the first day.** The school-gate ground, a cream card
+ * across the top carrying WELCOME / STUDENTS! as one centred lockup, the Filipino welcome on a blue
+ * ribbon, the children who are arriving as the focal subject with the school's own emblem medal
+ * beside them, the blanks a school fills in on a clean white card, and a blue footer. The previous
+ * version stacked everything in a left column and clipped "Maligayang pagdating, mag-aaral!" at the
+ * card's edge; it also wore a Christmas gift stack and a gold star medal, neither of which belongs on
+ * a school welcome.
  */
 const WELCOME: TarpapelTemplate = {
   id: 'tarpapel-letter-welcome',
   name: 'School Welcome Tarpapel (2×2)',
   description:
-    'A 410 × 584 mm welcome poster on one page, printed as four A4 portrait sheets and glued: WELCOME STUDENTS! plated in the left column clear of the glue strips, a school-hall photograph in the right where the old layout had an empty frame, a sparkle and a graduation cap at the corners, and blanks for the school year and the motto.',
+    'A 410 × 584 mm welcome poster on one page, printed as four A4 portrait sheets and glued: a school-gate ground under star bunting, a cream card across the top carrying WELCOME / STUDENTS! as one centred lockup, the Filipino welcome on a blue ribbon, children arriving as the focal subject with the school emblem medal beside them, blanks for school, grade and adviser on a white card, and a blue footer for the school year and motto.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#2563eb',
@@ -682,20 +780,36 @@ const WELCOME: TarpapelTemplate = {
   background: '#eff6ff',
   layers: [
     wash('#dbeafe', '#eff6ff', 115),
-    ground('hall', `${SP}sp-backdrop-pta-meeting-school-hall-v1.webp`, 0.9),
-    art('canopy', `${SB}frame-top-canopy.webp`, { x: 0, y: 0, w: 1, h: 0.075 }, 'frame', { opacity: 0.85 }),
-    plate('title-plate', '#ffffff', { x: 0.028, y: 0.115, w: 0.45, h: 0.34 }, { opacity: 0.96, radius: 28, stroke: { color: '#fde047', width: 7 } }),
-    text('kicker', 'SCHOOL YEAR 2026–2027', { x: TALL.c1.x, y: 0.135, w: TALL.c1.w, h: 0.038 }, { fontSizePt: 14, color: '#1d4ed8', spacing: 2.4 }),
-    wordart('title-welcome', 'WELCOME', { x: TALL.c1.x, y: 0.175, w: TALL.c1.w, h: 0.12 }, 'gradient-blue', 82),
-    wordart('title-students', 'STUDENTS!', { x: TALL.c1.x, y: 0.305, w: TALL.c1.w, h: 0.09 }, 'comic-pop', 58),
-    text('motto', 'DREAM BIG  •  WORK HARD  •  SHINE BRIGHT', { x: TALL.c1.x, y: 0.41, w: TALL.c1.w, h: 0.038 }, { fontSizePt: 12, color: '#2563eb', spacing: 1.2 }),
-    art('school-photo', `${SP}sp-frame-pta-meeting-school-corners-v1.webp`, { x: 0.545, y: 0.115, w: 0.425, h: 0.34 }, 'sticker'),
-    plate('welcome-band', '#1d4ed8', { x: 0.028, y: 0.53, w: 0.45, h: 0.075 }, { opacity: 0.94, radius: 16 }),
-    text('welcome-line', 'Maligayang pagdating, mag-aaral!', { x: TALL.c1.x, y: 0.53, w: TALL.c1.w, h: 0.075 }, { fontSizePt: 16, color: '#eff6ff', font: 'Lora', weight: 'bold' }),
-    plate('blank-plate', '#ffffff', { x: 0.028, y: 0.65, w: 0.45, h: 0.14 }, { opacity: 0.9, radius: 18, stroke: { color: '#bfdbfe', width: 4 } }),
-    text('blanks', '[School Name]\n[Grade Level]  •  [Section]\nAdviser: [Teacher Name]', { x: TALL.c1.x, y: 0.65, w: TALL.c1.w, h: 0.14 }, { fontSizePt: 14, color: '#1e3a8a', weight: '600', font: 'Lato' }),
-    art('stars', STAR, { x: 0.6, y: 0.53, w: 0.3, h: 0.14 }, 'sticker'),
-    art('gifts', GIFTS, { x: 0.6, y: 0.74, w: 0.3, h: 0.18 }, 'sticker'),
+    ground('gate', `${SP}sp-backdrop-buwan-ng-wika-school-entrance-v1.webp`, 0.92),
+    art('bunting', `${SB}frame-bunting-stars.webp`, { x: 0.06, y: 0.004, w: 0.88, h: 0.045 }, 'sticker'),
+
+    /* The hero card: cream, a blue rule, a gold inner line. */
+    plate('hero-card', '#f8fbff', { x: 0.031, y: 0.048, w: 0.938, h: 0.25 }, { opacity: 0.97, radius: 34, stroke: { color: '#1d4ed8', width: 10 } }),
+    plate('hero-inner', 'transparent', { x: 0.045, y: 0.058, w: 0.91, h: 0.23 }, { opacity: 1, radius: 26, stroke: { color: '#fde047', width: 4 } }),
+    text('kicker', 'SCHOOL YEAR 2026–2027', { x: 0.08, y: 0.071, w: 0.84, h: 0.038 }, { fontSizePt: 13, color: '#1d4ed8', spacing: 3 }),
+    /* Tier 1 — WELCOME over STUDENTS! as one lockup, each fitted to the card in one line. */
+    wordart('title-welcome', 'WELCOME', { x: 0.09, y: 0.112, w: 0.82, h: 0.082 }, 'gradient-blue', 152),
+    wordart('title-students', 'STUDENTS!', { x: 0.09, y: 0.185, w: 0.82, h: 0.082 }, 'comic-pop', 148),
+
+    /* Tier 2 — the welcome, on a ribbon that spans the sheet and covers the seam by design. */
+    band('welcome-band', '#1d4ed8', 0.305, 0.082, { x: 0.035, w: 0.93, radius: 10 }),
+    text('welcome-line', 'Maligayang pagdating, mag-aaral!', { x: 0.055, y: 0.32, w: 0.89, h: 0.05 }, { fontSizePt: 16, color: '#eff6ff', font: 'Lora', weight: 'bold' }),
+
+    /*
+     * The focal subject: the children coming in through the gate, the school's own emblem medal
+     * beside them. A gold star medal on a welcome poster is the filler the skill rules out.
+     */
+    art('children', `${SB}story-clipart-child-playgroup-v1.webp`, { x: 0.28, y: 0.42, w: 0.44, h: 0.26 }, 'sticker'),
+    art('emblem', `${SP}sp-badge-pta-meeting-welcome-medal-v1.webp`, { x: 0.04, y: 0.44, w: 0.2, h: 0.2 }, 'sticker'),
+    art('books', `${SP}sp-sticker-pta-meeting-parent-teacher-books-v1.webp`, { x: 0.76, y: 0.44, w: 0.2, h: 0.2 }, 'sticker'),
+
+    /* The blanks a school fills in, on one clean card under the children. */
+    plate('blank-card', '#ffffff', { x: 0.09, y: 0.705, w: 0.82, h: 0.17 }, { opacity: 0.96, radius: 24, stroke: { color: '#bfdbfe', width: 6 } }),
+    text('blanks', '[School Name]\n[Grade Level]  •  [Section]\nAdviser: [Teacher Name]', { x: 0.13, y: 0.72, w: 0.74, h: 0.14 }, { fontSizePt: 15, color: '#1e3a8a', weight: '600', font: 'Lato' }),
+
+    band('footer-bar', '#1d4ed8', 0.888, 0.112),
+    text('footer-1', 'DREAM BIG  •  WORK HARD  •  SHINE BRIGHT', { x: 0.06, y: 0.902, w: 0.88, h: 0.04 }, { fontSizePt: 14, color: '#eff6ff', spacing: 1.4 }),
+    text('footer-2', '[School Name]  •  School Year 2026–2027', { x: 0.06, y: 0.948, w: 0.88, h: 0.038 }, { fontSizePt: 13, color: '#bfdbfe' }),
   ],
 
 };
@@ -705,16 +819,20 @@ const WELCOME: TarpapelTemplate = {
  * ------------------------------------------------------------------ */
 
 /**
- * The birthday poster. Its predecessor had three empty photo slots — a "Celebrant Hero" and two
- * "Memory" polaroids — which was three grey rectangles on a wall. Now the hero slot is the programme
- * stage (the one place a photo belongs) and the two memory cards hold pack art, lettered in the left
- * column with the cake and the balloons in the right.
+ * The class celebration poster — the one a section makes for its own party.
+ *
+ * **The design is the nutrition poster's, for a party that is not Christmas.** A fiesta-plaza ground
+ * under bright kiping garlands, a cream card across the top carrying HAPPY / BIRTHDAY! as one centred
+ * lockup, the celebrant's name on a fiesta-pink ribbon, a handa table of fiesta pieces (kiping
+ * chandelier, fruit bilao, drum) as the focal subject, the blanks on a clean white card, and a pink
+ * footer. It used to wear a Christmas gift stack, a gold star medal and a gold laurel — three things
+ * from two other occasions — over a photograph of the stage that belongs to the awards backdrop.
  */
 const CELEBRATION: TarpapelTemplate = {
   id: 'tarpapel-a4-birthday',
   name: 'Celebration Tarpapel (2×2)',
   description:
-    'A 410 × 584 mm celebration poster on one page, printed as four A4 portrait sheets and glued: HAPPY BIRTHDAY! and the celebrant blanks plated in the left column clear of the glue strips, a stage photograph and two memory cards filled from the art packs in the right, and confetti at the corners.',
+    'A 410 × 584 mm class celebration poster on one page, printed as four A4 portrait sheets and glued: a fiesta-plaza ground under kiping garlands, a cream card across the top carrying HAPPY / BIRTHDAY! as one centred lockup, the celebrant on a fiesta-pink ribbon, a kiping chandelier, fruit bilao and drum as the focal subject, blanks for the celebrant, date and venue on a white card, and a pink footer for the class and the school year.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#f43f5e',
@@ -724,22 +842,33 @@ const CELEBRATION: TarpapelTemplate = {
   background: '#fff1f2',
   layers: [
     wash('#ffe4e6', '#fef3c7', 130),
-    art('bunting', `${SB}frame-bunting-stars.webp`, { x: 0, y: 0, w: 1, h: 0.085 }, 'frame'),
-    plate('title-plate', '#ffffff', { x: 0.028, y: 0.1, w: 0.45, h: 0.3 }, { opacity: 0.96, radius: 28, stroke: { color: '#f43f5e', width: 6 } }),
-    text('kicker', 'A DAY TO CELEBRATE', { x: TALL.c1.x, y: 0.118, w: TALL.c1.w, h: 0.036 }, { fontSizePt: 13, color: '#be123c', spacing: 2.4 }),
-    wordart('title-happy', 'HAPPY', { x: TALL.c1.x, y: 0.158, w: TALL.c1.w, h: 0.1 }, 'comic-pop', 84),
-    wordart('title-birthday', 'BIRTHDAY!', { x: TALL.c1.x, y: 0.258, w: TALL.c1.w, h: 0.115 }, 'gradient-blue', 84),
-    text('honoree', '[Celebrant Name]', { x: TALL.c1.x, y: 0.368, w: TALL.c1.w, h: 0.03 }, { fontSizePt: 15, color: '#9f1239', weight: '600', font: 'Lora' }),
-    plate('date-plate', '#f43f5e', { x: 0.028, y: 0.405, w: 0.45, h: 0.07 }, { opacity: 0.94, radius: 18 }),
-    text('when', '[Month] [Day], 2026', { x: TALL.c1.x, y: 0.405, w: TALL.c1.w, h: 0.07 }, { fontSizePt: 24, color: '#ffffff' }),
-    plate('note-plate', '#ffffff', { x: 0.028, y: 0.545, w: 0.45, h: 0.125 }, { opacity: 0.9, radius: 18, stroke: { color: '#fecdd3', width: 4 } }),
-    text('where', '[Time]  •  [Venue]\n[Celebrant Grade Level]  •  [Section]', { x: TALL.c1.x, y: 0.545, w: TALL.c1.w, h: 0.125 }, { fontSizePt: 14, color: '#9f1239', weight: '600', font: 'Lato' }),
-    plate('host-plate', '#fff1f2', { x: 0.028, y: 0.705, w: 0.45, h: 0.1 }, { opacity: 0.9, radius: 18, stroke: { color: '#fecdd3', width: 4 } }),
-    text('note', 'Hosted by the class adviser\nRefreshments to follow', { x: TALL.c1.x, y: 0.705, w: TALL.c1.w, h: 0.1 }, { fontSizePt: 13, color: '#9f1239', weight: '600', font: 'Lato' }),
-    art('hero-photo', `${SP}backdrop-school-program-stage.webp`, { x: 0.545, y: 0.1, w: 0.425, h: 0.3 }, 'sticker'),
-    art('gifts', GIFTS, { x: 0.6, y: 0.46, w: 0.3, h: 0.145 }, 'sticker'),
-    art('stars', STAR, { x: 0.6, y: 0.64, w: 0.3, h: 0.145 }, 'sticker'),
-    art('laurel', LAUREL, { x: 0.6, y: 0.82, w: 0.3, h: 0.12 }, 'sticker'),
+    ground('plaza', `${SB}bg-fiesta-plaza-wide.webp`, 0.9),
+    art('bunting', `${SB}frame-bunting-stars.webp`, { x: 0.06, y: 0.0, w: 0.88, h: 0.042 }, 'sticker'),
+
+    /* The hero card: cream, a fiesta-pink rule, a gold inner line. */
+    plate('hero-card', '#fffafd', { x: 0.031, y: 0.042, w: 0.938, h: 0.245 }, { opacity: 0.97, radius: 34, stroke: { color: '#e11d48', width: 10 } }),
+    plate('hero-inner', 'transparent', { x: 0.045, y: 0.052, w: 0.91, h: 0.225 }, { opacity: 1, radius: 26, stroke: { color: '#fbbf24', width: 4 } }),
+    text('kicker', 'A DAY TO CELEBRATE', { x: 0.08, y: 0.064, w: 0.84, h: 0.036 }, { fontSizePt: 13, color: '#be123c', spacing: 3 }),
+    /* Tier 1 — HAPPY over BIRTHDAY! as one lockup, each fitted to the card in one line. */
+    wordart('title-happy', 'HAPPY', { x: 0.09, y: 0.104, w: 0.82, h: 0.078 }, 'comic-pop', 190),
+    wordart('title-birthday', 'BIRTHDAY!', { x: 0.09, y: 0.176, w: 0.82, h: 0.082 }, 'gradient-blue', 163),
+
+    /* Tier 2 — who the party is for, on a ribbon across the sheet. */
+    band('name-band', '#e11d48', 0.298, 0.082, { x: 0.035, w: 0.93, radius: 10 }),
+    text('honoree', '[Celebrant Name]', { x: 0.055, y: 0.313, w: 0.89, h: 0.05 }, { fontSizePt: 19, color: '#fff1f2' }),
+
+    /* The focal subject: the handa, the way a Filipino party actually looks. */
+    art('kiping', `${SB}sticker-pahiyas-kiping-chandelier.webp`, { x: 0.33, y: 0.4, w: 0.34, h: 0.24 }, 'sticker'),
+    art('bilao', `${SB}sticker-lechon-fruit-bilao.webp`, { x: 0.04, y: 0.46, w: 0.235, h: 0.155 }, 'sticker'),
+    art('drum', `${SB}sticker-fiesta-drum-lyre.webp`, { x: 0.735, y: 0.46, w: 0.225, h: 0.16 }, 'sticker'),
+
+    /* Tier 3 — when and where, on one clean white card. */
+    plate('detail-card', '#ffffff', { x: 0.09, y: 0.685, w: 0.82, h: 0.18 }, { opacity: 0.96, radius: 24, stroke: { color: '#fecdd3', width: 6 } }),
+    text('details', '[Month] [Day], 2026  •  [Time]\n[Venue]  •  [Grade Level] – [Section]\nHosted by the class adviser', { x: 0.13, y: 0.705, w: 0.74, h: 0.142 }, { fontSizePt: 15, color: '#9f1239', weight: '600', font: 'Lato' }),
+
+    band('footer-bar', '#be123c', 0.888, 0.112),
+    text('footer-1', 'Maligayang Kaarawan!  •  [School Name]', { x: 0.06, y: 0.902, w: 0.88, h: 0.04 }, { fontSizePt: 14, color: '#fff1f2' }),
+    text('footer-2', 'School Year 2026–2027  •  Celebration', { x: 0.06, y: 0.948, w: 0.88, h: 0.038 }, { fontSizePt: 13, color: '#fecdd3' }),
   ],
 
 };
@@ -749,16 +878,20 @@ const CELEBRATION: TarpapelTemplate = {
  * ------------------------------------------------------------------ */
 
 /**
- * Intramurals week. Its predecessor put a "Team Action Photo" frame at the centre of a tall poster —
- * empty — and left a lightning bolt floating in the middle of the page. The photograph is real now and
- * the type is held in one column, so the support the poster asks for ("go tigers") reads from the
- * bleachers.
+ * Intramurals week: the poster the crowd holds up on the bleachers.
+ *
+ * **The design is the nutrition poster's, in school colours.** The outdoor assembly ground as the
+ * ground, a gold-framed navy card across the top carrying GO TIGERS! and CHAMPIONS 2026 as one lockup,
+ * the cheer on a burnt-orange ribbon, the trophy and the team's own drum as the focal subject, the
+ * roster on a clean navy card, and a navy footer. The old version was six separate boxes stacked down
+ * a 0.44 column with six different type treatments; it also pasted a Buwan ng Wika school gate onto a
+ * sports poster — the "unrelated mini-photo" the skill rules out by name.
  */
 const PEP_RALLY: TarpapelTemplate = {
   id: 'tarpapel-legal-pep',
   name: 'Sports & Pep Rally Tarpapel (2×2)',
   description:
-    'A 410 × 584 mm pep-rally poster on one page, printed as four A4 portrait sheets and glued: GO TIGERS! and CHAMPIONS 2026 in the left column clear of the glue strips, a school-gate photograph and the trophy and lightning marks in the right, and a footer for the finals, the arena and the school year.',
+    'A 410 × 584 mm pep-rally poster on one page, printed as four A4 portrait sheets and glued: the school assembly ground under the flag, a navy card with a gold rule carrying GO TIGERS! / CHAMPIONS 2026 as one centred lockup, the cheer on a burnt-orange ribbon, a gold trophy and the team drum as the focal subject, the roster on a navy card, and a footer for the finals, the arena and the school year.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#ea580c',
@@ -767,21 +900,33 @@ const PEP_RALLY: TarpapelTemplate = {
   canvas: { widthMm: 410, heightMm: 584 },
   background: '#0f172a',
   layers: [
-    wash('#0f172a', '#7c2d12', 150),
-    art('flare', `${SP}sp-frame-faculty-meeting-award-corners-v1.webp`, { x: 0, y: 0, w: 1, h: 1 }, 'frame', { opacity: 0.4 }),
-    plate('title-plate', '#111c34', { x: 0.026, y: 0.1, w: 0.455, h: 0.31 }, { opacity: 0.55, radius: 26 }),
-    text('kicker', 'INTRAMURALS 2026', { x: TALL.c1.x, y: 0.115, w: TALL.c1.w, h: 0.036 }, { fontSizePt: 14, color: '#fdba74', spacing: 3 }),
-    wordart('title-go', 'GO TIGERS!', { x: TALL.c1.x, y: 0.155, w: TALL.c1.w, h: 0.13 }, 'fire', 84),
-    wordart('title-champions', 'CHAMPIONS', { x: TALL.c1.x, y: 0.29, w: TALL.c1.w, h: 0.075 }, 'obsidian-gold', 54),
-    text('year', '2026', { x: TALL.c1.x, y: 0.365, w: TALL.c1.w, h: 0.045 }, { fontSizePt: 26, color: '#facc15', spacing: 10 }),
-    plate('roster-plate', '#172554', { x: 0.026, y: 0.525, w: 0.455, h: 0.155 }, { opacity: 0.62, radius: 20, stroke: { color: '#facc15', width: 4 } }),
-    text('roster', 'TEAM ROSTER\n[Player 1]  •  [Player 2]  •  [Player 3]\nCoach: [Name]', { x: TALL.c1.x, y: 0.525, w: TALL.c1.w, h: 0.155 }, { fontSizePt: 13, color: '#fef9c3', weight: '600', font: 'Lato' }),
-    plate('cheer-plate', '#ea580c', { x: 0.026, y: 0.71, w: 0.455, h: 0.1 }, { opacity: 0.95, radius: 16 }),
-    text('cheer', 'LET’S GO, TIGERS! HOO-AH!', { x: TALL.c1.x, y: 0.71, w: TALL.c1.w, h: 0.1 }, { fontSizePt: 18, color: '#fff7ed', spacing: 1.5 }),
-    text('where', 'FINALS  •  MAIN ARENA  •  [Date]', { x: TALL.c1.x, y: 0.845, w: TALL.c1.w, h: 0.04 }, { fontSizePt: 13, color: '#fed7aa', spacing: 1.2 }),
-    art('team-photo', `${SP}sp-backdrop-buwan-ng-wika-school-entrance-v1.webp`, { x: 0.545, y: 0.1, w: 0.425, h: 0.31 }, 'sticker'),
-    art('trophy', TROPHY, { x: 0.6, y: 0.46, w: 0.3, h: 0.16 }, 'sticker'),
-    art('stars', STAR, { x: 0.6, y: 0.7, w: 0.3, h: 0.14 }, 'sticker'),
+    wash('#0f172a', '#43220a', 150),
+    ground('grounds', `${SP}sp-backdrop-pta-meeting-outdoor-assembly-v1.webp`, 0.42),
+
+    /* The hero card: navy with a gold rule, because gold type needs a dark calm ground. */
+    plate('hero-card', '#101a30', { x: 0.031, y: 0.022, w: 0.938, h: 0.264 }, { opacity: 0.96, radius: 34, stroke: { color: '#facc15', width: 10 } }),
+    plate('hero-inner', 'transparent', { x: 0.045, y: 0.033, w: 0.91, h: 0.242 }, { opacity: 1, radius: 26, stroke: { color: '#ea580c', width: 4 } }),
+    text('kicker', 'INTRAMURALS 2026', { x: 0.08, y: 0.046, w: 0.84, h: 0.038 }, { fontSizePt: 13, color: '#fdba74', spacing: 3 }),
+    /* Tier 1 — the cheer, loudest thing on the wall, and the year locked under it. */
+    wordart('title-go', 'GO TIGERS!', { x: 0.09, y: 0.081, w: 0.82, h: 0.096 }, 'fire', 158),
+    wordart('title-champions', 'CHAMPIONS 2026', { x: 0.09, y: 0.158, w: 0.82, h: 0.072 }, 'trophy-gold', 96),
+
+    /* Tier 2 — the chant, on a ribbon that spans the sheet and covers the seam by design. */
+    band('cheer-band', '#ea580c', 0.318, 0.082, { x: 0.035, w: 0.93, radius: 10 }),
+    text('cheer', 'LET’S GO, TIGERS!  HOO-AH!', { x: 0.055, y: 0.333, w: 0.89, h: 0.05 }, { fontSizePt: 17, color: '#fff7ed', spacing: 1.5 }),
+
+    /* The focal subject: the trophy the team is playing for, and its own drum beside it. */
+    art('trophy', TROPHY, { x: 0.3, y: 0.43, w: 0.4, h: 0.25 }, 'sticker'),
+    art('drum', `${SB}sticker-fiesta-drum-lyre.webp`, { x: 0.045, y: 0.45, w: 0.22, h: 0.155 }, 'sticker'),
+    art('medal', `${SB}badge-star-medal.webp`, { x: 0.755, y: 0.45, w: 0.2, h: 0.155 }, 'sticker'),
+
+    /* Tier 3 — the roster, on a navy card with a gold hairline. */
+    plate('roster-card', '#101a30', { x: 0.09, y: 0.695, w: 0.82, h: 0.17 }, { opacity: 0.94, radius: 24, stroke: { color: '#facc15', width: 6 } }),
+    text('roster', 'TEAM ROSTER\n[Player 1]  •  [Player 2]  •  [Player 3]\nCoach: [Name]', { x: 0.13, y: 0.715, w: 0.74, h: 0.13 }, { fontSizePt: 15, color: '#fef9c3', weight: '600', font: 'Lato' }),
+
+    band('footer-bar', '#7c2d12', 0.888, 0.112),
+    text('footer-1', 'FINALS  •  MAIN ARENA  •  [Date]', { x: 0.06, y: 0.902, w: 0.88, h: 0.04 }, { fontSizePt: 14, color: '#fed7aa', spacing: 1.2 }),
+    text('footer-2', '[School Name]  •  School Year 2026–2027', { x: 0.06, y: 0.948, w: 0.88, h: 0.038 }, { fontSizePt: 13, color: '#fdba74' }),
   ],
 
 };

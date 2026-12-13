@@ -5047,6 +5047,27 @@ export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) =>
      * anything. `check:theme-templates` proves the geometry came through untouched.
      */
     project = tpl.project;
+  } else if (tpl.category === 'Tarpapel') {
+    /*
+     * A tarpapel is a precision layout, and the passes below are repair passes for sketches.
+     *
+     * `polishProject` pulls every shape inside the page's safe area — on a full-bleed 871 mm banner
+     * that means the hero card loses 175 px of width and 71 px of height, which silently turns a
+     * measured 24 px of inner padding into −24 px and breaks the lockup the spec was drawn around.
+     * `enhanceProject` grows type to fill unused box space for the same reason. Neither is a repair
+     * here: the geometry *is* the design, and `check:tarpapel-templates` measures it against
+     * `docs/skills/tarpapel-design-skill.md`. So the template ships as authored, with only the font
+     * role tagged — the same treatment a theme starter gets, and for the same reason.
+     */
+    project = {
+      ...tpl.project,
+      pages: tpl.project.pages.map((page) => ({
+        ...page,
+        elements: page.elements.map((el) =>
+          el.type === 'text' ? { ...el, fontRole: el.fontRole ?? inferFontRole(el) } : el
+        ),
+      })),
+    };
   } else if (tpl.category === 'Champs Reading' || tpl.category === 'Presentation') {
     project = {
       ...tpl.project,
