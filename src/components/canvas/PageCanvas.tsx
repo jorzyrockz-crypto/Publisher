@@ -54,6 +54,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { PAPER_CANVAS } from '../../utils/paperCanvas';
+import { pickPressTarget } from '../../utils/hitTest';
 
 interface PageCanvasProps {
   page?: Page;
@@ -723,6 +724,75 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     setContextMenu({ x: clientX, y: clientY, elementId: element.id });
   };
 
+  /**
+   * A press inside an *already-selected* object belongs to that object, even when something covers it.
+   *
+   * The browser decides the target of a press purely front-to-back, so with a label sitting over a picture the
+   * picture can only be selected from the Layers panel — and once it is selected there, the very next press on it
+   * would be handed to the label again, which means the thing you just selected cannot be nudged or scaled without
+   * moving what covers it.
+   *
+   * So the page box owns the press decision. `pickPressTarget` computes the object the press should act on in paper
+   * space (see `utils/hitTest`): the frontmost *selected* object under the pointer, or the frontmost object when
+   * nothing selected is under it. A capture listener runs before the target's own `onMouseDown`, so when the answer
+   * is not the box the browser picked, this one is dispatched instead and the original press is cancelled — the two
+   * handlers never both run, and `handleElementMouseDown` keeps a single entry point.
+   *
+   * Kept as a native capture listener on purpose: it must be able to stop the *browser's* own target handler, which
+   * a synthetic pass over `selectedElementIds` rendered as React handlers could not do without the press also
+   * reaching the covering box.
+   */
+  const forwardPressToSelectedLayer = (native: MouseEvent) => {
+    if (!canvasRef.current || native.button !== 0) return;
+    if (!isActivePage && !isEditingMaster) return;
+    if (toolMode !== 'select' || targetPage.clipContent) return;
+    /* A press that landed on a resize handle, a chrome band or the page's own furniture is not about an object. */
+    const target = native.target as HTMLElement | null;
+    if (!target || target.closest('[data-element-chrome-for]')) return;
+    if (!target.closest('[data-page-element]')) return;
+
+    const rect = canvasRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const point = {
+      x: (native.clientX - rect.left) / zoom,
+      y: (native.clientY - rect.top) / zoom,
+    };
+    const extending = native.shiftKey || native.ctrlKey || native.metaKey;
+    const chosen = pickPressTarget(paintedElements, point, {
+      selectedIds: selectedElementIds,
+      extending,
+    });
+    /*
+     * The browser is the authority on everything except this one rule. Its hit test is exact — clips, borders,
+     * overflow, whatever the element actually paints — while ours is a rectangle, so re-deciding a press that has
+     * nothing to do with the selection would only trade a correct answer for an approximate one.
+     *
+     * So the only press this router takes off the browser is one that should belong to a *selected* object.
+     */
+    if (extending || !chosen || !selectedElementIds.includes(chosen.id)) return;
+    /* The box the browser picked, if it picked one: `<div id="element-…" data-page-element="true">`. */
+    const answeredBox = target.closest('[data-page-element]')?.id ?? '';
+    if (answeredBox === `element-${chosen.id}`) return;
+
+    native.preventDefault();
+    native.stopPropagation();
+    /* Re-enter through the element's own handler so selection, grouping and dragging behave exactly as a normal
+     * press, and so the press reads as landing on the layer that will actually move. */
+    handleElementMouseDown(chosen, native as unknown as React.MouseEvent);
+  };
+
+  /* `.current` points at `forwardPressToSelectedLayer`, refreshed on every render just below its definition. */
+  const pressRouterRef = useRef<(native: MouseEvent) => void>(() => {});
+  /* The page box's press adjudication is native and bound once; see `forwardPressToSelectedLayer`. */
+  useEffect(() => {
+    const node = canvasRef.current;
+    if (!node) return undefined;
+    const listener = (native: MouseEvent) => pressRouterRef.current(native);
+    node.addEventListener('mousedown', listener, true);
+    return () => node.removeEventListener('mousedown', listener, true);
+  }, []);
+  pressRouterRef.current = forwardPressToSelectedLayer;
+
   const handleElementMouseDown = (element: PublisherElement, e: React.MouseEvent) => {
     // Only a left press starts a drag or a text edit. A right press is there to open the menu; letting it
     // through here armed a drag that followed the pointer around after the menu was dismissed.
@@ -975,6 +1045,17 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
   const hiddenBackdropIds = livePreviewOnThisPage
     ? new Set(displayedElements.filter((el) => isPageBackdropElement(el, targetPage)).map((el) => el.id))
     : new Set<string>();
+
+  /**
+   * The layers the page actually paints: hidden ones are not there, connectors live on their own SVG with their own
+   * press handling, and a replaced backdrop steps aside for the draft that replaces it.
+   *
+   * Both the render and the press adjudication read this one list, which is the point — a press must be able to land
+   * on a box that exists and on nothing else.
+   */
+  const paintedElements = displayedElements.filter(
+    (el) => el.visible !== false && el.type !== 'connector' && !hiddenBackdropIds.has(el.id)
+  );
 
   /**
    * What the right-click menu can offer for the current selection. Group needs two or more
@@ -2033,10 +2114,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       {isFast ? (
         <FastPage page={{ ...targetPage, elements: displayedElements }} />
       ) : (
-      displayedElements
-        .filter((el) => el.visible !== false && el.type !== 'connector')
-        /* The published ground steps aside for the draft that replaces it. See `hiddenBackdropIds`. */
-        .filter((el) => !hiddenBackdropIds.has(el.id))
+      paintedElements
         .map((element) => {
         const isSelected = selectedElementIds.includes(element.id);
         const handlers = handlerCache.get(element, () => ({

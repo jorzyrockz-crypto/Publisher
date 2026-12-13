@@ -171,7 +171,10 @@ check('bottom starts selected', selection.join() === 'bottom', selection.join())
 
 /* ── the reported case: bottom selected, press top, drag ──────────────────────────────────────── */
 
-box('top')?.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: 120, clientY: 120 }));
+/* (70, 70) is inside `top` but outside `bottom`, so this is a press on *only* the unselected layer. A press on the
+ * part of `top` that covers the selected `bottom` is a different case, and now deliberately a different answer —
+ * see `check-selection-reach`. */
+box('top')?.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: 70, clientY: 70 }));
 await settle(60);
 win.dispatchEvent(new win.MouseEvent('mousemove', { bubbles: true, clientX: 190, clientY: 180 }));
 await settle(90);

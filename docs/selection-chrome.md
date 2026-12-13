@@ -66,3 +66,29 @@ A tablet is unaffected: touch already dragged instead of editing, and double-tap
 There is no browser here. The arithmetic, the wiring, the intent logic and the rendered markup are checked
 (`npm run check:selection-chrome`, 53 checks, including a real render of the component at 40 % and 100 %);
 how a 2 px emerald ring reads against a dark photograph is a judgement to make with eyes on it.
+
+## Which layer a press belongs to
+
+The browser picks the target of a press front-to-back, and that is usually right. It stops being right once
+the Layers panel exists: the panel exists to reach the objects other things sit on top of, and a press on a
+covered object would be handed straight back to whatever covers it. So the page box adjudicates the press
+itself, in paper space, from
+[`pickPressTarget`](../src/utils/hitTest.ts):
+
+- **a press inside an already-selected object acts on that object**, even when something covers it — the
+  frontmost *selected* layer under the pointer wins;
+- **with nothing selected under the pointer**, the frontmost layer wins, exactly as the browser decided;
+- **Shift/Ctrl presses are exempt** and stay front-to-back: extending a selection across a stack is a
+  deliberate act, and reaching for the object *behind* the one you can see is how a multi-selection gets built.
+
+The hit test turns the *point* back by -θ about the box centre rather than turning the rect, matching the
+`rotate()` + `transform-origin: center center` the renderer paints with — so a tilted object is hit where it is
+drawn, not in the empty corners of its unrotated rect.
+
+The decision runs as a capture listener on the page box, ahead of any element's own handler. It only acts when
+its answer differs from the box the browser picked, and it then dispatches the press to that layer's handler and
+cancels the original, so exactly one drag ever arms. Hidden layers, locked layers, connectors, a replaced
+backdrop, a clipped tarpapel sheet and the resize handles are all left to the existing paths.
+
+This pairs with the press fix that came before it: the gesture moves the effective press selection, never the
+selection from the previous render, so a plain press on an unselected object moves that object alone.

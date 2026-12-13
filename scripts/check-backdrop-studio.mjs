@@ -446,10 +446,14 @@ check(
   'and hides the published backdrop it is standing in for, rather than stacking on it',
   /hiddenBackdropIds/.test(canvasCode) &&
     /isPageBackdropElement\(el, targetPage\)/.test(canvasCode) &&
-    /* The filter has to be *in* the element render, or the set is computed and then ignored. */
-    /filter\(\(el\) => el\.visible !== false && el\.type !== 'connector'\)\s*\.filter\(\(el\) => !hiddenBackdropIds\.has\(el\.id\)\)/.test(
+    /* The filter has to be *applied*, or the set is computed and then ignored. It now lives in one derived list
+     * (`paintedElements`) that both the element render and the press router read, so the two can never disagree
+     * about which layers exist. */
+    /const paintedElements = displayedElements\.filter\(\s*\(el\) => el\.visible !== false && el\.type !== 'connector' && !hiddenBackdropIds\.has\(el\.id\)\s*\)/.test(
       canvasCode
-    ),
+    ) &&
+    /paintedElements\s*\.map\(\(element\) =>/.test(canvasCode) &&
+    /pickPressTarget\(paintedElements,/.test(canvasCode),
   'hide published ground'
 );
 check(

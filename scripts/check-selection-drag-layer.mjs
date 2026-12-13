@@ -249,6 +249,16 @@ check(
 
 /* ── and pressing the object in front gets the object in front ─────────────────────────────────── */
 
+/*
+ * Clear the selection first. The previous section left `back` selected, and a press *inside the selected layer* now
+ * deliberately belongs to it — `check:selection-reach` is the gate for that rule. Here the question is the opposite
+ * one: with nothing selected, does a press on the front object reach the front object? Without this the two rules
+ * would read as a contradiction, and only the older one would be tested.
+ */
+globalThis.__ctx.clearSelection();
+await settle(120);
+repaint();
+await settle(120);
 writes.length = 0;
 const press = (x, y) => boxOf('front')?.dispatchEvent(
   new win.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y })
