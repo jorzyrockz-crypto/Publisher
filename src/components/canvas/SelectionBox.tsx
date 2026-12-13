@@ -338,24 +338,27 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
     { id: 'w', left: '0%', top: '50%', cursor: 'ew-resize' },
   ];
 
-  /** Every edge carries a band you can grab, so a selected box moves from anywhere on its rim. */
+  /*
+   * Every edge carries a band you can grab — but the bands sit *outside* the ring, not inside it.
+   *
+   * That is the whole difference between chrome that helps and chrome that is in the way. Inside, the bands covered
+   * the outer ten screen pixels of the selected object, and because the chrome is now its own layer above every element
+   * (so that a layer at the back can be resized at all), those ten pixels of a selected *back* object were taken away
+   * from whatever was drawn on top of it: you pressed the near edge of the object in front, and dragged the one behind.
+   *
+   * Outside the ring, the box's interior is transparent to the pointer and only its rim is the handle. So the rule is
+   * the one a person expects: press the object in front and you get it, press the rim of the selected one and you move
+   * that. `check-selection-layer` holds the interior empty.
+   */
+  const bandSize = `min(${px(CANVAS_CHROME.dragBand)}, ${CANVAS_CHROME.dragBandMax * 100}%)`;
+  // A negative offset has to be a `calc`: `-min(10px, 20%)` is not a value a browser keeps, and the band silently
+  // lands back inside the ring — which is the bug this is here to prevent, arriving through a typo.
+  const outside = (size: string) => `calc(-1 * ${size})`;
   const bands: Array<{ id: string; style: React.CSSProperties }> = [
-    {
-      id: 'top',
-      style: { top: 0, left: '12%', right: '12%', height: `min(${px(CANVAS_CHROME.dragBand)}, ${CANVAS_CHROME.dragBandMax * 100}%)` },
-    },
-    {
-      id: 'bottom',
-      style: { bottom: 0, left: '12%', right: '12%', height: `min(${px(CANVAS_CHROME.dragBand)}, ${CANVAS_CHROME.dragBandMax * 100}%)` },
-    },
-    {
-      id: 'left',
-      style: { left: 0, top: '12%', bottom: '12%', width: `min(${px(CANVAS_CHROME.dragBand)}, ${CANVAS_CHROME.dragBandMax * 100}%)` },
-    },
-    {
-      id: 'right',
-      style: { right: 0, top: '12%', bottom: '12%', width: `min(${px(CANVAS_CHROME.dragBand)}, ${CANVAS_CHROME.dragBandMax * 100}%)` },
-    },
+    { id: 'top', style: { top: outside(bandSize), left: '12%', right: '12%', height: bandSize } },
+    { id: 'bottom', style: { bottom: outside(bandSize), left: '12%', right: '12%', height: bandSize } },
+    { id: 'left', style: { left: outside(bandSize), top: '12%', bottom: '12%', width: bandSize } },
+    { id: 'right', style: { right: outside(bandSize), top: '12%', bottom: '12%', width: bandSize } },
   ];
 
   return (
@@ -396,15 +399,30 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
           />
         ))}
 
-      {/* Eight dots, emerald like the ring they belong to. */}
+      {/*
+        Eight dots, emerald like the ring they belong to — each inside a hit target you can actually press.
+        The dot is nine screen pixels across; that is the right size to *see* and the wrong size to hit with a
+        trackpad, let alone a finger. So the dot stays a dot and the press lands on a `handleGrab` box around it.
+        `handleGrab` was declared for exactly this and never wired up: the pointer target was the dot itself.
+      */}
       {handles.map((handle) => (
         <div
           key={handle.id}
           data-handle={handle.id}
-          className="resize-handle-modern pointer-events-auto"
-          style={{ left: handle.left, top: handle.top, cursor: handle.cursor }}
+          className="pointer-events-auto absolute flex items-center justify-center"
+          style={{
+            left: handle.left,
+            top: handle.top,
+            width: px(CANVAS_CHROME.handleGrab),
+            height: px(CANVAS_CHROME.handleGrab),
+            marginLeft: `-${px(CANVAS_CHROME.handleGrab / 2)}`,
+            marginTop: `-${px(CANVAS_CHROME.handleGrab / 2)}`,
+            cursor: handle.cursor,
+          }}
           onMouseDown={(e) => handleResizeMouseDown(handle.id, e)}
-        />
+        >
+          <div className="resize-handle-modern" />
+        </div>
       ))}
 
       {/* Rotation: a stem so the dot reads as attached, and a readout that stays legible. */}

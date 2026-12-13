@@ -12,7 +12,14 @@
  *   npm run check:layer-reveal
  */
 import { readFileSync } from 'node:fs';
-import { revealScrollOffset, revealTargetOf, revealZoom, REVEAL_ELEMENT_EVENT, requestRevealElement } from '../src/utils/revealElement.ts';
+import {
+  REVEAL_ELEMENT_EVENT,
+  REVEAL_MAX_ZOOM,
+  requestRevealElement,
+  revealScrollOffset,
+  revealTargetOf,
+  revealZoom,
+} from '../src/utils/revealElement.ts';
 
 let failures = 0;
 let total = 0;
@@ -74,6 +81,30 @@ check(
   [0.15, 0.5, 1, 2, 3.9].every((z) => revealZoom({ width: 2000, height: 2000 }, { width: 800, height: 640 }, z, 4) >= z)
 );
 check('a zero-sized object cannot divide by zero', Number.isFinite(revealZoom({ width: 0, height: 0 }, { width: 800, height: 640 }, 1, 4)));
+
+/*
+ * And the cap it is actually given. Revealing once jumped a 60 px shape to 300 % — the canvas's own ceiling — which is
+ * disorienting and has to be undone before you can see anything. 1.75 leaves the page visible around the object, so
+ * you learn *where* it is as well as which one it is.
+ */
+check('the reveal never asks for more than 175 %', REVEAL_MAX_ZOOM === 1.75, String(REVEAL_MAX_ZOOM));
+check(
+  'a tiny object is revealed at the cap, not at the canvas ceiling',
+  revealZoom({ width: 10, height: 10 }, { width: 800, height: 640 }, 0.8, REVEAL_MAX_ZOOM) === REVEAL_MAX_ZOOM,
+  String(revealZoom({ width: 10, height: 10 }, { width: 800, height: 640 }, 0.8, REVEAL_MAX_ZOOM))
+);
+check(
+  'an ordinary object lands near 175 %, not at 300 %',
+  (() => {
+    const z = revealZoom({ width: 300, height: 200 }, { width: 900, height: 700 }, 0.8, REVEAL_MAX_ZOOM);
+    return z > 0.8 && z <= REVEAL_MAX_ZOOM;
+  })()
+);
+check(
+  'the canvas passes the reveal cap, not MAX_ZOOM',
+  /revealZoom\([\s\S]{0,400}REVEAL_MAX_ZOOM/.test(read('src/components/canvas/CanvasArea.tsx')),
+  'the cap has one source of truth'
+);
 
 /* ── the shape of the request ──────────────────────────────────────────────────────────────────── */
 

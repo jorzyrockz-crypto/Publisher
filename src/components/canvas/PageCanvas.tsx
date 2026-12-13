@@ -54,6 +54,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { PAPER_CANVAS } from '../../utils/paperCanvas';
+import { pickPressTarget } from '../../utils/hitTest';
 
 interface PageCanvasProps {
   page?: Page;
@@ -723,6 +724,75 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     setContextMenu({ x: clientX, y: clientY, elementId: element.id });
   };
 
+  /**
+   * A press inside an *already-selected* object belongs to that object, even when something covers it.
+   *
+   * The browser decides the target of a press purely front-to-back, so with a label sitting over a picture the
+   * picture can only be selected from the Layers panel — and once it is selected there, the very next press on it
+   * would be handed to the label again, which means the thing you just selected cannot be nudged or scaled without
+   * moving what covers it.
+   *
+   * So the page box owns the press decision. `pickPressTarget` computes the object the press should act on in paper
+   * space (see `utils/hitTest`): the frontmost *selected* object under the pointer, or the frontmost object when
+   * nothing selected is under it. A capture listener runs before the target's own `onMouseDown`, so when the answer
+   * is not the box the browser picked, this one is dispatched instead and the original press is cancelled — the two
+   * handlers never both run, and `handleElementMouseDown` keeps a single entry point.
+   *
+   * Kept as a native capture listener on purpose: it must be able to stop the *browser's* own target handler, which
+   * a synthetic pass over `selectedElementIds` rendered as React handlers could not do without the press also
+   * reaching the covering box.
+   */
+  const forwardPressToSelectedLayer = (native: MouseEvent) => {
+    if (!canvasRef.current || native.button !== 0) return;
+    if (!isActivePage && !isEditingMaster) return;
+    if (toolMode !== 'select' || targetPage.clipContent) return;
+    /* A press that landed on a resize handle, a chrome band or the page's own furniture is not about an object. */
+    const target = native.target as HTMLElement | null;
+    if (!target || target.closest('[data-element-chrome-for]')) return;
+    if (!target.closest('[data-page-element]')) return;
+
+    const rect = canvasRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const point = {
+      x: (native.clientX - rect.left) / zoom,
+      y: (native.clientY - rect.top) / zoom,
+    };
+    const extending = native.shiftKey || native.ctrlKey || native.metaKey;
+    const chosen = pickPressTarget(paintedElements, point, {
+      selectedIds: selectedElementIds,
+      extending,
+    });
+    /*
+     * The browser is the authority on everything except this one rule. Its hit test is exact — clips, borders,
+     * overflow, whatever the element actually paints — while ours is a rectangle, so re-deciding a press that has
+     * nothing to do with the selection would only trade a correct answer for an approximate one.
+     *
+     * So the only press this router takes off the browser is one that should belong to a *selected* object.
+     */
+    if (extending || !chosen || !selectedElementIds.includes(chosen.id)) return;
+    /* The box the browser picked, if it picked one: `<div id="element-…" data-page-element="true">`. */
+    const answeredBox = target.closest('[data-page-element]')?.id ?? '';
+    if (answeredBox === `element-${chosen.id}`) return;
+
+    native.preventDefault();
+    native.stopPropagation();
+    /* Re-enter through the element's own handler so selection, grouping and dragging behave exactly as a normal
+     * press, and so the press reads as landing on the layer that will actually move. */
+    handleElementMouseDown(chosen, native as unknown as React.MouseEvent);
+  };
+
+  /* `.current` points at `forwardPressToSelectedLayer`, refreshed on every render just below its definition. */
+  const pressRouterRef = useRef<(native: MouseEvent) => void>(() => {});
+  /* The page box's press adjudication is native and bound once; see `forwardPressToSelectedLayer`. */
+  useEffect(() => {
+    const node = canvasRef.current;
+    if (!node) return undefined;
+    const listener = (native: MouseEvent) => pressRouterRef.current(native);
+    node.addEventListener('mousedown', listener, true);
+    return () => node.removeEventListener('mousedown', listener, true);
+  }, []);
+  pressRouterRef.current = forwardPressToSelectedLayer;
+
   const handleElementMouseDown = (element: PublisherElement, e: React.MouseEvent) => {
     // Only a left press starts a drag or a text edit. A right press is there to open the menu; letting it
     // through here armed a drag that followed the pointer around after the menu was dismissed.
@@ -750,7 +820,37 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     const startClientX = e.clientX;
     const startClientY = e.clientY;
     const pool = isEditingMaster ? project.masterPage?.elements || [] : targetPage.elements;
-    const initialElementsPos = collectDragStartPositions(pool, selectedElementIds, element);
+    /*
+     * Which boxes this gesture moves, worked out from what the press *means* — not from the selection this render
+     * happens to hold.
+     *
+     * `selectElement` above only queues a state update; the value in `selectedElementIds` is still the one from this
+     * render until React comes back round. `collectDragStartPositions` then takes the union of "is in the selection"
+     * and "is the element pressed", so a plain press on an unselected object collected *both*: the object under the
+     * pointer and whatever had been selected a moment earlier. Pressing anything that overlapped the current selection
+     * dragged the two together — and because the previous selection is often a layer the reader just picked out of the
+     * Layers panel (the whole point of that panel is the objects other things sit on top of), it read as "dragging a
+     * selected bottom layer also moves an unselected top layer".
+     *
+     * The three cases are the three the canvas already promises:
+     *
+     *   · the pressed element was already selected — the gesture moves the selection, as it always did;
+     *   · Shift/Ctrl — the selection is being extended, so the gesture moves the old set plus the pressed group;
+     *   · otherwise the press *replaces* the selection, so the gesture moves only the pressed group. This is the bug.
+     *
+     * Group members come along in every case; that is `groupId`, a deliberate grouping, and it was never the cause
+     * here.
+     */
+    const pressedGroupId = element.groupId;
+    const pressedGroupIds = pressedGroupId
+      ? pool.filter((el) => el.groupId === pressedGroupId).map((el) => el.id)
+      : [element.id];
+    const gestureSelection = selectedElementIds.includes(element.id)
+      ? selectedElementIds
+      : isMulti
+      ? [...selectedElementIds, ...pressedGroupIds]
+      : pressedGroupIds;
+    const initialElementsPos = collectDragStartPositions(pool, gestureSelection, element);
 
     let rafId: number | null = null;
     let latestMoveEvent: MouseEvent | null = null;
@@ -947,6 +1047,17 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     : new Set<string>();
 
   /**
+   * The layers the page actually paints: hidden ones are not there, connectors live on their own SVG with their own
+   * press handling, and a replaced backdrop steps aside for the draft that replaces it.
+   *
+   * Both the render and the press adjudication read this one list, which is the point — a press must be able to land
+   * on a box that exists and on nothing else.
+   */
+  const paintedElements = displayedElements.filter(
+    (el) => el.visible !== false && el.type !== 'connector' && !hiddenBackdropIds.has(el.id)
+  );
+
+  /**
    * What the right-click menu can offer for the current selection. Group needs two or more
    * loose elements -- grouping what is already one group is a no-op, so it is hidden rather
    * than shown disabled (right-clicking a grouped object selects the whole group, so that
@@ -1000,14 +1111,17 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     const picked = displayedElements.find((el) => el.id === selectedElementIds[0]);
     if (!picked || picked.locked || picked.visible === false) return null;
     if (hiddenBackdropIds.has(picked.id)) return null;
-    const previewed = dragPreview && dragPreview.ids.includes(picked.id) ? dragPreview : null;
-    return {
-      ...picked,
-      id: picked.id,
-      rotation: picked.rotation,
-      x: picked.x + (previewed ? previewed.dx : 0),
-      y: picked.y + (previewed ? previewed.dy : 0),
-    };
+    /*
+     * The element's own geometry, and nothing added to it.
+     *
+     * A move paints a `translate3d` preview and leaves the document alone until the drop — and this used to add the
+     * preview's delta to the box as well, on the reasoning that the chrome had to follow the drag. It does have to
+     * follow, but `picked` is `targetPage.elements`: *that* is what the preview sits on top of, and the delta is
+     * already in the transform, not in this state. Adding it here moved the chrome by the drag and then moved it by
+     * the drag again when the numbers landed, so a selected layer slid out from under its own handles — which is what
+     * "it drags the whole element above it" looked like from the other side.
+     */
+    return { ...picked };
   })();
 
   /**
@@ -2000,10 +2114,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       {isFast ? (
         <FastPage page={{ ...targetPage, elements: displayedElements }} />
       ) : (
-      displayedElements
-        .filter((el) => el.visible !== false && el.type !== 'connector')
-        /* The published ground steps aside for the draft that replaces it. See `hiddenBackdropIds`. */
-        .filter((el) => !hiddenBackdropIds.has(el.id))
+      paintedElements
         .map((element) => {
         const isSelected = selectedElementIds.includes(element.id);
         const handlers = handlerCache.get(element, () => ({

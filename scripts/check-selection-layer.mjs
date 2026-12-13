@@ -17,7 +17,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { JSDOM } from 'jsdom';
 import { build } from 'vite';
-import { SELECTION_Z } from '../src/constants/canvasChrome.ts';
+import { CANVAS_CHROME, SELECTION_Z } from '../src/constants/canvasChrome.ts';
 
 let failures = 0;
 let total = 0;
@@ -239,11 +239,63 @@ check(
 );
 check(
   'only the ring, the dots and the bands take a press',
-  ['.resize-handle-modern', '.cursor-move'].every((sel) =>
-    [...(chromeOf('back-shape')?.querySelectorAll(sel) ?? [])].every(
-      (node) => win.getComputedStyle(node).pointerEvents !== 'none' || /pointer-events-auto/.test(node.className)
-    )
+  [...(chromeOf('back-shape')?.querySelectorAll('[data-handle], .cursor-move') ?? [])].every(
+    (node) => /pointer-events-auto/.test(node.className)
   )
+);
+
+/*
+ * The half that is easy to get wrong, and the reason this list grew: the chrome layer is above *every* element, so
+ * anything of it that takes a press is something the element in front cannot have.
+ *
+ * The bands used to sit inside the ring, covering the outer ten screen pixels of the selected object — so with a back
+ * object selected, pressing the near edge of the object in front dragged the one behind. The interior has to be
+ * transparent, and the edge bands have to be outside the box. Both are asserted by *offset*, because jsdom has no hit
+ * testing: a band whose offset puts it inside the ring is the same bug even though every class name is right.
+ */
+const hittables = [...(chromeOf('back-shape')?.querySelectorAll('[data-handle], .cursor-move') ?? [])];
+const outsideBy = (value) => {
+  const match = /^-?calc\(-1 \* (.+)\)$/.exec(value ?? '');
+  return Boolean(match);
+};
+const bands = [...(chromeOf('back-shape')?.querySelectorAll('.cursor-move') ?? [])];
+check(
+  'the drag bands sit outside the selected box, so its edges are not stolen from the element in front',
+  bands.length === 4 && bands.every((band) => {
+    const st = band.style;
+    return outsideBy(st.top) || outsideBy(st.bottom) || outsideBy(st.left) || outsideBy(st.right);
+  }),
+  bands.map((b) => b.style.cssText).join(' | ')
+);
+check(
+  'the interior of the selected box takes no press at all',
+  (() => {
+    /* Nothing hittable is anchored to the top-left *inside* the box: bands are negative-offset, dots are centred on
+       the rim, and the ring itself is pointer-events-none. */
+    const anchoredInside = hittables.filter((node) => {
+      const st = node.style;
+      const inset = [st.top, st.bottom, st.left, st.right].filter((v) => v === '0');
+      return inset.length > 0 && !node.hasAttribute('data-handle');
+    });
+    return anchoredInside.length === 0;
+    // A dot may sit at `top: 0` — it is half outside the box and centred on the corner, which is what a handle is.
+  })(),
+  hittables.map((n) => n.style.cssText).join(' | ')
+);
+
+/* ── the handles are big enough to press ───────────────────────────────────────────────────────── */
+
+const grab = hittables.find((n) => n.hasAttribute('data-handle'));
+check('a resize handle exists to measure', Boolean(grab));
+check(
+  'a handle carries a grab target larger than the dot it draws',
+  parseFloat(grab?.style.width ?? '0') > CANVAS_CHROME.handleDot,
+  `${grab?.style.width} vs a ${CANVAS_CHROME.handleDot} px dot`
+);
+check(
+  '…and the dot is centred in it rather than doubling the offset',
+  /-?\d/.test(grab?.style.marginLeft ?? '') && /-?\d/.test(grab?.style.marginTop ?? ''),
+  `margin ${grab?.style.marginLeft} / ${grab?.style.marginTop}`
 );
 
 /* ── the gestures land on the selected object ───────────────────────────────────────────────── */
@@ -285,7 +337,7 @@ check(
   moved ? JSON.stringify(moved[1]) : 'nothing written'
 );
 
-/* ── the chrome follows the object while it is dragged ──────────────────────────────────────── */
+/* ── the chrome must not double-count a drag ─────────────────────────────────────────────────── */
 
 writes = [];
 const follow = chromeOf('back-shape')?.querySelector('.cursor-move');
@@ -293,16 +345,22 @@ follow?.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true, cancelabl
 win.dispatchEvent(new win.MouseEvent('mousemove', { bubbles: true, clientX: 170, clientY: 140 }));
 await settle(90);
 const during = chromeOf('back-shape');
+/*
+ * The box is painted as moving by a `translate3d` preview; its *document* position does not change until the drop,
+ * and neither does the chrome. They have to stay the same number, because the chrome is positioned in the same
+ * coordinates as the box it surrounds — and adding the preview's delta to it (which is what this used to do) put the
+ * handles a preview-delta away from the corners they mark. `check-selection-drag-layer` drives the same gesture with
+ * the document written underneath and holds the two together frame by frame.
+ */
 check(
-  'the chrome moves with the box, so the handles stay on the corners',
-  parseFloat(during?.style.left ?? '0') !== BACK.x || parseFloat(during?.style.top ?? '0') !== BACK.y,
-  `${during?.style.left},${during?.style.top} vs ${BACK.x},${BACK.y}`
+  'the chrome stays on the box it surrounds, which the preview moves only in paint',
+  parseFloat(during?.style.left ?? '0') === BACK.x && parseFloat(during?.style.top ?? '0') === BACK.y,
+  `chrome ${during?.style.left},${during?.style.top} vs box ${BACK.x},${BACK.y}`
 );
 check(
-  '…by the same amount, not twice',
-  Math.abs(parseFloat(during?.style.left ?? '0') - (BACK.x + 50)) <= 1 &&
-    Math.abs(parseFloat(during?.style.top ?? '0') - (BACK.y + 20)) <= 1,
-  `${during?.style.left},${during?.style.top}`
+  '…and the box really is painted as moving',
+  /translate3d\(/.test(boxOf('back-shape')?.style.transform ?? ''),
+  boxOf('back-shape')?.style.transform
 );
 win.dispatchEvent(new win.MouseEvent('mouseup', { bubbles: true }));
 
