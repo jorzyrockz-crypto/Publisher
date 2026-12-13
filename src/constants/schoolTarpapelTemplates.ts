@@ -1,29 +1,31 @@
 /**
- * Tarpapel posters for a Philippine school year — ten occasions, laid out for the glue.
+ * Tarpapel posters for a Philippine school year — eleven occasions, laid out for the glue.
  *
  * **Why this file exists.** The four tarpapels that used to sit in `programAndTarpapelTemplates.ts`
  * were drawn as single sheets: the one that called itself a 3×2 opened at 816 × 1056, which is *one
  * letter page*. The Tarpaulin Printer slices the page it is handed into the grid
  * (`slicePageIntoTarpapelTiles`), so a page drawn at one sheet's size prints as one sheet, however
  * many sheets the card promises. Their "photo slots" were empty `src` strings that painted nothing at
- * all. All ten posters here are laid out at **assembled size** on the sheet grid, and every one of
+ * all. All eleven posters here are laid out at **assembled size** on the sheet grid, and every one of
  * them is checked against the real seam geometry by `npm run check:tarpapel`.
  *
- * **The seam rule.** The printer duplicates a glue strip along every cut, so a letter on one arrives
- * on the wall twice, offset. Text therefore never crosses a band: `seamBands()` derives the bands
- * from the sheet size and the overlap, and each poster's type is confined to a single column of them.
- * Artwork crosses freely — a photograph with a seam through it is still a photograph.
+ * **The seam rule.** The printer duplicates a glue strip along every cut, so bare text on a seam
+ * arrives twice, offset. Text normally stays clear of the glue bands; when a title or footer crosses a
+ * vertical band, a continuous backing plate or footer bar must span that seam. `seamBands()` derives
+ * the bands from the sheet size and overlap, and `check:tarpapel` verifies the printed geometry.
+ * Artwork can cross freely — a photograph with a seam through it is still a photograph.
  *
- * **The composition that follows.** A 3 × 2 banner has three columns, so it reads as a triptych with
- * its title and footer held in the middle column. A 2 × 2 portrait has only two columns of ~0.47, too
- * narrow for a title in the middle of the sheet, so those posters are built as *words left, pictures
- * right*: the vertical glue strip is the design's own axis rather than something a letter has to dodge.
- * That is why the portrait posters all share one hierarchy — the category should read as a set.
+ * **The composition that follows.** A 3 × 2 banner reads as a triptych, with the title anchored near
+ * the center and the footer set on a full-width bar when it needs to span the vertical seams. A 2 × 2
+ * portrait has only two columns of ~0.47, too narrow for a title in the middle of the sheet, so those
+ * posters are built as *words left, pictures right*: the vertical glue strip is the design's own axis
+ * rather than something a letter has to dodge. That is why the portrait posters share a hierarchy —
+ * the category should read as a set.
  *
- * **The art.** Everything is already shipped in `public/asset-packs`: the school-programs pack (136
- * pieces drawn for Buwan ng Wika, Nutrition Month, PTA and faculty meetings), the storybook pack
- * (reading, fiesta, eco) and the Christmas pack (parol and pasko). Nothing is generated, downloaded or
- * hotlinked; a template is a list of public paths.
+ * **The art.** Everything is already shipped in `public/asset-packs`: school-programs (Buwan ng Wika,
+ * Nutrition Month, PTA and faculty meetings), storybook-reading (reading and classroom themes),
+ * Christmas (parol and pasko), and champs-underwater (the new reading-corner sea life). Nothing is
+ * generated, downloaded or hotlinked; a template is a list of public paths.
  *
  *   npm run check:tarpapel
  */
@@ -37,24 +39,10 @@ const mm = (v: number) => Math.round(v * MM);
 const SP = './asset-packs/school-programs-v1/full/';
 const SB = './asset-packs/storybook-reading-v1/full/';
 const XM = './asset-packs/champs-christmas-v1/full/';
+const UW = './asset-packs/champs-underwater-v1/full/';
 
-/**
- * The accent set: the four pieces every school tarpapel in this file wears.
- *
- * A star medal, a gold laurel, a bamboo trophy and a festive gift stack, reused across ten posters
- * rather than ten bespoke stickers each. Two reasons, and the second is the load-bearing one. A
- * gallery card paints its artwork at ~252 px, so every distinct piece a template names is another
- * rendition on the wire — ten posters of nine unique pieces each is 1.8 MB of thumbnails, which is
- * a card that takes a second to appear on a school's connection. And a poster series that reuses its
- * marks reads as a series; ten unrelated stickers read as ten unrelated posters.
- *
- * The ground, the frame and one signature mark per poster still change, so no two are the same
- * picture — the shared pieces are the punctuation, not the sentence.
- */
-const STAR = `${SB}badge-star-medal.webp`;
-const LAUREL = `${SB}sticker-gold-laurel.webp`;
+/** One shared trophy illustration for the graduation and pep-rally posters. */
 const TROPHY = `${SB}sticker-bamboo-trophy-cup.webp`;
-const GIFTS = `${XM}sticker-festive-gift-stack.webp`;
 
 /* ------------------------------------------------------------------ *
  * Paper and seams
@@ -101,21 +89,6 @@ const G = {
   portrait: seamBands('portrait', 2, 2),
   /** 584 × 410 mm — four A4 landscape sheets, for a wide notice board. */
   quad: seamBands('landscape', 2, 2),
-};
-
-/* Type boxes, inset from each band so nothing kisses a cut. */
-const BANNER = {
-  c1: { x: 0.014, w: 0.3 },
-  c2: { x: 0.353, w: 0.294 },
-  c3: { x: 0.686, w: 0.3 },
-  row1: { y: 0.02, bottom: 0.486 },
-  row2: { y: 0.518, bottom: 0.985 },
-};
-const TALL = {
-  c1: { x: 0.035, w: 0.435 },
-  c2: { x: 0.53, w: 0.435 },
-  row1: { y: 0.02, bottom: 0.486 },
-  row2: { y: 0.517, bottom: 0.985 },
 };
 
 /* ------------------------------------------------------------------ *
@@ -271,32 +244,73 @@ const text = (
 });
 
 /**
- * The footer of a banner: three blanks a school fills in, one per column.
+ * One editable institutional line on a 3×2 banner.
  *
- * Written as three layers rather than one line because a single line across a 3 × 2 banner would be
- * crossed by both vertical seams — and a school name that arrives on the wall in three pieces is
- * worse than three short blanks.
+ * The full-width footer bar backs the text as it passes over the two vertical glue seams, so the
+ * attribution prints as one intact line. The text box itself stays 12% in from each side and safely
+ * inside the trim edge; schools can replace the placeholders without re-styling the footer.
  */
-const triptychFooter = (
+const bannerFooterLine = (
   bar: string,
   ink: string,
-  cells: [string, string, string],
+  value: string,
+  opts: { y?: number; h?: number; size?: number } = {}
+): TarpapelLayer[] => {
+  const y = opts.y ?? 0.912;
+  const h = opts.h ?? 0.088;
+  const padY = Math.min(0.016, h * 0.18);
+  return [
+    band('footer-bar', bar, y, h),
+    text('footer-line', value, { x: 0.12, y: y + padY, w: 0.76, h: h - padY * 2 }, {
+      fontSizePt: opts.size ?? 13,
+      color: ink,
+    }),
+  ];
+};
+
+/** Two short, seam-safe lines for a year-round classroom banner. */
+const bannerFooterPair = (
+  bar: string,
+  ink: string,
+  lines: [string, string],
   opts: { y?: number; h?: number; size?: number } = {}
 ): TarpapelLayer[] => {
   const y = opts.y ?? 0.9;
   const h = opts.h ?? 0.1;
-  const size = opts.size ?? 15;
-  /* The cells are inset inside the bar rather than filling it: a year set flush to the bar's edge
-   * loses its baseline to the trim, which is the one part of a banner the guillotine always takes. */
-  const pad = Math.min(0.017, h * 0.2);
-  const box = { y: y + pad, h: h - pad * 2 };
+  const inset = Math.min(0.016, h * 0.16);
+  const lineH = (h - inset * 2 - 0.006) / 2;
   return [
     band('footer-bar', bar, y, h),
-    text('footer-l', cells[0], { x: BANNER.c1.x, ...box, w: BANNER.c1.w }, { fontSizePt: size, color: ink }),
-    text('footer-c', cells[1], { x: BANNER.c2.x, ...box, w: BANNER.c2.w }, { fontSizePt: size, color: ink }),
-    text('footer-r', cells[2], { x: BANNER.c3.x, ...box, w: BANNER.c3.w }, { fontSizePt: size, color: ink }),
+    text('footer-1', lines[0], { x: 0.12, y: y + inset, w: 0.76, h: lineH }, {
+      fontSizePt: opts.size ?? 13,
+      color: ink,
+    }),
+    text('footer-2', lines[1], { x: 0.12, y: y + inset + lineH + 0.006, w: 0.76, h: lineH }, {
+      fontSizePt: opts.size ?? 13,
+      color: ink,
+    }),
   ];
 };
+
+/** Two-line 2×2 footer with 12% clear space at both horizontal edges. */
+const portraitFooter = (
+  bar: string,
+  lines: [string, string],
+  inks: [string, string],
+  opts: { size1?: number; size2?: number; spacing1?: number; spacing2?: number } = {}
+): TarpapelLayer[] => [
+  band('footer-bar', bar, 0.888, 0.112),
+  text('footer-1', lines[0], { x: 0.12, y: 0.902, w: 0.76, h: 0.04 }, {
+    fontSizePt: opts.size1 ?? 14,
+    color: inks[0],
+    spacing: opts.spacing1,
+  }),
+  text('footer-2', lines[1], { x: 0.12, y: 0.948, w: 0.76, h: 0.038 }, {
+    fontSizePt: opts.size2 ?? 13,
+    color: inks[1],
+    spacing: opts.spacing2,
+  }),
+];
 
 /* ------------------------------------------------------------------ *
  * 1. Buwan ng Wika — 3 × 2 A4 landscape (871 × 410 mm)
@@ -335,7 +349,7 @@ const BUWAN_NG_WIKA: TarpapelTemplate = {
   id: 'tarpapel-buwan-ng-wika',
   name: 'Buwan ng Wika Tarpapel (3×2)',
   description:
-    'An 871 × 410 mm Buwan ng Wika banner on one page, printed as six A4 landscape sheets and glued: a painted school-gate ground, a dark glazed signboard hung across the gate carrying WIKA / AT KULTURA / PAMBANSANG BUWAN NG WIKA 2026 as one centred lockup, banderitas garland hanging inside the top corners of the board, the sun medallion and a sampaguita rosette grounded in the outer thirds, and a footer of three blanks for the school, division and year.',
+    'An 871 × 410 mm Buwan ng Wika banner on one page, printed as six A4 landscape sheets and glued: a painted school-gate ground, a dark glazed signboard hung across the gate carrying WIKA / AT KULTURA / PAMBANSANG BUWAN NG WIKA 2026 as one centred lockup, banderitas garland hanging inside the top corners of the board, the sun medallion and a sampaguita rosette grounded in the outer thirds, and a wide institutional footer line for the school, division and school year.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#b91c1c',
@@ -388,11 +402,12 @@ const BUWAN_NG_WIKA: TarpapelTemplate = {
     art('medallion', `${SP}sp-badge-buwan-ng-wika-sun-medallion-v1.webp`, { x: 0.8125, y: 0.6150, w: 0.0700, h: 0.2985 }, 'sticker'),
     art('rosette', `${SP}sp-badge-buwan-ng-wika-sampaguita-rosette-v1.webp`, { x: 0.0375, y: 0.6950, w: 0.0750, h: 0.2137 }, 'sticker'),
 
-    ...triptychFooter('#7f1d1d', '#fef3c7', [
-      '[School Name]',
-      'Schools Division of [Division]',
-      'School Year 2026–2027',
-    ], { y: 0.918, h: 0.082, size: 14 }),
+    ...bannerFooterLine(
+      '#7f1d1d',
+      '#fef3c7',
+      '[School Name]  •  Schools Division of [Division]  •  School Year 2026–2027',
+      { size: 13 }
+    ),
   ],
 
 };
@@ -415,7 +430,7 @@ const READING_BANNER: TarpapelTemplate = {
   id: 'tarpapel-reading-corner',
   name: 'Reading Corner Banner (3×2)',
   description:
-    'An 871 × 410 mm reading-corner banner on one page, printed as six A4 landscape sheets and glued: a storybook valley under a leaf canopy, a cream board across the middle carrying READING / CORNER / Read, Learn, Grow as one centred lockup, two children reading in the outer thirds under bunting, an owl on the left gatepost, and a footer of three blanks for grade, adviser and school year.',
+    'An 871 × 410 mm reading-corner banner on one page, printed as six A4 landscape sheets and glued: a storybook valley under a leaf canopy, a cream board across the middle carrying READING / CORNER / Read, Learn, Grow as one centred lockup, two children reading in the outer thirds under bunting, an owl on the left gatepost, and a two-line footer for grade, adviser and school year.',
   category: 'Tarpapel',
   packId: 'storybook-reading-v1',
   thumbnailColor: '#0e7490',
@@ -445,11 +460,15 @@ const READING_BANNER: TarpapelTemplate = {
     art('reader-girl', `${SB}sticker-cartoon-girl-reading.webp`, { x: 0.825, y: 0.47, w: 0.1203, h: 0.4200 }, 'sticker'),
     art('owl', `${SB}sticker-reading-owl.webp`, { x: 0.845, y: 0.19, w: 0.0650, h: 0.1500 }, 'sticker'),
 
-    ...triptychFooter('#0e7490', '#ecfeff', [
-      'Grade & Section: [Grade 1 – Section]',
-      'Adviser: [Teacher Name]',
-      'School Year 2026–2027',
-    ], { y: 0.912, h: 0.088, size: 13 }),
+    ...bannerFooterPair(
+      '#0e7490',
+      '#ecfeff',
+      [
+        'Grade & Section: [Grade & Section]  •  Adviser: [Teacher Name]',
+        'School Year 2026–2027',
+      ],
+      { size: 13 }
+    ),
   ],
 
 };
@@ -473,7 +492,7 @@ const GRADUATION_BACKDROP: TarpapelTemplate = {
   id: 'tarpapel-graduation-backdrop',
   name: 'Graduation & Recognition Backdrop (3×2)',
   description:
-    'An 871 × 410 mm graduation stage backdrop on one page, printed as six A4 landscape sheets and glued: a deep-navy night field with a soft star wash, gold laurel boughs in the outer thirds, the laurel-star medal above a centred RECOGNITION / DAY lockup and the open-book medal beside it as the two marks of the occasion, a line honouring excellence and service, and a gold footer for class, school and division.',
+    'An 871 × 410 mm graduation stage backdrop on one page, printed as six A4 landscape sheets and glued: a deep-navy night field with a soft star wash, gold laurel boughs in the outer thirds, the laurel-star medal above a centred RECOGNITION / DAY lockup and the open-book medal beside it as the two marks of the occasion, a line honouring excellence and service, and a gold institutional footer line for the school, division and Class of 2026.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#1e3a8a',
@@ -505,11 +524,12 @@ const GRADUATION_BACKDROP: TarpapelTemplate = {
     art('laurel-l', `${SB}sticker-gold-laurel.webp`, { x: 0.06, y: 0.53, w: 0.1239, h: 0.2400 }, 'sticker'),
     art('laurel-r', `${SB}sticker-gold-laurel.webp`, { x: 0.81, y: 0.53, w: 0.1239, h: 0.2400 }, 'sticker'),
 
-    ...triptychFooter('#fbbf24', '#0b1027', [
-      'Class of [Year]',
-      '[School Name]',
-      'Schools Division of [Division]',
-    ], { y: 0.912, h: 0.088, size: 14 }),
+    ...bannerFooterLine(
+      '#fbbf24',
+      '#0b1027',
+      '[School Name]  •  Schools Division of [Division]  •  Class of 2026',
+      { size: 13 }
+    ),
   ],
 
 };
@@ -534,7 +554,7 @@ const STAGE_BACKDROP: TarpapelTemplate = {
   id: 'tarpapel-tabloid-stage',
   name: 'Grand Stage Backdrop (3×2 Tarpapel)',
   description:
-    'An 871 × 410 mm awards-night stage backdrop on one page, printed as six A4 landscape sheets and glued: a deep-violet field with the programme stage behind the lettering, RECOGNITION / & AWARDS GALA as one centred lockup under an annual-programme credit line on a violet plate, the honour line on a gold band, a gold trophy in each outer third, and a footer for date, venue and school.',
+    'An 871 × 410 mm awards-night stage backdrop on one page, printed as six A4 landscape sheets and glued: a deep-violet field with the programme stage behind the lettering, RECOGNITION / & AWARDS GALA as one centred lockup under an annual-programme credit line on a violet plate, the honour line on a gold band, a gold trophy in each outer third, and a one-line institutional footer for the school, division and school year.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#7c3aed',
@@ -574,11 +594,12 @@ const STAGE_BACKDROP: TarpapelTemplate = {
     art('trophy-l', TROPHY, { x: 0.045, y: 0.5, w: 0.0943, h: 0.3200 }, 'sticker'),
     art('trophy-r', TROPHY, { x: 0.825, y: 0.5, w: 0.0943, h: 0.3200 }, 'sticker'),
 
-    ...triptychFooter('#4c1d95', '#ede9fe', [
-      '[Date]  •  [Time]',
-      '[School Name]',
-      '[Venue]  •  School Year 2026–2027',
-    ], { y: 0.912, h: 0.088, size: 14 }),
+    ...bannerFooterLine(
+      '#4c1d95',
+      '#ede9fe',
+      '[School Name]  •  Schools Division of [Division]  •  School Year 2026–2027',
+      { size: 13 }
+    ),
   ],
 
 };
@@ -623,7 +644,7 @@ const NUTRITION_MONTH: TarpapelTemplate = {
   id: 'tarpapel-nutrition-month',
   name: 'Nutrition Month Tarpapel (2×2)',
   description:
-    'A 410 × 584 mm Nutrition Month poster on one page, printed as four A4 portrait sheets and glued: a school-garden ground, a cream masthead card carrying JULY 2026 / NUTRITION / MONTH as one measured lockup, the year’s theme on a forest ribbon, the healthy plate as a centred focal subject over the glue strip with a fruit basket and a seedling beside it, the Go / Grow / Glow line on a scarlet ribbon, and a footer for the feeding programme, date and venue.',
+    'A 410 × 584 mm Nutrition Month poster on one page, printed as four A4 portrait sheets and glued: a school-garden ground, a cream masthead card carrying JULY 2026 / NUTRITION / MONTH as one measured lockup, the year’s theme on a forest ribbon, the healthy plate as a centred focal subject over the glue strip with a fruit basket and a seedling beside it, the Go / Grow / Glow line on a scarlet ribbon, and a two-line footer pairing the school with the event date and venue.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#15803d',
@@ -689,10 +710,12 @@ const NUTRITION_MONTH: TarpapelTemplate = {
      * floor the gate asks for and what keeps a ribbon from looking like a bar with letters cut out. */
     text('slogan', 'GO  •  GROW  •  GLOW', { x: 0.19, y: 0.8310, w: 0.62, h: 0.0380 }, { fontSizePt: 15, color: '#fff7ed', spacing: 3 }),
 
-    /* The footer, and the two blanks a school fills in. */
-    band('footer-bar', '#14532d', 0.888, 0.112),
-    text('footer-1', 'Canteen Feeding Program  •  [School Name]', { x: 0.06, y: 0.902, w: 0.88, h: 0.04 }, { fontSizePt: 14, color: '#dcfce7' }),
-    text('footer-2', '[Date]  •  [Venue]  •  School Year 2026–2027', { x: 0.06, y: 0.948, w: 0.88, h: 0.038 }, { fontSizePt: 13, color: '#bbf7d0' }),
+    /* The school and the event details, pre-styled for immediate reuse. */
+    ...portraitFooter(
+      '#14532d',
+      ['[School Name]  •  Nutrition Month', '[Date]  •  [Venue]'],
+      ['#dcfce7', '#bbf7d0']
+    ),
   ],
 
 };
@@ -715,7 +738,7 @@ const PTA_MEETING: TarpapelTemplate = {
   id: 'tarpapel-pta-meeting',
   name: 'PTA Meeting Poster (2×2)',
   description:
-    'A 410 × 584 mm PTA meeting poster on one page, printed as four A4 portrait sheets and glued: a school-hall ground under a centred cream card carrying PTA / MEETING and the association line, the date and room on a violet ribbon, the agenda on a white card, a handshake and a circle of chairs in the lower corners, and a violet footer for the school and the school year.',
+    'A 410 × 584 mm PTA meeting poster on one page, printed as four A4 portrait sheets and glued: a school-hall ground under a centred cream card carrying PTA / MEETING and the association line, the date and room on a violet ribbon, the agenda on a white card, a handshake and a circle of chairs in the lower corners, and a violet two-line footer pairing the school with the meeting date and venue.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#7c3aed',
@@ -749,10 +772,12 @@ const PTA_MEETING: TarpapelTemplate = {
     art('chairs', `${SP}sp-sticker-pta-meeting-circle-chairs-v1.webp`, { x: 0.075, y: 0.80, w: 0.1500, h: 0.1412 }, 'sticker'),
     art('badge', `${SP}sp-badge-pta-meeting-partnership-star-v1.webp`, { x: 0.715, y: 0.72, w: 0.2400, h: 0.2259 }, 'sticker'),
 
-    /* The footer, and the school year a notice has to carry. */
-    band('footer-bar', '#4c1d95', 0.888, 0.112),
-    text('footer-1', '[School Name]  •  Parent–Teacher Association', { x: 0.06, y: 0.902, w: 0.88, h: 0.04 }, { fontSizePt: 14, color: '#ede9fe' }),
-    text('footer-2', 'School Year 2026–2027  •  All parents welcome', { x: 0.06, y: 0.948, w: 0.88, h: 0.038 }, { fontSizePt: 13, color: '#ddd6fe' }),
+    /* The footer pairs the school with the meeting date and venue. */
+    ...portraitFooter(
+      '#4c1d95',
+      ['[School Name]  •  PTA Meeting', '[Date]  •  [Venue]'],
+      ['#ede9fe', '#ddd6fe']
+    ),
   ],
 
 };
@@ -775,7 +800,7 @@ const PASKO: TarpapelTemplate = {
   id: 'tarpapel-pasko',
   name: 'Pasko Christmas Tarpapel (2×2)',
   description:
-    'A 410 × 584 mm Christmas poster on one page, printed as four A4 portrait sheets and glued: a parol courtyard under a parol garland, a cream card across the top carrying MALIGAYANG / PASKO as one centred lockup, the Filipino greeting on a deep-red ribbon, the belen as the focal subject with the caroling children and bibingka beside it, and a red footer for the school and the school year.',
+    'A 410 × 584 mm Christmas poster on one page, printed as four A4 portrait sheets and glued: a parol courtyard under a parol garland, a cream card across the top carrying MALIGAYANG / PASKO as one centred lockup, the Filipino greeting on a deep-red ribbon, the belen as the focal subject with the caroling children and bibingka beside it, and a red two-line footer pairing the school with the event date and venue.',
   category: 'Tarpapel',
   packId: 'champs-christmas-v1',
   thumbnailColor: '#b91c1c',
@@ -811,9 +836,12 @@ const PASKO: TarpapelTemplate = {
     text('school', '[School Name]', { x: 0.215, y: 0.768, w: 0.57, h: 0.042 }, { fontSizePt: 19, color: '#7f1d1d' }),
     text('year', 'School Year 2026–2027', { x: 0.215, y: 0.808, w: 0.57, h: 0.036 }, { fontSizePt: 13, color: '#991b1b', weight: '600' }),
 
-    band('footer-bar', '#7f1d1d', 0.888, 0.112),
-    text('footer-1', 'Simbang Gabi begins December 16  •  All are welcome', { x: 0.06, y: 0.902, w: 0.88, h: 0.04 }, { fontSizePt: 14, color: '#fef3c7' }),
-    text('footer-2', '[School Name]  •  [Venue]  •  School Year 2026–2027', { x: 0.06, y: 0.948, w: 0.88, h: 0.038 }, { fontSizePt: 12, color: '#fecaca' }),
+    ...portraitFooter(
+      '#7f1d1d',
+      ['[School Name]  •  Pasko Celebration', '[Date]  •  [Venue]'],
+      ['#fef3c7', '#fecaca'],
+      { size1: 13, size2: 13 }
+    ),
   ],
 
 };
@@ -874,9 +902,12 @@ const WELCOME: TarpapelTemplate = {
     plate('blank-card', '#ffffff', { x: 0.09, y: 0.705, w: 0.82, h: 0.17 }, { opacity: 0.96, radius: 24, stroke: { color: '#bfdbfe', width: 6 } }),
     text('blanks', '[School Name]\n[Grade Level]  •  [Section]\nAdviser: [Teacher Name]', { x: 0.13, y: 0.72, w: 0.74, h: 0.14 }, { fontSizePt: 15, color: '#1e3a8a', weight: '600', font: 'Lato' }),
 
-    band('footer-bar', '#1d4ed8', 0.888, 0.112),
-    text('footer-1', 'DREAM BIG  •  WORK HARD  •  SHINE BRIGHT', { x: 0.06, y: 0.902, w: 0.88, h: 0.04 }, { fontSizePt: 14, color: '#eff6ff', spacing: 1.4 }),
-    text('footer-2', '[School Name]  •  School Year 2026–2027', { x: 0.06, y: 0.948, w: 0.88, h: 0.038 }, { fontSizePt: 13, color: '#bfdbfe' }),
+    ...portraitFooter(
+      '#1d4ed8',
+      ['DREAM BIG  •  WORK HARD  •  SHINE BRIGHT', 'School Year 2026–2027'],
+      ['#eff6ff', '#bfdbfe'],
+      { size1: 14, size2: 13, spacing1: 1.4 }
+    ),
   ],
 
 };
@@ -899,7 +930,7 @@ const CELEBRATION: TarpapelTemplate = {
   id: 'tarpapel-a4-birthday',
   name: 'Celebration Tarpapel (2×2)',
   description:
-    'A 410 × 584 mm class celebration poster on one page, printed as four A4 portrait sheets and glued: a fiesta-plaza ground under kiping garlands, a cream card across the top carrying HAPPY / BIRTHDAY! as one centred lockup, the celebrant on a fiesta-pink ribbon, a kiping chandelier, fruit bilao and drum as the focal subject, blanks for the celebrant, date and venue on a white card, and a pink footer for the class and the school year.',
+    'A 410 × 584 mm class celebration poster on one page, printed as four A4 portrait sheets and glued: a fiesta-plaza ground under kiping garlands, a cream card across the top carrying HAPPY / BIRTHDAY! as one centred lockup, the celebrant on a fiesta-pink ribbon, a kiping chandelier, fruit bilao and drum as the focal subject, blanks for the celebrant, date and venue on a white card, and a pink two-line footer for the celebrant, host, event date and venue.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#f43f5e',
@@ -931,11 +962,14 @@ const CELEBRATION: TarpapelTemplate = {
 
     /* Tier 3 — when and where, on one clean white card. */
     plate('detail-card', '#ffffff', { x: 0.09, y: 0.685, w: 0.82, h: 0.18 }, { opacity: 0.96, radius: 24, stroke: { color: '#fecdd3', width: 6 } }),
-    text('details', '[Month] [Day], 2026  •  [Time]\n[Venue]  •  [Grade Level] – [Section]\nHosted by the class adviser', { x: 0.13, y: 0.705, w: 0.74, h: 0.142 }, { fontSizePt: 15, color: '#9f1239', weight: '600', font: 'Lato' }),
+    text('details', '[Date]  •  [Time]\n[Venue]  •  [Grade Level] – [Section]\nHosted by the class adviser', { x: 0.13, y: 0.705, w: 0.74, h: 0.142 }, { fontSizePt: 15, color: '#9f1239', weight: '600', font: 'Lato' }),
 
-    band('footer-bar', '#be123c', 0.888, 0.112),
-    text('footer-1', 'Maligayang Kaarawan!  •  [School Name]', { x: 0.06, y: 0.902, w: 0.88, h: 0.04 }, { fontSizePt: 14, color: '#fff1f2' }),
-    text('footer-2', 'School Year 2026–2027  •  Celebration', { x: 0.06, y: 0.948, w: 0.88, h: 0.038 }, { fontSizePt: 13, color: '#fecdd3' }),
+    ...portraitFooter(
+      '#be123c',
+      ['Celebrant: [Name]  •  Hosted by [Class/Teacher]', '[Date]  •  [Venue]'],
+      ['#fff1f2', '#fecdd3'],
+      { size1: 13, size2: 13 }
+    ),
   ],
 
 };
@@ -948,7 +982,7 @@ const CELEBRATION: TarpapelTemplate = {
  * Intramurals week: the poster the crowd holds up on the bleachers.
  *
  * **The design is the nutrition poster's, in school colours.** The outdoor assembly ground as the
- * ground, a gold-framed navy card across the top carrying GO TIGERS! and CHAMPIONS 2026 as one lockup,
+ * ground, a gold-framed navy card across the top carrying GO TIGERS! and CHAMPIONS as one lockup,
  * the cheer on a burnt-orange ribbon, the trophy and the team's own drum as the focal subject, the
  * roster on a clean navy card, and a navy footer. The old version was six separate boxes stacked down
  * a 0.44 column with six different type treatments; it also pasted a Buwan ng Wika school gate onto a
@@ -958,7 +992,7 @@ const PEP_RALLY: TarpapelTemplate = {
   id: 'tarpapel-legal-pep',
   name: 'Sports & Pep Rally Tarpapel (2×2)',
   description:
-    'A 410 × 584 mm pep-rally poster on one page, printed as four A4 portrait sheets and glued: the school assembly ground under the flag, a navy card with a gold rule carrying GO TIGERS! / CHAMPIONS 2026 as one centred lockup, the cheer on a burnt-orange ribbon, a gold trophy and the team drum as the focal subject, the roster on a navy card, and a footer for the finals, the arena and the school year.',
+    'A 410 × 584 mm pep-rally poster on one page, printed as four A4 portrait sheets and glued: the school assembly ground under the flag, a navy card with a gold rule carrying GO TIGERS! / CHAMPIONS as one centred lockup, the cheer on a burnt-orange ribbon, a gold trophy and the team drum as the focal subject, the roster on a navy card, and a year-round footer with a team motto and school year.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#ea580c',
@@ -973,10 +1007,10 @@ const PEP_RALLY: TarpapelTemplate = {
     /* The hero card: navy with a gold rule, because gold type needs a dark calm ground. */
     plate('hero-card', '#101a30', { x: 0.031, y: 0.022, w: 0.938, h: 0.264 }, { opacity: 0.96, radius: 34, stroke: { color: '#facc15', width: 10 } }),
     plate('hero-inner', 'transparent', { x: 0.045, y: 0.033, w: 0.91, h: 0.242 }, { opacity: 1, radius: 26, stroke: { color: '#ea580c', width: 4 } }),
-    text('kicker', 'INTRAMURALS 2026', { x: 0.08, y: 0.046, w: 0.84, h: 0.038 }, { fontSizePt: 13, color: '#fdba74', spacing: 3 }),
-    /* Tier 1 — the cheer, loudest thing on the wall, and the year locked under it. */
+    text('kicker', 'INTRAMURALS', { x: 0.08, y: 0.046, w: 0.84, h: 0.038 }, { fontSizePt: 13, color: '#fdba74', spacing: 3 }),
+    /* Tier 1 — the cheer, loudest thing on the wall; no event year keeps this display reusable. */
     wordart('title-go', 'GO TIGERS!', { x: 0.09, y: 0.086, w: 0.82, h: 0.09 }, 'fire', 150),
-    wordart('title-champions', 'CHAMPIONS 2026', { x: 0.09, y: 0.157, w: 0.82, h: 0.072 }, 'trophy-gold', 92),
+    wordart('title-champions', 'CHAMPIONS', { x: 0.09, y: 0.157, w: 0.82, h: 0.072 }, 'trophy-gold', 92),
 
     /* Tier 2 — the chant, on a ribbon that spans the sheet and covers the seam by design. */
     band('cheer-band', '#ea580c', 0.318, 0.082, { x: 0.035, w: 0.93, radius: 10 }),
@@ -991,16 +1025,78 @@ const PEP_RALLY: TarpapelTemplate = {
     plate('roster-card', '#101a30', { x: 0.09, y: 0.695, w: 0.82, h: 0.17 }, { opacity: 0.94, radius: 24, stroke: { color: '#facc15', width: 6 } }),
     text('roster', 'TEAM ROSTER\n[Player 1]  •  [Player 2]  •  [Player 3]\nCoach: [Name]', { x: 0.13, y: 0.715, w: 0.74, h: 0.13 }, { fontSizePt: 15, color: '#fef9c3', weight: '600', font: 'Lato' }),
 
-    band('footer-bar', '#7c2d12', 0.888, 0.112),
-    text('footer-1', 'FINALS  •  MAIN ARENA  •  [Date]', { x: 0.06, y: 0.902, w: 0.88, h: 0.04 }, { fontSizePt: 14, color: '#fed7aa', spacing: 1.2 }),
-    text('footer-2', '[School Name]  •  School Year 2026–2027', { x: 0.06, y: 0.948, w: 0.88, h: 0.038 }, { fontSizePt: 13, color: '#fdba74' }),
+    ...portraitFooter(
+      '#7c2d12',
+      ['GO TIGERS  •  PLAY WITH HEART', 'School Year 2026–2027'],
+      ['#fed7aa', '#fdba74'],
+      { size1: 14, size2: 13 }
+    ),
   ],
 
 };
 
+/* ------------------------------------------------------------------ *
+ * 11. Dive Into Reading banner — 3 × 2 A4 landscape
+ * ------------------------------------------------------------------ */
+
 /**
- * Assembled in reading order: the four banner-scale posters, then the six notice-board ones. The ids
- * are the catalogue's own — four of them shipped before this file existed and must not move.
+ * A year-round reading-corner banner: an open seabed arch, the headline held on a bright reef sign,
+ * aquatic readers on the outer thirds, and editable class/adviser credit with the school year.
+ *
+ * The signboard is continuous across both vertical glue strips, so the title is never printed over bare
+ * glue. The title itself stays above the horizontal middle glue strip; the character bases begin below it.
+ */
+const DIVE_INTO_READING_BANNER: TarpapelTemplate = {
+  id: 'tarpapel-dive-into-reading',
+  name: 'Dive Into Reading Banner (3×2)',
+  description:
+    'An 871 × 410 mm underwater reading-corner banner on one page, printed as six A4 landscape sheets and glued: a sunlit reef arch framed by a pearl-and-shell canopy and coral seabed, DIVE INTO / READING on a wide bright signboard backing the vertical glue strips while the title stays above the horizontal middle glue strip, a scuba reader and reading turtle grounded on the seabed with a book-whale and manta ray above, and a two-line footer for grade, adviser and school year.',
+  category: 'Tarpapel',
+  packId: 'champs-underwater-v1',
+  thumbnailColor: '#0284c7',
+  thumbnailGradient: 'linear-gradient(135deg, #38bdf8 0%, #0284c7 50%, #f472b6 100%)',
+  tiling: { paper: 'A4', orientation: 'landscape', cols: 3, rows: 2, overlapMm: 10, cropMarks: true },
+  canvas: { widthMm: 871, heightMm: 410 },
+  background: '#e0f7fa',
+  layers: [
+    ground('seabed-bg', `${UW}bg-seabed-reading-arch-wide.webp`, 0.96),
+    art('ocean-canopy', `${UW}frame-ocean-top.webp`, { x: 0.1200, y: 0.0000, w: 0.7600, h: 0.4982 }, 'frame'),
+    art('coral-floor', `${UW}frame-coral-bottom.webp`, { x: 0.0000, y: 0.5311, w: 1.0000, h: 0.4689 }, 'frame'),
+
+    /* Small bookish sea-life marks flank, rather than crowd, the headline. */
+    art('book-whale', `${UW}sticker-book-whale.webp`, { x: 0.0750, y: 0.1800, w: 0.0838, h: 0.2200 }, 'sticker'),
+    art('manta-ray', `${UW}sticker-manta-ray-magic.webp`, { x: 0.7950, y: 0.1900, w: 0.1316, h: 0.2100 }, 'sticker'),
+
+    /* The bright plaque is the calm, seam-bridging ground for the title. */
+    plate(
+      'title-board',
+      '#f0fdff',
+      { x: 0.1900, y: 0.0550, w: 0.6200, h: 0.4300 },
+      { opacity: 0.98, radius: 30, stroke: { color: '#075985', width: 10 } }
+    ),
+    /* The words stay above the horizontal seam; the signboard safely bridges the vertical glue strips. */
+    wordart('title-dive', 'DIVE INTO', { x: 0.2900, y: 0.0850, w: 0.4200, h: 0.2000 }, 'cartoon-bubble-blue', 180),
+    wordart('title-reading', 'READING', { x: 0.2900, y: 0.2450, w: 0.4200, h: 0.2000 }, 'cartoon-bubble-pink', 180),
+
+    /* The two readers ground the lower corners above the ready-to-edit footer. */
+    art('scuba-kid', `${UW}sticker-scuba-kid-reader.webp`, { x: 0.0450, y: 0.5100, w: 0.2148, h: 0.3900 }, 'sticker'),
+    art('reading-turtle', `${UW}sticker-reading-turtle.webp`, { x: 0.7850, y: 0.4900, w: 0.1701, h: 0.4100 }, 'sticker'),
+
+    ...bannerFooterPair(
+      '#075985',
+      '#ecfeff',
+      [
+        'Grade & Section: [Grade & Section]  •  Adviser: [Teacher Name]',
+        'School Year 2026–2027',
+      ],
+      { size: 13 }
+    ),
+  ],
+};
+
+/**
+ * Assembled in reading order: the five banner-scale posters, then the six notice-board ones. The ids
+ * are the catalogue's own — the first four shipped before this file existed and must not move.
  */
 export const SCHOOL_TARPAPEL_TEMPLATES: TarpapelTemplate[] = [
   BUWAN_NG_WIKA,
@@ -1013,6 +1109,7 @@ export const SCHOOL_TARPAPEL_TEMPLATES: TarpapelTemplate[] = [
   WELCOME,
   CELEBRATION,
   PEP_RALLY,
+  DIVE_INTO_READING_BANNER,
 ];
 
 /** Exported for the gate, so it can recompute the bands rather than trust the comments above. */

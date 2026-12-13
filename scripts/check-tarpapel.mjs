@@ -161,8 +161,8 @@ for (const spec of specs) {
 
 /* 7. the school's own tarpapels: the same four rules, applied to the whole category
  *
- * These are the ten posters a Philippine school actually hangs — four that shipped as single sheets
- * and six occasions the category never served. Every one is drawn at assembled size, so the grid, the
+ * These are the eleven posters a Philippine school actually hangs — five banner-scale designs and six
+ * notice-board occasions. Every one is drawn at assembled size, so the grid, the
  * seam and the shipped-file rules above apply to them unchanged. What is added here is the failure the
  * old four had: a "photo slot" whose `src` is an empty string, which paints a grey rectangle and
  * prints nothing. */
@@ -209,6 +209,16 @@ for (const spec of SCHOOL_TARPAPEL_TEMPLATES) {
       .map(([a, b]) => ['y', Math.max(0, a - SLACK), Math.min(1, b + SLACK)]),
   ];
   const elements = tarpapelCanvasElements(spec);
+
+  /* Footer copy should be ready for a long school/venue name without riding the trim. */
+  const footerText = spec.layers.filter((layer) => layer.type === 'text' && layer.id.startsWith('footer-'));
+  ok(footerText.length > 0, `${spec.id}: has editable footer copy`);
+  for (const layer of footerText) {
+    ok(
+      layer.x >= 0.1 && layer.x + layer.w <= 0.9,
+      `${spec.id}/${layer.id}: footer text needs at least 10% horizontal margin on both sides`
+    );
+  }
 
   /*
    * A word may cross a seam when a solid card crosses it too. The skill draws the line there: type
