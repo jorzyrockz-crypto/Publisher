@@ -23,7 +23,7 @@ The code is `src/constants/themeStarterTemplates.ts`; the gate is `npm run check
 "this fill *is* the scheme's primary", and `setColorScheme` rewrites exactly those fields. Every field not in the map
 is the user's own hex and is never touched.
 
-None of the library's other 93 templates carried a link. That is not a defect — they were drawn before links existed,
+None of the library's other templates carried a link. That is not a defect — they were drawn before links existed,
 and their hexes are bespoke by definition — but it did mean the feature had no showcase. These six are it: every
 decorative fill, band, badge, divider, seal and table row is linked; every word on the page is not.
 

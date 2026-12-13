@@ -4,7 +4,7 @@
  * The former poster set has been cleared so it can be replaced with a new design. Keep the seam-grid
  * geometry here for the tarpapel checks and future school poster specs.
  */
-import type { TarpapelTemplate } from './champsTarpapel';
+import type { TarpapelTemplate } from './tarpapelTemplateEngine';
 
 const MM = 3.7795275591;
 const mm = (v: number) => Math.round(v * MM);

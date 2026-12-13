@@ -1,7 +1,9 @@
 # Tarpapel: layout and printing
 
-A plan for the poster path — where it is, what is actually broken, and the order to fix it in.
+A historical plan for the poster path — where it was, what was broken, and the order in which it was fixed.
 Written against the code as of `fd93ba5`.
+
+**Current status:** the reusable print/tiling engine remains, but all thirteen built-in tarpapel poster templates have been retired pending replacement. References below to a live poster set describe the earlier implementation.
 
 ## Where it stands
 
@@ -12,7 +14,7 @@ Three mechanisms currently serve one job:
 | **Engine** | `computeTarpapelMetrics` (printable area, overlap, assembled size in cm, scale %, DPI guess) and `slicePageIntoTarpapelTiles` (one page → N×M tile PNGs) | `src/utils/printUtils.ts:247`, `:319` |
 | **Export** | `exportTarpapelPdf` — one PDF page per tile, tile image inset by `tarpapelMarginIn` | `src/utils/pdfExport.ts:203` |
 | **UI** | grid presets 2×2…4×3, cols/rows 1–8, overlap 0/¼/½/¾ in, margin 0/¼/½ in, contain/cover, map vs tile preview, tile inspector, guides toggle, `matchPageToTarpapelRatio` | `BackstageModal.tsx:1184-1400`, `PublisherContext.tsx:3187` |
-| **Template model** (new) | a `TarpapelTemplate` spec in mm + `tarpapelToProject`, which splits it into **one page per sheet** | `src/constants/champsTarpapel.ts` |
+| **Template model** | a `TarpapelTemplate` spec in mm + `tarpapelToProject`, which builds one assembled-size page | `src/constants/tarpapelTemplateEngine.ts` |
 
 The engine is the right model — **one canvas, sliced at export**. The third row is a detour I made
 before reading it: it duplicates the split, bakes its own seam labels beside the engine's trim marks,
@@ -72,9 +74,9 @@ crashes, and the copying buys nothing.
 
 ### 6. Nothing in the layout knows where the seams are
 
-> *Since fixed:* `npm run check:tarpapel` walks every text box against every glue band and fails the
-> build if one touches; the banner was redesigned around it (title stacked inside the centre column),
-> and all three templates now report **0 text hits**. The audit below is kept as the reason.
+> *At the time:* `npm run check:tarpapel` walked the then-live poster specs against every glue band.
+> Those three built-in templates have since been retired; the shared builder and seam gate remain for
+> the replacement set. The audit below is kept as the historical reason.
 
 `READING CORNER` at 108 pt spans x 0.10–0.90 and crosses both vertical seams. That is *fine* —
 neighbouring sheets print identical pixels, so it joins — but a ±2 mm glue shift shows on the `E`
@@ -109,7 +111,7 @@ export function tarpapelCanvas(intent: TarpapelIntent): { width: number; height:
 `8 sheets · A4 · 84 × 39 cm`. A design can no longer be authored at a size the printer will not
 produce.
 
-- Files: `printUtils.ts`, `champsTarpapel.ts`, `BackstageModal.tsx`.
+- Files: `printUtils.ts`, `tarpapelTemplateEngine.ts`, `BackstageModal.tsx`.
 - Done when: banner and word wall report exactly the mm they print, and `matchPageToTarpapelRatio` becomes a no-op for templates that use it.
 
 **0.3 Real DPI.** Use `naturalWidth` for image elements and manifest dimensions for pack assets; drop

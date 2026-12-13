@@ -146,7 +146,6 @@ const ok = (cond, msg, extra = '') => {
 /* 4. search finds what a person would type */
 {
   const n = (query) => filterTemplates({ group: 'All', format: 'all', query }).length;
-  ok(n('tarpapel') > 0 && n('tarpapel') < TEMPLATES.length, 'searching "tarpapel" filters nothing');
   ok(n('tarpapel') === TEMPLATES.filter((t) => /tarpapel/i.test(`${t.name} ${t.description} ${t.category}`)).length,
     '"tarpapel" does not return the tarpapel set');
   ok(n('reading corner') > 0, 'searching "reading corner" (a group name) finds nothing');
@@ -568,7 +567,13 @@ const ok = (cond, msg, extra = '') => {
  */
 {
   const GROUP_ORDER = TEMPLATE_GROUPS.map(groupLabel);
-  const SCHOOL_GROUPS = ['Certificates', 'Programs', 'Tarpapel Posters', 'Reading Corner', 'Posters & Flyers'];
+  const SCHOOL_GROUPS = [
+    'Certificates',
+    'Programs',
+    ...(TEMPLATES.some((tpl) => tpl.category === 'Tarpapel') ? ['Tarpapel Posters'] : []),
+    'Reading Corner',
+    'Posters & Flyers',
+  ];
   ok(
     SCHOOL_GROUPS.every((label, i) => GROUP_ORDER[i] === label),
     'the school groups lead the filter bar, in order of how often they are needed',

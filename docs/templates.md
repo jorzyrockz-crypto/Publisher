@@ -151,62 +151,21 @@ The colour-coded cards ship as the templates that fill them: the eight genre ico
 blocks, pop-up book, audio station, puppets, return bin, local tales, storybooks) are pieces in the
 built-in Story Kit, so a teacher who renames a bin can swap the picture with art already on the shelf.
 
-## 6. Tarpapel: one banner, six sheets
+## 6. Tarpapel: print engine, poster templates pending replacement
 
-A tarpapel is not a big page. It is a canvas measured in millimetres, printed on a grid of A4 sheets
-and glued together, and the app prints sheets, not canvases. `src/constants/champsTarpapel.ts` holds
-both halves of that gap:
+Tarpapel printing remains available for any document page: the app tiles a poster-sized canvas into A4
+sheets and exports the sheets as a PDF. The print engine and controls are unchanged.
 
-- **the spec**, authored the way the school writes it — a canvas in mm, a tile grid with a 10 mm glue
-  overlap, and every layer in normalized 0–1 coordinates, so the layout survives any tile count;
-- **`tarpapelToProject`**, which turns that into the document the app already knows how to print:
-  **one page per sheet**, each A4, each showing its own window of the canvas.
+There are currently **no built-in tarpapel poster templates**. The ten former `Tarpapel` category
+designs and three `Champs Reading` tarpapels have been removed while replacement designs are prepared.
+The old set's audit and delivery notes are archived in [`tarpapel-audit-plan.md`](tarpapel-audit-plan.md).
 
-Three templates ship from it:
-
-| template | tiling | assembled | what it is |
-|---|---|---|---|
-| `champs-tarpapel-3x2` — Champs Reading Corner Banner | 3 × 2 A4 landscape | one 871 × 410 mm page | a wooden signboard hung in a bright sky: a fan of sun beams behind it, chunky `READING` / `CORNER` lettering on the board — one line above the middle seam, one below — a cartoon boy and girl reading on the ends of the board, the DepEd line on a cream plaque, a Grade & Section hem |
-| `champs-tarpapel-tree` — Tree of Knowledge Tarpapel | 2 × 2 A4 portrait | one 410 × 584 mm page | one big cut-out tree with nine blank fruit to write words or names on; the headline is split `TREE OF` / `KNOWLEDGE` so the seam falls in the gap between the words; four editable subject tags, instruction strips and footer also split two-and-two. Hung alone |
-| `champs-wordwall-2x2` — Word Wall | 2 × 2 A4 portrait | one 410 × 584 mm page | twenty-four blank cards, 83 × 53 mm on paper, in four 2 × 3 blocks with both glue seams landing in the wide central gutters. `WORD` / `WALL` headline, subject line and instruction footer split at the seam |
-
-A tarpapel template opens as **one page the size of the assembled poster** — 410 × 584 mm for a 2 × 2.
-The sheets are a print-time idea, not a document one: opening four pages shows a quarter of the poster
-per page (and, untrimmed, four copies of it), while the gallery thumbnail shows a fragment. The
-Tarpaulin Printer tiles the page and already suggests the right grid from its size.
-
-The tree and the word wall used to be one template with a card grid above a mounted landscape print. They
-are two jobs: the tree is a **poster to hang alone**, the word wall is **furniture that cards hang on**.
-Separating them is what let the word wall grow from 18 cards to 24 at a readable size, and what let the
-tree get the whole canvas.
-
-Four things the code knows that a hand-typed page would get wrong:
-
-- **A seam is not a cut, but it is a strip.** Neighbouring sheets print identical pixels along their
-  overlap — sheet 2 covers x ≤ 1123 and sheet 3 covers 1085–2208, and the 38 px they share is
-  duplicated artwork — so a *picture* may cross a seam and join cleanly. Type may not: a ±2 mm shift
-  shows as a doubled letter. Every template, the banner included, keeps its text inside a column
-  and off the horizontal strip, and `npm run check:tarpapel` fails if one does not.
-- **A4 art cannot hold 871 mm.** A 1024 px backdrop stretched across 3293 px prints at ~30 dpi, so
-  the banner's sky is a **vector wash**, its beams and clouds are vector shapes, and its board is
-  vector joinery — gradient, keyline, grain. The only bitmaps on it are the two readers, cut-outs
-  set at 150 mm tall, which is ~130 dpi: the honest limit of a 450 px drawing, and a size you can
-  reach without turning a cartoon into a smudge.
-- **White type needs a bar.** The footer line is white, so it gets a teal bar; the navy header gets a
-  cream pill so it can sit over leaves.
-- **The glue strip is the margin.** Seam hairlines and the `SHEET n OF 6 · GLUE 10 MM OVERLAP` label
-  sit inside the 10 mm strip that the neighbouring sheet covers, so they vanish in the assembly.
-
-**Theme swap.** Every visual layer names its art by id, so `withTarpapelTheme(spec, 'underwater')`
-swaps four keys — wash colours, top frame, and both title word-art styles — and moves nothing else.
-The four looks are Champs Default, Forest, Underwater and Local Cultural, one row each in
-`TARPAPEL_THEMES`. Three of the word-art styles they name (`champs-basa-blue`, `-kasadya-coral`,
-`-gold-ribbon`) shipped with the forms; `underwater-bubble` and `cultural-hablon` were added for this.
-
-**Asset ids.** The school's spec names a `champs-reading-v1` pack that does not exist as a folder — the
-pieces live across three packs. Rather than rewrite their layout, `ASSET_ALIASES` maps each id once
-(`bg-champs-nook` → the Story Kit's `bg-cozy-reading-nook`, `frame-hanging-vines` → `frame-top-canopy`,
-`sticker-champs-trophy` → `badge-star-medal`, and so on).
+The reusable spec model and builder live in `src/constants/tarpapelTemplateEngine.ts`. New designs can
+be registered through `src/constants/schoolTarpapelTemplates.ts`; each spec describes the assembled
+canvas in millimetres, its A4 tile grid, and layers in normalized coordinates. The builder opens it as
+one editable page at assembled size, and the existing printer slices it into sheets at print time.
+For replacements, follow `docs/skills/tarpapel-design-skill.md` and run `npm run check:tarpapel` and
+`npm run check:tarpapel-templates` before previewing each new catalogue ID.
 
 ## The twelve certificates, drawn in parts
 

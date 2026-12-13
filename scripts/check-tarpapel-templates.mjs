@@ -21,9 +21,10 @@
  *
  * ## Migration queue
  *
- * Every shipped tarpapel must pass these rules. `PENDING_MIGRATION` stays empty: findings should be
- * repaired in the design, not parked as warnings. If a migration ever needs to land incrementally, an
- * id added there turns its findings into warnings, so adding one requires a dated reason.
+ * Every registered tarpapel must pass these rules. The current catalogue has no built-in tarpapel
+ * posters; when replacements are registered, findings should be repaired in the design, not parked
+ * as warnings. If a migration ever needs to land incrementally, an id added to PENDING_MIGRATION turns
+ * its findings into warnings, so adding one requires a dated reason.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

@@ -1,7 +1,8 @@
 /**
- * Preview a tarpapel spec as a PNG, at canvas scale, before it is committed.
+ * Preview a registered catalogue page as a PNG, at canvas scale, before it is committed.
  *
- *   npm run tarpapel:preview -- champs-tarpapel-3x2 /tmp/champs-banner.png 1100
+ * No built-in tarpapel poster IDs are currently registered. Once replacements are supplied, pass a new
+ * catalogue ID to `npm run tarpapel:preview -- TEMPLATE_ID /tmp/tarpapel.png 1100`.
  *
  * Not a gate: a second pair of eyes. The gates assert geometry and assets; whether a poster *reads*
  * is the thing they cannot measure, so every layout change should end with this picture on screen.

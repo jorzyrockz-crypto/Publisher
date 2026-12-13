@@ -1,7 +1,7 @@
 # Tarpapel Posters — audit and plan
 
-**Status:** Retired. The school-specific tarpapel poster templates documented below have been removed from the live catalogue pending replacement.
-**Scope:** Historical audit and delivery record for the former `Tarpapel` templates; the sections below do not describe the current catalogue.
+**Status:** Historical. The ten school-specific posters documented below and the three former Champs Reading tarpapels have all been removed from the live catalogue pending replacement.
+**Scope:** Audit and delivery record for the retired designs; none of the sections below describe the current catalogue.
 
 ---
 
@@ -99,7 +99,7 @@ unprintable at the size they claim.
 
 ---
 
-# 7. Delivered (option A)
+# 7. Historical delivery (option A; later retired)
 
 Ten tarpapels, all at assembled size, all seam-clean, all drawing shipped art. The four original ids
 are unchanged, so saved documents and the gallery's chip still address them.
@@ -161,22 +161,25 @@ what a poster is.
 
 ## 7.5 The gate
 
-`npm run check:tarpapel` gained a section that walks the ten school tarpapels and asserts, by id:
+At the time, `npm run check:tarpapel` walked the ten school tarpapels and asserted, by id:
 
 1. one page, at the assembled canvas, matching the grid and the mm dimensions;
 2. every layer inside the page;
 3. no empty image `src`, and every pack path present in `public/`;
 4. no text or WordArt crossing a seam — tested against the union of the nominal band table and the
    grid geometry, widened by half a print margin, because the printer re-centres the design;
-5. the four catalogue ids still exist.
+5. the four original catalogue ids remained present.
+
+The gate now exercises the shared geometry builder with an in-memory fixture, checks any replacement
+specs, and guards against the retired ids returning.
 
 ## 7.6 Not done
 
 - No new artwork, no downloads, no hotlinks: everything points into `public/asset-packs`.
 - The printer is untouched. It was always correct; the templates were drawn as one sheet.
-- `champs-tarpapel-3x2` and `champs-tarpapel-tree` still score C and B for pre-existing reasons
-  (off-page art, low-contrast type) recorded in §2. They are outside the `Tarpapel` category and out
-  of this scope; the same gate now reports them if they regress.
+- The three former Champs Reading tarpapels were outside this audit's original `Tarpapel` category
+  scope. They have since been removed as part of the same catalogue cleanup; the reusable printer and
+  spec-to-project engine remain.
 
 # 8. The design skill, and what it changes
 

@@ -223,9 +223,9 @@ type SafeAreaRule =
   | { kind: 'signage';  insetIn: number; foldIn?: number };         // standee / fold lines
 ```
 
-- **Tarpapel** already has a seam rule — `champsTarpapel.ts` splits every word at the seams and
-  `check-tarpapel` enforces "no text on a glue strip". That rule lives in the *template*; it should live
-  in the *page*, so a hand-made 3 × 2 poster gets the same protection: the safe area becomes
+- **Tarpapel** retains a print-time seam grid and shared spec checks. Its former built-in posters have
+  been retired pending replacement; the print overlay still applies to any page. This plan's proposed
+  seam-safe area would extend that protection to hand-made 3 × 2 posters: the safe area becomes
   `inner box − seam bands`, drawn as a second dashed rule, and the snap targets include the seam
   clearances.
 - **Tarpaulin** gets a hem band (default 30 mm, the common weld) and eyelet marks at the registered

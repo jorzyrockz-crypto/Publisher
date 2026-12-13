@@ -2,7 +2,6 @@
  * Render a catalogue page to a PNG through the *shipping exporter*, offline.
  *
  *   npm run preview:page -- poster-eco-champions /tmp/eco.png 820
- *   npm run preview:page -- champs-tarpapel-3x2 /tmp/champs-banner.png 1100
  */
 import { GlobalFonts, Image, Path2D, createCanvas } from '@napi-rs/canvas';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
