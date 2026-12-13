@@ -65,6 +65,16 @@ export interface TemplateDefinition {
 
 /** The authored templates, before the design pass. Exported for the design tests. */
 export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
+  /* School work leads: the head of this list is Home's front page. See `docs/home-screen.md`. */
+  ...CERTIFICATE_TEMPLATES,
+  ...PROGRAM_AND_TARPAPEL_TEMPLATES,
+  ...CHAMPS_READING_TEMPLATES,
+  ...CHAMPS_TARPAPEL_TEMPLATES,
+  ...WORDART_POSTER_TEMPLATES,
+  ...GAD_PAMPHLET_TEMPLATES,
+  ...COLLAGE_AND_WEB_TEMPLATES,
+  ...SLIDESHOW_TEMPLATES,
+  ...THEME_STARTER_TEMPLATES,
   // 1. Trifold Brochure
   {
     id: 'trifold-business',
@@ -5001,20 +5011,6 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
     },
   },
 
-  ...COLLAGE_AND_WEB_TEMPLATES,
-  ...PROGRAM_AND_TARPAPEL_TEMPLATES,
-  ...CERTIFICATE_TEMPLATES,
-  ...WORDART_POSTER_TEMPLATES,
-  ...CHAMPS_READING_TEMPLATES,
-  ...CHAMPS_TARPAPEL_TEMPLATES,
-  ...SLIDESHOW_TEMPLATES,
-  ...GAD_PAMPHLET_TEMPLATES,
-  /**
-   * Last, so the paper they are drawn on is the first sheet the gallery sees is not the point — the point is
-   * grouping: the six theme-linked starters read as one block at the end of the catalogue, which is where a person
-   * looking for "the ones that change colour" will find them in a single scroll.
-   */
-  ...THEME_STARTER_TEMPLATES,
 ];
 
 /**
