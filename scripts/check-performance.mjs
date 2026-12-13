@@ -562,22 +562,43 @@ check(
 /*
  * The kit's words do not open the app.
  *
- * The School & Classroom Kit's hints, keywords and paths are 218 pieces' worth of prose — about 10 kB of gzip — and
- * every one of them is reachable only from the Tools drawer. They used to ride in the eager chunk because
- * `stickerLibrary.ts` spliced the kit into its catalogue at module load, so opening Home to pick a certificate template
- * paid for a library nobody had searched. They now load from `schoolClipartCatalog-*.js` when the drawer opens.
+ * The School & Classroom Kit's hints, keywords and paths are 218 pieces' worth of prose — about 12 kB of gzip — and
+ * every one of them is reachable only from the Tools drawer. They first rode in the eager chunk, because
+ * `stickerLibrary.ts` spliced the kit into its catalogue at module load; then in a lazy chunk, which fixed startup but
+ * not the whole-app total, since that budget sums lazy chunks too. They are now an asset: `catalog.json`, fetched when
+ * the drawer opens and cached by the service worker like the artwork beside it.
  *
- * Held to the built output rather than to an import statement, because the mistake that undoes this is indirect: a
- * static `import` anywhere in the drawer's own graph puts the words back in the eager chunks and nothing in the source
- * would look wrong. The marker is a hint string, which is unique to the kit and cannot appear by accident.
+ * Checked in three places, because "it is not in the bundle" is only half the claim:
+ *
+ *   1. No JS chunk contains the kit's words.
+ *   2. The file they are in exists, and carries every piece the sheet knows about — a fetch that 404s is a drawer that
+ *      opens empty, and an emptied file would otherwise pass every check that only counted bytes.
+ *   3. Nothing in the source pulls the JSON back in as a module, which would quietly undo all of it.
  */
 const kitHint = 'A clear, high-contrast apple icon';
 const withKitWords = sizes.filter((s) => readFileSync(`dist/assets/${s.file}`, 'utf8').includes(kitHint));
 check(
-  'the clipart kit loads its words with the drawer, not with the app',
-  withKitWords.length > 0 && withKitWords.every((s) => !isEntry(s.file) && !preloaded.has(s.file)),
-  withKitWords.map((s) => `${s.file}${isEntry(s.file) || preloaded.has(s.file) ? ' (EAGER)' : ''}`).join(', ') ||
-    'no chunk carries the kit at all — the drawer would open empty'
+  'the clipart kit carries no words in any JS chunk',
+  withKitWords.length === 0,
+  withKitWords.map((s) => `${s.file}${isEntry(s.file) || preloaded.has(s.file) ? ' (EAGER)' : ''}`).join(', '),
+);
+
+const kitFile = 'dist/assets/cliparts/school/catalog.json';
+const kitPieces = existsSync(kitFile) ? JSON.parse(readFileSync(kitFile, 'utf8')).pieces : [];
+check('the clipart catalogue is shipped as an asset', existsSync(kitFile), 'the drawer would open empty');
+check(
+  'the fetched catalogue describes every piece on the sheet',
+  kitPieces.length >= 218 && kitPieces.every((p) => p.id && p.hint),
+  `${kitPieces.length} pieces`,
+);
+const kitSources = ['src/constants/schoolClipartCatalog.ts', 'src/constants/schoolClipart.ts', 'src/constants/stickerLibrary.ts'];
+const importedAsModule = kitSources.filter((file) =>
+  /from\s+['"][^'"]*catalog\.json['"]/.test(readFileSync(file, 'utf8')),
+);
+check(
+  'no source imports the catalogue JSON as a module',
+  importedAsModule.length === 0,
+  importedAsModule.join(', '),
 );
 
 if (failures.length > 0) {

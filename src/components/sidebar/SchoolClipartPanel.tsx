@@ -13,6 +13,7 @@ import {
   type SchoolClipart,
   type SchoolClipartGroup,
 } from '../../constants/schoolClipart';
+import { schoolClipartCatalog } from '../../constants/schoolClipartCatalog';
 
 /**
  * The School & Classroom Clipart Kit, in the sidebar.
@@ -41,15 +42,15 @@ export const SchoolClipartPanel: React.FC<{ embedded?: boolean }> = () => {
   const packUrl = useMemo(() => remotePackUrl(), []);
   const remote = useRemoteClipartPack(packUrl);
   /*
-   * The kit's words — the tooltip and the search synonyms — live in their own chunk, because Home should not pay 15 kB
-   * of gzip for a drawer nobody has opened. The panel is the drawer, so it is exactly the right place to ask for them:
-   * the tiles paint from geometry the moment this mounts, and the tooltips and search fill in a beat later.
+   * The kit's words — the tooltip and the search synonyms — are an asset, fetched here, because Home should not ship
+   * 12 kB of gzip for a drawer nobody has opened. The panel is the drawer, so it is exactly the right place to ask: the
+   * tiles paint from geometry on the first frame, and the tooltips and search fill in when the file lands.
    */
   const [catalog, setCatalog] = useState<SchoolClipart[] | null>(null);
   useEffect(() => {
     let live = true;
-    void import('../../constants/schoolClipartCatalog').then((m) => {
-      if (live) setCatalog(m.schoolClipartCatalog());
+    void schoolClipartCatalog().then((kit) => {
+      if (live) setCatalog(kit);
     });
     return () => {
       live = false;

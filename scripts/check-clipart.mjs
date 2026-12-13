@@ -47,14 +47,23 @@ const {
   schoolClipartThumbSrc,
 } = await server.ssrLoadModule('/src/constants/schoolClipart.ts');
 /*
- * The kit's words now load with the drawer, not with the sheet: `stickerLibrary` registers a piece only once
- * `schoolClipartCatalog` has been imported, which is what keeps 15 kB of hints and keywords out of the template
- * bundle. This gate wants the whole kit, so it asks for the whole kit.
+ * The kit's words are fetched, not bundled: `catalog.json` beside the art is what `schoolClipartCatalog()` reads at
+ * runtime, and it is generated from this very list. Here there is no browser to fetch from, so this gate reads the
+ * shipped file and joins it to the geometry itself — which is also what lets it notice the two drifting apart, the one
+ * failure mode a hand-editable JSON introduces. A piece with words but no art, or art with no words, fails below.
  */
-const { schoolClipartCatalog } = await server.ssrLoadModule('/src/constants/schoolClipartCatalog.ts');
-const KIT = schoolClipartCatalog();
-const { STICKER_CATALOG } = await server.ssrLoadModule('/src/constants/stickerLibrary.ts');
+const { SCHOOL_CLIPART_HEARTS } = await server.ssrLoadModule('/src/constants/schoolClipart.ts');
 const { stickerEntryFor } = await server.ssrLoadModule('/src/constants/schoolClipartCatalog.ts');
+const { STICKER_CATALOG } = await server.ssrLoadModule('/src/constants/stickerLibrary.ts');
+const words = new Map(JSON.parse(readFileSync('public/assets/cliparts/school/catalog.json', 'utf8')).pieces.map((p) => [p.id, p]));
+check(
+  'the fetched catalogue names every piece the sheet carries',
+  SCHOOL_CLIPART_HEARTS &&
+    Object.keys(SCHOOL_CLIPART_HEARTS).length === words.size &&
+    Object.keys(SCHOOL_CLIPART_HEARTS).every((id) => words.has(id)),
+  `${Object.keys(SCHOOL_CLIPART_HEARTS ?? {}).length} pieces on the sheet, ${words.size} in catalog.json`,
+);
+const KIT = Object.entries(SCHOOL_CLIPART_HEARTS).map(([id, heart]) => ({ id, ...heart, ...words.get(id) }));
 const { thumbSrc } = await server.ssrLoadModule('/src/utils/assetThumb.ts');
 await server.close();
 

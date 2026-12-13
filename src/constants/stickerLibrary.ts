@@ -24,8 +24,10 @@ export interface StickerDef {
   category: StickerCategory;
   /** Within `school-kit`: corners, side borders, ribbons, dividers, seals, props. */
   subcategory?: SchoolClipartGroup;
-  /** The kit's one-line purpose, used as the tile's tooltip. */
+  /** The kit's one-line purpose. No shelf shows it today; it is what makes the piece findable. */
   hint?: string;
+  /** The kit's search synonyms — "torch" for `sc-achievement-torch`, "fruit" for the apple. */
+  keywords?: string[];
   vibePackIds?: string[];
   svg: string;
   dataUri: string;

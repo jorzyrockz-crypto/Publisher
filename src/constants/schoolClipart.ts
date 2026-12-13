@@ -53,9 +53,7 @@ export type ClipartRef = ClipartHeart & {
 };
 
 export type SchoolClipart = ClipartRef & {
-  /** True for the cartoon props: a white die-cut rim is baked into their pixels. */
-  rimmed?: boolean;
-  /** What the piece is for, shown as the tile's tooltip. */
+  /** What the piece is for, shown as the tile's tooltip. Always present once the catalogue has been fetched. */
   hint: string;
   /** Optional explicit project-relative paths for WebP/SVG additions; legacy items default to PNG. */
   src?: string;
