@@ -19,6 +19,7 @@ import { liveUiScale } from '../../utils/uiScale';
 import { pxPerInchFor } from '../../utils/printSize';
 import { computeTarpapelSheetGeometry } from '../../utils/printUtils';
 import type { SheetRuler } from './Ruler';
+import { REVEAL_ELEMENT_EVENT, revealScrollOffset, revealTargetOf, revealZoom } from '../../utils/revealElement';
 
 /** How long the canvas takes to settle the paper beside an open panel. Matches the panel's own fade. */
 const PANEL_FIT_MS = 160;
@@ -942,6 +943,71 @@ export const CanvasArea: React.FC = () => {
     };
     fitRafRef.current = requestAnimationFrame(step);
   };
+
+  /**
+   * Bring an element into view, for the layer list.
+   *
+   * The panel's whole purpose is the objects you cannot click — behind a picture, off the paper, far down a busy page —
+   * and selecting one used to leave the canvas exactly where it was, so the emerald ring appeared somewhere you were
+   * not looking. A list that selects things you then cannot find is half a feature.
+   *
+   * Two steps, in this order and never merged: zoom if the object is too small to work on, then scroll it to the
+   * middle of the free canvas. They cannot be one calculation, because zooming changes every client rect on the page
+   * and the scroll offset is derived from those rects. `animateViewTo`'s `instant` path paints the zoom before it
+   * calls back, which is the first moment the boxes are true again.
+   *
+   * The handler is held in a ref and the listener is registered once: this component re-renders on panel insets and
+   * page changes, and a listener re-attached on each of those would sometimes miss the event it was meant for.
+   */
+  const revealRef = useRef<(event: Event) => void>(() => {});
+  revealRef.current = (event: Event) => {
+    const elementId = revealTargetOf(event);
+    const container = containerRef.current;
+    if (!elementId || !container) return;
+    const host = container.querySelector(`#element-${elementId}`);
+    const usable = usableRectNow();
+    if (!host || !usable) return;
+
+    if (!container.querySelector('[data-paper-canvas="true"]')) return;
+
+    const scrollTo = () => {
+      const box = host.getBoundingClientRect();
+      const frame = container.getBoundingClientRect();
+      // The object's middle, in the container's own scroll coordinates, so the offset needs no scale factor.
+      const point = {
+        x: box.left + box.width / 2 - frame.left + container.scrollLeft,
+        y: box.top + box.height / 2 - frame.top + container.scrollTop,
+      };
+      const target = revealScrollOffset(point, usable, { left: frame.left, top: frame.top }, currentZoom());
+      container.scrollTo({ left: target.left, top: target.top, behavior: 'smooth' });
+      return { box, target };
+    };
+
+    const first = host.getBoundingClientRect();
+    const targetZoom = revealZoom(
+      { width: first.width, height: first.height },
+      { width: usable.right - usable.left, height: usable.bottom - usable.top },
+      currentZoom(),
+      MAX_ZOOM
+    );
+
+    if (Math.abs(targetZoom - currentZoom()) < 0.001) {
+      scrollTo();
+      return;
+    }
+    // Zoom first, keeping the scroll where it is; the callback then centres the object at the new scale.
+    animateViewTo(
+      targetZoom,
+      () => ({ left: container.scrollLeft, top: container.scrollTop }),
+      { instant: true, onDone: () => scrollTo() }
+    );
+  };
+
+  useEffect(() => {
+    const onReveal = (event: Event) => revealRef.current(event);
+    window.addEventListener(REVEAL_ELEMENT_EVENT, onReveal);
+    return () => window.removeEventListener(REVEAL_ELEMENT_EVENT, onReveal);
+  }, []);
 
   /** Scale the active paper down to fit the free part of the canvas, and centre it there. */
   const fitBesidePanel = (instant = false) => {
