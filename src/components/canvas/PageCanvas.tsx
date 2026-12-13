@@ -750,7 +750,37 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     const startClientX = e.clientX;
     const startClientY = e.clientY;
     const pool = isEditingMaster ? project.masterPage?.elements || [] : targetPage.elements;
-    const initialElementsPos = collectDragStartPositions(pool, selectedElementIds, element);
+    /*
+     * Which boxes this gesture moves, worked out from what the press *means* — not from the selection this render
+     * happens to hold.
+     *
+     * `selectElement` above only queues a state update; the value in `selectedElementIds` is still the one from this
+     * render until React comes back round. `collectDragStartPositions` then takes the union of "is in the selection"
+     * and "is the element pressed", so a plain press on an unselected object collected *both*: the object under the
+     * pointer and whatever had been selected a moment earlier. Pressing anything that overlapped the current selection
+     * dragged the two together — and because the previous selection is often a layer the reader just picked out of the
+     * Layers panel (the whole point of that panel is the objects other things sit on top of), it read as "dragging a
+     * selected bottom layer also moves an unselected top layer".
+     *
+     * The three cases are the three the canvas already promises:
+     *
+     *   · the pressed element was already selected — the gesture moves the selection, as it always did;
+     *   · Shift/Ctrl — the selection is being extended, so the gesture moves the old set plus the pressed group;
+     *   · otherwise the press *replaces* the selection, so the gesture moves only the pressed group. This is the bug.
+     *
+     * Group members come along in every case; that is `groupId`, a deliberate grouping, and it was never the cause
+     * here.
+     */
+    const pressedGroupId = element.groupId;
+    const pressedGroupIds = pressedGroupId
+      ? pool.filter((el) => el.groupId === pressedGroupId).map((el) => el.id)
+      : [element.id];
+    const gestureSelection = selectedElementIds.includes(element.id)
+      ? selectedElementIds
+      : isMulti
+      ? [...selectedElementIds, ...pressedGroupIds]
+      : pressedGroupIds;
+    const initialElementsPos = collectDragStartPositions(pool, gestureSelection, element);
 
     let rafId: number | null = null;
     let latestMoveEvent: MouseEvent | null = null;
