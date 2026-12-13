@@ -11,7 +11,7 @@
  *      that is the whole reason the two surfaces look like one drawing.
  *
  *   2. **Where it is wired.** The screen derives at preview size, the exporter at export size, the
- *      drawer exposes the three parameters only while the preset is a pixel one — and neither the
+ *      drawer exposes the ink colour and the three numbers only while the preset is a pixel one — and neither the
  *      engine nor either renderer may write the result back onto the element. `src` is never
  *      rewritten: the photograph stays under the effect, which is what makes it non-destructive and
  *      what makes `swapPictureContents` leave the parameters where they are.
@@ -19,11 +19,18 @@
  *   npm run check:line-art
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { blurRadiusFor, stylizePixels, PREVIEW_MAX_SIDE, EXPORT_MAX_SIDE } from '../src/utils/lineArtFilter.ts';
+import {
+  blurRadiusFor,
+  stylizeCacheKey,
+  stylizePixels,
+  PREVIEW_MAX_SIDE,
+  EXPORT_MAX_SIDE,
+} from '../src/utils/lineArtFilter.ts';
 import {
   isPixelEffectPreset,
   FILTER_EFFECT_PRESETS,
   LINE_DETAIL_DEFAULT,
+  LINE_INK_COLOR_DEFAULT,
   LINE_STRENGTH_DEFAULT,
 } from '../src/utils/pictureEffects.ts';
 import { pictureContents, PICTURE_CONTENT_FIELDS } from '../src/utils/swapPictureContents.ts';
@@ -157,11 +164,46 @@ const lineArt = (over = {}) => ({
     faded.every((value, i) => i % 4 !== 3 || value === 100)
   );
 }
+{
+  // Ink colour: the same pass, a different pen. Navy is #1e3a5f = (30, 58, 95).
+  const inked = makeImage(32, 32, (x) => (x < 16 ? [0, 0, 0] : [255, 255, 255]));
+  stylizePixels(inked, 32, 32, lineArt({ inkColor: '#1e3a5f', knockoutWhite: true }));
+  const stroke = pixelAt(inked, 0, 5, 32);
+  const paper = pixelAt(inked, 31, 5, 32);
+  check(
+    'knockout writes the ink colour on the stroke and a hole in the paper',
+    stroke[0] === 30 && stroke[1] === 58 && stroke[2] === 95 && stroke[3] > 240 && paper[3] === 0,
+    `stroke ${stroke.join(',')} paper ${paper.join(',')}`
+  );
+
+  const tinted = makeImage(32, 32, (x) => (x < 16 ? [0, 0, 0] : [255, 255, 255]));
+  stylizePixels(tinted, 32, 32, lineArt({ inkColor: '#1e3a5f' }));
+  const dark = pixelAt(tinted, 0, 5, 32);
+  const white = pixelAt(tinted, 31, 5, 32);
+  check(
+    'without knockout the stroke takes the ink colour and the paper stays #ffffff',
+    dark[0] === 30 && dark[1] === 58 && dark[2] === 95 &&
+      white[0] === 255 && white[1] === 255 && white[2] === 255,
+    `dark ${dark.join(',')} white ${white.join(',')}`
+  );
+
+  const chalk = makeImage(32, 32, (x) => (x < 16 ? [0, 0, 0] : [255, 255, 255]));
+  stylizePixels(chalk, 32, 32, lineArt({ inkColor: '#ffffff', knockoutWhite: true }));
+  const chalkStroke = pixelAt(chalk, 0, 5, 32);
+  const chalkPaper = pixelAt(chalk, 31, 5, 32);
+  check(
+    'chalk ink is white where the line is and still a hole in the paper',
+    chalkStroke[0] === 255 && chalkStroke[1] === 255 && chalkStroke[2] === 255 &&
+      chalkStroke[3] > 240 && chalkPaper[3] === 0,
+    `stroke ${chalkStroke.join(',')} paper ${chalkPaper.join(',')}`
+  );
+}
 
 /* ── the radius formula, at both surfaces' sizes ────────────────────────────────────────────────── */
 
 check('the preview derives at 1000 px and the export at 1800 px', PREVIEW_MAX_SIDE === 1000 && EXPORT_MAX_SIDE === 1800);
 check('the defaults the presets bake are 50 / 50', LINE_DETAIL_DEFAULT === 50 && LINE_STRENGTH_DEFAULT === 50);
+check('the ink default is black, beside the other line defaults', LINE_INK_COLOR_DEFAULT === '#000000');
 check(
   'detail maps to 1–8 px at the 1000 px reference',
   blurRadiusFor(0, 1000, 1000) === 1 && blurRadiusFor(100, 1000, 1000) === 8
@@ -183,6 +225,29 @@ check(
 /* ── the model: parameters, presets, and what a swap leaves alone ───────────────────────────────── */
 
 check('isPixelEffectPreset names the two and only the two', isPixelEffectPreset('line-art') && isPixelEffectPreset('doodle') && !isPixelEffectPreset('cartoon') && !isPixelEffectPreset(undefined));
+{
+  const base = { preset: 'line-art', lineDetail: 50, lineStrength: 55, knockoutWhite: false, maxSide: 1000 };
+  check(
+    'the cache key is preset|detail|strength|knockout|ink|size|src, ink canonicalised',
+    stylizeCacheKey('data:,src', { ...base, inkColor: '#1e3a5f' }) ===
+      'line-art|50|55|0|#1e3a5f|1000|data:,src',
+    stylizeCacheKey('data:,src', { ...base, inkColor: '#1e3a5f' })
+  );
+  check(
+    'two ink colours are two cache entries — the tint is part of the look',
+    stylizeCacheKey('s', { ...base, inkColor: '#000000' }) !==
+      stylizeCacheKey('s', { ...base, inkColor: '#ffffff' }) &&
+      stylizeCacheKey('s', { ...base, inkColor: '#1e3a5f' }) !==
+        stylizeCacheKey('s', { ...base, inkColor: '#8b2635' })
+  );
+  check(
+    'the key canonicalises the ink — #abc, #ABC are one look, a bad value is black',
+    stylizeCacheKey('s', { ...base, inkColor: '#abc' }) ===
+      stylizeCacheKey('s', { ...base, inkColor: '#AABBCC' }) &&
+      stylizeCacheKey('s', { ...base, inkColor: 'not-a-colour' }) ===
+        stylizeCacheKey('s', { ...base, inkColor: '#000000' })
+  );
+}
 {
   const lineArtPreset = FILTER_EFFECT_PRESETS.find((p) => p.name === 'Line Art');
   const doodlePreset = FILTER_EFFECT_PRESETS.find((p) => p.name === 'Doodle');
@@ -212,12 +277,14 @@ check('isPixelEffectPreset names the two and only the two', isPixelEffectPreset(
     lineDetail: 70,
     lineStrength: 80,
     knockoutWhite: true,
+    lineInkColor: '#5c4033',
   });
   check(
     'the line parameters are not picture contents — a swap leaves them with the frame, like a tone field',
     !('lineDetail' in contents) &&
       !('lineStrength' in contents) &&
       !('knockoutWhite' in contents) &&
+      !('lineInkColor' in contents) &&
       !('brightness' in contents) &&
       contents.src === 'data:image/png;base64,AAAA'
   );
@@ -279,20 +346,34 @@ check(
     !/el\.src\s*=[^=]/.test(exporter)
 );
 check(
-  'the drawer offers the three parameters only while the preset is a pixel one',
+  'both surfaces pass the element ink colour to the engine — page and sheet tint alike',
+  /inkColor: element\.lineInkColor/.test(screen) && /inkColor: el\.lineInkColor/.test(exporter)
+);
+check(
+  'the drawer offers the parameters only while the preset is a pixel one',
   /isPixelEffectPreset\(image\.effectPreset\) &&/.test(drawer) &&
     /aria-label=\{control\.label\}/.test(drawer) &&
-    /knockoutWhite: !image\.knockoutWhite/.test(drawer)
+    /knockoutWhite: !image\.knockoutWhite/.test(drawer) &&
+    /aria-label=\{`Ink \$\{swatch\.name\}`\}/.test(drawer)
 );
 {
   const card = drawer.slice(drawer.indexOf('Line & ink'), drawer.indexOf('<Card title="Image source">'));
   check(
-    'the Line & ink card writes only its own three fields — never a new src',
+    'the Line & ink card writes only its own fields — never a new src',
     card.includes('lineDetail') &&
       card.includes('lineStrength') &&
       card.includes('knockoutWhite') &&
+      card.includes('lineInkColor') &&
       !/patch\(\{[^}]*src:/.test(card) &&
       !/src:\s*(stylized|paint)/.test(card)
+  );
+  check(
+    'chalk ink knocks the paper out in the same committed patch — white on white is not a look',
+    /lineInkColor: swatch\.hex, knockoutWhite: true/.test(card)
+  );
+  check(
+    'a swatch or the colour picker writes straight through patch — one commit, one undo',
+    /onClick=\{\(\) =>\s*patch\(/.test(card) && /patch\(\{ lineInkColor: event\.target\.value \}\)/.test(card)
   );
   check(
     'its sliders drag through the same one-gesture-one-undo path as the tone sliders',
@@ -305,7 +386,8 @@ check(
   'the swap gate proves the parameters are preserved with the frame',
   /lineDetail: el\.lineDetail/.test(swapGate) &&
     /lineStrength: el\.lineStrength/.test(swapGate) &&
-    /knockoutWhite: el\.knockoutWhite/.test(swapGate)
+    /knockoutWhite: el\.knockoutWhite/.test(swapGate) &&
+    /lineInkColor: el\.lineInkColor/.test(swapGate)
 );
 check(
   'the engine file exists in the tree the renderers import from',

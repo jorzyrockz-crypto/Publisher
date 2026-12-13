@@ -31,8 +31,10 @@ export interface StylizeOptions {
   lineDetail: number;
   /** 0–100. Drives the ink curve: high strength = darker lines, whiter paper. */
   lineStrength: number;
-  /** Knock the paper out — near-white becomes transparent alpha, ink becomes opaque black. */
+  /** Knock the paper out — near-white becomes transparent alpha, ink becomes the ink colour. */
   knockoutWhite: boolean;
+  /** Ink tint of the drawn lines: `#rgb` or `#rrggbb`. Unset means black. */
+  inkColor?: string;
   /** Longest edge of the derived bitmap. The preview and the export use different caps. */
   maxSide: number;
 }
@@ -147,6 +149,27 @@ function sampleBilinear(a: Float32Array, width: number, height: number, x: numbe
   return top + (bottom - top) * fy;
 }
 
+/* ── the ink colour ─────────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * `#rgb` or `#rrggbb` to channels — with black as the answer to anything else. A colour picker can
+ * hand the pass a value this file has never seen, and a bad value must never break a picture.
+ */
+function parseHexInk(hex: string | undefined): [number, number, number] {
+  if (typeof hex !== 'string') return [0, 0, 0];
+  const body = hex.trim().replace(/^#/, '');
+  const full = body.length === 3 ? body.replace(/./g, (char) => char + char) : body;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return [0, 0, 0];
+  const value = parseInt(full, 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+/** Canonical `#rrggbb`: `#abc`, `#ABC` and `#aabbcc` are one look — and one cache entry. */
+function normalizeInkColor(hex: string | undefined): string {
+  const [r, g, b] = parseHexInk(hex);
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
+}
+
 /* ── the pass itself ───────────────────────────────────────────────────────────────────────────── */
 
 export interface StylizeParams {
@@ -154,6 +177,8 @@ export interface StylizeParams {
   lineDetail: number;
   lineStrength: number;
   knockoutWhite: boolean;
+  /** Ink tint of the drawn lines: `#rgb` or `#rrggbb`. Unset means black. */
+  inkColor?: string;
 }
 
 /**
@@ -167,8 +192,9 @@ export interface StylizeParams {
  *      to white and leaves only the edges standing;
  *   4. a smooth ink curve driven by `lineStrength`, so the paper pushes cleanly to 255 and the edges
  *      darken crisply instead of stepping;
- *   5. with `knockoutWhite`, the ink is written as black with alpha `(255 - ink) / 255` — the paper
- *      becomes a hole and the drawing can sit straight on a coloured frame.
+ *   5. with `knockoutWhite`, the ink is written in the ink colour with alpha `(255 - ink) / 255` —
+ *      the paper becomes a hole and the drawing can sit straight on a coloured frame; without it,
+ *      each pixel blends from ink colour (a black stroke) to white paper.
  *
  * The doodle is the same pass with a pen in it: a slow noise lifts and drops the paper's own grey
  * (uneven line weight) and the blur is sampled a couple of pixels off the grid (the line wanders),
@@ -215,6 +241,7 @@ export function stylizePixels(
 
   const wander = doodle ? 2.6 : 0;
   const wanderCell = Math.max(5, Math.round(Math.min(width, height) / 24));
+  const [inkR, inkG, inkB] = parseHexInk(params.inkColor);
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -229,16 +256,19 @@ export function stylizePixels(
       const ink = Math.round(255 * smoothstep(lo, hi, dodge / 255));
       const p = i * 4;
       if (params.knockoutWhite) {
-        // Ink, not paper: black where the line is, transparent where the page was. Source alpha is
-        // kept as a ceiling, so a picture that already had a hole in it does not gain ink in it.
-        data[p] = 0;
-        data[p + 1] = 0;
-        data[p + 2] = 0;
+        // Ink, not paper: the ink colour where the line is, transparent where the page was. Source
+        // alpha is kept as a ceiling, so a picture that already had a hole in it does not gain ink.
+        data[p] = inkR;
+        data[p + 1] = inkG;
+        data[p + 2] = inkB;
         data[p + 3] = Math.round(alpha[i] * ((255 - ink) / 255));
       } else {
-        data[p] = ink;
-        data[p + 1] = ink;
-        data[p + 2] = ink;
+        // Blend from ink to paper: a black stroke lands on the ink colour, blank paper stays
+        // #ffffff. With black ink this is the flat grey the pass always wrote.
+        const t = ink / 255;
+        data[p] = Math.round(inkR + (255 - inkR) * t);
+        data[p + 1] = Math.round(inkG + (255 - inkG) * t);
+        data[p + 2] = Math.round(inkB + (255 - inkB) * t);
         data[p + 3] = alpha[i];
       }
     }
@@ -290,8 +320,12 @@ interface CacheEntry {
 const MAX_CACHE_PIXELS = 12_000_000;
 const cache = new Map<string, CacheEntry>();
 
-const cacheKey = (src: string, opts: StylizeOptions): string =>
-  `${opts.preset}|${opts.lineDetail}|${opts.lineStrength}|${opts.knockoutWhite ? 1 : 0}|${opts.maxSide}|${src}`;
+/**
+ * The cache key for one derivation: preset, parameters, ink colour (canonical), target size and
+ * source. Exported so the gate can prove two inks are two entries without a canvas to draw on.
+ */
+export const stylizeCacheKey = (src: string, opts: StylizeOptions): string =>
+  `${opts.preset}|${opts.lineDetail}|${opts.lineStrength}|${opts.knockoutWhite ? 1 : 0}|${normalizeInkColor(opts.inkColor)}|${opts.maxSide}|${src}`;
 
 function cachePut(key: string, entry: CacheEntry): void {
   cache.delete(key);
@@ -346,7 +380,7 @@ export async function getStylizedCanvas(
   opts: StylizeOptions
 ): Promise<HTMLCanvasElement | null> {
   if (!src) return null;
-  const key = cacheKey(src, opts);
+  const key = stylizeCacheKey(src, opts);
   const hit = cacheGet(key);
   if (hit) return hit.canvas;
   const img = await loadImage(src);
@@ -366,7 +400,7 @@ export async function getStylizedDataUrl(
   opts: StylizeOptions
 ): Promise<string | null> {
   if (!src) return null;
-  const key = cacheKey(src, opts);
+  const key = stylizeCacheKey(src, opts);
   const canvas = await getStylizedCanvas(src, opts);
   if (!canvas) return null;
   const entry = cacheGet(key);

@@ -74,6 +74,11 @@ const BASE_TONES: Pick<
  */
 export const LINE_DETAIL_DEFAULT = 50;
 export const LINE_STRENGTH_DEFAULT = 50;
+/**
+ * The ink tint of the pixel line pass. Lives beside the other line defaults — the catalogue owns
+ * them all, and `lineArtFilter` still imports nothing from anywhere.
+ */
+export const LINE_INK_COLOR_DEFAULT = '#000000';
 
 export const FILTER_EFFECT_PRESETS: FilterEffectDefinition[] = [
   { name: 'Original', vals: { ...BASE_TONES, effectPreset: 'none' } },
