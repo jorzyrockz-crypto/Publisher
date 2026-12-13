@@ -3,6 +3,7 @@ import { usePublisher } from '../../context/PublisherContext';
 import { saveProjectToFile } from '../../utils/imageExport';
 import { openShortcutsModal } from '../../utils/uiEvents';
 import { exportToPdf } from '../../utils/pdfExport';
+import { IMPORT_LABEL } from '../../utils/pubConverter';
 import { StudioPressLogo } from '../common/StudioPressLogo';
 import {
   Save, Undo2, Redo2, FileDown, Search, FileText, Command,
@@ -77,7 +78,9 @@ export const TopBar: React.FC = () => {
       ['qr', 'Insert QR Code', 'Insert', 'barcode'],
       // A file is an Insert in the sense people mean — "put this drawing on my page" — and the palette's search is
       // where a teacher who has never used the File menu will look for it.
-      ['import-file', 'Import SVG, PDF or .pub', 'Insert', 'svg pdf pub publisher import file drawing vector convert'],
+      // The label follows the build's capability: a palette that offers `.pub` in a build with no converter is the
+      // same broken promise the picker used to make, one screen earlier.
+      ['import-file', IMPORT_LABEL, 'Insert', 'svg pdf pub publisher import file drawing vector convert'],
       ['page-number', 'Insert Page Number', 'Insert', 'pagination'],
       ['brand', 'Brand Studio', 'Design', 'palette color colour fonts identity'],
       ['edit', 'Page Setup & Margins', 'Design', 'size orientation margin ruler guide grid'],

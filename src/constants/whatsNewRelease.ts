@@ -625,9 +625,9 @@ const GROUPS_2026_12_7_PUB: WhatsNewGroup = {
     },
     {
       icon: 'fit',
-      title: 'If this install has no converter, it says so',
+      title: 'An install without the converter does not offer it',
       detail:
-        'Publisher’s format is closed, so the file becomes a PDF first, through a converter your install can switch on. With none you get one straight sentence, not a spinner, and the answer that always works: save it as PDF from Publisher and import that.',
+        'Publisher’s format is closed, so the file becomes a PDF first, through a converter your install can switch on. Where there is none, the picker offers SVG and PDF only — no format is listed that cannot be taken, and a .pub typed in by hand still gets one straight sentence plus the answer that always works: save it as PDF from Publisher and import that.',
     },
   ],
 };

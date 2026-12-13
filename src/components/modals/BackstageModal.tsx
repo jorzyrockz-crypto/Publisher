@@ -1,6 +1,7 @@
 ﻿import React, { useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { ImportFileButton } from '../workspace/ImportFileButton';
+import { IMPORT_LABEL } from '../../utils/pubConverter';
 import confetti from 'canvas-confetti';
 import { Page } from '../../types/publisher';
 import { StudioPressLogo } from '../common/StudioPressLogo';
@@ -261,7 +262,9 @@ export const BackstageModal: React.FC = () => {
             <div className="bg-white p-6 rounded-2xl border border-[#e5e9ee] shadow-sm space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="font-bold text-sm text-slate-800">Import a file</h3>
-                <span className="text-[11px] text-slate-400">SVG, PDF, and Publisher .pub</span>
+                <span className="text-[11px] text-slate-400">
+                  {IMPORT_LABEL.replace(/^Import /, '')}
+                </span>
               </div>
               <ImportFileButton />
             </div>

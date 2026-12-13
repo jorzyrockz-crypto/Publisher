@@ -33,6 +33,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build
+        # `VITE_` variables are baked in at build time, so the converter has to be named *here* or the deployed app
+        # has no idea one exists — which is exactly what happened: the picker offered .pub and the answer was "this
+        # build has no .pub converter configured". The repository variable is optional on purpose: unset, the build is
+        # an SVG/PDF importer and says so, instead of advertising a format it cannot take.
+        env:
+          VITE_PUB_CONVERTER_URL: ${{ vars.VITE_PUB_CONVERTER_URL }}
         run: npm run build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
