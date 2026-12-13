@@ -161,7 +161,7 @@ for (const spec of specs) {
 
 /* 7. the school's own tarpapels: the same four rules, applied to the whole category
  *
- * These are the eleven posters a Philippine school actually hangs — five banner-scale designs and six
+ * These are the ten posters a Philippine school actually hangs — four banner-scale designs and six
  * notice-board occasions. Every one is drawn at assembled size, so the grid, the
  * seam and the shipped-file rules above apply to them unchanged. What is added here is the failure the
  * old four had: a "photo slot" whose `src` is an empty string, which paints a grey rectangle and
