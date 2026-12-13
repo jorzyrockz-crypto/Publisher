@@ -10,7 +10,8 @@ import { normalizeTemplateImageFrames } from '../utils/templateImageFrames';
 import { inferFontRole } from '../utils/fontCustomization';
 import { WORDART_POSTER_TEMPLATES } from './posterWordArtTemplates';
 import { CHAMPS_READING_TEMPLATES } from './champsReadingTemplates';
-import { CHAMPS_TARPAPEL_TEMPLATES } from './champsTarpapel';
+import { CHAMPS_TARPAPEL_TEMPLATES, tarpapelToProject } from './champsTarpapel';
+import { SCHOOL_TARPAPEL_TEMPLATES } from './schoolTarpapelTemplates';
 import { SLIDESHOW_TEMPLATES } from './slideshowTemplates';
 import { GAD_PAMPHLET_TEMPLATES } from './gadPamphletTemplates';
 import { THEME_STARTER_TEMPLATES } from './themeStarterTemplates';
@@ -70,6 +71,15 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   ...PROGRAM_AND_TARPAPEL_TEMPLATES,
   ...CHAMPS_READING_TEMPLATES,
   ...CHAMPS_TARPAPEL_TEMPLATES,
+  ...SCHOOL_TARPAPEL_TEMPLATES.map((spec) => ({
+    id: spec.id,
+    name: spec.name,
+    description: spec.description,
+    category: 'Tarpapel' as const,
+    thumbnailColor: spec.thumbnailColor,
+    thumbnailGradient: spec.thumbnailGradient,
+    project: tarpapelToProject(spec),
+  })),
   ...WORDART_POSTER_TEMPLATES,
   ...GAD_PAMPHLET_TEMPLATES,
   ...COLLAGE_AND_WEB_TEMPLATES,

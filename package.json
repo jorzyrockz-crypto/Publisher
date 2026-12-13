@@ -13,7 +13,7 @@
     "assets:identity": "node scripts/build-identity.mjs",
     "check:identity": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-identity.mjs",
     "lint": "oxlint",
-    "check:tarpapel": "node --experimental-strip-types --no-warnings scripts/check-tarpapel.mjs",
+    "check:tarpapel": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-tarpapel.mjs",
     "check:pdf": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-pdf-units.mjs",
     "check:document-color-mode": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-document-color-mode.mjs",
     "check:icc-profiles": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-icc-profiles.mjs",

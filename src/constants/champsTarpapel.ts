@@ -100,6 +100,9 @@ const LOCAL_ART: Record<string, string> = {
 };
 
 const resolveAsset = (assetId: string): string | null => {
+  /* A public path used as-is: how the school-program tarpapels point at their own pack without
+   * adding two hundred alias rows to this table. */
+  if (assetId.startsWith('./')) return assetId;
   const local = LOCAL_ART[assetId];
   if (local) return local;
   const alias = ASSET_ALIASES[assetId];
