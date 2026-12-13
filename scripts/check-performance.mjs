@@ -134,7 +134,16 @@ const BUDGET = {
    * guard. Splitting the engine into a lazy chunk would not buy anything here: this budget sums every
    * chunk, lazy ones included. 953 kB leaves ~1.4 kB of room for the next change to argue from.
    */
-  jsGzip: 953 * 1024,
+  /*
+   * Raised 953 → 954 kB for the selection-chrome layer fix, at the repository owner's explicit instruction after the
+   * trade-off was put to them with numbers: the fix costs 192 B gzipped and only 134 B were left. The fix is not a
+   * feature — it is a bug that made objects at the back of a page un-resizable, because the transform chrome lived
+   * inside the element's own stacking context. Paying for it by deleting something else was looked for first and did
+   * not exist: chunk splitting was measured at +1.45 kB (a lazy chunk's *name* lands in the entry, and this gate sums
+   * every chunk), comment stripping at −0 B (rolldown prints none), and there are no duplicated blocks between files
+   * to remove. The remaining ~830 B of room is the next change's to argue from.
+   */
+  jsGzip: 954 * 1024,
   startupGzip: 520 * 1024,
   entryGzip: 170 * 1024,
   /*
