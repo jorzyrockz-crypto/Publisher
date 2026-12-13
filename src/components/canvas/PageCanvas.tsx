@@ -1000,14 +1000,17 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     const picked = displayedElements.find((el) => el.id === selectedElementIds[0]);
     if (!picked || picked.locked || picked.visible === false) return null;
     if (hiddenBackdropIds.has(picked.id)) return null;
-    const previewed = dragPreview && dragPreview.ids.includes(picked.id) ? dragPreview : null;
-    return {
-      ...picked,
-      id: picked.id,
-      rotation: picked.rotation,
-      x: picked.x + (previewed ? previewed.dx : 0),
-      y: picked.y + (previewed ? previewed.dy : 0),
-    };
+    /*
+     * The element's own geometry, and nothing added to it.
+     *
+     * A move paints a `translate3d` preview and leaves the document alone until the drop — and this used to add the
+     * preview's delta to the box as well, on the reasoning that the chrome had to follow the drag. It does have to
+     * follow, but `picked` is `targetPage.elements`: *that* is what the preview sits on top of, and the delta is
+     * already in the transform, not in this state. Adding it here moved the chrome by the drag and then moved it by
+     * the drag again when the numbers landed, so a selected layer slid out from under its own handles — which is what
+     * "it drags the whole element above it" looked like from the other side.
+     */
+    return { ...picked };
   })();
 
   /**

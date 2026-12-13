@@ -337,7 +337,7 @@ check(
   moved ? JSON.stringify(moved[1]) : 'nothing written'
 );
 
-/* ── the chrome follows the object while it is dragged ──────────────────────────────────────── */
+/* ── the chrome must not double-count a drag ─────────────────────────────────────────────────── */
 
 writes = [];
 const follow = chromeOf('back-shape')?.querySelector('.cursor-move');
@@ -345,16 +345,22 @@ follow?.dispatchEvent(new win.MouseEvent('mousedown', { bubbles: true, cancelabl
 win.dispatchEvent(new win.MouseEvent('mousemove', { bubbles: true, clientX: 170, clientY: 140 }));
 await settle(90);
 const during = chromeOf('back-shape');
+/*
+ * The box is painted as moving by a `translate3d` preview; its *document* position does not change until the drop,
+ * and neither does the chrome. They have to stay the same number, because the chrome is positioned in the same
+ * coordinates as the box it surrounds — and adding the preview's delta to it (which is what this used to do) put the
+ * handles a preview-delta away from the corners they mark. `check-selection-drag-layer` drives the same gesture with
+ * the document written underneath and holds the two together frame by frame.
+ */
 check(
-  'the chrome moves with the box, so the handles stay on the corners',
-  parseFloat(during?.style.left ?? '0') !== BACK.x || parseFloat(during?.style.top ?? '0') !== BACK.y,
-  `${during?.style.left},${during?.style.top} vs ${BACK.x},${BACK.y}`
+  'the chrome stays on the box it surrounds, which the preview moves only in paint',
+  parseFloat(during?.style.left ?? '0') === BACK.x && parseFloat(during?.style.top ?? '0') === BACK.y,
+  `chrome ${during?.style.left},${during?.style.top} vs box ${BACK.x},${BACK.y}`
 );
 check(
-  '…by the same amount, not twice',
-  Math.abs(parseFloat(during?.style.left ?? '0') - (BACK.x + 50)) <= 1 &&
-    Math.abs(parseFloat(during?.style.top ?? '0') - (BACK.y + 20)) <= 1,
-  `${during?.style.left},${during?.style.top}`
+  '…and the box really is painted as moving',
+  /translate3d\(/.test(boxOf('back-shape')?.style.transform ?? ''),
+  boxOf('back-shape')?.style.transform
 );
 win.dispatchEvent(new win.MouseEvent('mouseup', { bubbles: true }));
 
