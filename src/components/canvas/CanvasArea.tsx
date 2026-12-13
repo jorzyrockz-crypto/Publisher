@@ -19,7 +19,7 @@ import { liveUiScale } from '../../utils/uiScale';
 import { pxPerInchFor } from '../../utils/printSize';
 import { computeTarpapelSheetGeometry } from '../../utils/printUtils';
 import type { SheetRuler } from './Ruler';
-import { REVEAL_ELEMENT_EVENT, revealScrollOffset, revealTargetOf, revealZoom } from '../../utils/revealElement';
+import { REVEAL_ELEMENT_EVENT, REVEAL_MAX_ZOOM, revealScrollOffset, revealTargetOf, revealZoom } from '../../utils/revealElement';
 
 /** How long the canvas takes to settle the paper beside an open panel. Matches the panel's own fade. */
 const PANEL_FIT_MS = 160;
@@ -988,7 +988,7 @@ export const CanvasArea: React.FC = () => {
       { width: first.width, height: first.height },
       { width: usable.right - usable.left, height: usable.bottom - usable.top },
       currentZoom(),
-      MAX_ZOOM
+      REVEAL_MAX_ZOOM
     );
 
     if (Math.abs(targetZoom - currentZoom()) < 0.001) {

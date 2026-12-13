@@ -49,12 +49,18 @@ export function revealScrollOffset(
 }
 
 /**
- * The zoom to reveal at: enough to see the object properly, never so much that a small element fills the screen.
+ * The zoom to reveal at: enough to see the object properly, and no more than that.
  *
- * Zooming to fit *the object* is the obvious rule and the wrong one: a 24 px dot would be magnified until it is the
- * whole canvas, which tells you nothing about where it sits on the page. So the object is framed, but the view is not
- * allowed past `maxZoom` — and if it is already comfortable at the current zoom, the canvas does not zoom at all, only
- * scrolls. Moving the page under someone who did not ask for it to change scale is the ruder half of a jump.
+ * `maxZoom` is deliberately *not* the canvas's `MAX_ZOOM` (3, i.e. 300 %). Revealing is a convenience — you asked
+ * which layer this is, not to be taken to 300 % of it — and a shape a few dozen pixels across asks for the full 300 %
+ * under a fit rule, which is disorienting and instantly has to be undone. So the cap is the largest zoom at which
+ * ordinary work is comfortable, and zooming in is only ever used to make a small object workable, never to magnify it.
+ *
+ * The object must also not be *shrunk*: if it is already comfortable at the current zoom, the canvas scrolls and
+ * leaves the scale alone. Moving the page under someone who did not ask for it to change scale is the ruder half of a
+ * jump.
+ *
+ * Padding is in the same units as `usable` (screen pixels), and leaves room for the chrome and the gutters.
  */
 export function revealZoom(
   elementSize: { width: number; height: number },
@@ -66,7 +72,15 @@ export function revealZoom(
   const fitX = (usable.width - padding) / Math.max(elementSize.width, 1);
   const fitY = (usable.height - padding) / Math.max(elementSize.height, 1);
   const fit = Math.min(fitX, fitY);
-  // Only ever zoom *in* towards a comfortable size, never out: zooming away from what you just asked to see is worse
-  // than leaving the scale alone. `maxZoom` keeps a small object from filling the canvas.
   return Math.max(Math.min(fit, maxZoom), currentZoom);
 }
+
+/**
+ * The most zoom a reveal will ever choose, as opposed to how far the canvas *can* zoom.
+ *
+ * 1.75 — "around 175 %" — is the readout the owner of this app asked for after seeing a reveal hit 300 % on a small
+ * shape. It is high enough that a 60 px object is genuinely workable and low enough that the page around it never
+ * disappears: at 175 % you can still see where the thing sits on the sheet, which is the question the reveal exists
+ * to answer.
+ */
+export const REVEAL_MAX_ZOOM = 1.75;
