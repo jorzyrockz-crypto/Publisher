@@ -177,3 +177,81 @@ what a poster is.
 - `champs-tarpapel-3x2` and `champs-tarpapel-tree` still score C and B for pre-existing reasons
   (off-page art, low-contrast type) recorded in §2. They are outside the `Tarpapel` category and out
   of this scope; the same gate now reports them if they regress.
+
+# 8. The design skill, and what it changes
+
+`docs/skills/tarpapel-design-skill.md` landed after the ten posters were built, and it contradicts one
+assumption the whole set was drawn on. The seam rule in §1 of this plan — *no word crosses a glue
+strip* — produced two patterns the skill bans by name: the **Left-Column Prison** on every 2×2 (words
+squeezed into a 0.488 column, pictures stacked in the other) and **giant dead voids over the row
+seam** on the 3×2s (READING / CORNER, RECOGNITION / DAY, split to dodge the cut). The skill's ruling is
+the one a printer would give: a tarpapel is one wall seen from four metres, so the hierarchy runs down
+the middle of the sheet and crosses the seams **on cards** — the two halves of a card are glued
+together and cannot drift. Bare type still never straddles the glue, and `check:tarpapel` keeps that
+rule, now with the card exception the skill authorises.
+
+## 8.1 The asset audit (step 1)
+
+Two hazards, measured over all 383 bitmaps in the five pack folders:
+
+- **Baked-in checkerboards — 6 assets.** Opaque white and opaque dark-grey squares, 14–30 px, on 55–141
+  rows. The three Nutrition Month food plates are the costly ones (a plate of rice is exactly what a
+  canteen poster wants); the GAD heart badge's grid is inside its ribbon V, the garden-harvest badge's
+  inside its rosette, and the storybook charm bracelet's inside its locket.
+- **White-box frames — 21 assets.** Frames, corners and borders whose centre is flat opaque white
+  (61–100 % of the middle). Legitimate as a full-bleed container; a white rectangle the moment they are
+  placed as a stamp.
+
+The generated manifest is `src/constants/tarpapelAssetHazards.ts` (`npm run assets:tarpapel-hazards`);
+the detector is in `scripts/tarpapel-asset-manifest.mjs` and the note on every entry carries the
+numbers that decided it.
+
+Finding the checkerboards took eight discarded heuristics. Grey-and-white fractions, flip counts,
+two-dominant-spikes, run-length modes, hue/saturation gates and long-run tests all flagged snow, cream
+paper and soft die-cut edges — *and* missed the plates, whose grey is level 84, far below any "light
+grey" floor. The rule that works is **alternation with a stable period**: a row that crosses the same
+two flat neutrals at least seven times, in runs that are all 4–64 px and within 30 % of their median,
+allowing single anti-aliased pixels between squares. Nothing else in the packs alternates on a fixed
+grid.
+
+## 8.2 The gate (step 2)
+
+`npm run check:tarpapel-templates` turns the skill's pre-flight checklist into assertions — bounds,
+card padding, title lockup gap, the 2×2 centred hero, muddy overlays, the 3×2 footer, asset hazards and
+theme matching — and it runs inside `npm run check`. `AGENTS.md` now carries the rule that any future
+tarpapel work reads the skill first.
+
+The gate names the eight posters still to migrate in `PENDING_MIGRATION`; their findings print as
+warnings. Removing an id from that set is the definition of "this template is done", and the two pilots
+below are already out of it.
+
+## 8.3 The two pilots (step 3)
+
+- **Buwan ng Wika (3×2).** The translucent maroon plate is gone; in its place a solid cream signboard
+  hung on the gate, carrying WIKA / AT KULTURA / PAMBANSANG BUWAN NG WIKA as one tight lockup at 290 /
+  95 / 17 pt. The clipped top wreath and the empty white floral box are gone; banderitas bunting now
+  hangs on the sign's own corners. The floating gold medal is gone, replaced by the pack's sun medallion
+  and sampaguita rosette, both grounded on the tarmac in the outer thirds. The footer keeps its
+  three blanks, raised to 17 pt with the fields inset inside the bar.
+- **Nutrition Month (2×2).** The left column is gone: NUTRITION / MONTH is a centred lockup on a cream
+  card across 80 % of the width, the theme line is a green ribbon spanning the sheet, and the healthy
+  plate is the focal subject centred on the row seam with the fruit basket and watering can beside it.
+  The baked checkerboard bowl, the clamped fruit border and the gold star medal are gone; the baked
+  garden-harvest rosette was dropped too. The footer is a two-line green bar.
+
+Both now pass every rule in the skill; the remaining eight keep their current design until their turn.
+
+## 8.4 One change outside the posters
+
+`scoreLayout`'s hierarchy metric capped the headline at 3.2× the next text size, which is right for an
+A4 page and wrong for a banner: the skill asks a 3×2 hero to be *at least* 3× its supporting type, and
+after the redesign WIKA at 320 pt sits over a 17 pt kicker. A correct poster was scoring 0.00 on
+hierarchy — the same as a poster with no hierarchy at all. The ceiling now scales with the page's long
+edge (3.2× at A4, ~13× at 871 mm), so a page is still judged as a page. Buwan ng Wika went from a
+`B 76` to an `A 92` and Nutrition Month from `B 78` to `A 94`; the eight unmigrated posters moved by at
+most four points and none changed grade.
+
+`check-margins` also stopped testing WordArt against its own box height. A word-art box is a handle,
+not a frame — the renderer gives it `overflow: visible` — so a 397 px box holding 560 pt glyphs is a
+correct poster, not a clipped line. The width test stays, because a line wider than its box really is
+broken into chunks by the wrapper.

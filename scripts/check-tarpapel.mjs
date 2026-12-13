@@ -209,6 +209,23 @@ for (const spec of SCHOOL_TARPAPEL_TEMPLATES) {
       .map(([a, b]) => ['y', Math.max(0, a - SLACK), Math.min(1, b + SLACK)]),
   ];
   const elements = tarpapelCanvasElements(spec);
+
+  /*
+   * A word may cross a seam when a solid card crosses it too. The skill draws the line there: type
+   * never straddles the glue bare, because the overlap creeps and the word tears on the wall — but a
+   * backing card is a deliberate answer to the same problem, and it is what the banner actually does
+   * (the title lockup spans the 3×2 join on purpose, so the two halves cannot drift apart).
+   */
+  const cards = elements.filter((el) => el.type === 'shape' && el.fillColor && el.width > 0);
+  const backed = (el) =>
+    cards.some(
+      (card) =>
+        el.x >= card.x + 8 &&
+        el.y >= card.y + 8 &&
+        el.x + el.width <= card.x + card.width - 8 &&
+        el.y + el.height <= card.y + card.height - 8
+    );
+
   let offPage = 0;
   let empty = 0;
   let missing = 0;
@@ -227,6 +244,8 @@ for (const spec of SCHOOL_TARPAPEL_TEMPLATES) {
       else if (!el.src.startsWith('data:') && !existsSync(`${ROOT}public/${el.src.replace(/^\.\//, '')}`)) missing += 1;
     }
     if (el.type !== 'text' && el.type !== 'wordart') continue;
+    /* Bare type never crosses a seam; type on a card is the seam's own cover. */
+    if (backed(el)) continue;
     for (const [axis, b0, b1] of bands) {
       const lo = axis === 'x' ? x0 : y0;
       const hi = axis === 'x' ? x1 : y1;
