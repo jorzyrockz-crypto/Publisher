@@ -339,3 +339,67 @@ repo does not depend on, so it is not committed; `check:home` covers everything 
   My Projects shows only what is open — no error, because there is nothing the user can do about it.
 - Home is in the initial bundle on purpose: it is the landing screen, so lazy-loading it would put a
   spinner where the app should already be.
+
+---
+
+## The template order, audited
+
+**Status:** shipped. `npm run check:home` holds it.
+
+The gallery's order *is* Home's front page: Home prints thirteen cards and then "Browse all 99". So whatever leads
+the catalogue is the first thing a teacher is shown, and before this audit that was the order the designs happened
+to be written in — a corporate trifold brochure, a tech summit flyer, an executive business card, a bistro menu, a
+gala invitation and a Neon Cyber Product Launch. Six of the first twelve cards had nothing to do with a school.
+
+### The audit
+
+Ninety-nine templates, twenty-four categories. Classified by *how often a school needs it and how hard the deadline
+is*, not by how good the artwork is — the artwork was never the problem.
+
+| Always needed, every term | Why | Templates |
+|---|---|---|
+| **Certificates** | one per quarter, per section; plus the DepEd award set | 23 |
+| **Programs** | recognition, graduation, seminars | 3 |
+| **Tarpapel** | the gate, the stage, the corridor | 4 |
+| **Reading corner** | signage, passports, circulation, word walls | 7 |
+| **Posters & flyers** | campus announcements | 12 |
+| **Reports & covers** | the narrative report at the end of every term | 2 |
+| **Newsletters** | to parents | 4 |
+
+| Needed, but occasionally | Why | Templates |
+|---|---|---|
+| Collages | photo recaps, project reports | 6 |
+| Cards & invitations | thank-yous, announcements | 5 |
+| Calendars | desk planners, photo calendars | 2 |
+| Social media | the school's page | 11 |
+
+| Rarely a school, still reachable | Templates |
+|---|---|
+| Presentations, brochures, menus, resumes, business cards, web & branding | 19 |
+
+Nothing was deleted. Every one of the 99 is still in the gallery, under its own chip.
+
+### What changed
+
+1. **The catalogue's assembly order** (`TEMPLATE_DEFINITIONS`). The themed spreads now lead — certificates, programs
+   and tarpapel, reading corner, posters, GAD — and the thirty-two designs written inline in `templates.ts` follow
+   them. The theme-linked starters stay last as one block.
+2. **The filter bar** (`TEMPLATE_GROUPS`). Same set of eighteen, ordered school work first.
+3. **Home's thirteen cards** (`featuredTemplates`). The catalogue's head is twenty-three certificates; printed
+   straight through, the first screen is a wall of them. The taste is now spread two-per-category, so every kind of
+   school work is on the first screen and the rest is one press away.
+
+### Why the order is data and not a sort
+
+The first attempt sorted at runtime — a group ranking, a per-category lead list, a featured-weight table. It worked
+and it cost **~700 B of gzipped JS**, against a ceiling with 103 B spare. Reordering the data instead costs **nothing**:
+the same strings in a different order compress to almost the same bytes, while *code that reorders them* has to be
+shipped and executed.
+
+It also caught an old bug worth keeping: `filterTemplates` matched chips on `g.label`, and once most labels became
+derived the match silently failed and "Presentations" returned all fifty landscape templates instead of four.
+
+### What is not measured
+
+There is no browser here. The order, the counts, the chips and the spread are asserted in `check:home`; whether a
+teacher recognises "Tarpapel Posters" as the thing on their gate is a judgement to make with eyes on it.

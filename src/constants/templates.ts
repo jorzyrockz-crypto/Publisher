@@ -10,7 +10,8 @@ import { normalizeTemplateImageFrames } from '../utils/templateImageFrames';
 import { inferFontRole } from '../utils/fontCustomization';
 import { WORDART_POSTER_TEMPLATES } from './posterWordArtTemplates';
 import { CHAMPS_READING_TEMPLATES } from './champsReadingTemplates';
-import { CHAMPS_TARPAPEL_TEMPLATES } from './champsTarpapel';
+import { CHAMPS_TARPAPEL_TEMPLATES, tarpapelToProject } from './champsTarpapel';
+import { SCHOOL_TARPAPEL_TEMPLATES } from './schoolTarpapelTemplates';
 import { SLIDESHOW_TEMPLATES } from './slideshowTemplates';
 import { GAD_PAMPHLET_TEMPLATES } from './gadPamphletTemplates';
 import { THEME_STARTER_TEMPLATES } from './themeStarterTemplates';
@@ -65,6 +66,25 @@ export interface TemplateDefinition {
 
 /** The authored templates, before the design pass. Exported for the design tests. */
 export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
+  /* School work leads: the head of this list is Home's front page. See `docs/home-screen.md`. */
+  ...CERTIFICATE_TEMPLATES,
+  ...PROGRAM_AND_TARPAPEL_TEMPLATES,
+  ...CHAMPS_READING_TEMPLATES,
+  ...CHAMPS_TARPAPEL_TEMPLATES,
+  ...SCHOOL_TARPAPEL_TEMPLATES.map((spec) => ({
+    id: spec.id,
+    name: spec.name,
+    description: spec.description,
+    category: 'Tarpapel' as const,
+    thumbnailColor: spec.thumbnailColor,
+    thumbnailGradient: spec.thumbnailGradient,
+    project: tarpapelToProject(spec),
+  })),
+  ...WORDART_POSTER_TEMPLATES,
+  ...GAD_PAMPHLET_TEMPLATES,
+  ...COLLAGE_AND_WEB_TEMPLATES,
+  ...SLIDESHOW_TEMPLATES,
+  ...THEME_STARTER_TEMPLATES,
   // 1. Trifold Brochure
   {
     id: 'trifold-business',
@@ -5001,20 +5021,6 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
     },
   },
 
-  ...COLLAGE_AND_WEB_TEMPLATES,
-  ...PROGRAM_AND_TARPAPEL_TEMPLATES,
-  ...CERTIFICATE_TEMPLATES,
-  ...WORDART_POSTER_TEMPLATES,
-  ...CHAMPS_READING_TEMPLATES,
-  ...CHAMPS_TARPAPEL_TEMPLATES,
-  ...SLIDESHOW_TEMPLATES,
-  ...GAD_PAMPHLET_TEMPLATES,
-  /**
-   * Last, so the paper they are drawn on is the first sheet the gallery sees is not the point — the point is
-   * grouping: the six theme-linked starters read as one block at the end of the catalogue, which is where a person
-   * looking for "the ones that change colour" will find them in a single scroll.
-   */
-  ...THEME_STARTER_TEMPLATES,
 ];
 
 /**
@@ -5041,6 +5047,27 @@ export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) =>
      * anything. `check:theme-templates` proves the geometry came through untouched.
      */
     project = tpl.project;
+  } else if (tpl.category === 'Tarpapel') {
+    /*
+     * A tarpapel is a precision layout, and the passes below are repair passes for sketches.
+     *
+     * `polishProject` pulls every shape inside the page's safe area — on a full-bleed 871 mm banner
+     * that means the hero card loses 175 px of width and 71 px of height, which silently turns a
+     * measured 24 px of inner padding into −24 px and breaks the lockup the spec was drawn around.
+     * `enhanceProject` grows type to fill unused box space for the same reason. Neither is a repair
+     * here: the geometry *is* the design, and `check:tarpapel-templates` measures it against
+     * `docs/skills/tarpapel-design-skill.md`. So the template ships as authored, with only the font
+     * role tagged — the same treatment a theme starter gets, and for the same reason.
+     */
+    project = {
+      ...tpl.project,
+      pages: tpl.project.pages.map((page) => ({
+        ...page,
+        elements: page.elements.map((el) =>
+          el.type === 'text' ? { ...el, fontRole: el.fontRole ?? inferFontRole(el) } : el
+        ),
+      })),
+    };
   } else if (tpl.category === 'Champs Reading' || tpl.category === 'Presentation') {
     project = {
       ...tpl.project,

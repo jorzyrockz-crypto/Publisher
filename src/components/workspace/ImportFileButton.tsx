@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { AlertCircle, Check, FileUp, Loader2 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
+import { IMPORT_ACCEPT, IMPORT_LABEL } from '../../utils/pubConverter';
 import {
-  IMPORT_ACCEPT,
   buildImportedPage,
   importKindOf,
   readImportFile,
@@ -44,9 +44,10 @@ const failureSentence = (error: unknown): string =>
  *
  * A `.pub` is the one file that needs a second step. Publisher's format cannot be read directly, so it is converted to
  * PDF by a service the operator configures and then handed to the same PDF importer — same pages, same editable-text
- * toggle, same single undo. With no service configured the button still opens, still lists `.pub`, and says in one
- * sentence what is missing and what to do instead; a file picker that silently refuses a file the menu offers is the
- * behaviour this avoids.
+ * toggle, same single undo. With no service configured the button does not offer the format at all: the accept list and
+ * the wording both come from `pubConverter.ts`, so an install that cannot convert never advertises that it can. A file
+ * picker that lists a format and then explains it is unavailable has moved the problem, not answered it — and several
+ * browsers grey out every format *not* in the list, so the unfixable entry made the working ones harder to reach.
  *
  * `variant` is the same control in two places: a full row in File ▸ Open (where somebody goes looking for it) and a
  * compact pill in the Insert command palette's result.
@@ -149,7 +150,7 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
           }
         >
           {busy ? <Loader2 size={14} className="animate-spin" /> : <FileUp size={14} />}
-          <span>Import SVG, PDF or .pub</span>
+          <span>{IMPORT_LABEL}</span>
         </button>
 
         <label className="flex items-center gap-1.5 text-[11px] text-ink-placeholder cursor-pointer select-none">
@@ -185,8 +186,10 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
       {variant === 'row' && (
         <p className="text-[10.5px] text-ink-faint leading-snug">
           An SVG becomes shapes, text and pictures you can edit. A PDF becomes a crisp page picture with editable text
-          over it; multi-page files arrive as pages of their own. A .pub converts to PDF first, so it lands the same
-          way. Either way, one Undo takes it all back.
+          over it; multi-page files arrive as pages of their own.
+          {IMPORT_ACCEPT.includes('.pub') &&
+            ' A .pub converts to PDF first, so it lands the same way.'}{' '}
+          Either way, one Undo takes it all back.
         </p>
       )}
     </div>

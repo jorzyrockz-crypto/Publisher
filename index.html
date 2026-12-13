@@ -17,14 +17,12 @@
       gallery tiles are set in each style's own typeface (see `buildWordArtCssRule`), and a tile
       that renders in the fallback font until you scroll past it is a tile that lies about the
       style. Weights are the ones the paint specs name, nothing more.
+      All of it is same-origin: the six display faces (Bungee, Lilita One, Bangers, Chewy, Pacifico,
+      Patrick Hand) used to arrive from Google Fonts, and a family the page fetches from a third
+      party is one the tarpapel gate and the offline preview silently substitute. The gate has to
+      measure the glyphs the renderer paints, so every face it can name ships here.
     -->
     <link rel="stylesheet" href="./fonts/fonts.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bangers&family=Bungee&family=Chewy&family=Lilita+One&family=Pacifico&family=Patrick+Hand&display=swap"
-    />
     <meta name="theme-color" content="#180C80" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />

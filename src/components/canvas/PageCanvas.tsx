@@ -3,6 +3,7 @@ import { usePublisher } from '../../context/PublisherContext';
 import { ElementRenderer } from './ElementRenderer';
 import { ContextMenu, type ContextMenuState, type MenuItem } from './CanvasContextMenu';
 import { SelectionBox } from './SelectionBox';
+import { SELECTION_Z } from '../../constants/canvasChrome';
 import { calculateSnap, snapThresholdFor, type EqualGap, type SnapEdge } from '../../utils/snapping';
 import { SmartGuides } from './SmartGuides';
 import { beginGuideGesture } from '../../utils/guideGesture';
@@ -52,6 +53,8 @@ import {
   Unlock,
   Wand2,
 } from 'lucide-react';
+import { PAPER_CANVAS } from '../../utils/paperCanvas';
+import { pickPressTarget } from '../../utils/hitTest';
 
 interface PageCanvasProps {
   page?: Page;
@@ -721,6 +724,75 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     setContextMenu({ x: clientX, y: clientY, elementId: element.id });
   };
 
+  /**
+   * A press inside an *already-selected* object belongs to that object, even when something covers it.
+   *
+   * The browser decides the target of a press purely front-to-back, so with a label sitting over a picture the
+   * picture can only be selected from the Layers panel — and once it is selected there, the very next press on it
+   * would be handed to the label again, which means the thing you just selected cannot be nudged or scaled without
+   * moving what covers it.
+   *
+   * So the page box owns the press decision. `pickPressTarget` computes the object the press should act on in paper
+   * space (see `utils/hitTest`): the frontmost *selected* object under the pointer, or the frontmost object when
+   * nothing selected is under it. A capture listener runs before the target's own `onMouseDown`, so when the answer
+   * is not the box the browser picked, this one is dispatched instead and the original press is cancelled — the two
+   * handlers never both run, and `handleElementMouseDown` keeps a single entry point.
+   *
+   * Kept as a native capture listener on purpose: it must be able to stop the *browser's* own target handler, which
+   * a synthetic pass over `selectedElementIds` rendered as React handlers could not do without the press also
+   * reaching the covering box.
+   */
+  const forwardPressToSelectedLayer = (native: MouseEvent) => {
+    if (!canvasRef.current || native.button !== 0) return;
+    if (!isActivePage && !isEditingMaster) return;
+    if (toolMode !== 'select' || targetPage.clipContent) return;
+    /* A press that landed on a resize handle, a chrome band or the page's own furniture is not about an object. */
+    const target = native.target as HTMLElement | null;
+    if (!target || target.closest('[data-element-chrome-for]')) return;
+    if (!target.closest('[data-page-element]')) return;
+
+    const rect = canvasRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const point = {
+      x: (native.clientX - rect.left) / zoom,
+      y: (native.clientY - rect.top) / zoom,
+    };
+    const extending = native.shiftKey || native.ctrlKey || native.metaKey;
+    const chosen = pickPressTarget(paintedElements, point, {
+      selectedIds: selectedElementIds,
+      extending,
+    });
+    /*
+     * The browser is the authority on everything except this one rule. Its hit test is exact — clips, borders,
+     * overflow, whatever the element actually paints — while ours is a rectangle, so re-deciding a press that has
+     * nothing to do with the selection would only trade a correct answer for an approximate one.
+     *
+     * So the only press this router takes off the browser is one that should belong to a *selected* object.
+     */
+    if (extending || !chosen || !selectedElementIds.includes(chosen.id)) return;
+    /* The box the browser picked, if it picked one: `<div id="element-…" data-page-element="true">`. */
+    const answeredBox = target.closest('[data-page-element]')?.id ?? '';
+    if (answeredBox === `element-${chosen.id}`) return;
+
+    native.preventDefault();
+    native.stopPropagation();
+    /* Re-enter through the element's own handler so selection, grouping and dragging behave exactly as a normal
+     * press, and so the press reads as landing on the layer that will actually move. */
+    handleElementMouseDown(chosen, native as unknown as React.MouseEvent);
+  };
+
+  /* `.current` points at `forwardPressToSelectedLayer`, refreshed on every render just below its definition. */
+  const pressRouterRef = useRef<(native: MouseEvent) => void>(() => {});
+  /* The page box's press adjudication is native and bound once; see `forwardPressToSelectedLayer`. */
+  useEffect(() => {
+    const node = canvasRef.current;
+    if (!node) return undefined;
+    const listener = (native: MouseEvent) => pressRouterRef.current(native);
+    node.addEventListener('mousedown', listener, true);
+    return () => node.removeEventListener('mousedown', listener, true);
+  }, []);
+  pressRouterRef.current = forwardPressToSelectedLayer;
+
   const handleElementMouseDown = (element: PublisherElement, e: React.MouseEvent) => {
     // Only a left press starts a drag or a text edit. A right press is there to open the menu; letting it
     // through here armed a drag that followed the pointer around after the menu was dismissed.
@@ -748,7 +820,37 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     const startClientX = e.clientX;
     const startClientY = e.clientY;
     const pool = isEditingMaster ? project.masterPage?.elements || [] : targetPage.elements;
-    const initialElementsPos = collectDragStartPositions(pool, selectedElementIds, element);
+    /*
+     * Which boxes this gesture moves, worked out from what the press *means* — not from the selection this render
+     * happens to hold.
+     *
+     * `selectElement` above only queues a state update; the value in `selectedElementIds` is still the one from this
+     * render until React comes back round. `collectDragStartPositions` then takes the union of "is in the selection"
+     * and "is the element pressed", so a plain press on an unselected object collected *both*: the object under the
+     * pointer and whatever had been selected a moment earlier. Pressing anything that overlapped the current selection
+     * dragged the two together — and because the previous selection is often a layer the reader just picked out of the
+     * Layers panel (the whole point of that panel is the objects other things sit on top of), it read as "dragging a
+     * selected bottom layer also moves an unselected top layer".
+     *
+     * The three cases are the three the canvas already promises:
+     *
+     *   · the pressed element was already selected — the gesture moves the selection, as it always did;
+     *   · Shift/Ctrl — the selection is being extended, so the gesture moves the old set plus the pressed group;
+     *   · otherwise the press *replaces* the selection, so the gesture moves only the pressed group. This is the bug.
+     *
+     * Group members come along in every case; that is `groupId`, a deliberate grouping, and it was never the cause
+     * here.
+     */
+    const pressedGroupId = element.groupId;
+    const pressedGroupIds = pressedGroupId
+      ? pool.filter((el) => el.groupId === pressedGroupId).map((el) => el.id)
+      : [element.id];
+    const gestureSelection = selectedElementIds.includes(element.id)
+      ? selectedElementIds
+      : isMulti
+      ? [...selectedElementIds, ...pressedGroupIds]
+      : pressedGroupIds;
+    const initialElementsPos = collectDragStartPositions(pool, gestureSelection, element);
 
     let rafId: number | null = null;
     let latestMoveEvent: MouseEvent | null = null;
@@ -945,6 +1047,17 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     : new Set<string>();
 
   /**
+   * The layers the page actually paints: hidden ones are not there, connectors live on their own SVG with their own
+   * press handling, and a replaced backdrop steps aside for the draft that replaces it.
+   *
+   * Both the render and the press adjudication read this one list, which is the point — a press must be able to land
+   * on a box that exists and on nothing else.
+   */
+  const paintedElements = displayedElements.filter(
+    (el) => el.visible !== false && el.type !== 'connector' && !hiddenBackdropIds.has(el.id)
+  );
+
+  /**
    * What the right-click menu can offer for the current selection. Group needs two or more
    * loose elements -- grouping what is already one group is a no-op, so it is hidden rather
    * than shown disabled (right-clicking a grouped object selects the whole group, so that
@@ -963,6 +1076,160 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       count: selectedElementIds.length,
     };
   }, [displayedElements, selectedElementIds]);
+
+  /**
+   * Which element gets the transform chrome, and where it is drawn.
+   *
+   * Three rules, and each one is a thing that went wrong before:
+   *
+   *   · **Locked objects get none.** The amber badge says why; resize handles that refuse to move are worse than no
+   *     handles.
+   *   · **Nothing while it is being typed into.** A text box in edit mode is a `contentEditable`, and the browser gives
+   *     it the caret, the selection and the double-click behaviour. A transparent overlay over that area — which is
+   *     what a layer above every element is — takes all three. While typing, the box draws its own chrome as before:
+   *     there is nothing to obstruct, because the box you are editing is the thing in front.
+   *   · **It follows the drag.** A move paints a `translate3d` preview on the element and leaves the document alone
+   *     until the drop, so the chrome has to read the same preview or it would sit still while the box slid out from
+   *     under it. That preview shifts by a delta rather than a position, so the box it describes is the element's own
+   *     geometry plus that delta — and never the snapped value, which belongs to the document write on release.
+   */
+  /**
+   * Above every element on the page, whatever depth the document has reached.
+   *
+   * `SELECTION_Z` is a floor, not the answer: element `zIndex` is document data with no ceiling — `Bring to front` adds
+   * one to the maximum each time it is pressed, and a page that has been worked on all afternoon has values well past
+   * sixty. A fixed number here would be correct on a fresh page and wrong on the one that matters, so the layer reads
+   * the tallest stack it is covering. Hidden elements are included: they paint nothing today, but toggling one visible
+   * must not put it in front of the chrome.
+   */
+  const chromeZ = displayedElements.reduce((top, el) => Math.max(top, el.zIndex + 1), SELECTION_Z);
+
+  const chromeBox = (() => {
+    if (!isActivePage) return null;
+    if (selectedElementIds.length !== 1) return null;
+    if (editingTextId || editingPhotoId) return null;
+    const picked = displayedElements.find((el) => el.id === selectedElementIds[0]);
+    if (!picked || picked.locked || picked.visible === false) return null;
+    if (hiddenBackdropIds.has(picked.id)) return null;
+    /*
+     * The element's own geometry, and nothing added to it.
+     *
+     * A move paints a `translate3d` preview and leaves the document alone until the drop — and this used to add the
+     * preview's delta to the box as well, on the reasoning that the chrome had to follow the drag. It does have to
+     * follow, but `picked` is `targetPage.elements`: *that* is what the preview sits on top of, and the delta is
+     * already in the transform, not in this state. Adding it here moved the chrome by the drag and then moved it by
+     * the drag again when the numbers landed, so a selected layer slid out from under its own handles — which is what
+     * "it drags the whole element above it" looked like from the other side.
+     */
+    return { ...picked };
+  })();
+
+  /**
+   * The lines a resize landed on, drawn where the box is — not where the drag started.
+   *
+   * Shared by the two places the chrome is drawn, and it has to read the element handed to it: during a move the
+   * preview has already shifted the box, and guides measured from the gesture's first frame would trail it.
+   */
+  const showEdgeGuides = (target: PublisherElement, vertical?: SnapEdge, horizontal?: SnapEdge) => {
+    setActiveAlignEdgeV(vertical);
+    setActiveAlignEdgeH(horizontal);
+    setActiveEqualGap(null);
+    setActiveGuideBox(
+      vertical || horizontal
+        ? { moved: { x: target.x, y: target.y, width: target.width, height: target.height }, owner: null }
+        : null
+    );
+  };
+
+  /**
+   * The transform chrome for one object.
+   *
+   * Called in two places and never both at once. Normally it is drawn in the overlay layer above the stack — that is
+   * the fix. While a text box is *being typed into* it goes back inside the element's own box, because a
+   * `contentEditable` gets its caret, its selection and its double-click behaviour from the browser, and a transparent
+   * overlay across the whole box takes all three. That is also the one case where the old arrangement was not
+   * obstructed: the box you are editing is the one in front.
+   *
+   * One function, so the two cannot drift. Handles that resized differently depending on which layer drew them would
+   * be a worse bug than the one they replace.
+   */
+  const renderSelectionChrome = (target: PublisherElement) => (
+    <SelectionBox
+      element={target}
+      zoom={zoom}
+      gridStep={snapToGrid ? gridStep : null}
+      snapPage={targetPage}
+      snapExcludeIds={selectedElementIds}
+      snapEnabled={{ guides: snapToGuides, objects: true }}
+      /*
+       * A resize has no equal-gap story to tell: only the edge being pulled is on a line. The box is the *target*, not
+       * the element the drag started on — the two differ while a drag is in flight.
+       */
+      onEdgeSnap={(vertical, horizontal) => showEdgeGuides(target, vertical, horizontal)}
+      onInteractionStart={beginInteraction}
+      onInteractionEnd={endInteraction}
+      onContextMenu={(e) => openElementMenu(target, e.clientX, e.clientY)}
+      onMoveMouseDown={(e) => {
+        if (e.button !== 0) return;
+        setEditingTextId(null);
+        handleElementMouseDown(target, e);
+      }}
+      imageNatural={selectedPictureNatural}
+      onResize={(nx, ny, nw, nh, meta) => {
+        if (target.type === 'text') {
+          updateElement(
+            target.id,
+            resizeTextBox(target, { x: nx, y: ny, width: nw, height: nh }, meta),
+            { transient: true }
+          );
+          return;
+        }
+        // A crop carries more than a frame: `imageScale` and `panX`/`panY` are what hold
+        // the picture still while the frame moves. Rebuilding this as `{ x, y, width,
+        // height }` — which is how it was written — threw all three away, so every side
+        // drag landed in the editor as a plain resize. The gesture owns the patch; the
+        // canvas applies it whole.
+        if (meta?.patch) {
+          updateElement(target.id, meta.patch, { transient: true });
+          return;
+        }
+        updateElement(
+          target.id,
+          { x: nx, y: ny, width: nw, height: nh },
+          { transient: true }
+        );
+      }}
+      onRotate={(nrot) =>
+        updateElement(target.id, { rotation: nrot }, { transient: true })
+      }
+      onAdjustShape={(adjustValue) => {
+        /*
+         * For a rounded rectangle the yellow handle *is* the corner radius: the handle writes a fraction
+         * of half the short side and the Corners panel writes pixels, so the two have to be one number.
+         * Without this the handle moved the picture and the slider did not notice, which made two
+         * sources of truth for one corner. `cornerShape` follows too, so a shape that has been given a
+         * style keeps the style it was given.
+         */
+        if (target.type !== 'shape' || target.shapeType !== 'rounded-rect') {
+          updateElement(target.id, { adjustValue });
+          return;
+        }
+        const radius = radiusFromAdjustValue(adjustValue, target.width, target.height);
+        updateElement(target.id, {
+          adjustValue,
+          cornerRadius: radius,
+          ...(target.cornerShape
+            ? {
+                cornerShape: {
+                  ...target.cornerShape,
+                  radii: [radius, radius, radius, radius] as [number, number, number, number],
+                },
+              }
+            : {}),
+        });
+      }}
+    />
+  );
 
   /** Two or more selected: the frame around the lot, so a group reads as a group. */
   const selectionBounds = useMemo(() => {
@@ -1423,7 +1690,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       <div
         id={`print-page-${targetPage.id}`}
         ref={canvasRef}
-        data-paper-canvas="true"
+        {...PAPER_CANVAS}
         className={`relative select-none print-page bg-white transition-shadow duration-150 ${
           toolMode === 'pan' ? 'pointer-events-none' : ''
         } ${
@@ -1847,10 +2114,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       {isFast ? (
         <FastPage page={{ ...targetPage, elements: displayedElements }} />
       ) : (
-      displayedElements
-        .filter((el) => el.visible !== false && el.type !== 'connector')
-        /* The published ground steps aside for the draft that replaces it. See `hiddenBackdropIds`. */
-        .filter((el) => !hiddenBackdropIds.has(el.id))
+      paintedElements
         .map((element) => {
         const isSelected = selectedElementIds.includes(element.id);
         const handlers = handlerCache.get(element, () => ({
@@ -2084,91 +2348,13 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
               </>
             )}
 
-            {/* Transform Controls & Handles when Selected */}
-            {isSelected && isActivePage && !element.locked && (
-              <SelectionBox
-                element={element}
-                zoom={zoom}
-                gridStep={snapToGrid ? gridStep : null}
-                snapPage={targetPage}
-                snapExcludeIds={selectedElementIds}
-                snapEnabled={{ guides: snapToGuides, objects: true }}
-                onEdgeSnap={(vertical, horizontal) => {
-                  setActiveAlignEdgeV(vertical);
-                  setActiveAlignEdgeH(horizontal);
-                  // A resize has no equal-gap story to tell: only the edge being pulled is on a line.
-                  setActiveEqualGap(null);
-                  setActiveGuideBox(
-                    vertical || horizontal
-                      ? { moved: { x: element.x, y: element.y, width: element.width, height: element.height }, owner: null }
-                      : null
-                  );
-                }}
-                onInteractionStart={beginInteraction}
-                onInteractionEnd={endInteraction}
-                onContextMenu={(e) => openElementMenu(element, e.clientX, e.clientY)}
-                onMoveMouseDown={(e) => {
-                  if (e.button !== 0) return;
-                  setEditingTextId(null);
-                  handleElementMouseDown(element, e);
-                }}
-                imageNatural={selectedPictureNatural}
-                onResize={(nx, ny, nw, nh, meta) => {
-                  if (element.type === 'text') {
-                    updateElement(
-                      element.id,
-                      resizeTextBox(element, { x: nx, y: ny, width: nw, height: nh }, meta),
-                      { transient: true }
-                    );
-                    return;
-                  }
-                  // A crop carries more than a frame: `imageScale` and `panX`/`panY` are what hold
-                  // the picture still while the frame moves. Rebuilding this as `{ x, y, width,
-                  // height }` — which is how it was written — threw all three away, so every side
-                  // drag landed in the editor as a plain resize. The gesture owns the patch; the
-                  // canvas applies it whole.
-                  if (meta?.patch) {
-                    updateElement(element.id, meta.patch, { transient: true });
-                    return;
-                  }
-                  updateElement(
-                    element.id,
-                    { x: nx, y: ny, width: nw, height: nh },
-                    { transient: true }
-                  );
-                }}
-                onRotate={(nrot) =>
-                  updateElement(element.id, { rotation: nrot }, { transient: true })
-                }
-                onAdjustShape={(adjustValue) => {
-                  /*
-                   * For a rounded rectangle the yellow handle *is* the corner radius: the handle writes a fraction
-                   * of half the short side and the Corners panel writes pixels, so the two have to be one number.
-                   * Without this the handle moved the picture and the slider did not notice, which made two
-                   * sources of truth for one corner. `cornerShape` follows too, so a shape that has been given a
-                   * style keeps the style it was given.
-                   */
-                  if (element.type !== 'shape' || element.shapeType !== 'rounded-rect') {
-                    updateElement(element.id, { adjustValue });
-                    return;
-                  }
-                  const radius = radiusFromAdjustValue(adjustValue, element.width, element.height);
-                  updateElement(element.id, {
-                    adjustValue,
-                    cornerRadius: radius,
-                    ...(element.cornerShape
-                      ? {
-                          cornerShape: {
-                            ...element.cornerShape,
-                            radii: [radius, radius, radius, radius] as [number, number, number, number],
-                          },
-                        }
-                      : {}),
-                  });
-                }}
-              />
-            )}
-
+            {/*
+              The one case where the chrome belongs in here: a box that is open for typing. An overlay above every
+              element would sit across the `contentEditable` and take the caret and the text selection with it. While
+              editing, this box is the frontmost thing anyway, so nothing is in front of the handles.
+            */}
+            {isSelected && isActivePage && !element.locked && (isEditingThisText || isEditingThisPhoto) &&
+              renderSelectionChrome(element)}
             {/* Locked Badge when Selected */}
             {isSelected && element.locked && (
               <div
@@ -2196,6 +2382,47 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
         );
       })
       )}
+  {/*
+    The selected object's chrome, in its own layer above the whole stack.
+
+    It used to be a child of the element's box, which is where it looked like it belonged and where it could not
+    work. A child with a z-index is confined to its parent's stacking context, so the chrome's `z-index: 2` was
+    only ever measured against *that box's* backdrop: every element further forward in the document was already
+    above the whole thing. Resize a picture with a text box in front of it and the text box took the drag; the same
+    was true of anything stacked over anything, which made the far-back layers — the ones you can only reach from
+    the layer list in the first place — the ones that would not move once you got to them.
+
+    Drawing it here instead puts it at `SELECTION_Z`, above every element, so a selected object can be resized and
+    moved with nothing on top of it, whatever its depth. The one thing it must *not* cover is the element you are
+    typing into: a contentEditable needs the caret and the text selection the browser gives it, and a transparent
+    overlay over a box in edit mode would take both. So while a box is open for typing it keeps the old arrangement
+    — its chrome inside itself — and there is nothing to obstruct anyway, because the thing being edited is in front.
+  */}
+  {isActivePage && chromeBox && (
+    <div
+      data-element-chrome-for={chromeBox.id}
+      className="absolute no-print"
+      style={{
+        left: `${chromeBox.x}px`,
+        top: `${chromeBox.y}px`,
+        width: `${chromeBox.width}px`,
+        height: `${chromeBox.height}px`,
+        transform: `rotate(${chromeBox.rotation}deg)`,
+        transformOrigin: 'center center',
+        zIndex: chromeZ,
+        /*
+         * Only the chrome itself takes a press. The overlay box is the element's whole area, so leaving it
+         * transparent-but-hittable would make an element selected from the list cover everything beneath it —
+         * the opposite complaint. `SelectionBox` already marks its handles, bands and ring `pointer-events-auto`
+         * and its labels `pointer-events-none`; this is the side of that contract the parent owns.
+         */
+        pointerEvents: 'none',
+      }}
+    >
+      {chromeBox && renderSelectionChrome(chromeBox)}
+    </div>
+  )}
+
       {/* Several selected: one frame around them all. Emerald still marks each box; this only says
           "these move together", so it is thin, white-haloed and never in the way. */}
       {isActivePage && selectionBounds && (

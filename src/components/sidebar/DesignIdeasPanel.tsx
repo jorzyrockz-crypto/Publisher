@@ -17,7 +17,9 @@ import {
 } from '../../utils/designFeedback';
 import { critiqueDesign, DesignCritique, storedCriticKey } from '../../utils/designCritic';
 import { LayoutScore, scoreLayout } from '../../utils/layoutScore';
-import { X, Sparkles, Wand2, Settings2, Check, ScanEye, Gauge } from 'lucide-react';
+import { auditDesign, sortFindings } from '../../utils/designAudit';
+import { X, Sparkles, Wand2, Settings2, Check, ScanEye, Gauge, ChevronDown } from 'lucide-react';
+import { PAPER_CANVAS } from '../../utils/paperCanvas';
 
 /** The score, as a badge: green A, blue B, amber C, red D. */
 const scoreTone = (score: LayoutScore) =>
@@ -67,6 +69,14 @@ export const DesignIdeasPanel: React.FC = () => {
   }, [activePage, aiAdvice, category, feedback]);
 
   const pageScore = useMemo(() => scoreLayout(activePage), [activePage]);
+  /*
+   * The audit, in the shape `docs/skills/design-audit/SKILL.md` asks for. The badge above says how
+   * good the page is; this says what to do about it, with the evidence attached — and it names the
+   * dimensions it cannot judge from element data rather than inventing a score for them.
+   */
+  const audit = useMemo(() => auditDesign(activePage), [activePage]);
+  const auditFindings = useMemo(() => sortFindings(audit.findings), [audit]);
+  const [showAudit, setShowAudit] = useState(false);
 
   const handleCritique = async () => {
     setIsCritiquing(true);
@@ -239,6 +249,63 @@ export const DesignIdeasPanel: React.FC = () => {
           </ul>
         )}
 
+        {/*
+          The audit. Find it, fix it, verify it — with the reason a reader would care, not only the
+          number. Collapsed by default: on a page with nothing wrong it should be a single quiet line,
+          not another panel competing with the suggestions.
+        */}
+        {auditFindings.length > 0 && (
+          <div className="pt-1.5 border-t border-slate-100 space-y-1">
+            <button
+              type="button"
+              onClick={() => setShowAudit((open) => !open)}
+              className="w-full flex items-center justify-between text-[9.5px] font-bold text-slate-600 hover:text-slate-900 cursor-pointer"
+              title="What to fix, why it matters, and how to check the fix"
+            >
+              <span>
+                Audit · {auditFindings.length} to fix
+                {auditFindings[0] && (
+                  <span className="font-normal text-slate-500"> — {auditFindings[0].finding.toLowerCase()}</span>
+                )}
+              </span>
+              <ChevronDown size={11} className={`transition ${showAudit ? 'rotate-180' : ''}`} />
+            </button>
+            {showAudit && (
+              <ul className="space-y-1.5">
+                {auditFindings.slice(0, 5).map((finding, index) => (
+                  <li key={`${finding.dimension}-${index}`} className="text-[9px] leading-snug">
+                    <div className="flex items-start gap-1">
+                      <span
+                        className={`mt-1 w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                          finding.priority === 'blocker' || finding.priority === 'high'
+                            ? 'bg-rose-500'
+                            : finding.priority === 'medium'
+                            ? 'bg-amber-500'
+                            : 'bg-slate-400'
+                        }`}
+                      />
+                      <span>
+                        <span className="font-semibold text-slate-800">{finding.finding}.</span>{' '}
+                        <span className="text-slate-500">{finding.evidence}</span>
+                      </span>
+                    </div>
+                    <div className="pl-2.5 text-slate-600">
+                      <span className="font-semibold text-slate-700">Fix:</span> {finding.correction}
+                    </div>
+                    <div className="pl-2.5 text-slate-400">{finding.verification}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {showAudit && audit.notMeasured.length > 0 && (
+              <p className="text-[8.5px] leading-snug text-slate-400 pt-0.5">
+                Not judged from element data: {audit.notMeasured.map((n) => n.dimension).join(', ')} — preview
+                the page for those.
+              </p>
+            )}
+          </div>
+        )}
+
         {signals > 0 && (
           <button
             type="button"
@@ -349,6 +416,7 @@ export const DesignIdeasPanel: React.FC = () => {
               </button>
               <div className="flex justify-center bg-slate-100/80 rounded-xl p-2 relative overflow-hidden">
                 <div
+                  {...PAPER_CANVAS}
                   className="shadow-sm rounded-md overflow-hidden relative bg-white border border-slate-200/80"
                   style={{
                     width: `${renderW}px`,

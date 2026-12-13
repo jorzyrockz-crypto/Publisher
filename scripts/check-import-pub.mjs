@@ -159,6 +159,9 @@ try {
   const pub = await serverConfigured.ssrLoadModule('/src/utils/importPub.ts');
   const barePub = await serverBare.ssrLoadModule('/src/utils/importPub.ts');
   const importer = await serverConfigured.ssrLoadModule('/src/utils/importSvgPdf.ts');
+  /* The same module in the converter-less server: the accept list is a function of the configuration, so it must differ. */
+  const importerBare = await serverBare.ssrLoadModule('/src/utils/importSvgPdf.ts');
+  const IMPORTER = readFileSync(new URL('../src/utils/importSvgPdf.ts', import.meta.url), 'utf8');
 
   /* ── 1. which files this is about ─────────────────────────────────────────────────────────── */
 
@@ -579,6 +582,8 @@ try {
   /* ── 8. the wiring: the button is the only place a .pub is converted ─────────────────────── */
 
   const BUTTON = readFileSync(new URL('../src/components/workspace/ImportFileButton.tsx', import.meta.url), 'utf8');
+  /* Comments are stripped before any "does the source say X" assertion: a doc comment naming a format is not a label. */
+  const stripped = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   const TOPBAR = readFileSync(new URL('../src/components/workspace/TopBar.tsx', import.meta.url), 'utf8');
   const BACKSTAGE = readFileSync(new URL('../src/components/modals/BackstageModal.tsx', import.meta.url), 'utf8');
 
@@ -588,10 +593,52 @@ try {
     /Converting \.pub file…/.test(BUTTON) && /Reading the converted PDF…/.test(BUTTON)
   );
   check('…and the picker accepts the extension it offers', /accept=\{IMPORT_ACCEPT\}/.test(BUTTON));
+  /*
+   * The label follows the offer. A button hard-coded to "Import SVG, PDF or .pub" in a build with no converter names a
+   * format the picker has been told to hide, which is the promise this change exists to stop making.
+   */
   check(
-    'the button is labelled with all three formats',
-    /Import SVG, PDF or \.pub/.test(BUTTON),
-    'a picker that takes .pub but does not say so is a hidden feature'
+    'the button is labelled from the capability, not from a literal',
+    /\{IMPORT_LABEL\}/.test(BUTTON) && !/Import SVG, PDF or \.pub/.test(stripped(BUTTON)),
+    'a picker that takes .pub but does not say so is a hidden feature; one that says so without taking it is a trap'
+  );
+  const CAPABILITY = readFileSync(new URL('../src/utils/pubConverter.ts', import.meta.url), 'utf8');
+  check(
+    'the offer is decided once, beside the capability it describes',
+    /const PUB_READY = getPubConverterUrl\(\) !== null/.test(CAPABILITY) &&
+      /export const IMPORT_ACCEPT = PUB_READY/.test(CAPABILITY) &&
+      /export const IMPORT_LABEL = PUB_READY/.test(CAPABILITY),
+    'two independent readings of the same variable will disagree the first time one is edited'
+  );
+  /*
+   * And the reason it lives there rather than in the importer: `importSvgPdf.ts` is a thousand lines of SVG and PDF
+   * parsing, and the three screens that show the offer would drag all of it into the entry chunk to read a boolean.
+   * Measured when it was wired the other way: 4,677 bytes of gzip.
+   */
+  check(
+    'the capability module has no imports, so the offer costs nothing to read',
+    !/^\s*import\s/m.test(stripped(CAPABILITY)),
+    'an import here is a transitive dependency on whatever it names'
+  );
+  check(
+    'the screens read the offer from the capability, not through the importer',
+    [BUTTON, TOPBAR, BACKSTAGE].every((source) => /from '\.\.\/\.\.\/utils\/pubConverter'/.test(source)),
+    'reaching through importSvgPdf.ts pulls the parsers into the entry chunk'
+  );
+  /*
+   * And the behaviour is observed, not just described: the module is loaded in a converter-less server above, so the
+   * accept list is the one a bare build really produces. Several browsers grey out every format that is *not* listed,
+   * so an unfixable `.pub` entry would make the two working formats harder to reach than the broken one.
+   */
+  check('with a converter, the picker offers .pub', importer.IMPORT_ACCEPT.includes('.pub'), importer.IMPORT_ACCEPT);
+  check(
+    'with no converter, the picker does not offer .pub',
+    !importerBare.IMPORT_ACCEPT.includes('.pub'),
+    importerBare.IMPORT_ACCEPT
+  );
+  check(
+    'either way it offers the two formats that never needed a service',
+    ['.svg', '.pdf'].every((ext) => importer.IMPORT_ACCEPT.includes(ext) && importerBare.IMPORT_ACCEPT.includes(ext))
   );
   /*
    * The palette is a list of `[id, label, group, keywords]` rows and a separate table of handlers keyed by the same id,
@@ -600,12 +647,13 @@ try {
   const paletteRow = TOPBAR.split('\n').find((l) => /^\s*\['import-file',/.test(l)) ?? '';
   check(
     '…and so is the command palette entry',
-    /Import SVG, PDF or \.pub/.test(paletteRow) && /pub/i.test(paletteRow.split('\'', 6).join(' ')),
+    /\['import-file', IMPORT_LABEL,/.test(paletteRow) && /pub/i.test(paletteRow),
     paletteRow.trim() || 'no palette row for import-file'
   );
   check(
-    'the Backstage copy mentions .pub rather than promising Publisher-as-PDF only',
-    /\.pub/.test(BACKSTAGE)
+    'the Backstage header names the formats the picker will actually show',
+    /IMPORT_LABEL\.replace\(/.test(BACKSTAGE),
+    'a header promising .pub above a picker that refuses it is the same trap one row up'
   );
   check(
     'the editable-text toggle is passed to the converted PDF, not bypassed',

@@ -203,25 +203,27 @@ html {
 }
 
 /* Selection dots. Measured in *screen* pixels through `--sp-chrome` (a scalar set on the paper by
-   PageCanvas: 1 / zoom), so a 9 px dot is 9 px at 40 % zoom and at 400 %. The dot is positioned by
-   its centre, so the component only has to say where the anchor is. */
+   PageCanvas: 1 / zoom), so a 9 px dot is 9 px at 40 % zoom and at 400 %.
+
+   The dot is drawn inside a larger grab box (`handleGrab`, 26 screen px) that the component positions on
+   the corner and that owns the pointer and the cursor. The dot therefore needs no positioning of its own:
+   the box has already put it in the right place, and a `translate(-50%, -50%)` here would shift it half a
+   dot off the corner it is supposed to mark. */
 .resize-handle-modern {
   width: calc(9px * var(--sp-chrome, 1));
   height: calc(9px * var(--sp-chrome, 1));
   background: #ffffff;
   border: calc(2px * var(--sp-chrome, 1)) solid #059669;
   border-radius: 9999px;
-  position: absolute;
-  z-index: 50;
-  transform: translate(-50%, -50%);
   box-shadow: 0 1px 3px 0 rgba(28, 44, 58, 0.18);
   transition:
     transform 0.15s cubic-bezier(0.4, 0, 0.2, 1),
     background-color 0.15s;
 }
-.resize-handle-modern:hover {
+/* The grab box is the thing under the pointer, so that is where a hover lives. */
+[data-handle]:hover .resize-handle-modern {
   background: #059669;
-  transform: translate(-50%, -50%) scale(1.3);
+  transform: scale(1.3);
 }
 
 /* What the pointer is over, before it is selected. Purple means "you can grab this"; emerald means

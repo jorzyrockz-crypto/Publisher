@@ -244,7 +244,74 @@ check(
   );
 }
 
-/* 3. the specific inks the screenshots exposed */
+/* 3. every picture of a page is marked as paper */
+
+/*
+ * Dark mode rewrites the utility classes the artwork is made of — `html.dark .bg-white` is `#1a1f2b` — and every one of
+ * those rules is scoped `:not([data-paper-canvas="true"] *)` so that a *document* keeps the colours it was designed
+ * with. `PageCanvas` set that attribute; the galleries did not, which is why the Home template cards repainted a
+ * template's white sheets as panels and turned a business card's own white header dark. The editor and the gallery
+ * disagreed about what the same template looks like.
+ *
+ * The invariant: any component that draws a page — a sheet with the page's own background colour and its elements
+ * scaled inside it — must carry the marker on the sheet. Enumerated from the source rather than a hand-kept list, so a
+ * new renderer is covered the day it is written instead of the day somebody remembers.
+ */
+const pageRenderers = [];
+for (const dir of ['canvas', 'sidebar', 'templates', 'home', 'workspace', 'modals']) {
+  const path = `src/components/${dir}`;
+  for (const file of readdirSync(path)) {
+    if (!file.endsWith('.tsx')) continue;
+    const source = readFileSync(`${path}/${file}`, 'utf8');
+    /*
+     * The tell is the sheet itself: a container that paints a page's own background. `backgroundColor: page.x` is how
+     * every renderer does it, and a sheet that has that and no marker is exactly the bug.
+     */
+    if (!/backgroundColor:\s*(?:page|pg|targetPage)\.backgroundColor/.test(source)) continue;
+    /*
+     * Comments are stripped first: a renderer may *describe* the marker in prose, and prose is not a fix. Two
+     * spellings are then accepted — the attribute written out, or the shared `PAPER_CANVAS` spread the renderers now
+     * use so five components cannot drift apart on a string. The gate holds the marker, not one way of typing it.
+     */
+    const jsx = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    const marked = /data-paper-canvas="true"/.test(jsx) || /\{\.\.\.PAPER_CANVAS\}/.test(jsx);
+    pageRenderers.push({ file: `${dir}/${file}`, marked });
+  }
+}
+
+check(
+  'the page renderers were found rather than assumed',
+  pageRenderers.length >= 5,
+  `${pageRenderers.length} found: ${pageRenderers.map((r) => r.file).join(', ')}`
+);
+for (const renderer of pageRenderers) {
+  check(
+    `${renderer.file} marks its page as paper, so dark mode leaves the artwork alone`,
+    renderer.marked,
+    'a sheet with the page background and no `data-paper-canvas="true"` is repainted by html.dark'
+  );
+}
+
+/* The shared spread has to hold the exact attribute the stylesheet looks for. */
+check(
+  'the shared paper marker names the attribute the theme scopes on',
+  /'data-paper-canvas':\s*'true'/.test(readFileSync('src/utils/paperCanvas.ts', 'utf8')),
+  'the constant and the :not([data-paper-canvas="true"]) guard have to agree'
+);
+
+/* The scoping has to exist for the marker to mean anything — and it must not be a single rule out of dozens. */
+const themeCss = readFileSync('src/index.css', 'utf8');
+const darkClassRules = [...themeCss.matchAll(/^html\.dark [^{]*\{/gm)]
+  .map((m) => m[0])
+  .filter((rule) => /\.(?:bg|text|border)-/.test(rule));
+const guarded = darkClassRules.filter((rule) => rule.includes('data-paper-canvas'));
+check(
+  'the theme scopes its utility rewrites away from paper',
+  guarded.length >= 30 && guarded.length >= darkClassRules.length * 0.8,
+  `${guarded.length} of ${darkClassRules.length} class rewrites are guarded`
+);
+
+/* 4. the specific inks the screenshots exposed */
 
 /*
  * Not stylistic calls - each one was measured and failed. Named here so that a future edit to the map has to

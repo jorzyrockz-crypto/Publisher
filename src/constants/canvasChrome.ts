@@ -40,6 +40,24 @@ export const CANVAS_CHROME = {
   dragThreshold: 4,
 } as const;
 
+/**
+ * The floor for the selected object's transform chrome, on the page.
+ *
+ * Whatever the document has stacked, the chrome has to be in front of it. It used to be a child of the element's own
+ * box, where a `z-index` is confined to that box's stacking context: the chrome was only ever compared with its own
+ * backdrop, so the next element forward drew over all of it. Selecting a picture with a text box in front gave the
+ * drag to the text box — and the far-back layers, the ones you cannot even click except from the layer list, are
+ * precisely the ones with something in front of them.
+ *
+ * So the chrome is now its own layer, above the element list. Its height is *computed* from the tallest element on the
+ * page rather than fixed here, because element `zIndex` is document data with no ceiling — `Bring to front` adds one
+ * to the maximum every time it is pressed. This constant is the floor for a page with nothing much on it; it also
+ * clears the app's own overlays, which are small and fixed: guides, the grid and the taped-poster grid stop at 40, the
+ * connector overlay is 45, the marquee 50. The only thing deliberately above the chrome is the group frame at 5000,
+ * which is thin, white-haloed and `pointer-events-none`.
+ */
+export const SELECTION_Z = 60;
+
 /** Below this the chrome would have to be absurdly large in paper units to stay visible. */
 export const MIN_CHROME_ZOOM = 0.05;
 

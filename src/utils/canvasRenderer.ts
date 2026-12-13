@@ -87,8 +87,7 @@ function drawPolygonMask(
   mask: string | undefined,
   w: number,
   h: number,
-  radius?: number,
-  cornerPathD?: string
+  radius?: number
 ) {
   ctx.beginPath();
   if (mask === 'circle') {
@@ -105,8 +104,6 @@ function drawPolygonMask(
       else ctx.lineTo(px * w, py * h);
     });
     ctx.closePath();
-  } else if (cornerPathD) {
-    ctx.clip(new Path2D(cornerPathD));
   } else {
     const r = mask === 'rounded' ? 24 : radius || 0;
     if (r > 0) ctx.roundRect(0, 0, w, h, r);
@@ -916,21 +913,33 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
   ctx.save();
   ctx.translate(padL, padT);
   if (!isStickerMode) {
-    drawPolygonMask(
-      ctx,
-      el.maskShape,
-      innerW,
-      innerH,
-      art === 'candy-stripe'
-        ? 10
-        : effect === 'clay' || art === 'puffy-clay'
-        ? 18
-        : art === 'stitched-scrapbook' || art === 'pastel-rainbow' || art === 'doodle-box' || art === 'dotted-double'
-        ? 10
-        : el.borderRadius,
-      innerCornerPathD
-    );
-    ctx.clip();
+    /*
+     * The picture is clipped to its corners, and to nothing else.
+     *
+     * `cornerPath` returns path *data*, and `ctx.clip(data)` does not clip to that data — it registers the
+     * string as the current path resolver, so the `clip()` that follows clips to an empty path, and an empty
+     * clip paints nothing. Every rounded-corner picture in the catalogue was therefore missing from the PNG and
+     * the PDF while the editor, which rounds the same corners with CSS, showed it. `clip(new Path2D(data))` is
+     * the call that actually means "clip to this shape".
+     */
+    if (innerCornerPathD) {
+      ctx.clip(new Path2D(innerCornerPathD));
+    } else {
+      drawPolygonMask(
+        ctx,
+        el.maskShape,
+        innerW,
+        innerH,
+        art === 'candy-stripe'
+          ? 10
+          : effect === 'clay' || art === 'puffy-clay'
+          ? 18
+          : art === 'stitched-scrapbook' || art === 'pastel-rainbow' || art === 'doodle-box' || art === 'dotted-double'
+          ? 10
+          : el.borderRadius
+      );
+      ctx.clip();
+    }
   }
 
   if (img) {

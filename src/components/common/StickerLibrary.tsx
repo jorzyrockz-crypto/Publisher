@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { STICKER_CATALOG, type StickerCategory, type StickerDef } from '../../constants/stickerLibrary';
+import { schoolClipartCatalog, stickerEntryFor } from '../../constants/schoolClipartCatalog';
 import { thumbSrc } from '../../utils/assetThumb';
 import {
   SCHOOL_CLIPART,
@@ -64,6 +65,20 @@ export interface StickerLibraryProps {
   initialCategory?: CategoryId;
 }
 
+/**
+ * What a search term is allowed to match.
+ *
+ * A name, first — typing "owl" should find the owl. But the kit's tiles also carry the words a teacher would actually
+ * use: the hint describes the piece ("Ceremonial gold torch with flame and laurel sprigs") and the keywords carry the
+ * synonyms ("torch", "achievement"). Searching only the name meant a piece whose file says `sc-academic-apple-v1` could
+ * not be found by "fruit" even though it lists fruit as a synonym, which is the whole reason the keywords exist.
+ */
+function stickerMatches(stk: StickerDef, needle: string): boolean {
+  if (stk.name.toLowerCase().includes(needle)) return true;
+  if (stk.hint?.toLowerCase().includes(needle)) return true;
+  return (stk.keywords ?? []).some((word) => word.toLowerCase().includes(needle));
+}
+
 /** The insertion contract, in one place so both shells behave identically. */
 function useStickerInsertion(onInserted?: () => void) {
   const { addImage } = usePublisher();
@@ -101,12 +116,32 @@ export const StickerLibrary: React.FC<StickerLibraryProps> = ({
   const [search, setSearch] = useState('');
   // Pieces whose art has not been cut yet bow out instead of drawing a broken tile.
   const [missing, setMissing] = useState<string[]>([]);
+  /*
+   * The School & Classroom Kit joins the catalogue when its words arrive, not before.
+   *
+   * Its 218 pieces carry hints, keywords and paths — 12 kB of gzip fetched from `catalog.json` — and every one of them
+   * is only reachable from this grid. Loading them into `stickerLibrary.ts` meant the template catalogue paid for a
+   * drawer it never opens, so the kit registers itself here, on the one screen that browses it. A template resolving a
+   * kit piece by id would find nothing until this drawer opened; none does, because a template has no reason to — the
+   * pieces are searched for.
+   */
+  const [kit, setKit] = useState<StickerDef[]>([]);
+  useEffect(() => {
+    let live = true;
+    void schoolClipartCatalog().then((pieces) => {
+      if (live) setKit(pieces.map(stickerEntryFor));
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const catalog = useMemo(() => (kit.length ? [...STICKER_CATALOG, ...kit] : STICKER_CATALOG), [kit]);
 
   const items = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return STICKER_CATALOG.filter((stk) => {
+    return catalog.filter((stk) => {
       if (missing.includes(stk.id)) return false;
-      if (needle && !stk.name.toLowerCase().includes(needle)) return false;
+      if (needle && !stickerMatches(stk, needle)) return false;
       if (category === 'all') return true;
       if (category === 'vibe') return Boolean(stk.vibePackIds?.length);
       if (category === 'school-kit') {
@@ -114,14 +149,14 @@ export const StickerLibrary: React.FC<StickerLibraryProps> = ({
       }
       return stk.category === category;
     });
-  }, [category, clipartGroup, search, missing]);
+  }, [catalog, category, clipartGroup, search, missing]);
 
   const isPane = variant === 'pane';
 
   return (
     <div className={isPane ? 'flex min-h-0 flex-1 flex-col' : ''}>
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] font-bold text-[#161a22]">Stickers ({STICKER_CATALOG.length})</span>
+        <span className="text-[11px] font-bold text-[#161a22]">Stickers ({catalog.length})</span>
         <span className="text-[9.5px] text-[#6a7682] font-semibold">Includes Vibe Pack Stickers</span>
       </div>
 

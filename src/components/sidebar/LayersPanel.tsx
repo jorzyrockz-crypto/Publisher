@@ -28,6 +28,7 @@ import { usePublisher } from '../../context/PublisherContext';
 import type { PublisherElement } from '../../types/publisher';
 import { POPOVER_ROW, POPOVER_ROW_ACTIVE, POPOVER_ROW_IDLE } from '../common/popoverTokens';
 import { getLayerLabel, useCurrentLayers } from './layersModel';
+import { requestRevealElement } from '../../utils/revealElement';
 import { LayerRowMenu } from './LayerRowMenu';
 import { GroupColorMenu } from './GroupColorMenu';
 import { groupMetaFor } from '../../constants/elementGroups';
@@ -192,6 +193,16 @@ export const LayersPanel: React.FC = () => {
     const additive = event.ctrlKey || event.metaKey;
     selectElement(el.id, additive);
     if (!additive) setAnchorId(el.id);
+    /*
+     * And go and look at it. The panel exists for the objects you cannot click — behind a picture, off the paper, far
+     * down a busy page — so a plain click has to put the thing where you can see it, or the list has only half done
+     * its job: the ring appears somewhere off screen and you learn nothing about which layer you picked.
+     *
+     * Ctrl/Cmd is building a set and Shift is extending a range, so both leave the view alone; Alt is the explicit "just
+     * select it": useful when the object is under your cursor already and a scroll would move the page out from under
+     * the pointer you are about to drag with.
+     */
+    if (!additive && !event.altKey) requestRevealElement(el.id);
   };
 
   const handleDragOver = (

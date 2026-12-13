@@ -70,7 +70,14 @@ check(
 );
 
 const canvas = readFileSync('src/components/canvas/PageCanvas.tsx', 'utf8');
-check('PageCanvas uses the lock-aware drag snapshot', canvas.includes('collectDragStartPositions(pool, selectedElementIds, element)'));
+check(
+  'PageCanvas snapshots the drag from the effective press selection, not the render-stale one',
+  canvas.includes('collectDragStartPositions(pool, gestureSelection, element)') &&
+    // A plain press on an unselected object must fall back to the pressed group only. Passing the stale
+    // `selectedElementIds` here is exactly the bug `check:selection-press` reproduces against real React state.
+    !canvas.includes('collectDragStartPositions(pool, selectedElementIds, element)') &&
+    canvas.includes('const gestureSelection = selectedElementIds.includes(element.id)')
+);
 check('a direct locked press still cannot arm a drag', canvas.includes('if (element.locked) return;'));
 check(
   'an open text-edit session blocks object deletion after focus falls back to the page',

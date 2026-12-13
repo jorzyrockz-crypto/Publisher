@@ -33,13 +33,29 @@ Create `.env.local` in the repository root (it is already ignored by git):
 VITE_PUB_CONVERTER_URL=http://localhost:8080
 ```
 
-Restart `npm run dev`. In the editor, **File ▸ Open ▸ Import a file** now accepts `.pub`; choosing one shows
-*Converting .pub file…* and then imports the pages. With no variable set the picker still lists `.pub` and explains
-what to do instead — the feature is absent rather than broken.
+Restart `npm run dev`. **File ▸ Open ▸ Import a file** is now labelled *Import SVG, PDF or .pub*, and choosing a
+`.pub` shows *Converting .pub file…* and then imports the pages.
 
-`VITE_` variables are baked in at build time. A deployment that should accept `.pub` files must set
-`VITE_PUB_CONVERTER_URL` **before** `npm run build`, and the converter must allow the app's origin (`CORS_ORIGIN`,
-below).
+With no variable set the picker does not offer `.pub` at all: the button reads *Import SVG or PDF*, the file dialog
+stops listing the extension, and the command palette agrees with both. That is the feature being **absent** rather than
+broken — a picker that offers a format and then explains it cannot take it has moved the problem one step further from
+the thing that can fix it. Typing a `.pub` name by hand still reaches the explanation.
+
+### Deploying it
+
+`VITE_` variables are baked in at build time, so naming the converter in `.env.local` does nothing for a deploy. For the
+GitHub Pages build, set a **repository variable** (Settings ▸ Secrets and variables ▸ Actions ▸ Variables):
+
+```
+VITE_PUB_CONVERTER_URL = https://your-converter.example.com
+```
+
+`deploy.yml` passes it to `npm run build`. It is read from `vars` and not `secrets` on purpose: it is a public URL, it
+appears verbatim in the shipped JavaScript, and a secret would give a false sense of what is protected. Leaving it unset
+is a supported state — the deployed build is an SVG/PDF importer and says so.
+
+The converter must also allow the app's origin (`CORS_ORIGIN`, below), and be reachable over **https** from a page served
+over https, or the browser blocks the request before it is ever sent.
 
 ## API
 
