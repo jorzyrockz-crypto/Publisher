@@ -1,5 +1,35 @@
 # Working in this repository
 
+## Any design work: read the design memory first
+
+**Before creating, auditing, redesigning or reviewing any template, poster or visual layout, read
+[`docs/skills/AGENT_DESIGN_MEMORY.md`](docs/skills/AGENT_DESIGN_MEMORY.md).** It is the standing design
+contract: inspect before changing, preserve what users rely on, design from purpose rather than a
+formula, hierarchy before decoration, and the two separate gates — *design quality* and *production
+quality* — both of which have to pass.
+
+The specialist skills beside it are for the job at hand:
+
+| Skill | Use when |
+|---|---|
+| [`design-audit`](docs/skills/design-audit/SKILL.md) | auditing an existing design or template |
+| [`layout-intelligence`](docs/skills/layout-intelligence/SKILL.md) | choosing or redesigning a composition |
+| [`typography-intelligence`](docs/skills/typography-intelligence/SKILL.md) | headlines, hierarchy, fitting, distance readability |
+| [`color-and-contrast`](docs/skills/color-and-contrast/SKILL.md) | palette, harmony, contrast, backgrounds |
+| [`asset-art-direction`](docs/skills/asset-art-direction/SKILL.md) | choosing, placing or replacing imagery |
+| [`tarpapel-large-format`](docs/skills/tarpapel-large-format/SKILL.md) | tarpapels, tiled posters, backdrops |
+| [`visual-qa`](docs/skills/visual-qa/SKILL.md) | previewing, scoring, closing the correction loop |
+| [`template-engineering`](docs/skills/template-engineering/SKILL.md) | implementing design behaviour in the app |
+
+**Check [`docs/skills/IMPLEMENTATION.md`](docs/skills/IMPLEMENTATION.md) before claiming any of it is
+already handled.** It maps each skill to the code that actually implements it, and names the two things
+this app honestly cannot do without a render or a key. Two rules from the pack itself apply to every
+answer you give about design quality:
+
+- **Do not report a check as passed unless you ran it.**
+- **Do not report a design as visually verified unless you looked at the render.** The audit scores
+  what geometry can prove and returns `null`, with a reason, for what it cannot.
+
 ## Tarpapel and poster templates: read the skill first
 
 **Before creating, editing, restyling or reviewing any tarpapel or poster template, read
