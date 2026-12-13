@@ -100,6 +100,9 @@ const LOCAL_ART: Record<string, string> = {
 };
 
 const resolveAsset = (assetId: string): string | null => {
+  /* A public path used as-is: how the school-program tarpapels point at their own pack without
+   * adding two hundred alias rows to this table. */
+  if (assetId.startsWith('./')) return assetId;
   const local = LOCAL_ART[assetId];
   if (local) return local;
   const alias = ASSET_ALIASES[assetId];
@@ -1096,7 +1099,13 @@ export function tarpapelCanvasElements(spec: TarpapelTemplate): PublisherElement
             height,
             rotation: 0,
             zIndex,
-            objectFit: layer.layerRole === 'backdrop' ? 'fill' : 'contain',
+            /*
+             * A ground is *cover*, never *fill*: the shipped backdrops are landscape paintings, and
+             * `fill` maps one onto a portrait 2×2 canvas by squashing it 60 % — the school gate ends
+             * up with a different doorway on the wall than on the screen. `cover` crops instead, which
+             * keeps the drawing's own proportions and is what a poster background wants anyway.
+             */
+            objectFit: layer.layerRole === 'backdrop' ? 'cover' : 'contain',
             opacity: layer.opacity,
             imageScale: 1,
             aspectRatioLocked: false,
@@ -1118,7 +1127,7 @@ export function tarpapelCanvasElements(spec: TarpapelTemplate): PublisherElement
         rotation: 0,
         zIndex,
         // A frame or a sticker keeps its drawing; only the backdrop is stretched to the canvas.
-        objectFit: layer.layerRole === 'backdrop' ? 'fill' : 'contain',
+        objectFit: layer.layerRole === 'backdrop' ? 'cover' : 'contain',
         opacity: layer.opacity,
         imageScale: 1,
         aspectRatioLocked: false,
@@ -1154,12 +1163,30 @@ export function tarpapelCanvasElements(spec: TarpapelTemplate): PublisherElement
       columnGap: 12,
       // A banner title sits on one line: tight leading keeps the arc from clipping the box.
       lineHeight: isWordArt ? 1.02 : 1.25,
-      padding: isWordArt ? Math.round(fontSize * 0.12) : 0,
+      /*
+       * A word-art box hugs its glyphs.
+       *
+       * The box is a handle, not a frame, so padding here buys nothing on screen — but it *is* what
+       * every geometric check measures, and v2 asks a text container to show 24–36 px of clearance.
+       * At 0.05 em a title keeps a real gap at every size without pushing its own bounds out to where
+       * the lockup and hero-width rules start reading air as type.
+       */
+      padding: isWordArt ? Math.round(fontSize * 0.05) : 0,
       isWordArt,
       wordArtStyle: isWordArt ? layer.wordArtId : undefined,
       textCurve: isWordArt && layer.arc ? Math.round(layer.arc * 100) : undefined,
       autoFit: 'none',
-      autoSizeText: true,
+      /*
+       * A tarpapel spec is geometry, not a sketch.
+       *
+       * `autoSizeText: true` invites the template design pass to grow type until it fills its box —
+       * up to 1.24× on a headline. On an A4 page that is a tidy repair; on an 871 mm banner it breaks
+       * the lockup the designer measured (a title that fitted its card at 96 pt arrives at 119 and
+       * overruns it), and `check:tarpapel-templates` then fails on geometry the spec never asked for.
+       * The spec names its sizes, the boxes are measured against them, and the passes are told to
+       * leave them alone.
+       */
+      autoSizeText: false,
     };
     out.push(element);
   });

@@ -12,29 +12,47 @@ import { PAGE_SIZES } from '../../constants/pageSizes';
  */
 
 export interface TemplateGroup {
-  label: string;
   categories: TemplateCategory[];
+  /** Only where the chip's wording is not simply the category, pluralised. */
+  label?: string;
 }
 
+/** A chip's wording: the group's own name, else its category pluralised. */
+export const groupLabel = ({ label, categories: [first] }: TemplateGroup) => label ?? `${first}s`;
+
+/**
+ * The filter bar, in the order a school reaches for things.
+ *
+ * Two rules decide a position:
+ *
+ *   · **Asked for by a date, every term, at every level** — certificates (a card per quarter, per section),
+ *     recognition and graduation programs, tarpaulin for the gate and the stage, the reading corner's signage,
+ *     and the posters and flyers that go up around campus.
+ *   · Then **also every term, but on a calendar rather than a deadline** — the term report, newsletters to
+ *     parents, collages and photo recaps, cards and invitations, calendars, social posts.
+ *
+ * The commercial categories sit below those rather than being removed — a school is one of many users, and none
+ * of the 99 templates should become unreachable. "Blank" stays last, as the exit.
+ */
 export const TEMPLATE_GROUPS: TemplateGroup[] = [
-  { label: 'Reading Corner', categories: ['Champs Reading'] },
-  { label: 'Tarpapel Posters', categories: ['Tarpapel'] },
-  { label: 'Posters & Flyers', categories: ['Poster', 'Flyer'] },
-  { label: 'Collages', categories: ['Collage'] },
-  { label: 'Programs', categories: ['Program'] },
-  { label: 'Social Media', categories: ['Social Media'] },
-  { label: 'Cards & Invitations', categories: ['Card', 'Invitation', 'Postcard'] },
-  { label: 'Menus', categories: ['Menu'] },
-  { label: 'Business Cards', categories: ['Business Card'] },
-  { label: 'Certificates', categories: ['Certificate'] },
-  { label: 'Presentations', categories: ['Presentation'] },
-  { label: 'Newsletters', categories: ['Newsletter', 'Email'] },
-  { label: 'Reports & Covers', categories: ['Cover Document', 'Narrative Report'] },
-  { label: 'Resumes', categories: ['Resume'] },
-  { label: 'Calendars', categories: ['Calendar'] },
-  { label: 'Web & Branding', categories: ['Hero Banner', 'Logo'] },
-  { label: 'Brochures', categories: ['Brochure'] },
-  { label: 'Blank', categories: ['Blank'] },
+  { categories: ['Certificate'] },
+  { categories: ['Program'] },
+  { categories: ['Tarpapel'], label: 'Tarpapel Posters' },
+  { categories: ['Champs Reading'], label: 'Reading Corner' },
+  { categories: ['Poster', 'Flyer'], label: 'Posters & Flyers' },
+  { categories: ['Cover Document', 'Narrative Report'], label: 'Reports & Covers' },
+  { categories: ['Newsletter', 'Email'], label: 'Newsletters' },
+  { categories: ['Collage'] },
+  { categories: ['Card', 'Invitation', 'Postcard'], label: 'Cards & Invitations' },
+  { categories: ['Calendar'] },
+  { categories: ['Social Media'], label: 'Social Media' },
+  { categories: ['Presentation'] },
+  { categories: ['Brochure'] },
+  { categories: ['Menu'] },
+  { categories: ['Resume'] },
+  { categories: ['Business Card'] },
+  { categories: ['Hero Banner', 'Logo'], label: 'Web & Branding' },
+  { categories: ['Blank'], label: 'Blank' },
 ];
 
 export type FormatFilter = 'all' | 'portrait' | 'landscape' | 'tiled';
@@ -118,7 +136,8 @@ export function templateSubtitle(tpl: TemplateDefinition): string {
 
 /** The group a template is filed under, for search and for the chip that filters it. */
 export function templateGroupLabel(tpl: TemplateDefinition): string {
-  return TEMPLATE_GROUPS.find((g) => g.categories.includes(tpl.category))?.label ?? tpl.category;
+  const group = TEMPLATE_GROUPS.find((g) => g.categories.includes(tpl.category));
+  return group ? groupLabel(group) : tpl.category;
 }
 
 /**
@@ -153,7 +172,7 @@ export interface TemplateFilterState {
 
 /** Everything, filtered as little as the user asked for. Order is the catalogue's. */
 export function filterTemplates(state: TemplateFilterState): TemplateDefinition[] {
-  const group = TEMPLATE_GROUPS.find((g) => g.label === state.group);
+  const group = TEMPLATE_GROUPS.find((g) => groupLabel(g) === state.group);
   return TEMPLATES.filter(
     (tpl) =>
       (!group || group.categories.includes(tpl.category)) &&
@@ -162,10 +181,22 @@ export function filterTemplates(state: TemplateFilterState): TemplateDefinition[
   );
 }
 
+/**
+ * The taste of the library Home prints before "Browse all".
+ *
+ * The catalogue's head is certificates — 23 of them, because a school asks for more of those than anything else.
+ * Printed straight through, the first screen is a wall of them. Spreading two per category puts every kind of
+ * school work in front of a teacher without a press, and leaves the rest one press away.
+ */
+export const featuredTemplates = (limit: number): TemplateDefinition[] => {
+  const seen: Record<string, number> = {};
+  return TEMPLATES.filter((tpl) => (seen[tpl.category] = (seen[tpl.category] ?? 0) + 1) < 3).slice(0, limit);
+};
+
 /** How many templates each group holds, so a chip can say so without counting on every render. */
 export const GROUP_COUNTS: Record<string, number> = TEMPLATE_GROUPS.reduce(
   (acc, group) => {
-    acc[group.label] = TEMPLATES.filter((t) => group.categories.includes(t.category)).length;
+    acc[groupLabel(group)] = TEMPLATES.filter((t) => group.categories.includes(t.category)).length;
     return acc;
   },
   { All: TEMPLATES.length } as Record<string, number>

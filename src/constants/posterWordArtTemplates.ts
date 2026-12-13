@@ -270,7 +270,7 @@ export const WORDART_POSTER_TEMPLATES: TemplateDefinition[] = [
     id: 'poster-eco-champions',
     name: 'Eco Champions Planting Poster',
     description:
-      'Nature-campaign poster: gold signwork and an emerald block over a forest photograph, cream italic on a sawn plank, a notched ribbon date and pine script over the seedling shot.',
+      'Nature-campaign poster: a planting photograph across the top, the event name in gold signwork on pine, cream italic on a sawn plank, a notched ribbon date and a script tagline over a calm block of detail.',
     category: 'Poster',
     thumbnailColor: '#15803d',
     thumbnailGradient: 'linear-gradient(135deg, #facc15 0%, #15803d 52%, #052e16 100%)',
@@ -291,18 +291,25 @@ export const WORDART_POSTER_TEMPLATES: TemplateDefinition[] = [
           margins: { top: 48, right: 48, bottom: 48, left: 48 },
           guides: [],
           elements: [
-            // Our own planting photograph, full bleed. Every word above it has a die-cut rim or a
-            // painted ground, which is why the type survives the busy frame.
+            /*
+             * The photograph is a band across the top of the page, cropped to the planting rather than
+             * to the forest. `paint-forest-light` — what this page shipped with — is a tall frame of
+             * trunks and one shaft of sunlight with nothing at eye level to look at. This is a person
+             * kneeling in leaf litter with a seedling in front of her: the subject, at the scale a
+             * reader stands at, and the only picture the poster needs. The band stops well short of
+             * half the page on purpose — the pine below it is the poster's ground, and two thirds of
+             * one photograph is a photograph, not a poster.
+             */
             {
               id: 'eco-hero',
               type: 'image',
-              name: 'Painted Forest',
-              src: './templates/paint-forest-light.jpg',
-              alt: 'A painterly forest with shafts of sunlight through the canopy',
+              name: 'Planting, close to the ground',
+              src: './templates/eco-planting-hero.jpg',
+              alt: 'A person kneeling in leaf litter, smiling as she presses a seedling into the soil',
               x: 0,
               y: 0,
               width: 816,
-              height: 1056,
+              height: 520,
               rotation: 0,
               zIndex: 0,
               opacity: 1,
@@ -312,82 +319,98 @@ export const WORDART_POSTER_TEMPLATES: TemplateDefinition[] = [
               flipH: false,
               flipV: false,
               panX: 0,
-              panY: 0,
+              panY: 4,
               locked: true,
             },
-            // A pine scrim: keeps the gold and cream legible without draining the photograph.
-            {
-              id: 'eco-scrim',
-              type: 'shape',
-              name: 'Pine Scrim',
-              shapeType: 'rectangle',
-              x: 0,
-              y: 0,
-              width: 816,
-              height: 1056,
-              rotation: 0,
-              zIndex: 1,
-              fillColor: '#052e16',
-              strokeColor: '#052e16',
-              strokeWidth: 0,
-              opacity: 0.42,
-              locked: true,
-            },
+            /*
+             * The whole lockup lives below the photograph, on the pine field, where nothing is
+             * competing with it. Every word used to be laid over the picture, which is why the
+             * middle of this poster was a plank across a face.
+             */
+            /*
+             * ONE hero, two words, one line.
+             *
+             * The page used to set CHAMPIONS at 104 pt, ECO at 88 and IN ACTION at 62 — three display
+             * faces stacked, three sizes, and no line winning. An event called "Eco Champions" is one
+             * name, so it is set as one: 82 pt of gold signwork on the pine, the brightest object on
+             * the page and the only thing that reads at thumbnail size.
+             */
             {
               ...ECO_WORD,
-              id: 'eco-champions',
-              x: 48, y: 72, width: 720, height: 152,
+              id: 'eco-title',
+              x: 48, y: 576, width: 720, height: 124,
               zIndex: 3,
-              text: 'CHAMPIONS',
-              fontSize: 104,
+              text: 'ECO CHAMPIONS',
+              fontSize: 82,
               color: '#facc15',
               wordArtStyle: 'eco-champion',
             },
-            {
-              ...ECO_WORD,
-              id: 'eco-leaf-word',
-              x: 48, y: 240, width: 720, height: 120,
-              zIndex: 3,
-              text: 'ECO',
-              fontSize: 88,
-              color: '#22c55e',
-              wordArtStyle: 'eco-leaf',
-            },
+            // Tier 2: what the day is, on the sawn plank that is this template's voice.
             {
               ...ECO_WORD,
               id: 'eco-in-action',
-              x: 48, y: 376, width: 720, height: 112,
+              x: 48, y: 716, width: 720, height: 78,
               zIndex: 3,
               text: 'IN ACTION',
-              fontSize: 62,
+              fontSize: 52,
               color: '#fef3c7',
               wordArtStyle: 'wood-plank-action',
             },
+            // The date: the one fact that has to survive every viewing distance, so it gets a shape.
             {
               ...ECO_WORD,
               id: 'eco-date',
-              x: 48, y: 504, width: 720, height: 88,
+              x: 48, y: 802, width: 720, height: 74,
               zIndex: 3,
               text: 'OCTOBER 24, 2026',
               fontSize: 46,
               color: '#f0fdf4',
               wordArtStyle: 'eco-ribbon',
             },
-            // One plain line, at body scale. Without it the page is display type all the way down:
-            // the eye has nothing to fall to, and the hierarchy reads as flat.
+            /*
+             * The script used to float across the edge of a second photograph, half on cream and half
+             * on picture: legible, because the style carried a die-cut rim, but placed where no reader
+             * could see a reason for it. It is a tagline, not a headline, so it is set at tagline
+             * weight in the same green the rim of the title uses, and it sits where a kicker would.
+             */
+            {
+              id: 'eco-script',
+              type: 'text',
+              x: 48,
+              y: 536,
+              width: 720,
+              height: 32,
+              rotation: 0,
+              zIndex: 4,
+              text: 'Growing Trees Today',
+              fontFamily: 'Kaushan Script',
+              fontSize: 25,
+              fontWeight: 'normal',
+              fontStyle: 'normal',
+              textDecoration: 'none',
+              color: '#86efac',
+              textAlign: 'center',
+              verticalAlign: 'middle',
+              columns: 1,
+              columnGap: 0,
+              lineHeight: 1.2,
+              padding: 0,
+              fontRole: 'script',
+            },
+            // Tier 2 on the pine: the line that says what the day actually is.
             {
               id: 'eco-subtitle',
               type: 'text',
               x: 48,
-              y: 600,
+              y: 900,
               width: 720,
-              height: 48,
+              height: 34,
               rotation: 0,
-              zIndex: 3,
+              zIndex: 4,
               text: 'A community planting day',
-              fontFamily: 'Segoe UI',
-              fontSize: 34,
-              fontWeight: '600',
+              fontFamily: 'Nunito',
+              fontSize: 28,
+              fontWeight: '800',
               fontStyle: 'normal',
               textDecoration: 'none',
               color: '#dcfce7',
@@ -397,89 +420,62 @@ export const WORDART_POSTER_TEMPLATES: TemplateDefinition[] = [
               columnGap: 0,
               lineHeight: 1.2,
               padding: 0,
+              fontRole: 'body',
             },
-            // The seedling shot, framed like a print on the poster rather than a second background.
-            {
-              id: 'eco-card',
-              type: 'image',
-              name: 'Seedling',
-              src: './templates/cartoon-seedling-hands.jpg',
-              alt: 'A painted pair of hands cupping a seedling',
-              x: 48,
-              y: 728,
-              width: 720,
-              height: 232,
-              rotation: 0,
-              zIndex: 2,
-              opacity: 1,
-              objectFit: 'cover',
-              imageScale: 1,
-              imageRotation: 0,
-              flipH: false,
-              flipV: false,
-              panX: 0,
-              panY: 0,
-              borderRadius: 12,
-              shadow: true,
-              shadowBlur: 18,
-            },
-            // The script line sits across the top edge of that print: this is the "readable over the
-            // photos" case the die-cut rim exists for.
-            {
-              ...ECO_WORD,
-              id: 'eco-script',
-              x: 48, y: 648, width: 720, height: 120,
-              zIndex: 4,
-              text: 'Growing Trees Today',
-              fontSize: 54,
-              color: '#166534',
-              wordArtStyle: 'forest-script-sticker',
-              fontFamily: 'Kaushan Script',
-            },
+            /*
+             * Tier 3: the practical detail, then the call. These used to sit 34 px apart, the detail in
+             * 19 pt inside a 32 px box — the smallest and most crowded line on the page carrying the one
+             * fact a parent needs. It is 21 pt on a line of its own now, with the appeal quieter again
+             * beneath it. The word "planting day" appears once, above it, instead of twice.
+             */
             {
               id: 'eco-details',
               type: 'text',
               x: 48,
-              y: 944,
+              y: 934,
               width: 720,
               height: 32,
               rotation: 0,
               zIndex: 4,
-              text: 'Planting day · 8:00 AM · Riverside Trail',
-              fontFamily: 'Segoe UI',
-              fontSize: 19,
+              text: '8:00 AM · Riverside Trail',
+              fontFamily: 'Nunito',
+              fontSize: 21,
               fontWeight: '600',
               fontStyle: 'normal',
               textDecoration: 'none',
               color: '#ecfdf5',
               textAlign: 'center',
-              verticalAlign: 'top',
+              verticalAlign: 'middle',
               columns: 1,
               columnGap: 0,
-              lineHeight: 1.3,
+              lineHeight: 1.2,
               padding: 0,
-              letterSpacing: 1,
+              fontRole: 'meta',
             },
             {
               id: 'eco-foot',
               type: 'text',
-              x: 48, y: 980, width: 720, height: 28,
+              x: 48,
+              y: 974,
+              width: 720,
+              height: 24,
               rotation: 0,
               zIndex: 4,
               text: 'BRING A GLOVE · PLANT ONE TREE',
-              fontFamily: 'Segoe UI',
-              fontSize: 17,
-              fontWeight: 'bold',
+              fontFamily: 'Nunito',
+              fontSize: 14,
+              fontWeight: '800',
               fontStyle: 'normal',
               textDecoration: 'none',
               color: '#facc15',
               textAlign: 'center',
-              verticalAlign: 'top',
+              verticalAlign: 'middle',
               columns: 1,
               columnGap: 0,
-              lineHeight: 1.3,
+              lineHeight: 1.4,
               padding: 0,
-              letterSpacing: 3,
+              letterSpacing: 2,
+              fontRole: 'meta',
             },
           ],
         },
@@ -744,7 +740,7 @@ export const WORDART_POSTER_TEMPLATES: TemplateDefinition[] = [
     id: 'poster-reading-corner',
     name: 'Reading Corner Storytime Poster',
     description:
-      'School reading corner: a painted nook illustration full bleed, an arched sage header with a cream die-cut rim, a terracotta storytime ribbon, and this week\'s shelf on a cream bookmark card.',
+      'School reading corner: a painted nook between two cream panels, an arched sage headline with its die-cut rim, a terracotta storytime ribbon and this week\'s three titles set as a list on paper.',
     category: 'Poster',
     thumbnailColor: '#059669',
     thumbnailGradient: 'linear-gradient(135deg, #34d399 0%, #059669 48%, #c2410c 100%)',
@@ -765,9 +761,12 @@ export const WORDART_POSTER_TEMPLATES: TemplateDefinition[] = [
           margins: { top: 48, right: 48, bottom: 48, left: 48 },
           guides: [],
           elements: [
-            // The illustration runs full bleed: a painted room is the poster, and a picture that
-            // stops at a rule reads as a clip rather than a place. Full bleed also keeps the page
-            // a page for the layout model — a 640-wide panel counts as a very large object.
+            /*
+             * The room, full bleed. The composition is built around what is already in the picture:
+             * the window and shelf fill the top, the armchair and the child fill the right, and the
+             * pale rug in the lower left is the natural place for the shelf list. That empty wall
+             * under the plant is where the title goes — nothing else is there to fight.
+             */
             {
               id: 'rc-art',
               type: 'image',
@@ -790,85 +789,131 @@ export const WORDART_POSTER_TEMPLATES: TemplateDefinition[] = [
               panY: 0,
               locked: true,
             },
-            // Arched because the style carries `arc: 0.11`, and rimmed because the style carries
-            // its own cream die-cut — it reads over a painted wall without a scrim.
+            /*
+             * Title, date and shelf are all on paper now.
+             *
+             * The old page arched the title across the top third, put the storytime banner under it on
+             * the wall, and dropped a translucent card over the bookcase — three different grounds,
+             * and the title's cream rim had to argue with the window mullions behind it. One cream
+             * panel across the top, and one cream panel below the picture, gives every piece of type a
+             * surface it can be read on and turns the illustration into a window between them.
+             */
+            {
+              id: 'rc-panel',
+              type: 'shape',
+              name: 'Cream Panel',
+              shapeType: 'rectangle',
+              x: 0,
+              y: 0,
+              width: 816,
+              height: 256,
+              rotation: 0,
+              zIndex: 2,
+              fillColor: '#f6e7c6',
+              strokeColor: '#f6e7c6',
+              strokeWidth: 0,
+              opacity: 1,
+              locked: true,
+            },
+            /*
+             * ONE hero. The title is the poster's whole message and it is now the largest thing on
+             * the page by a wide margin — 78 pt, arched, in sage with the cream die-cut the style
+             * carries, on flat paper instead of on a window.
+             */
             {
               ...FESTIVAL_WORD,
               id: 'rc-title',
-              x: 48, y: 48, width: 720, height: 152,
+              x: 48, y: 48, width: 720, height: 128,
               zIndex: 3,
               text: 'Reading Corner',
-              fontSize: 76,
+              fontSize: 78,
               color: '#059669',
               wordArtStyle: 'reading-nook-sage',
+              // The style's own 0.11 arc over 78 pt opens a valley between the two words; a
+              // shallower bend keeps the title reading as one phrase instead of two.
+              textCurve: 6,
             },
+            // Tier 2: when it happens, on the terracotta ribbon that is this template's voice.
             {
               ...FESTIVAL_WORD,
               id: 'rc-ribbon',
-              x: 48, y: 224, width: 720, height: 88,
+              x: 198, y: 192, width: 420, height: 52,
               zIndex: 3,
-              text: 'Storytime at 4:00',
-              fontSize: 44,
+              text: 'Storytime',
+              fontSize: 38,
               color: '#fffbeb',
               wordArtStyle: 'storytime-banner',
             },
-            // The shelf list is a bookmark, not a page-wide band: it sits over the bookcase on the
-            // left and leaves the child in the armchair — the whole point of the picture — clear.
+            /*
+             * The shelf list, on paper under the picture. It used to be a bookmark card floating over
+             * the bookcase, translucent enough that the books showed through the book titles — the one
+             * block on the page whose job is to be read, laid over the busiest part of the art.
+             */
             {
-              id: 'rc-card',
+              id: 'rc-panel-foot',
               type: 'shape',
-              name: 'Shelf Card',
+              name: 'Cream Panel',
               shapeType: 'rectangle',
-              x: 56,
-              y: 592,
-              width: 400,
-              height: 392,
+              x: 0,
+              y: 760,
+              width: 816,
+              height: 296,
               rotation: 0,
               zIndex: 2,
-              fillColor: '#fffdf6',
-              strokeColor: '#fde68a',
-              strokeWidth: 2,
-              cornerRadius: 16,
-              shadow: true,
-              shadowBlur: 24,
-              shadowColor: 'rgba(69, 45, 20, 0.3)',
+              fillColor: '#f6e7c6',
+              strokeColor: '#f6e7c6',
+              strokeWidth: 0,
+              opacity: 1,
+              locked: true,
             },
             {
               id: 'rc-shelf-label',
               type: 'text',
-              x: 88,
-              y: 648,
-              width: 336,
-              height: 32,
+              x: 48,
+              y: 784,
+              width: 720,
+              height: 24,
               rotation: 0,
               zIndex: 4,
               text: 'ON THE SHELF THIS WEEK',
-              fontFamily: 'Segoe UI',
+              fontFamily: 'Nunito',
               fontSize: 15,
-              fontWeight: 'bold',
+              fontWeight: '800',
               fontStyle: 'normal',
               textDecoration: 'none',
-              color: '#b45309',
+              // #b45309 on the cream panel measured 4.1:1 — under AA for a body label. One step
+              // deeper keeps the terracotta and clears the threshold.
+              color: '#9a3412',
               textAlign: 'center',
               verticalAlign: 'middle',
               columns: 1,
               columnGap: 0,
               lineHeight: 1.2,
               padding: 0,
-              letterSpacing: 2,
+              letterSpacing: 3,
+              fontRole: 'meta',
             },
+            /*
+             * Three titles, set as a list rather than one run of centred lines.
+             *
+             * The leading is opened to 1.6 so the three read as three books, and the type is Lora — a
+             * reading face, self-hosted, and the one place on the page where the type should look like
+             * the inside of a book. The block ends 8 px above the schedule line: the gap above it is the
+             * grouping, the gap below it is a hairline, because the schedule belongs to the shelf, not
+             * to the picture.
+             */
             {
               id: 'rc-books',
               type: 'text',
-              x: 88,
-              y: 688,
-              width: 336,
-              height: 144,
+              x: 108,
+              y: 808,
+              width: 600,
+              height: 128,
               rotation: 0,
               zIndex: 4,
               text: 'Where the Wild Things Are\nThe Gruffalo\nOwl Babies',
-              fontFamily: 'Georgia',
-              fontSize: 24,
+              fontFamily: 'Lora',
+              fontSize: 26,
               fontWeight: 'normal',
               fontStyle: 'normal',
               textDecoration: 'none',
@@ -877,23 +922,28 @@ export const WORDART_POSTER_TEMPLATES: TemplateDefinition[] = [
               verticalAlign: 'top',
               columns: 1,
               columnGap: 0,
-              lineHeight: 2,
+              lineHeight: 1.6,
               padding: 0,
+              fontRole: 'body',
             },
-            // Body scale on paper: dark green on cream, the calm block the eye lands on last.
+            /*
+             * Who comes, and when. Kept as one block with the shelf above it, and closed by the appeal
+             * underneath — three sizes, one voice: this is the information tier, and it should not be
+             * competing with the title for the middle of the page.
+             */
             {
               id: 'rc-when',
               type: 'text',
-              x: 88,
-              y: 864,
-              width: 336,
-              height: 40,
+              x: 48,
+              y: 944,
+              width: 720,
+              height: 32,
               rotation: 0,
               zIndex: 4,
               text: 'Weekdays · 4:00 PM',
-              fontFamily: 'Segoe UI',
-              fontSize: 20,
-              fontWeight: '600',
+              fontFamily: 'Nunito',
+              fontSize: 22,
+              fontWeight: '800',
               fontStyle: 'normal',
               textDecoration: 'none',
               color: '#14532d',
@@ -903,30 +953,32 @@ export const WORDART_POSTER_TEMPLATES: TemplateDefinition[] = [
               columnGap: 0,
               lineHeight: 1.2,
               padding: 0,
+              fontRole: 'body',
             },
             {
               id: 'rc-footer',
               type: 'text',
-              x: 88,
-              y: 936,
-              width: 336,
-              height: 32,
+              x: 48,
+              y: 984,
+              width: 720,
+              height: 22,
               rotation: 0,
               zIndex: 4,
               text: 'BRING A CUSHION · STAY A WHILE',
-              fontFamily: 'Segoe UI',
+              fontFamily: 'Nunito',
               fontSize: 14,
-              fontWeight: 'bold',
+              fontWeight: '800',
               fontStyle: 'normal',
               textDecoration: 'none',
-              color: '#b45309',
+              color: '#9a3412',
               textAlign: 'center',
-              verticalAlign: 'top',
+              verticalAlign: 'middle',
               columns: 1,
               columnGap: 0,
-              lineHeight: 1.3,
+              lineHeight: 1.4,
               padding: 0,
-              letterSpacing: 1.5,
+              letterSpacing: 2,
+              fontRole: 'meta',
             },
           ],
         },

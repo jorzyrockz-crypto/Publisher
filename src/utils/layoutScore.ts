@@ -189,9 +189,21 @@ function scoreHierarchy(elements: PublisherElement[]): number {
   const isDisplay = (el: TextElement) => Boolean((el as { isWordArt?: boolean }).isWordArt);
   const display = texts.filter(isDisplay);
   const body = texts.filter((el) => !isDisplay(el));
+  /*
+   * One scale for a page, a second for a wall.
+   *
+   * On A4 the headline is 1.5–3.2× the body and anything past that is a shout. A tarpapel is not
+   * read at arm's length: it is 871 mm of vinyl seen from four metres away, and the design skill
+   * asks the hero to be *at least* 3× its supporting type. Judging that poster by the page ceiling
+   * marked every correct banner flat — WIKA at 320 pt over a 17 pt kicker scored the same as a
+   * poster with no hierarchy at all. So the ceiling scales with the page's long edge: 3.2× at
+   * A4, ~13× at 871 mm, which is the ratio the skill actually wants.
+   */
+  const pageScale = Math.max(...elements.map((el) => Math.max(el.width ?? 0, el.height ?? 0)));
+  const ceiling = 3.2 + Math.max(0, pageScale - 1100) / 70;
   const ratioScore = (ratio: number) => {
-    if (ratio >= 1.5 && ratio <= 3.2) return 1;
-    if (ratio > 3.2) return clamp01(1 - (ratio - 3.2) / 4);
+    if (ratio >= 1.5 && ratio <= ceiling) return 1;
+    if (ratio > ceiling) return clamp01(1 - (ratio - ceiling) / (ceiling * 1.25));
     return clamp01(0.45 + (ratio - 1) * 1.0); // 1.0x is flat, 1.5x is good
   };
 

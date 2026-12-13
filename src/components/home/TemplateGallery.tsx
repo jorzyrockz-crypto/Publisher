@@ -4,10 +4,12 @@ import type { TemplateDefinition } from '../../constants/templates';
 import { TemplateCard } from './TemplateCard';
 import { TemplatePreviewDialog } from './TemplatePreviewDialog';
 import {
+  featuredTemplates,
   filterTemplates,
   FORMAT_FILTERS,
   FormatFilter,
   GROUP_COUNTS,
+  groupLabel,
   TEMPLATE_GROUPS,
 } from './homeCatalog';
 import { useDesignLauncher } from './useDesignLauncher';
@@ -42,8 +44,8 @@ export const TemplateGallery: React.FC<{
   const { applyTemplate } = useDesignLauncher();
 
   const results = useMemo(() => filterTemplates(filters), [filters]);
-  const shown = limit ? results.slice(0, limit) : results;
   const isFiltered = filters.group !== 'All' || filters.format !== 'all' || filters.query.trim() !== '';
+  const shown = limit ? (isFiltered ? results.slice(0, limit) : featuredTemplates(limit)) : results;
 
   const chipClass = (isActive: boolean) =>
     `whitespace-nowrap rounded-full border px-3 py-1 text-meta transition-colors cursor-pointer ${
@@ -124,19 +126,19 @@ export const TemplateGallery: React.FC<{
       {/* One row of category pills, scrollable, faded at the ends. */}
       <div className="home-fade-x -mx-1">
         <div className="home-strip flex gap-1.5 overflow-x-auto px-1 py-1" role="group" aria-label="Category">
-          {[{ label: 'All' }, ...TEMPLATE_GROUPS].map((group) => {
-            const isActive = filters.group === group.label;
-            const count = GROUP_COUNTS[group.label];
+          {['All', ...TEMPLATE_GROUPS.map(groupLabel)].map((name) => {
+            const isActive = filters.group === name;
+            const count = GROUP_COUNTS[name];
             return (
               <button
-                key={group.label}
+                key={name}
                 type="button"
-                onClick={() => onFiltersChange({ group: group.label })}
+                onClick={() => onFiltersChange({ group: name })}
                 aria-pressed={isActive}
                 className={chipClass(isActive)}
               >
-                {group.label}
-                {typeof count === 'number' && group.label !== 'All' && count > 0 && (
+                {name}
+                {typeof count === 'number' && name !== 'All' && count > 0 && (
                   <span className={`ml-1.5 text-2xs ${isActive ? 'text-white/70' : 'text-ink-faint'}`}>
                     {count}
                   </span>
@@ -174,7 +176,7 @@ export const TemplateGallery: React.FC<{
         </div>
       )}
 
-      {limit && results.length > limit && onSeeAll && (
+      {limit && results.length > shown.length && onSeeAll && (
         <div className="flex justify-center pt-1">
           <button
             type="button"

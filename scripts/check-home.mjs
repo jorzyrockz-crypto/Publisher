@@ -46,6 +46,8 @@ const {
   templateSizeLabel,
   templateSubtitle,
   templateGroupLabel,
+  featuredTemplates,
+  groupLabel,
 } = catalog;
 
 const {
@@ -83,7 +85,7 @@ const ok = (cond, msg, extra = '') => {
   }
   ok(seen.size === TEMPLATES.length, 'duplicate template ids across groups');
 
-  const sum = TEMPLATE_GROUPS.reduce((total, group) => total + (GROUP_COUNTS[group.label] ?? 0), 0);
+  const sum = TEMPLATE_GROUPS.reduce((total, group) => total + (GROUP_COUNTS[groupLabel(group)] ?? 0), 0);
   ok(sum === TEMPLATES.length, 'group counts do not add up to the catalogue', `${sum} vs ${TEMPLATES.length}`);
   ok(GROUP_COUNTS.All === TEMPLATES.length, 'the All chip count is wrong');
   console.log(`${TEMPLATES.length} templates, ${TEMPLATE_GROUPS.length} groups, none orphaned`);
@@ -555,6 +557,68 @@ const ok = (cond, msg, extra = '') => {
 
   const app = readFileSync('src/App.tsx', 'utf8');
   ok(/<NotifyProvider>[\s\S]*<AppContent \/>/.test(app), 'the provider does not wrap the app');
+}
+
+/* 9. the school-first arrangement
+ *
+ * This is the audit, written down as assertions. The order of the catalogue is Home's front page, and it is
+ * the kind of thing that drifts: someone adds a template, someone re-shuffles a spread literal, and the first
+ * screen quietly becomes commercial design work again. Each assertion below is one of the decisions the audit
+ * made, and failing one means the decision was undone, not that the test is fussy.
+ */
+{
+  const GROUP_ORDER = TEMPLATE_GROUPS.map(groupLabel);
+  const SCHOOL_GROUPS = ['Certificates', 'Programs', 'Tarpapel Posters', 'Reading Corner', 'Posters & Flyers'];
+  ok(
+    SCHOOL_GROUPS.every((label, i) => GROUP_ORDER[i] === label),
+    'the school groups lead the filter bar, in order of how often they are needed',
+    GROUP_ORDER.slice(0, 7).join(' · ')
+  );
+  ok(
+    GROUP_ORDER[GROUP_ORDER.length - 1] === 'Blank',
+    'blank stays at the end, as the exit',
+    GROUP_ORDER[GROUP_ORDER.length - 1]
+  );
+
+  /* The catalogue's own head — the cards Home prints — is school work, not the commercial designs that
+   * happened to be written first. */
+  const head = TEMPLATES.slice(0, 13);
+  const SCHOOL = new Set(['Certificate', 'Program', 'Tarpapel', 'Champs Reading', 'Poster', 'Flyer']);
+  ok(
+    head.every((tpl) => SCHOOL.has(tpl.category)),
+    'the head of the catalogue is school work — brochures, business cards and menus are not on the first screen',
+    head.filter((tpl) => !SCHOOL.has(tpl.category)).map((tpl) => `${tpl.name} (${tpl.category})`).join(', ')
+  );
+  ok(
+    head[0].category === 'Certificate',
+    'the catalogue opens on certificates — the sheet a school is asked for most',
+    head[0]?.name
+  );
+
+  /* The spread: every kind of school work on the first screen, no category taking it over. */
+  const featured = featuredTemplates(13);
+  ok(featured.length === 13, 'Home prints thirteen cards', String(featured.length));
+  const perCategory = featured.reduce((acc, tpl) => ({ ...acc, [tpl.category]: (acc[tpl.category] ?? 0) + 1 }), {});
+  ok(
+    Object.values(perCategory).every((n) => n <= 2),
+    'no single category takes more than two of the thirteen',
+    JSON.stringify(perCategory)
+  );
+  ok(
+    new Set(featured.map((tpl) => tpl.category)).size >= 5,
+    'the first screen spans at least five kinds of school work',
+    `${new Set(featured.map((tpl) => tpl.category)).size} categories`
+  );
+
+  /* Nothing was dropped to achieve any of it. */
+  ok(
+    TEMPLATES.some((tpl) => tpl.category === 'Certificate') && TEMPLATES.some((tpl) => tpl.category === 'Menu'),
+    'the commercial categories are still in the catalogue, just not in front'
+  );
+  ok(
+    TEMPLATES.filter((tpl) => tpl.id.startsWith('theme-')).length > 0,
+    'the theme-linked starters are still assembled into the catalogue'
+  );
 }
 
 console.log(`${total} assertions`);
