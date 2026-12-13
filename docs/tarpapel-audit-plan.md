@@ -1,7 +1,7 @@
 # Tarpapel Posters — audit and plan
 
-**Status:** PLAN, not implemented. Waiting on the byte-budget decision (§5).
-**Scope:** the four templates in the `Tarpapel` category.
+**Status:** Retired. The school-specific tarpapel poster templates documented below have been removed from the live catalogue pending replacement.
+**Scope:** Historical audit and delivery record for the former `Tarpapel` templates; the sections below do not describe the current catalogue.
 
 ---
 

@@ -1,7 +1,7 @@
 /**
  * Preview a tarpapel spec as a PNG, at canvas scale, before it is committed.
  *
- *   npm run tarpapel:preview -- tarpapel-buwan-ng-wika /tmp/buwan.png 1100
+ *   npm run tarpapel:preview -- champs-tarpapel-3x2 /tmp/champs-banner.png 1100
  *
  * Not a gate: a second pair of eyes. The gates assert geometry and assets; whether a poster *reads*
  * is the thing they cannot measure, so every layout change should end with this picture on screen.

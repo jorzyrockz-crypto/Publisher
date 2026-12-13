@@ -45,10 +45,9 @@ const PENDING_MIGRATION = new Set([
   /*
    * Empty on purpose, and meant to stay that way.
    *
-   * All shipped tarpapels have been rebuilt against the skill; the set exists so any future migration
-   * can land incrementally if one is ever needed, not so a broken poster can be parked. An id added
-   * here turns its findings into warnings, so the gate cannot fail while it is there — which is
-   * exactly why nothing should be added without a date and a reason.
+   * No school-specific poster templates are currently registered; the set remains empty until a
+   * replacement is added. Every new template must pass these rules rather than being parked as a
+   * warning. An id added here turns its findings into warnings, so adding one requires a dated reason.
    */
 ]);
 
