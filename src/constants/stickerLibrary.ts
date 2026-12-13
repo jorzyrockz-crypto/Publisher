@@ -1,10 +1,5 @@
 import { thumbSrc as thumbFor } from '../utils/assetThumb';
-import {
-  SCHOOL_CLIPART,
-  schoolClipartSrc,
-  schoolClipartThumbSrc,
-  type SchoolClipartGroup,
-} from './schoolClipart';
+import type { SchoolClipartGroup } from './schoolClipart';
 
 export type StickerCategory =
   | 'celebration'
@@ -29,8 +24,10 @@ export interface StickerDef {
   category: StickerCategory;
   /** Within `school-kit`: corners, side borders, ribbons, dividers, seals, props. */
   subcategory?: SchoolClipartGroup;
-  /** The kit's one-line purpose, used as the tile's tooltip. */
+  /** The kit's one-line purpose. No shelf shows it today; it is what makes the piece findable. */
   hint?: string;
+  /** The kit's search synonyms — "torch" for `sc-achievement-torch`, "fruit" for the apple. */
+  keywords?: string[];
   vibePackIds?: string[];
   svg: string;
   dataUri: string;
@@ -655,12 +652,6 @@ export const STICKER_CATALOG: StickerDef[] = [
 
   // School & Classroom Clipart — the Tools library is reused here so the sticker browser and
   // dedicated sidebar panel share one searchable catalogue.
-  ...SCHOOL_CLIPART.map((item) => ({
-    ...makeRasterSticker(item.id, item.name, 'school-kit', schoolClipartSrc(item), item.width),
-    subcategory: item.group,
-    hint: item.hint,
-    thumbSrc: schoolClipartThumbSrc(item),
-  })),
 ];
 
 export function getStickerById(id: string): StickerDef | undefined {

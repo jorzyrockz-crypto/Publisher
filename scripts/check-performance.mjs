@@ -559,6 +559,48 @@ check(
   `${catalogue.file} ${kb(catalogue.gzip)}`,
 );
 
+/*
+ * The kit's words do not open the app.
+ *
+ * The School & Classroom Kit's hints, keywords and paths are 218 pieces' worth of prose — about 12 kB of gzip — and
+ * every one of them is reachable only from the Tools drawer. They first rode in the eager chunk, because
+ * `stickerLibrary.ts` spliced the kit into its catalogue at module load; then in a lazy chunk, which fixed startup but
+ * not the whole-app total, since that budget sums lazy chunks too. They are now an asset: `catalog.json`, fetched when
+ * the drawer opens and cached by the service worker like the artwork beside it.
+ *
+ * Checked in three places, because "it is not in the bundle" is only half the claim:
+ *
+ *   1. No JS chunk contains the kit's words.
+ *   2. The file they are in exists, and carries every piece the sheet knows about — a fetch that 404s is a drawer that
+ *      opens empty, and an emptied file would otherwise pass every check that only counted bytes.
+ *   3. Nothing in the source pulls the JSON back in as a module, which would quietly undo all of it.
+ */
+const kitHint = 'A clear, high-contrast apple icon';
+const withKitWords = sizes.filter((s) => readFileSync(`dist/assets/${s.file}`, 'utf8').includes(kitHint));
+check(
+  'the clipart kit carries no words in any JS chunk',
+  withKitWords.length === 0,
+  withKitWords.map((s) => `${s.file}${isEntry(s.file) || preloaded.has(s.file) ? ' (EAGER)' : ''}`).join(', '),
+);
+
+const kitFile = 'dist/assets/cliparts/school/catalog.json';
+const kitPieces = existsSync(kitFile) ? JSON.parse(readFileSync(kitFile, 'utf8')).pieces : [];
+check('the clipart catalogue is shipped as an asset', existsSync(kitFile), 'the drawer would open empty');
+check(
+  'the fetched catalogue describes every piece on the sheet',
+  kitPieces.length >= 218 && kitPieces.every((p) => p.id && p.hint),
+  `${kitPieces.length} pieces`,
+);
+const kitSources = ['src/constants/schoolClipartCatalog.ts', 'src/constants/schoolClipart.ts', 'src/constants/stickerLibrary.ts'];
+const importedAsModule = kitSources.filter((file) =>
+  /from\s+['"][^'"]*catalog\.json['"]/.test(readFileSync(file, 'utf8')),
+);
+check(
+  'no source imports the catalogue JSON as a module',
+  importedAsModule.length === 0,
+  importedAsModule.join(', '),
+);
+
 if (failures.length > 0) {
   console.error(`\n${failures.length} performance check(s) failed:\n`);
   for (const failure of failures) console.error(`  ✗ ${failure}`);

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExternalLink, QrCode } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
+import { DrawerCard } from './DrawerCard';
 import type { QRElement } from '../../types/publisher';
 
 /**
@@ -15,8 +16,6 @@ import type { QRElement } from '../../types/publisher';
  * that live feedback is the whole point of editing it here.
  */
 
-const CARD = 'space-y-2 p-2.5 rounded-[10px] border border-[#e5e9ee] bg-[#f8fafb]';
-const LABEL = 'block text-[10.5px] font-bold uppercase tracking-[0.09em] text-[#6a7682] mb-1';
 
 /** The four things people actually encode, each a working example rather than a placeholder. */
 const PRESETS = [
@@ -25,18 +24,6 @@ const PRESETS = [
   { label: 'Email', value: 'mailto:hello@example.com', hint: 'Send an email' },
   { label: 'Phone', value: 'tel:+15551234567', hint: 'Call a number' },
 ] as const;
-
-const Card: React.FC<{ title: string; children: React.ReactNode; hint?: string }> = ({
-  title,
-  children,
-  hint,
-}) => (
-  <div className="space-y-1.5">
-    <p className={LABEL}>{title}</p>
-    <div className={CARD}>{children}</div>
-    {hint && <p className="text-[10px] leading-snug text-[#9aa4af]">{hint}</p>}
-  </div>
-);
 
 export const QrPanel: React.FC<{ qr: QRElement }> = ({ qr }) => {
   const { updateElement, openColourControl } = usePublisher();
@@ -64,7 +51,7 @@ export const QrPanel: React.FC<{ qr: QRElement }> = ({ qr }) => {
 
   return (
     <div className="space-y-3">
-      <Card title="What it says" hint="The code redraws as you type.">
+      <DrawerCard title="What it says" hint="The code redraws as you type.">
         <textarea
           rows={3}
           value={value}
@@ -96,14 +83,14 @@ export const QrPanel: React.FC<{ qr: QRElement }> = ({ qr }) => {
             <ExternalLink size={10} /> Test this link
           </a>
         )}
-      </Card>
+      </DrawerCard>
 
-      <Card title="Ink & paper" hint="Scan it after changing these: a pale code on a pale page will not read.">
+      <DrawerCard title="Ink & paper" hint="Scan it after changing these: a pale code on a pale page will not read.">
         <div className="grid grid-cols-2 gap-1.5">
           {swatch('fgColor', 'Ink')}
           {swatch('bgColor', 'Paper')}
         </div>
-      </Card>
+      </DrawerCard>
 
       <p className="flex items-center gap-1 text-[10px] leading-snug text-[#9aa4af]">
         <QrCode size={10} /> Size and position are in Position &amp; size, above.

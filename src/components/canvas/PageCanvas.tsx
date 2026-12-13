@@ -52,6 +52,7 @@ import {
   Unlock,
   Wand2,
 } from 'lucide-react';
+import { PAPER_CANVAS } from '../../utils/paperCanvas';
 
 interface PageCanvasProps {
   page?: Page;
@@ -1423,7 +1424,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       <div
         id={`print-page-${targetPage.id}`}
         ref={canvasRef}
-        data-paper-canvas="true"
+        {...PAPER_CANVAS}
         className={`relative select-none print-page bg-white transition-shadow duration-150 ${
           toolMode === 'pan' ? 'pointer-events-none' : ''
         } ${

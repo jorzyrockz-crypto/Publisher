@@ -1,6 +1,7 @@
 import React from 'react';
 import { Columns3, Minus, Plus, Rows3, Table as TableIcon } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
+import { DrawerCard } from './DrawerCard';
 import { TABLE_THEMES } from '../../constants/tableThemes';
 import type { TableElement } from '../../types/publisher';
 
@@ -20,22 +21,8 @@ import type { TableElement } from '../../types/publisher';
  * is not a smaller table, it is a broken element.
  */
 
-const CARD = 'space-y-2 p-2.5 rounded-[10px] border border-[#e5e9ee] bg-[#f8fafb]';
-const LABEL = 'block text-[10.5px] font-bold uppercase tracking-[0.09em] text-[#6a7682] mb-1';
 const CHIP =
   'h-7 rounded-[7px] border border-[#e5e9ee] bg-white text-[11px] font-semibold text-[#4a5661] transition cursor-pointer hover:bg-[#f4f2ff] hover:text-[#5c4bb8] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1';
-
-const Card: React.FC<{ title: string; children: React.ReactNode; hint?: string }> = ({
-  title,
-  children,
-  hint,
-}) => (
-  <div className="space-y-1.5">
-    <p className={LABEL}>{title}</p>
-    <div className={CARD}>{children}</div>
-    {hint && <p className="text-[10px] leading-snug text-[#9aa4af]">{hint}</p>}
-  </div>
-);
 
 export const TablePanel: React.FC<{ table: TableElement }> = ({ table }) => {
   const { updateElement, openColourControl } = usePublisher();
@@ -115,7 +102,7 @@ export const TablePanel: React.FC<{ table: TableElement }> = ({ table }) => {
 
   return (
     <div className="space-y-3">
-      <Card title="Theme" hint="A theme sets the colours, the header and the banding together.">
+      <DrawerCard title="Theme" hint="A theme sets the colours, the header and the banding together.">
         <div className="grid grid-cols-2 gap-1.5">
           {TABLE_THEMES.map((theme) => {
             const active = table.themeId === theme.id;
@@ -142,9 +129,9 @@ export const TablePanel: React.FC<{ table: TableElement }> = ({ table }) => {
             );
           })}
         </div>
-      </Card>
+      </DrawerCard>
 
-      <Card title="Rows & columns">
+      <DrawerCard title="Rows & columns">
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#161a22]">
             <Rows3 size={12} className="text-[#6e56cf]" />
@@ -182,9 +169,9 @@ export const TablePanel: React.FC<{ table: TableElement }> = ({ table }) => {
             <Minus size={11} /> Column
           </button>
         </div>
-      </Card>
+      </DrawerCard>
 
-      <Card title="Header & banding">
+      <DrawerCard title="Header & banding">
         <label className="flex cursor-pointer items-center justify-between gap-2">
           <span className="text-[11px] font-semibold text-[#161a22]">Header row</span>
           <input
@@ -205,9 +192,9 @@ export const TablePanel: React.FC<{ table: TableElement }> = ({ table }) => {
             aria-label="Banded rows"
           />
         </label>
-      </Card>
+      </DrawerCard>
 
-      <Card title="Colours" hint="Each swatch opens the smart colours.">
+      <DrawerCard title="Colours" hint="Each swatch opens the smart colours.">
         <div className="grid grid-cols-2 gap-1.5">
           {swatch('headerBg', 'Header')}
           {swatch('altRowBg', 'Alt row')}
@@ -230,7 +217,7 @@ export const TablePanel: React.FC<{ table: TableElement }> = ({ table }) => {
             px
           </span>
         </label>
-      </Card>
+      </DrawerCard>
 
       <p className="flex items-center gap-1 text-[10px] leading-snug text-[#9aa4af]">
         <TableIcon size={10} /> Cell text is edited on the canvas, in the cell itself.
