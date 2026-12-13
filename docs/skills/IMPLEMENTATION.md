@@ -20,6 +20,25 @@ So: every skill, and what happens when this repository runs it.
 | `template-engineering` | **Instruction only** | This is the process the repository already follows (`AGENTS.md`). Nothing to implement. |
 | `visual-qa` | **Implemented, with a hard limit** | `scripts/preview-tarpapel.mjs` renders the polished page offline; `src/utils/designCritic.ts` asks a **vision model** (Gemini, user-supplied key) to score a render and name three fixes. The local scorer is deterministic geometry, not vision — the two are labelled separately in the panel for exactly this reason. |
 
+## What a preview can and cannot prove
+
+`scripts/preview-tarpapel.mjs` is the visual-QA loop for tarpapels, and it only earns that role because
+it now runs the *application's* layout engine rather than an imitation of it: it imports `layoutText`,
+`verticalOffset`, `runBaseline` and `buildFontString`, registers the same faces from `public/fonts`, and
+paints the runs where those functions put them. Two bugs are worth recording because both produced
+confident, wrong reviews of a correct poster:
+
+- **The preview placed glyphs its own way** — centred each line by its measured width and put the
+  baseline three quarters down an em box. On a 620 pt title that is tens of pixels, and it made a
+  correctly centred sign look like it had a hole under it. Anything that places type outside
+  `layoutText` will drift from the renderer the moment a style is added.
+- **It drew type at document size on a scaled canvas**, so every line painted 1/S too big. Positions
+  were right and the letters were monstrous, which looks like a layout bug and is not one.
+
+Neither would have been caught by the gates, which measure element data rather than a picture. That is
+the standing reason `visual-qa` says to look at the render: the gates and the picture fail in different
+directions.
+
 ## The two honest limits
 
 **1. Vision needs a key and a network.** `critiqueDesign` returns `null` with no key and leaves the

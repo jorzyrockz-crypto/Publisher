@@ -74,13 +74,31 @@ export const GOOGLE_FONTS_CATALOG: FontDefinition[] = [
   { family: 'UnifrakturMaguntia', category: 'Display', source: 'google' },
 ];
 
+/**
+ * Families that ship in `public/fonts` and are therefore never fetched.
+ *
+ * The renderer paints in `element.fontFamily`, the tarpapel gate measures in the same face and the
+ * offline preview registers what it finds on disk — so a family that has to be fetched is a family
+ * the gate and the preview substitute, and a poster "checked" against a fallback is not checked.
+ * Every face a WordArt style is drawn for belongs here, and so does every family a bundled template
+ * names by hand. Adding a display face to the stylesheet without adding it to `public/fonts` is how
+ * that gap opened the first time.
+ */
 export const SELF_HOSTED_FONTS = new Set<string>([
   'Baloo 2',
+  'Bangers',
+  'Bungee',
+  'Chewy',
   'Fredoka',
   'Inter',
   'Kaushan Script',
+  'Lato',
+  'Lilita One',
+  'Lora',
   'Montserrat',
   'Nunito',
+  'Pacifico',
+  'Patrick Hand',
   'Playfair Display',
   'Plus Jakarta Sans',
   'UnifrakturMaguntia',

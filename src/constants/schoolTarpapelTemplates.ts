@@ -306,26 +306,36 @@ const triptychFooter = (
  * August, and every Philippine school dresses its gate and its stage for it. The pack's school-entrance
  * backdrop is drawn for exactly this, so it is the ground — a painted school gate, seen straight on.
  *
- * **The design is one centred lockup over the gate's own arch.** The first build of this poster tried
- * to keep the type inside the middle column, because the seam rule says no word may cross a glue
- * strip; the result was a translucent maroon box hanging in the sky, a garland clipped at the head, a
- * white floral frame sitting on the tarmac like a forgotten prop, and WIKA at half the size a banner
- * wants. The skill in `docs/skills/tarpapel-design-skill.md` names that pattern and bans it. A banner
- * is read as one wall from four metres away, so the title is one lockup, centred, spanning most of the
- * width — and it crosses both vertical seams **on its own backing card**. That is the rule the gate
- * enforces: bare type never straddles the glue, type on a card is the seam's own cover, because the
- * two halves of the card are glued together and cannot drift apart.
+ * **The design is one centred lockup hung across the gate's own opening.** The first build of this
+ * poster tried to keep the type inside the middle column, because the seam rule says no word may
+ * cross a glue strip; the result was a translucent maroon box hanging in the sky, a garland clipped at
+ * the head, a white floral frame sitting on the tarmac like a forgotten prop, and WIKA at half the
+ * size a banner wants. The skill in `docs/skills/tarpapel-design-skill.md` names that pattern and bans
+ * it. A banner is read as one wall from four metres away, so the title is one lockup, centred,
+ * spanning most of the width — and it crosses both vertical seams **on its own backing card**. That is
+ * the rule the gate enforces: bare type never straddles the glue, type on a card is the seam's own
+ * cover, because the two halves of the card are glued together and cannot drift apart.
  *
- * So: a cream bamboo-and-rattan signboard, solid, high-opacity, hanging from the gate's roofline with
- * two tie-ropes; WIKA / AT KULTURA stacked tight inside it at three tiers; the medallion beside the
- * board and the sampaguita rosette low on the left, both on the ground rather than floating in the
- * sky; the banderitas garland cropped to the head of the board; and the footer across the bottom.
+ * **What the second pass changed, and why.** Rendering the poster at 1400 px and looking at it showed
+ * three things the geometry could not. The sign was a **cream card on a cream courtyard**: the
+ * gate's road and the board's #fdf3dd were the same value, so the card had one visual edge, not four,
+ * and the two corners nearest the road dissolved. The banderitas copies were laid *over* the board
+ * from corner to corner, and the second one printed inside a clipped white patch — a sticker's own
+ * die-cut square showing on a solid panel. And the card's bottom rail carried 137 px of nothing,
+ * because the kicker band stopped 20 px short of it while the title above started 12 px from it.
+ *
+ * So the board is now **glazed dark** (#4b1c0e, the gate's own bamboo-rope brown, darkened) instead of
+ * cream: a lit sign against a sunlit courtyard, which is how these actually hang, and the highest
+ * contrast on the sheet lands on the eight letters that carry the message. The orange sticker face
+ * keeps its die-cut white rim, and the rim is now the only white line inside the frame. The bunting
+ * hangs from the board's own top corners, fully inside the panel, and the kicker sits in a gold band
+ * with the same padding on all four sides as the title has above it.
  */
 const BUWAN_NG_WIKA: TarpapelTemplate = {
   id: 'tarpapel-buwan-ng-wika',
   name: 'Buwan ng Wika Tarpapel (3×2)',
   description:
-    'An 871 × 410 mm Buwan ng Wika banner on one page, printed as six A4 landscape sheets and glued: a painted school-gate ground, a cream bamboo signboard hung from the roofline carrying WIKA / AT KULTURA / PAMBANSANG BUWAN NG WIKA as one centred lockup, a banderitas garland cropped to the head of the board, the sun medallion and a sampaguita rosette grounded in the outer thirds, and a footer of three blanks for the school, division and year.',
+    'An 871 × 410 mm Buwan ng Wika banner on one page, printed as six A4 landscape sheets and glued: a painted school-gate ground, a dark glazed signboard hung across the gate carrying WIKA / AT KULTURA / PAMBANSANG BUWAN NG WIKA 2026 as one centred lockup, banderitas garland hanging inside the top corners of the board, the sun medallion and a sampaguita rosette grounded in the outer thirds, and a footer of three blanks for the school, division and year.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#b91c1c',
@@ -338,37 +348,45 @@ const BUWAN_NG_WIKA: TarpapelTemplate = {
     ground('gate', `${SP}sp-backdrop-buwan-ng-wika-school-entrance-v1.webp`),
 
     /*
-     * The signboard. Solid, not a scrim: cream enamel with a maroon rule and a rattan-gold inner
-     * border, so the banner reads as a sign hung on the school gate. It spans the centre of the
-     * canvas on purpose — both vertical seams and the row seam run behind it.
+     * The board. A dark glazed panel, not a cream card: the ground behind it is cream courtyard, and
+     * a light card on a light road has no edge to hang from. It spans the centre of the canvas on
+     * purpose — both vertical seams and the row seam run behind it, and it is what covers them.
      */
-    plate('sign', '#fdf3dd', { x: 0.172, y: 0.032, w: 0.656, h: 0.66 }, { opacity: 1, radius: 26, stroke: { color: '#7f1d1d', width: 9 } }),
-    plate('sign-inner', 'transparent', { x: 0.184, y: 0.044, w: 0.632, h: 0.636 }, { opacity: 1, radius: 18, stroke: { color: '#b45309', width: 4 } }),
+    plate('sign', '#4b1c0e', { x: 0.172, y: 0.030, w: 0.656, h: 0.660 }, { opacity: 0.97, radius: 26, stroke: { color: '#fbbf24', width: 9 } }),
+    plate('sign-inner', 'transparent', { x: 0.184, y: 0.042, w: 0.632, h: 0.636 }, { opacity: 1, radius: 18, stroke: { color: '#b45309', width: 4 } }),
 
-    /* Tier 1 — one word at 103 mm of cap height: the banner is read from the far side of a court. */
-    wordart('title-wika', 'WIKA', { x: 0.208, y: 0.104, w: 0.584, h: 0.235 }, 'sticker-coral', 400),
+    /*
+     * Tier 1 — the hero: WIKA at 455 pt, 436 px of cap height, 115 mm on the wall.
+     *
+     * The ink, not the handles. `layoutText` centres a line's box in its frame and the WordArt rim
+     * adds 0.097 em outside the glyph, so a sticker title paints about 1.13 em tall, symmetric about
+     * the middle of its own box. Measured on this canvas: WIKA 0.087–0.450, AT KULTURA 0.452–0.558,
+     * the gold rule 0.578–0.662 — one block hung in the panel with 69 px of air above it and 45 px
+     * under the rule, and a 3 px gap between the two title lines. `check:tarpapel-templates` takes the
+     * same measurements on the same faces, so the gap it reports is the gap on the wall.
+     */
+    wordart('title-wika', 'WIKA', { x: 0.208, y: 0.0575, w: 0.584, h: 0.3400 }, 'sticker-coral', 455),
     /* Tier 2 — the rest of the name, same lockup: the two lines are one block, not two islands. */
-    wordart('title-kultura', 'AT KULTURA', { x: 0.208, y: 0.344, w: 0.584, h: 0.115 }, 'sticker-coral', 140),
-    /* Tier 3 — what the month is, on a maroon rule inside the board, not floating on the roofline. */
-    band('kicker-band', '#7f1d1d', 0.512, 0.098, { x: 0.212, w: 0.576, radius: 8 }),
-    text('kicker', 'PAMBANSANG BUWAN NG WIKA  •  2026', { x: 0.224, y: 0.534, w: 0.552, h: 0.054 }, { fontSizePt: 17, color: '#fef3c7', spacing: 1.6 }),
+    wordart('title-kultura', 'AT KULTURA', { x: 0.208, y: 0.4436, w: 0.584, h: 0.1200 }, 'sticker-coral', 130),
+    /* Tier 3 — what the month is: a pale gold rule with the year on it, inside the sign, under the title. */
+    band('kicker-band', '#fde68a', 0.5700, 0.0920, { x: 0.212, w: 0.576, radius: 8 }),
+    /* 25 pt at page scale is 55 px on this canvas: well clear of the 34 px footer floor, and still
+     * less than an eighth of the hero. */
+    text('kicker', 'PAMBANSANG BUWAN NG WIKA  •  2026', { x: 0.224, y: 0.5856, w: 0.552, h: 0.0610 }, { fontSizePt: 25, color: '#4a1408', spacing: 2 }),
 
     /*
-     * Bunting, hung on the sign's own top corners. It is the one piece of Buwan art that reads as
-     * festivity from across a courtyard without carrying a medal, and it is a sticker with real
-     * transparency — not the pack's white-interior banderitas frame, which would print as a white
-     * rectangle the moment it was placed as a strip.
+     * The marks, grounded. A sun medallion is a wall medallion: it sits on the tarmac under the right
+     * eave at the same depth as the planters, not hanging in mid-air under the title. The sampaguita
+     * rosette takes the left third, which is otherwise an empty gatepost.
+     *
+     * Both boxes keep their bitmap's own aspect — the medallion's art is 0.50, the rosette's 0.75 — so
+     * `contain` prints the drawing at the size written here. The medallion's bitmap carries a lot of
+     * transparent air above and below its coin (the drawing is 0.63 of the frame's height), which is
+     * why its box looks three times taller than the mark on the wall; the rosette's ink is 0.99 of its
+     * frame, so its box is its drawing.
      */
-    art('bunting-l', `${SP}sp-sticker-buwan-ng-wika-banderitas-v1.webp`, { x: 0.176, y: 0.045, w: 0.1700, h: 0.1827 }, 'sticker'),
-    art('bunting-r', `${SP}sp-sticker-buwan-ng-wika-banderitas-v1.webp`, { x: 0.654, y: 0.045, w: 0.1700, h: 0.1827 }, 'sticker'),
-
-    /*
-     * The marks, grounded. A sun medallion is a wall medallion: it sits on the tarmac under the
-     * right eave at the same depth as the planters, not hanging in mid-air under the title. The
-     * sampaguita rosette takes the left third, which is otherwise an empty gatepost.
-     */
-    art('medallion', `${SP}sp-badge-buwan-ng-wika-sun-medallion-v1.webp`, { x: 0.795, y: 0.7, w: 0.0466, h: 0.2000 }, 'sticker'),
-    art('rosette', `${SP}sp-badge-buwan-ng-wika-sampaguita-rosette-v1.webp`, { x: 0.055, y: 0.7, w: 0.0702, h: 0.2000 }, 'sticker'),
+    art('medallion', `${SP}sp-badge-buwan-ng-wika-sun-medallion-v1.webp`, { x: 0.8125, y: 0.6150, w: 0.0700, h: 0.2985 }, 'sticker'),
+    art('rosette', `${SP}sp-badge-buwan-ng-wika-sampaguita-rosette-v1.webp`, { x: 0.0375, y: 0.6950, w: 0.0750, h: 0.2137 }, 'sticker'),
 
     ...triptychFooter('#7f1d1d', '#fef3c7', [
       '[School Name]',
@@ -585,16 +603,27 @@ const STAGE_BACKDROP: TarpapelTemplate = {
  * one wall seen from four metres away, so the hierarchy runs down the middle of the sheet, and the
  * glue strip crosses *cards and pictures* — which is what a card is for.
  *
- * Top third: a cream card carrying NUTRITION / MONTH as one lockup, three quarters of the width.
- * Middle: the theme line on a green ribbon, then the healthy plate as the focal subject, centred on
- * the seam, with the fruit basket grounded beside it. Bottom: the Go / Grow / Glow line as a small
- * card, and a green footer bar for the programme, date and venue.
+ * **What the render pass changed.** Laid out at 760 px and looked at, the poster had four faults the
+ * geometry could not see:
+ *
+ *   · **MONTH hung over the card's bottom rule.** The two title lines were placed by their frames, and
+ *     a sticker word's ink is taller than its frame — 1.13 em against 1.02, because the die-cut rim is
+ *     stroked outside the glyph — so the paint ran 0.055 H past the card and printed white through the
+ *     pale-green inner line. Both lines are now placed by their measured ink, and the card holds them.
+ *   · **A 0.10 H hole under the title.** The masthead sat at the top of a card with 141 px of nothing
+ *     below it. The card is now sized to its content, and the block is centred in it.
+ *   · **The plate was too small to be the focal point** — 0.44 W on a sheet whose whole composition
+ *     points at it. It is now 0.44 W of *drawing* instead of 0.44 W of a mostly-transparent bitmap,
+ *     which is 0.68 W of box on the wall, with the baskets pulled in to meet it.
+ *   · **GO · GROW · GLOW collided with the footer** and lost its green card stroke to a green bar. The
+ *     campaign line is now a scarlet ribbon that matches its own red plate, clears the footer by a
+ *     whole type size, and reads on the one warm colour the garden does not already own.
  */
 const NUTRITION_MONTH: TarpapelTemplate = {
   id: 'tarpapel-nutrition-month',
   name: 'Nutrition Month Tarpapel (2×2)',
   description:
-    'A 410 × 584 mm Nutrition Month poster on one page, printed as four A4 portrait sheets and glued: a school-garden ground under a centred cream card carrying NUTRITION / MONTH, the theme line on a green ribbon, the healthy plate as a centred focal subject over the glue strip with a fruit basket beside it, a Go / Grow / Glow card, and a footer for the feeding programme, date and venue.',
+    'A 410 × 584 mm Nutrition Month poster on one page, printed as four A4 portrait sheets and glued: a school-garden ground, a cream masthead card carrying JULY 2026 / NUTRITION / MONTH as one measured lockup, the year’s theme on a forest ribbon, the healthy plate as a centred focal subject over the glue strip with a fruit basket and a seedling beside it, the Go / Grow / Glow line on a scarlet ribbon, and a footer for the feeding programme, date and venue.',
   category: 'Tarpapel',
   packId: 'school-programs-v1',
   thumbnailColor: '#15803d',
@@ -607,34 +636,58 @@ const NUTRITION_MONTH: TarpapelTemplate = {
     ground('garden', `${SP}sp-backdrop-nutrition-month-school-garden-v1.webp`, 0.93),
 
     /*
-     * The hero card, across the top of the sheet. It is a card and not a scrim: solid cream, a
-     * forest rule and a pale-green inner line, so the title sits on paper rather than on the
-     * schoolhouse roof it is printed over.
+     * The masthead card. A card and not a scrim: solid cream, a forest rule and a pale-green inner
+     * line, so the title sits on paper rather than on the schoolhouse it is printed over. Its height
+     * is the ink of the three tiers plus 22 px of air above and below — 0.010 .. 0.300 — so the block
+     * is centred in it instead of hanging off the top.
      */
-    plate('hero-card', '#f7fdf4', { x: 0.031, y: 0.022, w: 0.938, h: 0.316 }, { opacity: 0.97, radius: 34, stroke: { color: '#15803d', width: 10 } }),
-    plate('hero-inner', 'transparent', { x: 0.045, y: 0.033, w: 0.91, h: 0.294 }, { opacity: 1, radius: 26, stroke: { color: '#bbf7d0', width: 4 } }),
+    plate('hero-card', '#f7fdf4', { x: 0.031, y: 0.012, w: 0.938, h: 0.324 }, { opacity: 0.97, radius: 34, stroke: { color: '#15803d', width: 10 } }),
+    plate('hero-inner', 'transparent', { x: 0.045, y: 0.023, w: 0.910, h: 0.302 }, { opacity: 1, radius: 26, stroke: { color: '#bbf7d0', width: 4 } }),
+
     /* Tier 3 first: the month and the observance, above the name, the way a masthead reads. */
-    text('kicker', 'JULY 2026  •  NATIONAL NUTRITION MONTH', { x: 0.08, y: 0.046, w: 0.84, h: 0.042 }, { fontSizePt: 15, color: '#166534', spacing: 3 }),
-    /* Tier 1 — two words, one lockup, 78 % of the width, tight: cap height 0.09 H each. */
-    wordart('title-nutrition', 'NUTRITION', { x: 0.1, y: 0.104, w: 0.8, h: 0.09 }, 'eco-champion', 152),
-    wordart('title-month', 'MONTH', { x: 0.1, y: 0.195, w: 0.8, h: 0.088 }, 'eco-champion', 236),
+    text('kicker', 'JULY 2026  •  NATIONAL NUTRITION MONTH', { x: 0.08, y: 0.0340, w: 0.84, h: 0.0420 }, { fontSizePt: 15, color: '#166534', spacing: 3 }),
+    /*
+     * Tier 1 — two words, one lockup, 0.77 and 0.77 of the width, packed to a 6 px ink gap.
+     *
+     * Each frame is `1.02 em + 2 × 0.05 em` — the line's own content height — because a sticker word
+     * paints *outside* its frame as well as inside it: at 140 pt and 270 pt the die-cut adds 0.097 em
+     * on every side, so a frame cut to the cap height lets the white rim print straight through the
+     * card rule. Sizing the frame to the line, and the card to the frames, keeps the whole lockup on
+     * paper. `check:tarpapel-templates` reports the ink boxes below; these are the numbers it measured.
+     */
+    wordart('title-nutrition', 'NUTRITION', { x: 0.1, y: 0.1030, w: 0.8, h: 0.0730 }, 'eco-champion', 140),
+    wordart('title-month', 'MONTH', { x: 0.1, y: 0.1760, w: 0.8, h: 0.1380 }, 'eco-champion', 225),
 
     /* Tier 2 — the year's theme, on a ribbon that spans the sheet and covers the seam by design. */
-    band('theme-band', '#14532d', 0.388, 0.076, { x: 0.035, w: 0.93, radius: 10 }),
-    text('theme', 'Healthy Diet, Gawing Habit — for Life!', { x: 0.055, y: 0.404, w: 0.89, h: 0.044 }, { fontSizePt: 14, color: '#f0fdf4', font: 'Lora', weight: 'bold' }),
+    band('theme-band', '#14532d', 0.3480, 0.0740, { x: 0.035, w: 0.93, radius: 10 }),
+    text('theme', 'Healthy Diet, Gawing Habit — for Life!', { x: 0.055, y: 0.3634, w: 0.89, h: 0.0432 }, { fontSizePt: 14, color: '#f0fdf4', font: 'Lora', weight: 'bold' }),
 
     /*
-     * The focal subject. A plate of food is the one picture that says Nutrition Month without a
-     * medal: it is centred on the sheet, and it straddles the row seam — a photograph with a seam
-     * through it is still a photograph, and the two halves are glued into one picture.
+     * The focal subject. A plate of food is the one picture that says Nutrition Month without a medal:
+     * it is centred on the sheet and it straddles the row seam — a photograph with a seam through it is
+     * still a photograph. 0.47 W of plate at its own aspect, under the theme ribbon and clear of the
+     * campaign line, is the largest thing on the poster that is not the title.
      */
-    art('plate', `${SP}sp-sticker-nutrition-month-healthy-plate-v1.webp`, { x: 0.28, y: 0.472, w: 0.4400, h: 0.4142 }, 'sticker'),
-    art('basket', `${SP}sp-sticker-nutrition-month-fruit-basket-v1.webp`, { x: 0.045, y: 0.6, w: 0.2150, h: 0.2024 }, 'sticker'),
-    art('seedling', `${SP}sp-sticker-nutrition-month-seedling-watering-can-v1.webp`, { x: 0.745, y: 0.6, w: 0.2150, h: 0.2024 }, 'sticker'),
+    /*
+     * These three bitmaps are 895 × 1200 with the drawing floating in the middle of the frame — the
+     * plate's own circle is 725 × 726, i.e. 0.81 of its box's width and 0.61 of its height. `contain`
+     * fits the *bitmap*, so a box cut to the circle makes the plate print at four-fifths of the size
+     * the spec asks for. The boxes are therefore sized from the ink, not from the drawing: 0.543 W of
+     * box is 0.44 W of plate, which is what the composition actually places.
+     */
+    art('plate', `${SP}sp-sticker-nutrition-month-healthy-plate-v1.webp`, { x: 0.2215, y: 0.3445, w: 0.5430, h: 0.5110 }, 'sticker'),
+    art('basket', `${SP}sp-sticker-nutrition-month-fruit-basket-v1.webp`, { x: 0.0450, y: 0.4870, w: 0.2250, h: 0.2117 }, 'sticker'),
+    art('seedling', `${SP}sp-sticker-nutrition-month-seedling-watering-can-v1.webp`, { x: 0.7410, y: 0.4830, w: 0.2430, h: 0.2287 }, 'sticker'),
 
-    /* Tier 3 — the campaign's own three words, in a card under the plate. */
-    plate('slogan-card', '#ffffff', { x: 0.16, y: 0.775, w: 0.68, h: 0.095 }, { opacity: 0.95, radius: 22, stroke: { color: '#15803d', width: 6 } }),
-    text('slogan', 'GO  •  GROW  •  GLOW', { x: 0.19, y: 0.802, w: 0.62, h: 0.044 }, { fontSizePt: 15, color: '#15803d', spacing: 3 }),
+    /*
+     * Tier 3 — the campaign's own three words. Scarlet, because it is the one warm colour on the sheet
+     * the garden does not already own, it matches the carrots on the plate, and it sits 0.020 H clear
+     * of the footer: a card that ends where a bar begins reads as part of the bar.
+     */
+    band('slogan-ribbon', '#b91c1c', 0.8200, 0.0600, { x: 0.160, w: 0.68, radius: 12 }),
+    /* 0.011 H of air above and below the line inside the ribbon — 25 px on this canvas, which is the
+     * floor the gate asks for and what keeps a ribbon from looking like a bar with letters cut out. */
+    text('slogan', 'GO  •  GROW  •  GLOW', { x: 0.19, y: 0.8310, w: 0.62, h: 0.0380 }, { fontSizePt: 15, color: '#fff7ed', spacing: 3 }),
 
     /* The footer, and the two blanks a school fills in. */
     band('footer-bar', '#14532d', 0.888, 0.112),

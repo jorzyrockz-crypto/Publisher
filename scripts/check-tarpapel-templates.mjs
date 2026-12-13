@@ -33,6 +33,7 @@ import { GlobalFonts, createCanvas } from '@napi-rs/canvas';
 import { createServer } from 'vite';
 
 import { describeHazard, hazardOf } from '../src/constants/tarpapelAssetHazards.ts';
+import { wordArtRimWidth, wordArtSpec } from '../src/utils/wordArt.ts';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const verbose = process.argv.includes('--verbose');
@@ -64,8 +65,17 @@ const PENDING_MIGRATION = new Set([
  */
 const MIN_PADDING = 24;
 const paddingFloor = () => MIN_PADDING;
-/** A stacked title line's gap may not exceed this share of the line's own height. */
-const MAX_LOCKUP_GAP = 0.15;
+/**
+ * A stacked title line's gap may not exceed this share of the line's own cap height.
+ *
+ * Calibrated against measured ink, not estimated boxes. A two-line lockup set at `lineHeight` 1.02 —
+ * tighter than any of these posters — leaves about 15 % of the cap height between the lines; at 1.2,
+ * the loose end of what still reads as one lockup, it is about 30 %. The old 0.15 was fitted to a
+ * box-based estimate that assumed the ink filled its frame, so it passed 16 px gaps that were really
+ * 59 px and failed 60 px gaps that were really 15. The number moved because the measurement became
+ * true; the rule — one lockup, not two islands — did not.
+ */
+const MAX_LOCKUP_GAP = 0.3;
 /** A 2×2 hero must span this share of the canvas width. */
 const MIN_HERO_WIDTH_2X2 = 0.7;
 /** A 3×2 footer bar must be at least this tall, and its type at least this large. */
@@ -102,10 +112,29 @@ for (const [dir, family] of [
   ['nunito', 'Nunito'],
   ['inter', 'Inter'],
   ['kaushan-script', 'Kaushan Script'],
+  /*
+   * The display faces the WordArt styles are drawn for, and the two text faces some tarpapel specs
+   * name by hand. The renderer sets `fontFamily` from the element — a style paints a gradient and a
+   * rim, it does not choose letters — so a title measures in whichever of these it picked. Without
+   * them every word-art measurement silently fell back to a generic sans and the gate "proved"
+   * widths, and fits, for a poster that is never drawn.
+   */
+  ['bungee', 'Bungee'],
+  ['lilita-one', 'Lilita One'],
+  ['bangers', 'Bangers'],
+  ['chewy', 'Chewy'],
+  ['pacifico', 'Pacifico'],
+  ['patrick-hand', 'Patrick Hand'],
+  ['lora', 'Lora'],
+  ['lato', 'Lato'],
 ]) {
-  const file = `${FONT_DIR}/${dir}/${dir}-latin-800-normal.woff2`;
-  const fallback = `${FONT_DIR}/${dir}/${dir}-latin-700-normal.woff2`;
-  for (const path of [file, fallback]) {
+  /*
+   * Heaviest available, because poster type is set heavy — but a display face often ships a single
+   * weight, and registering none of them silently measures the generic sans instead. 400 is the last
+   * rung, not a fallback that gets skipped.
+   */
+  for (const weight of [800, 700, 400]) {
+    const path = `${FONT_DIR}/${dir}/${dir}-latin-${weight}-normal.woff2`;
     if (existsSync(path)) {
       GlobalFonts.registerFromPath(path, family);
       break;
@@ -113,6 +142,22 @@ for (const [dir, family] of [
   }
 }
 const measureCtx = createCanvas(8, 8).getContext('2d');
+
+/** The size the WordArt paint specs author their pixel widths at; see `renderWordArtCanvas`. */
+const RIM_REF_SIZE = 72;
+/** Rim width per WordArt style, in px at that reference size. */
+const wordArtRims = new Map();
+for (const id of new Set([
+  'sticker-coral', 'sticker-teal', 'sticker-royal', 'sticker-forest', 'eco-champion', 'trophy-gold',
+  'fiesta-mosaic', 'comic-pop', 'obsidian-gold', 'gradient-blue', 'champs-basa-blue', 'cultural-hablon',
+  'cartoon-bubble-blue', 'cartoon-bubble-pink', 'cartoon-bubble-purple', 'storybook-crayon',
+])) {
+  try {
+    wordArtRims.set(id, wordArtRimWidth(wordArtSpec(id)));
+  } catch {
+    /* An id the paint module does not know is not this gate's problem. */
+  }
+}
 /**
  * Width of a run at a size, in px.
  *
@@ -125,6 +170,42 @@ const textWidth = (text, font, size, weight = '900') => {
   /* The quotes matter: "Plus Jakarta Sans 40px" is not a font string, `"Plus Jakarta Sans" 40px` is. */
   measureCtx.font = `${weight} ${size}px "${font}"`;
   return measureCtx.measureText(text).width;
+};
+
+
+/**
+ * Where a text element's ink actually is, in page px — the renderer's own arithmetic.
+ *
+ * Mirrors `layoutText` + `verticalOffset` + `runBaseline` for the single-line case (a lockup line is
+ * one line by definition), then adds the WordArt rim, which is stroked centred on the glyph outline
+ * and half covered by the fill: 0.194 em on the sticker styles, 0 at the flat ones. The glyph's own
+ * ascent and descent come from `measureText` on the face the element paints in, so a Bungee line and
+ * a Kaushal line are not assumed to have the same shape.
+ */
+const paintedInk = (el) => {
+  const text = String(el.text ?? '').split('\n')[0];
+  if (!text) return null;
+  const size = el.fontSize ?? 12;
+  const family = el.fontFamily || 'Fredoka';
+  const weight = el.isWordArt ? 900 : el.fontWeight === 'bold' ? 700 : el.fontWeight || 400;
+  const pad = el.padding ?? 0;
+  const lineHeight = size * (el.lineHeight ?? 1.4);
+  const boxH = Math.max(1, el.height - pad * 2);
+  const top = pad + Math.max(0, (boxH - lineHeight) / 2);
+  measureCtx.font = `${weight} ${size}px "${family}"`;
+  const m = measureCtx.measureText(text);
+  const ascent = m.fontBoundingBoxAscent ?? size * 0.8;
+  const descent = m.fontBoundingBoxDescent ?? size * 0.2;
+  const baseline = el.y + top + (lineHeight - size) / 2 + (size + ascent - descent) / 2;
+  const rim = el.isWordArt ? (wordArtRims.get(el.wordArtStyle) ?? 0) / RIM_REF_SIZE * size : 0;
+  return {
+    x: el.x,
+    w: el.width,
+    top: baseline - (m.actualBoundingBoxAscent ?? ascent) - rim / 2,
+    bottom: baseline + (m.actualBoundingBoxDescent ?? descent) + rim / 2,
+    cap: m.actualBoundingBoxAscent ?? ascent,
+    baseline,
+  };
 };
 
 const findings = [];
@@ -358,29 +439,42 @@ const checkTemplate = (tpl) => {
 
   /* 4 — stacked hero lines are one lockup, not two islands around the seam.
    *
-   * Measured on the painted glyphs, not on the boxes. A text box is padding around type that is
-   * centred in it, so two boxes can touch while a hundred pixels of daylight sit between the words —
-   * and it is the daylight the eye reads. Cap height is taken as 0.72 em, which is within a few
-   * percent for every display face in `public/fonts`. */
-  const capOf = (el) => Math.min(el.height, (el.fontSize ?? 0) * 0.72);
-  const glyphBox = (el) => {
-    const cap = capOf(el);
-    return { x: el.x, w: el.width, top: el.y + el.height / 2 - cap / 2, bottom: el.y + el.height / 2 + cap / 2, cap };
-  };
+   * Measured on the painted glyphs, not on the boxes. A text box is a handle: `wordart()` gives it
+   * padding, `verticalAlign: middle` centres a line box in what is left, and the WordArt rim is
+   * stroked *outside* the glyph — so two boxes can touch while a hundred pixels of daylight sit
+   * between the words, and two boxes can overlap while the ink does not. This used to estimate the
+   * ink as "box centre ± 0.72 em", which is wrong in both directions on a sticker title (whose ink is
+   * 1.13 em tall) and it reported a 119 px gap on a lockup with 60 px in it.
+   *
+   * `paintedInk` below is the renderer's own arithmetic on the renderer's own face: the block's
+   * height, the vertical offset, the baseline, then the glyph's ascent and descent plus half the rim.
+   *
+   * Only lines inside the same panel are compared. A subtitle on its own placard is Tier 3, not a
+   * third line of the lockup, and holding it to the lockup gap turned every correct three-tier poster
+   * into a violation.
+   */
+  const cardOf = (el) =>
+    shapes
+      .filter((s) => containsCentre(el, s) && (s.zIndex ?? 0) < (el.zIndex ?? 0))
+      .sort((a, b) => (b.zIndex ?? 0) - (a.zIndex ?? 0))[0];
   const heroLines = els
     .filter((el) => el.type === 'text' && (el.isWordArt || (el.fontSize ?? 0) >= H * 0.04))
     .sort((a, b) => a.y - b.y);
   for (let i = 1; i < heroLines.length; i += 1) {
-    const upper = glyphBox(heroLines[i - 1]);
-    const lower = glyphBox(heroLines[i]);
+    const upper = paintedInk(heroLines[i - 1]);
+    const lower = paintedInk(heroLines[i]);
+    if (!upper || !lower) continue;
     const overlapX = Math.min(upper.x + upper.w, lower.x + lower.w) - Math.max(upper.x, lower.x);
     if (overlapX <= 0) continue; // side by side, not stacked
+    const upperCard = cardOf(heroLines[i - 1]);
+    const lowerCard = cardOf(heroLines[i]);
+    if ((upperCard?.id ?? null) !== (lowerCard?.id ?? null)) continue; // two panels, not one lockup
     const gap = lower.top - upper.bottom;
     const lineHeight = Math.max(upper.cap, lower.cap);
     if (gap > lineHeight * MAX_LOCKUP_GAP) {
       fail(
         'lockup',
-        `"${heroLines[i - 1].name || heroLines[i - 1].id}" and "${heroLines[i].name || heroLines[i].id}" are stacked with a ${Math.round(gap)} px gap — ${(gap / lineHeight * 100).toFixed(0)} % of the cap height, over the ${(MAX_LOCKUP_GAP * 100).toFixed(0)} % a lockup allows`
+        `"${heroLines[i - 1].name || heroLines[i - 1].id}" and "${heroLines[i].name || heroLines[i].id}" are stacked with a ${Math.round(gap)} px gap — ${((gap / lineHeight) * 100).toFixed(0)} % of the cap height, over the ${(MAX_LOCKUP_GAP * 100).toFixed(0)} % a lockup allows`
       );
     }
   }
