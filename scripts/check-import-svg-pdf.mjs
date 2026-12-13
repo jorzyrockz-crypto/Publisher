@@ -524,10 +524,21 @@ check('it is in File ▸ Open', backstage.includes('<ImportFileButton />') && ba
  * formats `IMPORT_ACCEPT` actually offers.
  */
 const importRow = topbar.split('\n').find((line) => /^\s*\['import-file',/.test(line)) ?? '';
+/*
+ * The row now names whatever the build can actually import. Holding it to a literal was the same mistake as holding the
+ * button to one: the label is derived from the capability, so a build with no `.pub` converter says "Import SVG or PDF"
+ * and that is correct. What must stay true is that the row exists, is an Insert, carries the search words, and gets its
+ * wording from the shared capability rather than from a copy typed in beside it.
+ */
 check(
   '…and searchable as an Insert command',
-  /Import SVG, PDF(?: or \.pub)?/.test(importRow) && /'Insert'/.test(importRow),
+  /\['import-file', IMPORT_LABEL,/.test(importRow) && /'Insert'/.test(importRow) && /pub/i.test(importRow),
   importRow.trim() || 'no palette row for import-file'
+);
+check(
+  '…with its wording taken from the shared capability, not retyped',
+  /import \{ IMPORT_LABEL \} from '\.\.\/\.\.\/utils\/pubConverter'/.test(topbar),
+  'a palette that retypes the label will disagree with the picker the first time either changes'
 );
 check('…which opens the one importer rather than a second file picker', topbar.includes("'import-file': () => openBackstage('open')"));
 

@@ -8,6 +8,8 @@
  * the failure paths can be checked without a browser.
  */
 
+import { getPubConverterUrl } from './pubConverter';
+
 /*
  * The fallback, in one place.
  *
@@ -26,17 +28,14 @@ export function isPubFile(file: Pick<File, 'name'>): boolean {
 }
 
 /**
- * The configured converter, or `null`.
+ * The configured converter, or `null` — asked here, answered in `pubConverter.ts`.
  *
- * Read per call rather than at module scope: a build with no variable set still has to be able to say *why* nothing
- * happened, and a value captured at import time cannot be overridden in a test.
+ * The question moved out because two screens need it and only one of them needs the rest of this file: the importer asks
+ * "can I convert?", the picker asks "should I offer the format?". Reaching through this module to answer the second put
+ * the whole reader in the entry chunk — measured at 895 bytes of gzip — to read one baked-in string. Re-exported so
+ * every existing caller keeps working.
  */
-export function getPubConverterUrl(): string | null {
-  // `import.meta.env` is Vite's; the checks load this module through Vite too, so the shape is the same in both.
-  const raw = (import.meta.env as Record<string, string | undefined> | undefined)?.VITE_PUB_CONVERTER_URL;
-  const trimmed = typeof raw === 'string' ? raw.trim() : '';
-  return trimmed.length > 0 ? trimmed : null;
-}
+export { getPubConverterUrl } from './pubConverter';
 
 /** The endpoint a converter URL points at, with the caller's own trailing slash tolerated. */
 export const pubConvertEndpoint = (converterUrl: string): string =>

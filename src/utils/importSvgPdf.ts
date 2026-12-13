@@ -968,7 +968,11 @@ export function buildImportedPage(
 /* Reading a chosen file                                              */
 /* ------------------------------------------------------------------ */
 
-export const IMPORT_ACCEPT = '.svg,.pdf,.pub,image/svg+xml,application/pdf';
+/*
+ * The picker's list and the button's wording are decided in `pubConverter.ts`, beside the capability they describe, and
+ * re-exported here because this is where callers already look for what a chooser accepts.
+ */
+export { IMPORT_ACCEPT, IMPORT_LABEL } from './pubConverter';
 
 export type ImportKind = 'svg' | 'pdf' | 'pub' | null;
 

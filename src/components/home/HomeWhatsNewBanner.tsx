@@ -101,8 +101,8 @@ export const HomeWhatsNewBanner: React.FC = () => {
             Publisher files open, and the words stay editable
           </h2>
           <p className="mt-0.5 text-meta leading-snug text-ink-body">
-            A .pub now imports as pages with editable text — and with no converter, it says so instead of failing
-            quietly.
+            A .pub now imports as pages with editable text. An install without the converter doesn't offer the format
+            at all, rather than promising it and then apologising.
           </p>
         </div>
 
