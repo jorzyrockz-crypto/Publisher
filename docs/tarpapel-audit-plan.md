@@ -256,74 +256,83 @@ not a frame — the renderer gives it `overflow: visible` — so a 397 px box ho
 correct poster, not a clipped line. The width test stays, because a line wider than its box really is
 broken into chunks by the wrapper.
 
-## 9. The rollout — all ten rebuilt (step 4)
+## 9. The rollout — all ten rebuilt against skill v1 (step 4)
 
-The two pilots set the standard; this pass took it to the other eight and re-cut the pilots to match.
-Every poster now shares one architecture, which is what makes them a *set* on a school corridor wall
-rather than ten unrelated banners:
+The two pilots set the standard and the other eight were brought to it. Every poster shares one
+architecture, which is what makes them a *set* on a school corridor wall rather than ten unrelated
+banners:
 
 > cream/white hero card with a colour rule inside it → kicker → one two-line word-art lockup →
 > full-width ribbon carrying the sub-line → the focal subject centred, with two shared accents in the
-> outer thirds → a clean info card for the blanks → a two-line colour footer.
+> outer thirds → a clean card for the blanks → a two-line colour footer.
 
-**3×2 (871 × 410 mm).** Buwan ng Wika, Reading Corner, Graduation & Recognition, Grand Stage Backdrop.
-Titles run 78–100 % of the page width, the hero plate holds one clear lead, and the band under the
-lettering is the seam's own reward rather than a dead strip over it.
+**3×2 (871 × 410 mm).** Buwan ng Wika, Reading Corner, Graduation & Recognition, Grand Stage.
+**2×2 (410 × 584 mm).** Nutrition Month, PTA Meeting, Pasko, School Welcome, Celebration, Pep Rally.
 
-**2×2 (410 × 584 mm).** Nutrition Month, PTA Meeting, Pasko, School Welcome, Celebration, Sports & Pep
-Rally. These were the worst of the set — five of them stacked a narrow left column of type down a page
-that is 410 mm wide, which is the "left-column prison" the skill names. All six now centre their hero
-across ≥ 70 % of the width.
+Five of the six 2×2 posters had been stacking type down a narrow left column on a 410 mm page — the
+"left-column prison" the skill names by hand. All six now centre their hero across ≥ 70 % of the width,
+and the occasions stopped borrowing each other's art: Christmas pieces stay on Pasko, fiesta pieces on
+Celebration, sports pieces on Pep Rally. Graduation finally shows the stage and trophies its name
+promises instead of a laurel wreath.
 
-### 9.1 What each rewrite removed
+**Two gates were measuring the wrong thing, and that mattered more than the posters:**
 
-| Poster | Before | After |
+* `check:tarpapel-templates` loaded the raw specs, not `TEMPLATES`. The polish pass pulled a 1454 px
+  hero card in to 1279 and grew 96 pt titles to 119 pt, so the gate was passing geometry that never
+  renders. It now loads what the editor renders, and tarpapels opt out of the repair passes that
+  assume a sketch.
+* Word-art widths were estimated with Arial metrics at the wrong weight. Fredoka is ~20 % wider, so a
+  title that wrapped mid-word measured as fitting. The gate measures the shipped `.woff2` at 900.
+
+---
+
+## 10. Skill v2 — six new rules, and what they found
+
+`docs/skills/tarpapel-design-skill.md` is now **v2.0** (the v1 text is kept at
+`tarpapel-design-skill-v1-archive.md`). It is the same contract with a production standard bolted on:
+a required workflow, a numbered pre-flight checklist, and rules the gate could not previously see.
+Six of those are now assertions.
+
+### 10.1 What was added to the gate
+
+| Rule | v2 says | Assertion |
 |---|---|---|
-| PTA Meeting | six type treatments stacked down a 0.44 column | PTA / MEETING lockup, ribbon, agenda card |
-| Pasko | ribbon bleeding out of its card, gift-stack art on a Simbang Gabi poster | parol garland ground, belen as the subject |
-| School Welcome | Filipino line clipped by its card | gate ground, blanks card broken to three lines |
-| Celebration | Christmas gifts, a gold medal and a stage photo on a birthday poster | fiesta plaza, kiping garland, handa table |
-| Pep Rally | six boxes, six sizes — and a Buwan ng Wika *school gate* pasted onto a sports poster | assembly ground, trophy + team drum, navy/gold card |
-| Graduation | description promised a stage and a trophy; the art was a laurel wreath | trophies, laurels and the programme stage, matching the name |
-| Grand Stage | four stacked lines in three styles | credit line + RECOGNITION / & AWARDS GALA |
+| `stretch` | never stretch art; keep aspect ratios | every bitmap's own shape is read from its header and compared with the box it is drawn in — `fill` may not disagree by > 2 %, a `contain` stamp by > 12 % |
+| `hero` | a 3×2 hero block spans 55–70 % of the width | measured as the union of the title's *painted* glyphs, or the board it sits on when it has one |
+| `hierarchy` | the hero is ≥ ~3× its supporting text | title vs. the largest non-title line — a two-line title is one message, not two tiers |
+| `contrast` | verify contrast against the immediate surface | WCAG ratio of text colour vs. the card under its centre (or the page fill); 4.5:1 body, 3:1 large |
+| `footer` | footer type 34–42 px bold | the floor moved 30 → 34 px |
+| `pad` | 24–36 px inside a text container | unchanged at 24 px, which is v2's own floor at both example canvases |
 
-No poster now carries art from another occasion: the Christmas pack stays on Pasko, the fiesta pack on
-Celebration, and the sports pieces on Pep Rally.
+### 10.2 What the new rules found
 
-### 9.2 Two gates were measuring the wrong thing
+**Every backdrop was stretched.** `objectFit: 'fill'` on a ground maps a 1376 × 768 painting onto a
+1550 × 2208 portrait canvas — a 60 % horizontal squash on six posters and a 185 % stretch on one. It
+was invisible on screen because the paintings are busy, and it would have printed as a visibly wrong
+building. Grounds are now `cover`: cropped, never deformed. `preview-tarpapel.mjs` learned `cover` at
+the same time, because it had been drawing the same lie.
 
-Both were found while proving the rollout, and both matter more than the posters.
+**Every sticker was floating in a box it did not fill.** 33 boxes were 20–500 % off their art's shape,
+so each one sat in a transparent gap: a handshake hovering above an empty card, a trophy with a
+trophy-shaped hole around it. All 33 are now cut to their bitmaps, using shapes read from the shipped
+files (`TARPAPEL_ASSET_ASPECT` in the generated manifest) at each poster's canvas ratio.
 
-**`check:tarpapel-templates` measured the spec, not the ship.** `TEMPLATES` runs a template through
-`enhanceProject` → `polishProject` → `normalizeTemplateImageFrames` before it reaches a page. The
-polish pass pulled every shape inside the page's safe area: a 1454 px hero card shipped at 1279 px and
-a 596 px card at 525 px, turning a measured 24 px of inner padding into −24 px, and
-`growTextToUseAvailableSpace` grew a 96 pt title to 119 pt. The gate was passing geometry that never
-renders. It now loads `TEMPLATES` — the same objects the editor and the preview use — and tarpapels
-opt out of both repair passes, because on a banner the geometry *is* the design.
+**All eight 2×2 posters were telling two-tier stories.** HAPPY / BIRTHDAY!, PTA / MEETING, WELCOME /
+STUDENTS!, MALIGAYANG / PASKO, GO TIGERS! / CHAMPIONS — each was two type sizes and two treatments
+where the skill asks for one lead. Each pair is now one size (PTA keeps its blue-over-purple, because
+two faces can share one size and still read as one word), which also collapsed the "three competing
+type sizes in a lockup" problem.
 
-**Word-art widths were measured with the wrong face and the wrong weight.** A banner title paints at
-900 in a display face; Fredoka is about 20 % wider than Arial at the same size, so an Arial-metric
-estimate said "one line" while the line actually wrapped mid-word and fell out of its card. The gate
-now measures `el.fontFamily` at 900 off the shipped `.woff2` files.
+**The 3×2 signboards were too small for their banners.** All four title boards were 0.57 of the width
+where v2 asks 55–70 % *and* the letters inside them filled less than half. Buwan's board is now 0.656
+wide with WIKA at the largest size that clears its inner rule; Reading and Graduation already sat at
+57–61 % once measured to the board rather than the box.
 
-### 9.3 The lockup rule and word-art boxes
+### 10.3 The lesson worth keeping
 
-The gate reads a lockup as *painted glyphs*, with a cap height of 0.72 em, and fails a gap over 15 % of
-that. For flat faces that is right. For the 3D styles — gold, coral, obsidian, fire — the glyph box
-understates the paint: Bungee is not the face, the stacked drop-shadows add a tenth of an em, and
-Kaushan's swashes leave the box entirely. Two consequences, both now written into the specs:
+Two of these checks had to be written twice before they were right, and both times the first version
+failed a *correct* poster. A word-art box is a handle, not a frame: its glyphs centre in it and paint
+outside it, so a hero measured by its box reports 52 % where the letters fill 60 %, and a lockup
+measured by its boxes reports a gap where the words are touching. **Measure the pixels, not the
+handles** — and when a gate and the preview disagree about a word-art face, the preview is right.
 
-- a box is sized near its *painted* height, not to a comfortable rectangle, or a stack of generous
-  boxes reads as separate posters at arm's length;
-- the gate cannot see style-specific overhang, so **`tarpapel:preview` is the final judge** on these
-  faces. A poster is not done because the gate is green.
-
-### 9.4 Where things stand
-
-All ten pass `check:tarpapel-templates` with zero findings and zero warnings (the migration set is
-empty and commented to stay that way), `check:margins` is clean across 971 boxes, `check:layout-score`
-passes its 19 checks, and the full `npm run check` suite is green. The bundle is 959.01 kB gzip against
-the 962 kB ceiling.
-
-Previewed at print scale for review: `npm run tarpapel:preview -- <id> <out.png> [width]`.

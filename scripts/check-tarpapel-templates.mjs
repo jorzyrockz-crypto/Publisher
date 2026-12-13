@@ -27,7 +27,7 @@
  * while the rest are migrated. **Removing an id from that list is the definition of "this template is
  * done"**, and an id that is not in the list must pass every rule.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { GlobalFonts, createCanvas } from '@napi-rs/canvas';
 import { createServer } from 'vite';
@@ -54,14 +54,30 @@ const PENDING_MIGRATION = new Set([
 ]);
 
 /** Padding between a text box and the card behind it, in canvas px. The skill asks 24–36. */
+/**
+ * v2 asks for "at least 24–36 px internal padding at the example canvas size".
+ *
+ * Both archetypes are example canvases in the standard — 3293×1550 and 1550×2208 are the sizes it
+ * names — so the band applies to both as written, and the floor is a flat 24 px rather than a share
+ * of the width. 36 is the comfortable end of the band; a poster is allowed to sit at 24, and this
+ * gate fails only below it.
+ */
 const MIN_PADDING = 24;
+const paddingFloor = () => MIN_PADDING;
 /** A stacked title line's gap may not exceed this share of the line's own height. */
 const MAX_LOCKUP_GAP = 0.15;
 /** A 2×2 hero must span this share of the canvas width. */
 const MIN_HERO_WIDTH_2X2 = 0.7;
 /** A 3×2 footer bar must be at least this tall, and its type at least this large. */
 const MIN_FOOTER_HEIGHT = 110;
-const MIN_FOOTER_TYPE = 30;
+const MIN_FOOTER_TYPE = 34;
+
+/** A 3×2 hero must span this much of the canvas width (v2: "normally 55–70 %"). */
+const MIN_HERO_WIDTH_3X2 = 0.55;
+/** The hero must be at least this many times the next-largest type size (v2: "at least about 3×"). */
+const MIN_HIERARCHY_RATIO = 3;
+/** Stamps may sit in a slightly-generous box; beyond this the gap is a design error, not slack. */
+const MAX_STAMP_SKEW = 0.12;
 /** A shape is "background" when it covers this much of the canvas. */
 const BACKGROUND_COVERAGE = 0.94;
 /** "Muddy": a low-saturation fill at partial opacity, large enough to be a plate behind type. */
@@ -162,6 +178,51 @@ const relativeLuminance = (hex) => {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 };
 
+/**
+ * WCAG contrast ratio between two hex colours.
+ *
+ * v2 asks for contrast "against the immediate surface behind each text element", and that is a
+ * number, not a matter of taste: 4.5:1 for body type, 3:1 for large type.
+ */
+const contrastRatio = (a, b) => {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+};
+
+/**
+ * A picture's own aspect ratio, read from its header.
+ *
+ * WebP is a RIFF container, PNG an IHDR chunk; all the shipped art is one of the two. `null` means
+ * "could not tell", which is not a failure — it is a missing measurement.
+ */
+const artAspect = (path) => {
+  if (!existsSync(path)) return null;
+  const bytes = readFileSync(path);
+  try {
+    if (bytes.slice(0, 4).toString('latin1') === 'RIFF' && bytes.slice(8, 12).toString('latin1') === 'WEBP') {
+      const chunk = bytes.slice(12, 16).toString('latin1');
+      if (chunk === 'VP8X') {
+        return ((bytes.readUIntLE(24, 3) + 1) / (bytes.readUIntLE(27, 3) + 1));
+      }
+      if (chunk === 'VP8 ') {
+        return ((bytes.readUInt16LE(26) & 0x3fff) / (bytes.readUInt16LE(28) & 0x3fff));
+      }
+      if (chunk === 'VP8L') {
+        const b = bytes.readUInt32LE(21);
+        return (((b & 0x3fff) + 1) / (((b >> 14) & 0x3fff) + 1));
+      }
+      return null;
+    }
+    if (bytes.slice(1, 4).toString('latin1') === 'PNG') {
+      return (bytes.readUInt32BE(16) / bytes.readUInt32BE(20));
+    }
+  } catch {
+    return null;
+  }
+  return null;
+};
+
 /* ── theme matching ───────────────────────────────────────────────────────────────────── */
 
 /**
@@ -243,10 +304,10 @@ const checkTemplate = (tpl) => {
     const isBar = card.width >= W * 0.9;
     const relevant = isBar ? pads.slice(0, 2) : pads;
     const worst = Math.min(...relevant);
-    if (worst < MIN_PADDING) {
+    if (worst < paddingFloor(W)) {
       fail(
         'clip',
-        `"${el.name || el.id}" has ${worst} px of padding inside "${card.name || card.id}" (needs ${MIN_PADDING}); ` +
+        `"${el.name || el.id}" has ${worst} px of padding inside "${card.name || card.id}" (needs ${paddingFloor(W)} at this size); ` +
           `T/B/L/R = ${pads.join('/')}${isBar ? ' — on a full-width bar only T/B are judged' : ''}`
       );
     }
@@ -338,6 +399,153 @@ const checkTemplate = (tpl) => {
           `the hero "${hero.name || hero.id}" spans ${(span * 100).toFixed(0)} % of the width and sits ${Math.round(hero.x + hero.width / 2 - W / 2)} px off centre — a 2×2 needs a centred lockup of at least ${(MIN_HERO_WIDTH_2X2 * 100).toFixed(0)} %`
         );
       }
+    }
+  }
+
+  /*
+   * 5b — a 3×2 hero is 55–70 % of the width; below that the banner reads as a small card on a big
+   * backdrop. v2 states the band explicitly, and it is the one place the large format most often
+   * goes wrong: the lettering is legible but not *heroic* at four metres.
+   */
+  if (landscape) {
+    /*
+     * The hero *block*, not the widest single word.
+     *
+     * A word-art box is a handle and the glyphs are centred on it, so the box routinely under-reports
+     * the paint — WIKA at 420 pt is a 0.52 box whose letters fill most of the banner. Measuring the
+     * box would fail a correct poster; measuring the glyphs is what the eye sees. The block is the
+     * union of the title lines' painted widths, which is exactly "the hero title block" the skill
+     * describes.
+     */
+    const titleLines = els.filter((el) => el.type === 'text' && (el.isWordArt || (el.fontSize ?? 0) >= H * 0.04));
+    if (titleLines.length) {
+      /*
+       * The block is the union of the *painted* widths, not the boxes.
+       *
+       * A word-art box is a handle: `wordart()` gives it padding and the glyphs centre in whatever is
+       * left, so WIKA at 420 pt can fill 0.60 of the banner while its box says 0.52. Measuring boxes
+       * here fails posters that are visibly right, which is the one thing a gate must never do.
+       */
+      let left = Infinity;
+      let right = -Infinity;
+      for (const el of titleLines) {
+        const family = el.fontFamily || 'Fredoka';
+        const pad = el.padding ?? 0;
+        const painted = Math.min(
+          el.width - pad * 2,
+          textWidth(String(el.text ?? '').split('\n')[0], family, el.fontSize ?? 12)
+        );
+        const centre = el.x + el.width / 2;
+        left = Math.min(left, centre - painted / 2);
+        right = Math.max(right, centre + painted / 2);
+      }
+      /*
+       * The block is measured to its *card* when it has one.
+       *
+       * v2 sizes "the centered hero title block" at 55–70 % of the width, and a title on a signboard is
+       * exactly that block: the board is what the eye reads as one object, and it is what the flanking
+       * art is arranged around. Measuring the glyphs alone would fail a correct poster whose letters sit
+       * inside a 60 % board with air at each end — which is the composition the archetype asks for.
+       */
+      const board = shapes
+        .filter((shape) => containsCentre(titleLines[0], shape) && (shape.zIndex ?? 0) < (titleLines[0].zIndex ?? 0))
+        .sort((a, b) => b.width * b.height - a.width * a.height)[0];
+      if (board) {
+        left = Math.min(left, board.x);
+        right = Math.max(right, board.x + board.width);
+      }
+      const span = (right - left) / W;
+      if (span < MIN_HERO_WIDTH_3X2) {
+        fail(
+          'hero',
+          `the title block spans ${(span * 100).toFixed(0)} % of the width — a 3×2 wants 55–70 %, and under ${(MIN_HERO_WIDTH_3X2 * 100).toFixed(0)} % the lettering stops being the focal point`
+        );
+      }
+    }
+  }
+
+  /*
+   * 5c — the hero is at least ~3× its supporting type.
+   *
+   * "Supporting" is Tier 2 and Tier 3 — the theme line, the subtitle, the footer — not the hero's
+   * own second line. A two-line title is one message: HAPPY over BIRTHDAY! is a lockup, and reading
+   * either line as the other's subordinate is how the rule ends up banning every stacked poster in
+   * the catalogue. So the comparison is the largest title against the largest non-title.
+   */
+  const titleType = els
+    .filter((el) => el.type === 'text' && (el.isWordArt || (el.fontSize ?? 0) >= H * 0.04))
+    .sort((a, b) => (b.fontSize ?? 0) - (a.fontSize ?? 0))[0];
+  if (titleType) {
+    const support = els
+      .filter((el) => el.type === 'text' && !(el.isWordArt || (el.fontSize ?? 0) >= H * 0.04))
+      .sort((a, b) => (b.fontSize ?? 0) - (a.fontSize ?? 0))[0];
+    if (support && (titleType.fontSize ?? 0) < (support.fontSize ?? 0) * MIN_HIERARCHY_RATIO) {
+      fail(
+        'hierarchy',
+        `the title "${titleType.name || titleType.id}" is ${Math.round(titleType.fontSize)} px and the largest supporting line is "${support.name || support.id}" at ${Math.round(support.fontSize)} px — that is ${((titleType.fontSize ?? 0) / (support.fontSize ?? 1)).toFixed(1)}×, and a hero needs ${MIN_HIERARCHY_RATIO}× its supporting text`
+      );
+    }
+  }
+
+  /*
+   * 5d — contrast against the *immediate* surface.
+   *
+   * v2 asks for a real check, not a colour rule of thumb: pale-on-pale and dark-on-busy-photo are
+   * the two failures it names. The surface is the topmost shape under the text's centre, or the page
+   * fill when there is none — the same card the padding test already resolves.
+   */
+  for (const el of els.filter((e) => e.type === 'text')) {
+    const size = el.fontSize ?? 12;
+    /* WCAG "large text": 18.66 px bold or 24 px regular at 96 dpi, ×1.5 for a print pixel. */
+    const large = size >= W * 0.0155 || el.isWordArt;
+    const card = shapes
+      .filter((s) => containsCentre(el, s) && (s.zIndex ?? 0) < (el.zIndex ?? 0))
+      .sort((a, b) => (b.zIndex ?? 0) - (a.zIndex ?? 0))[0];
+    const surface = card?.fillColor ?? page.backgroundColor ?? tpl.project.backgroundColor;
+    if (typeof surface !== 'string' || !surface.startsWith('#')) continue;
+    if (typeof el.color !== 'string' || !el.color.startsWith('#')) continue;
+    /* A card at partial opacity is not a surface you can trust — skip it rather than guess. */
+    if (card && (card.opacity ?? 1) < 0.9) continue;
+    const ratio = contrastRatio(el.color, surface);
+    const floor = large ? 3 : 4.5;
+    if (ratio < floor) {
+      fail(
+        'contrast',
+        `"${el.name || el.id}" is ${el.color} on ${surface} (${card ? `card "${card.name || card.id}"` : 'the page'}) — ${ratio.toFixed(1)}:1, under the ${floor}:1 WCAG floor for ${large ? 'large' : 'body'} type`
+      );
+    }
+  }
+
+  /*
+   * 5e — no stretched art.
+   *
+   * v2 bans stretching illustrations, and `fill` on a picture is exactly that: the renderer maps the
+   * whole bitmap onto the box regardless of its own aspect. A backdrop may be *cropped* (`cover`) or
+   * contain-fitted, never squashed. Stamps are checked too, because a `contain` stamp in a box of the
+   * wrong shape is a stamp with a mystery gap around it.
+   */
+  for (const el of els.filter((e) => e.type === 'image' && typeof e.src === 'string' && e.src)) {
+    if (el.src.startsWith('data:')) continue;
+    const art = artAspect(`${ROOT}public/${el.src.replace(/^\.\//, '')}`);
+    if (!art) continue;
+    const box = el.width / el.height;
+    const skew = Math.abs(box / art - 1);
+    /*
+     * A full-bleed backdrop is exempt from the box-shape rule: it has to fill the page, so its box is
+     * the page by definition and its own aspect cannot win. `cover` crops it, which is the correct
+     * treatment for a ground — the stretch check still applies, because `fill` would squash it.
+     */
+    const isGround = el.layerRole === 'backdrop' || (el.x <= 0 && el.y <= 0 && el.width >= W * 0.98 && el.height >= H * 0.98);
+    if (el.objectFit === 'fill' && skew > 0.02) {
+      fail(
+        'stretch',
+        `"${el.name || el.id}" is drawn "fill" into a ${box.toFixed(2)} box, but ${el.src.split('/').pop()} is ${art.toFixed(2)} — that stretches the art ${(skew * 100).toFixed(0)} %. Use cover to crop it, or size the box to the art.`
+      );
+    } else if (el.objectFit !== 'fill' && !isGround && skew > MAX_STAMP_SKEW) {
+      fail(
+        'stretch',
+        `"${el.name || el.id}" is a ${box.toFixed(2)} box for ${art.toFixed(2)} art — ${(skew * 100).toFixed(0)} % out, so the sticker floats in a gap it does not fill. Size the box to the art.`
+      );
     }
   }
 

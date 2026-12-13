@@ -166,11 +166,21 @@ const whiteBox = ({ data: d, width: W, height: H }) => {
 
 const packs = readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory());
 const rows = [];
+/** Every shipped bitmap's own shape, for boxes that must match their art (see `artFit`). */
+const TARPAPEL_PACKS = new Set(['school-programs-v1', 'storybook-reading-v1', 'champs-christmas-v1', 'champs-cultural-v1', 'champs-underwater-v1']);
+const aspects = {};
 for (const pack of packs) {
   const dir = join(ROOT, pack.name, 'full');
   for (const file of readdirSync(dir).filter((name) => name.endsWith('.webp')).sort()) {
     const pixels = await pixelsOf(join(dir, file));
     const asset = file.replace(/\.webp$/, '');
+    /*
+     * Only the packs a tarpapel spec can draw from: the shape map ships in the app bundle, and the
+     * other packs' bitmaps are not worth a kilobyte of every page load.
+     */
+    if (TARPAPEL_PACKS.has(pack.name)) {
+      aspects[`asset-packs/${pack.name}/full/${asset}.webp`] = pixels.width / pixels.height;
+    }
     const checker = checkerboard(pixels);
     if (checker) {
       rows.push({
@@ -225,6 +235,18 @@ ${by('checkerboard').map(line).join('\n')}
 export const WHITE_BOX_ASSETS: TarpapelHazardEntry[] = [
 ${by('white-box').map(line).join('\n')}
 ];
+
+/**
+ * Width ÷ height for every shipped bitmap, keyed by the path a template layer carries.
+ *
+ * A \`contain\` picture sits in its box at its own shape, so the box has to be cut to the art or the
+ * sticker floats in a gap. Measured here rather than in the template so the numbers cannot drift from
+ * the files. Rounded to a twentieth, which is finer than any box a designer can draw and half the
+ * bytes of four decimal places.
+ */
+export const TARPAPEL_ASSET_ASPECT: Record<string, number> = {
+${Object.entries(aspects).map(([path, aspect]) => `  '${path}': ${Math.round(aspect * 20) / 20},`).join('\n')}
+};
 
 /** \`asset-packs/<pack>/full/<asset>.webp\` — the path a template layer carries as \`assetId\`. */
 export const hazardOf = (relPath: string): TarpapelAssetHazard | null => {

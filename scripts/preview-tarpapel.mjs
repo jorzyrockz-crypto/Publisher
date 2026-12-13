@@ -90,7 +90,18 @@ try {
       const img = images.get(el.src);
       if (img) {
         if (el.objectFit === 'fill') ctx.drawImage(img, el.x * S, el.y * S, el.width * S, el.height * S);
-        else {
+        else if (el.objectFit === 'cover') {
+          /* Crop, do not squash: the same rule the canvas renderer follows. */
+          const k = Math.max((el.width * S) / img.width, (el.height * S) / img.height);
+          const w = img.width * k;
+          const h = img.height * k;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(el.x * S, el.y * S, el.width * S, el.height * S);
+          ctx.clip();
+          ctx.drawImage(img, (el.x + el.width / 2) * S - w / 2, (el.y + el.height / 2) * S - h / 2, w, h);
+          ctx.restore();
+        } else {
           const k = Math.min((el.width * S) / img.width, (el.height * S) / img.height);
           const w = img.width * k;
           const h = img.height * k;
