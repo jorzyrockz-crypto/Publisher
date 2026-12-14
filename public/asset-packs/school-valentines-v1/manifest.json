@@ -1,0 +1,976 @@
+{
+  "packId": "school-valentines-v1",
+  "title": "Valentine's Day & Love",
+  "name": "Valentine's Day & Love",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "val-couple-bg-sunset-landscape",
+      "label": "Sunset Sampaguita Garden",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "valentine",
+        "couple",
+        "romance",
+        "sampaguita",
+        "garden",
+        "landscape",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-couple-bg-sunset-landscape.webp",
+      "full": "full/val-couple-bg-sunset-landscape.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "val-couple-bg-garden-portrait",
+      "label": "Moonlit Sampaguita Garden",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "valentine",
+        "couple",
+        "romance",
+        "sampaguita",
+        "garden",
+        "portrait",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-couple-bg-garden-portrait.webp",
+      "full": "full/val-couple-bg-garden-portrait.webp",
+      "width": 788,
+      "height": 1400
+    },
+    {
+      "id": "val-couple-frame-sampaguita-corners",
+      "label": "Sampaguita and Rose Corner Border",
+      "layer": "frame",
+      "tags": [
+        "valentines",
+        "couple",
+        "sampaguita",
+        "rose",
+        "heart",
+        "corner-border",
+        "frame",
+        "border"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/val-couple-frame-sampaguita-corners.webp",
+      "full": "full/val-couple-frame-sampaguita-corners.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "val-couple-divider-sampaguita-flourish",
+      "label": "Sampaguita and Rose Flourish Divider",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "couple",
+        "sampaguita",
+        "rose",
+        "flourish",
+        "divider",
+        "ornament",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-couple-divider-sampaguita-flourish.webp",
+      "full": "full/val-couple-divider-sampaguita-flourish.webp",
+      "width": 1400,
+      "height": 195
+    },
+    {
+      "id": "val-couple-sticker-flowers-card",
+      "label": "Couple Sharing Sampaguita and Roses",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "couple",
+        "flowers",
+        "sampaguita",
+        "roses",
+        "card",
+        "romance",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-couple-sticker-flowers-card.webp",
+      "full": "full/val-couple-sticker-flowers-card.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-couple-sticker-garden-walk",
+      "label": "Couple's Garden Walk",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "couple",
+        "garden",
+        "umbrella",
+        "flowers",
+        "romance",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-couple-sticker-garden-walk.webp",
+      "full": "full/val-couple-sticker-garden-walk.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-couple-sticker-cacao-kakanin",
+      "label": "Cacao and Kakanin for Two",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "couple",
+        "cacao",
+        "kakanin",
+        "merienda",
+        "date",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-couple-sticker-cacao-kakanin.webp",
+      "full": "full/val-couple-sticker-cacao-kakanin.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-couple-sticker-sampaguita-bouquet",
+      "label": "Sampaguita and Rose Bouquet",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "couple",
+        "bouquet",
+        "sampaguita",
+        "roses",
+        "flowers",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-couple-sticker-sampaguita-bouquet.webp",
+      "full": "full/val-couple-sticker-sampaguita-bouquet.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-couple-sticker-picnic-basket",
+      "label": "Picnic Basket for Two",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "couple",
+        "picnic",
+        "basket",
+        "mango",
+        "kakanin",
+        "date",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-couple-sticker-picnic-basket.webp",
+      "full": "full/val-couple-sticker-picnic-basket.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-couple-sticker-lovebirds-branch",
+      "label": "Lovebirds on a Sampaguita Branch",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "couple",
+        "lovebirds",
+        "sampaguita",
+        "birds",
+        "flowers",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-couple-sticker-lovebirds-branch.webp",
+      "full": "full/val-couple-sticker-lovebirds-branch.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-bfgf-bg-twilight-bougainvillea-landscape",
+      "label": "Twilight Bougainvillea Garden",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "valentine",
+        "boyfriend",
+        "girlfriend",
+        "romance",
+        "bougainvillea",
+        "twilight",
+        "cebu",
+        "landscape",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-bfgf-bg-twilight-bougainvillea-landscape.webp",
+      "full": "full/val-bfgf-bg-twilight-bougainvillea-landscape.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "val-bfgf-bg-cafe-garden-portrait",
+      "label": "Cebu Cafe Garden at Dusk",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "valentine",
+        "boyfriend",
+        "girlfriend",
+        "romance",
+        "cafe",
+        "garden",
+        "sampaguita",
+        "portrait",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-bfgf-bg-cafe-garden-portrait.webp",
+      "full": "full/val-bfgf-bg-cafe-garden-portrait.webp",
+      "width": 788,
+      "height": 1400
+    },
+    {
+      "id": "val-bfgf-frame-rose-bougainvillea-corners",
+      "label": "Rose and Bougainvillea Corner Border",
+      "layer": "frame",
+      "tags": [
+        "valentines",
+        "boyfriend",
+        "girlfriend",
+        "rose",
+        "bougainvillea",
+        "sampaguita",
+        "corner-border",
+        "frame",
+        "border"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/val-bfgf-frame-rose-bougainvillea-corners.webp",
+      "full": "full/val-bfgf-frame-rose-bougainvillea-corners.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "val-bfgf-divider-sweetheart-sampaguita-swoosh",
+      "label": "Sweetheart Sampaguita Ribbon Divider",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "boyfriend",
+        "girlfriend",
+        "sweetheart",
+        "sampaguita",
+        "ribbon",
+        "flourish",
+        "divider",
+        "ornament",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-bfgf-divider-sweetheart-sampaguita-swoosh.webp",
+      "full": "full/val-bfgf-divider-sweetheart-sampaguita-swoosh.webp",
+      "width": 1400,
+      "height": 196
+    },
+    {
+      "id": "val-bfgf-sticker-boyfriend-serenade",
+      "label": "Boyfriend's Guitar Serenade",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "boyfriend",
+        "serenade",
+        "guitar",
+        "rose",
+        "filipino",
+        "music",
+        "romance",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-bfgf-sticker-boyfriend-serenade.webp",
+      "full": "full/val-bfgf-sticker-boyfriend-serenade.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-bfgf-sticker-girlfriend-love-note",
+      "label": "Girlfriend's Sampaguita Love Note",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "girlfriend",
+        "love-note",
+        "letter",
+        "sampaguita",
+        "filipina",
+        "romance",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-bfgf-sticker-girlfriend-love-note.webp",
+      "full": "full/val-bfgf-sticker-girlfriend-love-note.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-bfgf-sticker-halo-halo-date",
+      "label": "Halo-Halo Date for Two",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "boyfriend",
+        "girlfriend",
+        "halo-halo",
+        "ube",
+        "dessert",
+        "date",
+        "filipino",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-bfgf-sticker-halo-halo-date.webp",
+      "full": "full/val-bfgf-sticker-halo-halo-date.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-bfgf-sticker-selfie-couple",
+      "label": "Boyfriend and Girlfriend Selfie",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "boyfriend",
+        "girlfriend",
+        "couple",
+        "selfie",
+        "phone",
+        "sampaguita",
+        "romance",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-bfgf-sticker-selfie-couple.webp",
+      "full": "full/val-bfgf-sticker-selfie-couple.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-bfgf-sticker-shared-umbrella",
+      "label": "Shared Umbrella Stroll",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "boyfriend",
+        "girlfriend",
+        "couple",
+        "umbrella",
+        "rain",
+        "flowers",
+        "romance",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-bfgf-sticker-shared-umbrella.webp",
+      "full": "full/val-bfgf-sticker-shared-umbrella.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-bfgf-sticker-heart-jeepney",
+      "label": "Sampaguita Heart Jeepney",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "boyfriend",
+        "girlfriend",
+        "jeepney",
+        "sampaguita",
+        "heart",
+        "filipino",
+        "romance",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-bfgf-sticker-heart-jeepney.webp",
+      "full": "full/val-bfgf-sticker-heart-jeepney.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-crush-bg-campus-garden-landscape",
+      "label": "After-Class Campus Garden",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "valentine",
+        "crush",
+        "secret-admirer",
+        "campus",
+        "garden",
+        "sampaguita",
+        "landscape",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-crush-bg-campus-garden-landscape.webp",
+      "full": "full/val-crush-bg-campus-garden-landscape.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "val-crush-bg-letter-writing-nook-portrait",
+      "label": "Secret Note Writing Nook",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "valentine",
+        "crush",
+        "secret-admirer",
+        "letter",
+        "writing-desk",
+        "window",
+        "portrait",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-crush-bg-letter-writing-nook-portrait.webp",
+      "full": "full/val-crush-bg-letter-writing-nook-portrait.webp",
+      "width": 788,
+      "height": 1400
+    },
+    {
+      "id": "val-crush-frame-envelopes-sampaguita-corners",
+      "label": "Sampaguita and Love-Note Corner Border",
+      "layer": "frame",
+      "tags": [
+        "valentines",
+        "crush",
+        "secret-admirer",
+        "envelope",
+        "sampaguita",
+        "corner-border",
+        "frame",
+        "border"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/val-crush-frame-envelopes-sampaguita-corners.webp",
+      "full": "full/val-crush-frame-envelopes-sampaguita-corners.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "val-crush-divider-petals-and-ribbon",
+      "label": "Petals and Secret-Note Ribbon Divider",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "crush",
+        "secret-admirer",
+        "ribbon",
+        "rose-petals",
+        "envelope",
+        "divider",
+        "ornament",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-crush-divider-petals-and-ribbon.webp",
+      "full": "full/val-crush-divider-petals-and-ribbon.webp",
+      "width": 1400,
+      "height": 165
+    },
+    {
+      "id": "val-crush-sticker-shy-reader",
+      "label": "Shy Reader Behind Her Book",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "crush",
+        "shy",
+        "reader",
+        "book",
+        "sampaguita",
+        "filipina",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-crush-sticker-shy-reader.webp",
+      "full": "full/val-crush-sticker-shy-reader.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-crush-sticker-secret-admirer-flower",
+      "label": "Secret Admirer with a Hidden Flower",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "crush",
+        "secret-admirer",
+        "flower",
+        "sampaguita",
+        "rose",
+        "filipino",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-crush-sticker-secret-admirer-flower.webp",
+      "full": "full/val-crush-sticker-secret-admirer-flower.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-crush-sticker-heart-envelope",
+      "label": "Heart-Sealed Sampaguita Letter",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "crush",
+        "secret-admirer",
+        "envelope",
+        "heart",
+        "sampaguita",
+        "letter",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-crush-sticker-heart-envelope.webp",
+      "full": "full/val-crush-sticker-heart-envelope.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-crush-sticker-bookmark-bloom",
+      "label": "Pressed Sampaguita Bookmark",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "crush",
+        "book",
+        "bookmark",
+        "sampaguita",
+        "pressed-flower",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-crush-sticker-bookmark-bloom.webp",
+      "full": "full/val-crush-sticker-bookmark-bloom.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-crush-sticker-heart-butterflies",
+      "label": "Butterflies and Sampaguita Heart",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "crush",
+        "butterflies",
+        "sampaguita",
+        "heart",
+        "flowers",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-crush-sticker-heart-butterflies.webp",
+      "full": "full/val-crush-sticker-heart-butterflies.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-crush-sticker-note-coffee-cups",
+      "label": "Coffee for Two with a Secret Note",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "crush",
+        "secret-admirer",
+        "coffee",
+        "note",
+        "sampaguita",
+        "date",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-crush-sticker-note-coffee-cups.webp",
+      "full": "full/val-crush-sticker-note-coffee-cups.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-wedding-bg-seaside-chapel-landscape",
+      "label": "Seaside Chapel Wedding Backdrop",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "wedding",
+        "marriage",
+        "chapel",
+        "coastal",
+        "cebu",
+        "landscape",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-wedding-bg-seaside-chapel-landscape.webp",
+      "full": "full/val-wedding-bg-seaside-chapel-landscape.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "val-wedding-bg-reception-courtyard-portrait",
+      "label": "Candlelit Reception Courtyard",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "wedding",
+        "reception",
+        "courtyard",
+        "sampaguita",
+        "lanterns",
+        "portrait",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-wedding-bg-reception-courtyard-portrait.webp",
+      "full": "full/val-wedding-bg-reception-courtyard-portrait.webp",
+      "width": 788,
+      "height": 1400
+    },
+    {
+      "id": "val-wedding-frame-ivory-rose-sampaguita-corners",
+      "label": "Ivory Rose and Sampaguita Corner Border",
+      "layer": "frame",
+      "tags": [
+        "valentines",
+        "wedding",
+        "ivory-rose",
+        "sampaguita",
+        "champagne-ribbon",
+        "corner-border",
+        "frame",
+        "border"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/val-wedding-frame-ivory-rose-sampaguita-corners.webp",
+      "full": "full/val-wedding-frame-ivory-rose-sampaguita-corners.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "val-wedding-divider-intertwined-rings-flourish",
+      "label": "Intertwined Wedding Rings Flourish Divider",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "wedding",
+        "rings",
+        "sampaguita",
+        "flourish",
+        "divider",
+        "ornament",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-wedding-divider-intertwined-rings-flourish.webp",
+      "full": "full/val-wedding-divider-intertwined-rings-flourish.webp",
+      "width": 1400,
+      "height": 291
+    },
+    {
+      "id": "val-wedding-sticker-bride-filipiniana",
+      "label": "Filipiniana Bride with Rose Bouquet",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "wedding",
+        "bride",
+        "filipiniana",
+        "terno",
+        "roses",
+        "sampaguita",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-wedding-sticker-bride-filipiniana.webp",
+      "full": "full/val-wedding-sticker-bride-filipiniana.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-wedding-sticker-groom-barong",
+      "label": "Groom in Barong Tagalog",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "wedding",
+        "groom",
+        "barong-tagalog",
+        "boutonniere",
+        "sampaguita",
+        "filipino",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-wedding-sticker-groom-barong.webp",
+      "full": "full/val-wedding-sticker-groom-barong.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-wedding-sticker-wedding-bands-sampaguita",
+      "label": "Gold Wedding Bands and Sampaguita",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "wedding",
+        "wedding-bands",
+        "rings",
+        "gold",
+        "sampaguita",
+        "flowers",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-wedding-sticker-wedding-bands-sampaguita.webp",
+      "full": "full/val-wedding-sticker-wedding-bands-sampaguita.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-wedding-sticker-rose-sampaguita-bouquet",
+      "label": "Ivory Rose and Sampaguita Bridal Bouquet",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "wedding",
+        "bridal-bouquet",
+        "ivory-roses",
+        "sampaguita",
+        "flowers",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-wedding-sticker-rose-sampaguita-bouquet.webp",
+      "full": "full/val-wedding-sticker-rose-sampaguita-bouquet.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-wedding-sticker-floral-wedding-cake",
+      "label": "Three-Tier Floral Wedding Cake",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "wedding",
+        "cake",
+        "three-tier",
+        "sampaguita",
+        "roses",
+        "reception",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-wedding-sticker-floral-wedding-cake.webp",
+      "full": "full/val-wedding-sticker-floral-wedding-cake.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-wedding-sticker-unity-candles",
+      "label": "Unity Candles with Sampaguita Garland",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "wedding",
+        "unity-candles",
+        "sampaguita",
+        "roses",
+        "ceremony",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-wedding-sticker-unity-candles.webp",
+      "full": "full/val-wedding-sticker-unity-candles.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-anniversary-bg-coastal-evening-landscape",
+      "label": "Cebu Coastal Anniversary Sunset",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "couple",
+        "coastal",
+        "sunset",
+        "cebu",
+        "landscape",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-anniversary-bg-coastal-evening-landscape.webp",
+      "full": "full/val-anniversary-bg-coastal-evening-landscape.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "val-anniversary-bg-home-veranda-candlelight-portrait",
+      "label": "Candlelit Home Veranda",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "couple",
+        "home",
+        "veranda",
+        "lanterns",
+        "portrait",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-anniversary-bg-home-veranda-candlelight-portrait.webp",
+      "full": "full/val-anniversary-bg-home-veranda-candlelight-portrait.webp",
+      "width": 788,
+      "height": 1400
+    },
+    {
+      "id": "val-anniversary-frame-timeless-rose-vines-corners",
+      "label": "Timeless Rose and Sampaguita Corner Border",
+      "layer": "frame",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "roses",
+        "sampaguita",
+        "vines",
+        "corner-border",
+        "frame",
+        "border"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/val-anniversary-frame-timeless-rose-vines-corners.webp",
+      "full": "full/val-anniversary-frame-timeless-rose-vines-corners.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "val-anniversary-divider-sampaguita-heart-vine",
+      "label": "Sampaguita Heart Vine Divider",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "sampaguita",
+        "heart-vine",
+        "roses",
+        "divider",
+        "ornament",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-anniversary-divider-sampaguita-heart-vine.webp",
+      "full": "full/val-anniversary-divider-sampaguita-heart-vine.webp",
+      "width": 1400,
+      "height": 221
+    },
+    {
+      "id": "val-anniversary-sticker-slow-dance",
+      "label": "Anniversary Slow Dance",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "couple",
+        "slow-dance",
+        "barong",
+        "sampaguita",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-anniversary-sticker-slow-dance.webp",
+      "full": "full/val-anniversary-sticker-slow-dance.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-anniversary-sticker-memory-album",
+      "label": "Keepsake Album with Pressed Sampaguita",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "memory-album",
+        "keepsake",
+        "pressed-flower",
+        "sampaguita",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-anniversary-sticker-memory-album.webp",
+      "full": "full/val-anniversary-sticker-memory-album.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-anniversary-sticker-heart-locket",
+      "label": "Heartfelt Keepsake Locket",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "locket",
+        "keepsake",
+        "gold",
+        "sampaguita",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-anniversary-sticker-heart-locket.webp",
+      "full": "full/val-anniversary-sticker-heart-locket.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-anniversary-sticker-candlelit-toast",
+      "label": "Calamansi Toast by Candlelight",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "calamansi",
+        "toast",
+        "candlelight",
+        "sampaguita",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-anniversary-sticker-candlelit-toast.webp",
+      "full": "full/val-anniversary-sticker-candlelit-toast.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-anniversary-sticker-keepsake-gift",
+      "label": "Rose and Sampaguita Keepsake Gift",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "gift",
+        "keepsake",
+        "rose",
+        "sampaguita",
+        "ribbon",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-anniversary-sticker-keepsake-gift.webp",
+      "full": "full/val-anniversary-sticker-keepsake-gift.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "val-anniversary-sticker-vintage-radio-serenade",
+      "label": "Vintage Radio Serenade",
+      "layer": "sticker",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "radio",
+        "music",
+        "serenade",
+        "rose",
+        "sampaguita",
+        "sticker"
+      ],
+      "thumb": "thumbs/val-anniversary-sticker-vintage-radio-serenade.webp",
+      "full": "full/val-anniversary-sticker-vintage-radio-serenade.webp",
+      "width": 1024,
+      "height": 1024
+    }
+  ]
+}

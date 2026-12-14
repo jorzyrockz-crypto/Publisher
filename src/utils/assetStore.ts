@@ -90,6 +90,7 @@ export const BUILTIN_PACKS: { packId: string; baseUrl: string }[] = [
   { packId: 'champs-cultural-v1', baseUrl: './asset-packs/champs-cultural-v1/' },
   { packId: 'champs-christmas-v1', baseUrl: './asset-packs/champs-christmas-v1/' },
   { packId: 'school-programs-v1', baseUrl: './asset-packs/school-programs-v1/' },
+  { packId: 'school-valentines-v1', baseUrl: './asset-packs/school-valentines-v1/' },
 ];
 
 /** The starter kit — the one every other read path falls back to. */
