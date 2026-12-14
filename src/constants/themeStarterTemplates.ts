@@ -15,7 +15,7 @@ import type { ThemeRole } from '../utils/themeLinks';
  * Every decorative fill on these pages carries a `themeLinks` map, so the document's colour scheme is the single
  * source of truth for them: switch from Office to Emerald Heritage and the header band, the seal, the CTA pill,
  * the table's header and its alternating rows all move together, in one undo step, without a single element being
- * selected. The library's other 93 templates were drawn before links existed, so their hexes are bespoke — this is
+ * selected. The library's other templates were drawn before links existed, so their hexes are bespoke — this is
  * the first set where the palette is a setting rather than a paint.
  *
  * ── The three rules these pages are built to ─────────────────────────────────────────────────

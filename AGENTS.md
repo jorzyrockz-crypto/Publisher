@@ -37,19 +37,21 @@ answer you give about design quality:
 design contract for the `Tarpapel` category — **version 2.0**, the production standard: the required
 workflow, the 3×2 and 2×2 archetypes, the seam-safe zones, asset hygiene, the type/contrast/backing
 rules and a numbered pre-flight checklist. Do not lay out a poster from guesswork or from the look of
-the last one. (v1, which the ten shipped posters were first built against, is kept beside it as
+the last one. (v1, which the former ten posters were first built against, is kept beside it as
 `tarpapel-design-skill-v1-archive.md` for history; it is not the contract.)
 
-The templates live in `src/constants/schoolTarpapelTemplates.ts`; the chassis that turns a spec into
-canvas elements is `src/constants/champsTarpapel.ts`.
+There are currently no built-in tarpapel poster specs; replacement specs belong in
+`src/constants/schoolTarpapelTemplates.ts`. The shared spec-to-canvas builder is
+`src/constants/tarpapelTemplateEngine.ts`.
 
-Three gates must pass, and they are not optional:
+Two automated gates must pass, and they are not optional:
 
 ```bash
 npm run check:tarpapel            # the spec tiling, the seam envelope and the shipped files
 npm run check:tarpapel-templates  # docs/skills/tarpapel-design-skill.md, as assertions
-npm run tarpapel:preview -- tarpapel-buwan-ng-wika /tmp/buwan.png   # look at it before you commit
 ```
+
+When replacement specs are added, preview each one by its new catalogue ID before committing.
 
 The preview is not a formality. A word-art box is a *handle*, not a frame: the glyphs centre in it and
 paint outside it, and the painted height depends on the style's own face (Kaushan's swashes, the gold

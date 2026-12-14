@@ -19,13 +19,12 @@
  *   npm run check:tarpapel-templates
  *   npm run check:tarpapel-templates -- --verbose     # every finding, not just the first per rule
  *
- * ## Why some templates warn instead of fail
+ * ## Migration queue
  *
- * The ten posters were built before the skill existed, and eight of them break rules 3–8 in ways that
- * need redesign rather than a nudge. `PENDING_MIGRATION` lists them: their findings are printed as
- * warnings and do not fail the run, so the gate can land and protect the first two pilots immediately
- * while the rest are migrated. **Removing an id from that list is the definition of "this template is
- * done"**, and an id that is not in the list must pass every rule.
+ * Every registered tarpapel must pass these rules. The current catalogue has no built-in tarpapel
+ * posters; when replacements are registered, findings should be repaired in the design, not parked
+ * as warnings. If a migration ever needs to land incrementally, an id added to PENDING_MIGRATION turns
+ * its findings into warnings, so adding one requires a dated reason.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -47,10 +46,9 @@ const PENDING_MIGRATION = new Set([
   /*
    * Empty on purpose, and meant to stay that way.
    *
-   * All ten posters were rebuilt against the skill in one pass; the set exists so a future migration
-   * can land incrementally if one is ever needed, not so a broken poster can be parked. An id added
-   * here turns its findings into warnings, so the gate cannot fail while it is there — which is
-   * exactly why nothing should be added without a date and a reason.
+   * No school-specific poster templates are currently registered; the set remains empty until a
+   * replacement is added. Every new template must pass these rules rather than being parked as a
+   * warning. An id added here turns its findings into warnings, so adding one requires a dated reason.
    */
 ]);
 
@@ -227,12 +225,6 @@ const covers = (el, page) =>
   (el.width * el.height) / (page.width * page.height) >= BACKGROUND_COVERAGE &&
   el.x <= page.width * 0.02 &&
   el.y <= page.height * 0.02;
-
-const inside = (inner, outer, pad = 0) =>
-  inner.x >= outer.x + pad - 0.5 &&
-  inner.y >= outer.y + pad - 0.5 &&
-  inner.x + inner.width <= outer.x + outer.width - pad + 0.5 &&
-  inner.y + inner.height <= outer.y + outer.height - pad + 0.5;
 
 const containsCentre = (inner, outer) => {
   const cx = inner.x + inner.width / 2;

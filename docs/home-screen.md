@@ -4,7 +4,7 @@
 **Replaces:** the Templates Gallery that lived in `File ▸ New`, and the indigo File-menu sidebar it sat in.
 
 The app used to open on a blank page. That is a strange thing for a publishing tool to do: the
-blank page answers "what am I making?" with silence, and the 93 templates that could answer it were
+blank page answers "what am I making?" with silence. At the time, the 93 templates that could answer it were
 two levels down a File menu — the same menu a 1998 desktop publisher used, in the same shape, with
 the same words about documents that do not exist yet (New, Save As, Print, Export).
 
@@ -246,7 +246,7 @@ seam gets cut and doubled.
 
 ## 8. What did not change
 
-- the 93 templates and the two design passes (`templateEnhance`, `templatePolish`);
+- the catalogue and the two design passes (`templateEnhance`, `templatePolish`);
 - `loadTemplate`'s font preload — it now also sets `view = 'editor'`, which is the only change;
 - Save / Print / Export themselves, and the File menu's sections for them.
 
@@ -346,14 +346,15 @@ repo does not depend on, so it is not committed; `check:home` covers everything 
 
 **Status:** shipped. `npm run check:home` holds it.
 
-The gallery's order *is* Home's front page: Home prints thirteen cards and then "Browse all 99". So whatever leads
-the catalogue is the first thing a teacher is shown, and before this audit that was the order the designs happened
-to be written in — a corporate trifold brochure, a tech summit flyer, an executive business card, a bistro menu, a
+**Current catalogue:** 92 templates across 120 pages. The ten school-specific tarpapels and three Champs Reading tarpapels have been removed pending replacement; the empty Tarpapel Posters filter is hidden.
+
+At the time of this audit, Home printed thirteen cards and then "Browse all 99". The gallery order is Home's front page, so whatever leads the catalogue is the first thing a teacher is shown. Before this audit the order happened
+to be written as a corporate trifold brochure, a tech summit flyer, an executive business card, a bistro menu, a
 gala invitation and a Neon Cyber Product Launch. Six of the first twelve cards had nothing to do with a school.
 
-### The audit
+### The audit (historical snapshot)
 
-Ninety-nine templates, twenty-four categories. Classified by *how often a school needs it and how hard the deadline
+The table below records the former 99-template, 24-category catalogue, classified by *how often a school needs it and how hard the deadline
 is*, not by how good the artwork is — the artwork was never the problem.
 
 | Always needed, every term | Why | Templates |
@@ -377,14 +378,13 @@ is*, not by how good the artwork is — the artwork was never the problem.
 |---|---|
 | Presentations, brochures, menus, resumes, business cards, web & branding | 19 |
 
-Nothing was deleted. Every one of the 99 is still in the gallery, under its own chip.
+At the time of that audit, nothing was deleted. The current cleanup has since retired the thirteen tarpapel templates; no replacements are registered yet.
 
 ### What changed
 
-1. **The catalogue's assembly order** (`TEMPLATE_DEFINITIONS`). The themed spreads now lead — certificates, programs
-   and tarpapel, reading corner, posters, GAD — and the thirty-two designs written inline in `templates.ts` follow
+1. **The catalogue's assembly order** (`TEMPLATE_DEFINITIONS`). The themed spreads now lead — certificates, programs, reading corner, posters, GAD — and the thirty-two designs written inline in `templates.ts` follow
    them. The theme-linked starters stay last as one block.
-2. **The filter bar** (`TEMPLATE_GROUPS`). Same set of eighteen, ordered school work first.
+2. **The filter bar** (`TEMPLATE_GROUPS`). Seventeen groups remain, ordered school work first; the empty Tarpapel Posters chip is hidden until replacements arrive.
 3. **Home's thirteen cards** (`featuredTemplates`). The catalogue's head is twenty-three certificates; printed
    straight through, the first screen is a wall of them. The taste is now spread two-per-category, so every kind of
    school work is on the first screen and the rest is one press away.
@@ -402,4 +402,4 @@ derived the match silently failed and "Presentations" returned all fifty landsca
 ### What is not measured
 
 There is no browser here. The order, the counts, the chips and the spread are asserted in `check:home`; whether a
-teacher recognises "Tarpapel Posters" as the thing on their gate is a judgement to make with eyes on it.
+teacher recognises the generic Tarpapel print shortcut as the right tool is a judgement to make with eyes on it; built-in poster templates are pending replacement.

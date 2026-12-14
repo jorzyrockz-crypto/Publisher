@@ -567,9 +567,8 @@ export const PROGRAM_AND_TARPAPEL_TEMPLATES: TemplateDefinition[] = [
     },
   },
 
-  // The four tarpapels that used to live here are in `schoolTarpapelTemplates.ts` now, laid out at
-  // assembled size and against the glue strips like the rest of the category. They kept their ids,
-  // their wording and their palettes; what changed is that their canvas is the poster, not one sheet.
+  // The former school-specific tarpapel posters were removed from the live catalogue. New poster
+  // designs will be registered through `schoolTarpapelTemplates.ts` when the replacement is ready.
 
   // =========================================================================
   // 3. CARDS (Holiday & Special Occasions)

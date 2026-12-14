@@ -10,7 +10,7 @@ import { normalizeTemplateImageFrames } from '../utils/templateImageFrames';
 import { inferFontRole } from '../utils/fontCustomization';
 import { WORDART_POSTER_TEMPLATES } from './posterWordArtTemplates';
 import { CHAMPS_READING_TEMPLATES } from './champsReadingTemplates';
-import { CHAMPS_TARPAPEL_TEMPLATES, tarpapelToProject } from './champsTarpapel';
+import { tarpapelToProject } from './tarpapelTemplateEngine';
 import { SCHOOL_TARPAPEL_TEMPLATES } from './schoolTarpapelTemplates';
 import { SLIDESHOW_TEMPLATES } from './slideshowTemplates';
 import { GAD_PAMPHLET_TEMPLATES } from './gadPamphletTemplates';
@@ -70,7 +70,6 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   ...CERTIFICATE_TEMPLATES,
   ...PROGRAM_AND_TARPAPEL_TEMPLATES,
   ...CHAMPS_READING_TEMPLATES,
-  ...CHAMPS_TARPAPEL_TEMPLATES,
   ...SCHOOL_TARPAPEL_TEMPLATES.map((spec) => ({
     id: spec.id,
     name: spec.name,

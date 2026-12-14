@@ -26,18 +26,20 @@ export const groupLabel = ({ label, categories: [first] }: TemplateGroup) => lab
  * Two rules decide a position:
  *
  *   · **Asked for by a date, every term, at every level** — certificates (a card per quarter, per section),
- *     recognition and graduation programs, tarpaulin for the gate and the stage, the reading corner's signage,
- *     and the posters and flyers that go up around campus.
+ *     recognition and graduation programs, reading-corner signage, and the posters and flyers that go up around
+ *     campus. Built-in tarpapel posters are temporarily absent while their replacement designs are prepared.
  *   · Then **also every term, but on a calendar rather than a deadline** — the term report, newsletters to
  *     parents, collages and photo recaps, cards and invitations, calendars, social posts.
  *
- * The commercial categories sit below those rather than being removed — a school is one of many users, and none
- * of the 99 templates should become unreachable. "Blank" stays last, as the exit.
+ * The commercial categories sit below those rather than being removed — a school is one of many users, and no
+ * catalogue entry should become unreachable. "Blank" stays last, as the exit.
  */
 export const TEMPLATE_GROUPS: TemplateGroup[] = [
   { categories: ['Certificate'] },
   { categories: ['Program'] },
-  { categories: ['Tarpapel'], label: 'Tarpapel Posters' },
+  ...(TEMPLATES.some((template) => template.category === 'Tarpapel')
+    ? [{ categories: ['Tarpapel'] as TemplateCategory[], label: 'Tarpapel Posters' }]
+    : []),
   { categories: ['Champs Reading'], label: 'Reading Corner' },
   { categories: ['Poster', 'Flyer'], label: 'Posters & Flyers' },
   { categories: ['Cover Document', 'Narrative Report'], label: 'Reports & Covers' },
@@ -61,7 +63,9 @@ export const FORMAT_FILTERS: { id: FormatFilter; label: string }[] = [
   { id: 'all', label: 'All' },
   { id: 'portrait', label: 'Portrait' },
   { id: 'landscape', label: 'Landscape' },
-  { id: 'tiled', label: 'Tiled' },
+  ...(TEMPLATES.some((template) => template.category === 'Tarpapel')
+    ? [{ id: 'tiled' as const, label: 'Tiled' }]
+    : []),
 ];
 
 export type TemplateFormat = 'portrait' | 'landscape' | 'tiled';
