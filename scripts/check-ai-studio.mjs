@@ -620,13 +620,14 @@ check(
    */
   const packRoots = [
     'public/asset-packs/storybook-reading-v1/thumbs',
+    'public/asset-packs/reading-corner-v2/thumbs',
     'public/asset-packs/champs-underwater-v1/thumbs',
     'public/asset-packs/champs-cultural-v1/thumbs',
     'public/asset-packs/champs-christmas-v1/thumbs',
   ];
   const thumbEdges = packRoots.flatMap((dir) =>
     (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.webp')) : []).map((f) => {
-      // The WebP header is cheap to read; `identify` for 57 files at gate time is not.
+      // The WebP header is cheap to read; shelling out to `identify` for every thumb is not.
       const buf = readFileSync(`${dir}/${f}`);
       return { file: `${dir}/${f}`, buf };
     })

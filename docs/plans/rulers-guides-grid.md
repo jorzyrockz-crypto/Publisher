@@ -223,11 +223,10 @@ type SafeAreaRule =
   | { kind: 'signage';  insetIn: number; foldIn?: number };         // standee / fold lines
 ```
 
-- **Tarpapel** retains a print-time seam grid and shared spec checks. Its former built-in posters have
-  been retired pending replacement; the print overlay still applies to any page. This plan's proposed
-  seam-safe area would extend that protection to hand-made 3 × 2 posters: the safe area becomes
-  `inner box − seam bands`, drawn as a second dashed rule, and the snap targets include the seam
-  clearances.
+- **Tarpapel** retains a print-time seam grid and shared spec checks. The catalogue has eleven active
+  built-in posters; the print overlay still applies to any page. This plan's proposed seam-safe area
+  would extend that protection to hand-made 3 × 2 posters: the safe area becomes `inner box − seam
+  bands`, drawn as a second dashed rule, and the snap targets include the seam clearances.
 - **Tarpaulin** gets a hem band (default 30 mm, the common weld) and eyelet marks at the registered
   pitch, drawn as small circles on the perimeter. Type inside the hem band gets the same amber warning
   the print panel already uses for low DPI.

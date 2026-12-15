@@ -40,9 +40,9 @@ rules and a numbered pre-flight checklist. Do not lay out a poster from guesswor
 the last one. (v1, which the former ten posters were first built against, is kept beside it as
 `tarpapel-design-skill-v1-archive.md` for history; it is not the contract.)
 
-There are currently no built-in tarpapel poster specs; replacement specs belong in
-`src/constants/schoolTarpapelTemplates.ts`. The shared spec-to-canvas builder is
-`src/constants/tarpapelTemplateEngine.ts`.
+The built-in school tarpapel catalogue is in `src/constants/schoolTarpapelTemplates.ts`; it contains
+ten refreshed poster specs and the retained Dive Into Reading banner. The shared spec-to-canvas builder
+is `src/constants/tarpapelTemplateEngine.ts`.
 
 Two automated gates must pass, and they are not optional:
 
@@ -51,7 +51,7 @@ npm run check:tarpapel            # the spec tiling, the seam envelope and the s
 npm run check:tarpapel-templates  # docs/skills/tarpapel-design-skill.md, as assertions
 ```
 
-When replacement specs are added, preview each one by its new catalogue ID before committing.
+Preview each new or materially revised spec by its catalogue ID before committing.
 
 The preview is not a formality. A word-art box is a *handle*, not a frame: the glyphs centre in it and
 paint outside it, and the painted height depends on the style's own face (Kaushan's swashes, the gold

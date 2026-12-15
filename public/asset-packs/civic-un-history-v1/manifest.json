@@ -1,0 +1,195 @@
+{
+  "packId": "civic-un-history-v1",
+  "title": "United Nations & Philippine History",
+  "name": "United Nations & Philippine History",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "civ-bg-flag-quadrangle-wide",
+      "label": "Flag-Raising Day at the Filipino School Quadrangle",
+      "layer": "backdrop",
+      "tags": [
+        "civic-un-history-v1",
+        "civics",
+        "philippine-history",
+        "flag-ceremony",
+        "school-quadrangle",
+        "philippines",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/civ-bg-flag-quadrangle-wide.webp",
+      "full": "full/civ-bg-flag-quadrangle-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "civ-bg-world-festival-wide",
+      "label": "United Nations Cultural Festival",
+      "layer": "backdrop",
+      "tags": [
+        "civic-un-history-v1",
+        "united-nations",
+        "world-festival",
+        "cultural-day",
+        "school",
+        "philippines",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/civ-bg-world-festival-wide.webp",
+      "full": "full/civ-bg-world-festival-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "civ-frame-dove-flags-border",
+      "label": "Dove, Philippine Flags and World Unity Border",
+      "layer": "frame",
+      "tags": [
+        "civic-un-history-v1",
+        "civics",
+        "peace",
+        "dove",
+        "philippine-flag",
+        "world-unity",
+        "border",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/civ-frame-dove-flags-border.webp",
+      "full": "full/civ-frame-dove-flags-border.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "civ-sticker-un-costume-kids",
+      "label": "Filipino Students in UN Day Costumes",
+      "layer": "sticker",
+      "tags": [
+        "civic-un-history-v1",
+        "united-nations",
+        "cultural-costume",
+        "filipino-students",
+        "world-cultures",
+        "sticker"
+      ],
+      "thumb": "thumbs/civ-sticker-un-costume-kids.webp",
+      "full": "full/civ-sticker-un-costume-kids.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "civ-sticker-globe-peace-dove",
+      "label": "World Globe, Peace Dove and Olive Branch",
+      "layer": "sticker",
+      "tags": [
+        "civic-un-history-v1",
+        "united-nations",
+        "world-globe",
+        "peace",
+        "dove",
+        "olive-branch",
+        "sticker"
+      ],
+      "thumb": "thumbs/civ-sticker-globe-peace-dove.webp",
+      "full": "full/civ-sticker-globe-peace-dove.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "civ-sticker-ph-flag-sun",
+      "label": "Philippine Flag, Golden Sun and Three Stars",
+      "layer": "sticker",
+      "tags": [
+        "civic-un-history-v1",
+        "philippine-flag",
+        "flag",
+        "golden-sun",
+        "three-stars",
+        "philippine-history",
+        "sticker"
+      ],
+      "thumb": "thumbs/civ-sticker-ph-flag-sun.webp",
+      "full": "full/civ-sticker-ph-flag-sun.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "civ-sticker-heritage-monument",
+      "label": "Rizal Monument Heritage Landmark",
+      "layer": "sticker",
+      "tags": [
+        "civic-un-history-v1",
+        "philippine-history",
+        "rizal-monument",
+        "heritage",
+        "landmark",
+        "manila",
+        "sticker"
+      ],
+      "thumb": "thumbs/civ-sticker-heritage-monument.webp",
+      "full": "full/civ-sticker-heritage-monument.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "civ-sticker-kalayaan-scroll",
+      "label": "Kalayaan Freedom Scroll",
+      "layer": "sticker",
+      "tags": [
+        "civic-un-history-v1",
+        "kalayaan",
+        "freedom",
+        "philippine-independence",
+        "history",
+        "scroll",
+        "sticker"
+      ],
+      "thumb": "thumbs/civ-sticker-kalayaan-scroll.webp",
+      "full": "full/civ-sticker-kalayaan-scroll.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "civ-badge-united-nations-medal",
+      "label": "United Nations Peace and Unity Medal",
+      "layer": "badge",
+      "tags": [
+        "civic-un-history-v1",
+        "united-nations",
+        "peace",
+        "world-unity",
+        "globe",
+        "dove",
+        "medal",
+        "badge"
+      ],
+      "thumb": "thumbs/civ-badge-united-nations-medal.webp",
+      "full": "full/civ-badge-united-nations-medal.webp",
+      "width": 895,
+      "height": 1200
+    },
+    {
+      "id": "civ-badge-makabayan-medallion",
+      "label": "Makabayan Philippine Pride Medallion",
+      "layer": "badge",
+      "tags": [
+        "civic-un-history-v1",
+        "makabayan",
+        "philippine-pride",
+        "philippine-flag",
+        "sun",
+        "three-stars",
+        "medallion",
+        "badge"
+      ],
+      "thumb": "thumbs/civ-badge-makabayan-medallion.webp",
+      "full": "full/civ-badge-makabayan-medallion.webp",
+      "width": 895,
+      "height": 1200
+    }
+  ]
+}

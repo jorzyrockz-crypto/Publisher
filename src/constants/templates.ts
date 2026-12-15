@@ -1,6 +1,12 @@
 import { DocumentProject } from '../types/publisher';
 import { COLLAGE_AND_WEB_TEMPLATES } from './collageAndWebTemplates';
 import { PROGRAM_AND_TARPAPEL_TEMPLATES } from './programAndTarpapelTemplates';
+import { COVER_AND_NARRATIVE_TEMPLATES } from './coverAndNarrativeTemplates';
+import { FOLDER_COVER_TEMPLATES } from './folderCoverTemplates';
+import { ADDITIONAL_COVER_TEMPLATES } from './additionalCoverTemplates';
+import { NARRATIVE_REPORT_4PAGE_TEMPLATES } from './narrativeReport4PageTemplates';
+import { CAMPUS_PAPER_TEMPLATES } from './campusPaperTemplates';
+import { CAMPUS_PAPER_EDITORIAL_TEMPLATE } from './campusPaperEditorialTemplate';
 import { CERTIFICATE_TEMPLATES } from './certificateTemplates';
 import { SAMPLE_GRAPHICS } from './sampleGraphics';
 import { getStickerById } from './stickerLibrary';
@@ -69,6 +75,12 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   /* School work leads: the head of this list is Home's front page. See `docs/home-screen.md`. */
   ...CERTIFICATE_TEMPLATES,
   ...PROGRAM_AND_TARPAPEL_TEMPLATES,
+  ...COVER_AND_NARRATIVE_TEMPLATES,
+  ...FOLDER_COVER_TEMPLATES,
+  ...ADDITIONAL_COVER_TEMPLATES,
+  ...NARRATIVE_REPORT_4PAGE_TEMPLATES,
+  ...CAMPUS_PAPER_TEMPLATES,
+  CAMPUS_PAPER_EDITORIAL_TEMPLATE,
   ...CHAMPS_READING_TEMPLATES,
   ...SCHOOL_TARPAPEL_TEMPLATES.map((spec) => ({
     id: spec.id,
@@ -5022,6 +5034,22 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
 
 ];
 
+/* Hand-authored cover compositions whose SVG and print geometry must survive the sketch repair passes. */
+const AUTHORED_COVER_TEMPLATE_IDS = new Set([
+  'cover-folder-teacher-rpms',
+  'cover-folder-class-advisory',
+  'cover-sip-aip-plan',
+  'cover-action-research',
+  'cover-lac-inset-training',
+  'cover-brigada-eskwela',
+  'cover-smea-quarterly',
+  'cover-drrm-contingency',
+  'cover-reading-phil-iri',
+  'cover-gad-advocacy',
+  'cover-child-protection-guidance',
+  'cover-student-org-selg',
+]);
+
 /**
  * Every template goes through the design pass in `utils/templateEnhance`, so
  * the gallery thumbnail and the document you get are the same artwork — and
@@ -5046,6 +5074,37 @@ export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) =>
      * anything. `check:theme-templates` proves the geometry came through untouched.
      */
     project = tpl.project;
+  } else if (tpl.id === 'campus-paper-editorial-broadsheet-4p') {
+    /*
+     * The Clarion is a measured editorial broadsheet, not a sketch for the design passes to reinterpret.
+     * Keep its hairline rules, column geometry, and warm newsprint palette exactly as authored; only tag
+     * text roles for the editor. In particular, do not let the general polish pass introduce rounded cards,
+     * stickers, or banner shapes into this typographic composition.
+     */
+    project = {
+      ...tpl.project,
+      pages: tpl.project.pages.map((page) => ({
+        ...page,
+        elements: page.elements.map((el) =>
+          el.type === 'text' ? { ...el, fontRole: el.fontRole ?? inferFontRole(el) } : el
+        ),
+      })),
+    };
+  } else if (AUTHORED_COVER_TEMPLATE_IDS.has(tpl.id)) {
+    /*
+     * These school-cover designs are authored as exact print geometry, with inline SVG artwork and
+     * deliberate typography. Keep that composition intact; skip sketch-oriented polish and only tag
+     * text roles for the editor.
+     */
+    project = {
+      ...tpl.project,
+      pages: tpl.project.pages.map((page) => ({
+        ...page,
+        elements: page.elements.map((el) =>
+          el.type === 'text' ? { ...el, fontRole: el.fontRole ?? inferFontRole(el) } : el
+        ),
+      })),
+    };
   } else if (tpl.category === 'Tarpapel') {
     /*
      * A tarpapel is a precision layout, and the passes below are repair passes for sketches.

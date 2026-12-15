@@ -1,16 +1,17 @@
 /**
  * Preview a registered catalogue page as a PNG, at canvas scale, before it is committed.
  *
- * No built-in tarpapel poster IDs are currently registered. Once replacements are supplied, pass a new
+ * The ten refreshed school posters and the retained Dive Into Reading banner are registered. Pass any
  * catalogue ID to `npm run tarpapel:preview -- TEMPLATE_ID /tmp/tarpapel.png 1100`.
  *
  * Not a gate: a second pair of eyes. The gates assert geometry and assets; whether a poster *reads*
  * is the thing they cannot measure, so every layout change should end with this picture on screen.
  *
  * It is a best-effort approximation of the browser renderer, not a copy of it: solid and gradient
- * fills, corner radii and strokes, contain-fit images, and word art as its gradient fill inside a
- * white die-cut. Enough to judge hierarchy, balance, contrast and crowding — not to judge shadows,
- * extrusions or arcs, which it does not paint.
+ * fills, corner radii and strokes, contain-fit images, and WordArt with the element-resolved paint,
+ * measured glyph positions and line-wide gradient, including curved styles. Enough to judge hierarchy,
+ * balance, contrast and crowding — not to judge the full shadow or extrusion treatment, which it does
+ * not paint.
  *
  * **Positions come from the app's own layout engine.** `layoutText` and `runBaseline` are imported,
  * not re-implemented: they are the functions the DOM renderer and the PDF exporter both use, so the
@@ -31,6 +32,8 @@
 import { GlobalFonts, createCanvas, loadImage } from '@napi-rs/canvas';
 import { writeFileSync } from 'node:fs';
 import { createServer } from 'vite';
+import { resolveWordArtPaint, wordArtRimWidth, wordArtSpec } from '../src/utils/wordArt.ts';
+import { createAngledGradient } from '../src/utils/wordArtCanvas.ts';
 
 const FONT_FILES = [
   ['public/fonts/fredoka/fredoka-latin-700-normal.woff2', 'Fredoka'],
@@ -105,9 +108,8 @@ try {
    * school ever sees — so this asks `TEMPLATES` for the page the canvas actually mounts.
    */
   const { TEMPLATES } = await server.ssrLoadModule('/src/constants/templates.ts');
-  const { layoutText, verticalOffset, runBaseline, buildFontString } = await server.ssrLoadModule(
-    '/src/utils/textLayout.ts'
-  );
+  const { layoutText, verticalOffset, runBaseline, buildFontString, lineGlyphBoxes, curveGlyphBox } =
+    await server.ssrLoadModule('/src/utils/textLayout.ts');
   const spec = TEMPLATES.find((s) => s.id === which);
   if (!spec) throw new Error(`no template ${which}`);
   const els = spec.project.pages[0].elements;
@@ -205,43 +207,91 @@ try {
       const face = el.fontFamily || 'Fredoka';
       if (!haveFaces.has(face) && REMOTE_FACES.has(face)) missingFaces.add(face);
       const size = layout.fontSize;
-      const stops = el.isWordArt ? WORDART[el.wordArtStyle] ?? ['#ef4444', '#7f1d1d'] : null;
+      const resolvedPaint = el.isWordArt ? resolveWordArtPaint(el) : undefined;
+      const paint = el.isWordArt ? wordArtSpec(el.wordArtStyle, resolvedPaint) : undefined;
+      const fallbackStops = el.isWordArt ? WORDART[el.wordArtStyle] ?? ['#ef4444', '#7f1d1d'] : null;
+      const stops = paint?.stops?.length
+        ? paint.stops
+        : fallbackStops?.map((color, index) => ({ offset: index / Math.max(1, fallbackStops.length - 1), color }));
+      const gradientPaint = paint?.stops?.length
+        ? paint
+        : stops?.length
+          ? { angle: 180, stops }
+          : undefined;
 
-      for (const line of layout.lines) {
-        const baseline = top + line.textTop + runBaseline(buildFontString(el, size), size, line.height);
-        for (const run of line.runs) {
-          if (!run.text || run.kind === 'space' || run.kind === 'leader') continue;
+      const drawGlyph = (text, x, y, fontSize, angle = 0, centred = false, gradientBox) => {
+        ctx.save();
+        ctx.translate(x * S, y * S);
+        if (angle) ctx.rotate((angle * Math.PI) / 180);
+        ctx.font = buildFontString(el, fontSize * S);
+        ctx.textAlign = centred ? 'center' : 'left';
+        ctx.textBaseline = centred ? 'middle' : 'alphabetic';
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+
+        const outlineWidth = paint?.outline
+          ? (paint.outline.width * 2 * fontSize * S) / 72
+          : 0;
+        if (outlineWidth > 0) {
+          ctx.strokeStyle = paint.outline.color;
+          ctx.lineWidth = outlineWidth;
+          ctx.strokeText(text, 0, 0);
+        }
+        const rimWidth = paint?.stroke ? (wordArtRimWidth(paint) * fontSize * S) / 72 : 0;
+        if (rimWidth > 0) {
+          ctx.strokeStyle = paint.stroke.color;
+          ctx.lineWidth = rimWidth;
+          ctx.strokeText(text, 0, 0);
+        }
+
+        if (gradientPaint && gradientBox) {
           /*
-           * Scale the *type* with everything else. `layoutText` works in document pixels and this
-           * canvas is `S` of a document pixel, so a run laid out at 49 px must be drawn at 49·S —
-           * passing the raw size here paints every line S times too big, pushing titles off the sheet
-           * while every position stays where the layout put it. That bug is why this preview is worth
-           * checking against a second scale before trusting it.
+           * Match the canvas renderer: build the preset's angled ramp in each glyph's local
+           * transform, but anchor it to the measured line/curve box so adjacent glyphs share one
+           * continuous paint instead of restarting the gradient letter by letter.
            */
-          ctx.font = buildFontString(el, run.fontSize * S);
-          const x = (el.x + run.x) * S;
-          const y = (el.y + baseline) * S;
-          if (stops) {
+          ctx.fillStyle = createAngledGradient(ctx, gradientPaint, {
+            x: (gradientBox.x - x) * S,
+            y: (gradientBox.y - y) * S,
+            width: gradientBox.width * S,
+            height: gradientBox.height * S,
+          });
+        } else if (stops) {
+          const g = ctx.createLinearGradient(0, -fontSize * 0.8 * S, 0, fontSize * 0.2 * S);
+          stops.forEach((stop) => g.addColorStop(stop.offset, stop.color));
+          ctx.fillStyle = g;
+        } else {
+          ctx.fillStyle = el.color ?? '#111';
+        }
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+      };
+
+      if (layout.curve) {
+        /* Curved WordArt has no flow lines: use the exact per-glyph positions from layoutText. */
+        const localBox = curveGlyphBox(layout.curve, top);
+        const gradientBox = localBox
+          ? { ...localBox, x: el.x + localBox.x, y: el.y + localBox.y }
+          : undefined;
+        for (const char of layout.curve.chars) {
+          if (!char.text.trim()) continue;
+          drawGlyph(char.text, el.x + char.x, el.y + top + char.y, char.fontSize, char.angle, true, gradientBox);
+        }
+      } else {
+        const lineBoxes = lineGlyphBoxes(layout, top);
+        for (const [lineIndex, line] of layout.lines.entries()) {
+          const localBox = lineBoxes[lineIndex];
+          const gradientBox = localBox
+            ? { ...localBox, x: el.x + localBox.x, y: el.y + localBox.y }
+            : undefined;
+          const baseline = top + line.textTop + runBaseline(buildFontString(el, size), size, line.height);
+          for (const run of line.runs) {
+            if (!run.text || run.kind === 'space' || run.kind === 'leader') continue;
             /*
-             * White die-cut first, then the gradient fill over its inner half — the way the sticker
-             * styles paint, and at the width the paint spec actually asks for.
-             *
-             * `wordArtRimWidth('sticker-coral')` is 14 px at the 72 px reference size, i.e. 0.194 em,
-             * stroked centred and then half-covered by the fill, so the white band that reads on the
-             * wall is ~0.1 em. The preview used to draw a 0.09 em *total* stroke — 1.1 em of ink where
-             * the poster has 1.4 — which made every sticker title look lighter and tighter than it is.
+             * `layoutText` works in document pixels and this canvas is `S` of a document pixel.
+             * Scale each run's type, baseline, and position together so the preview matches the app.
              */
-            ctx.lineJoin = 'round';
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = size * 0.194 * S;
-            ctx.strokeText(run.text, x, y);
-            const g = ctx.createLinearGradient(0, y - size * 0.8 * S, 0, y);
-            stops.forEach((col, i) => g.addColorStop(i / Math.max(1, stops.length - 1), col));
-            ctx.fillStyle = g;
-            ctx.fillText(run.text, x, y);
-          } else {
-            ctx.fillStyle = el.color ?? '#111';
-            ctx.fillText(run.text, x, y);
+            drawGlyph(run.text, el.x + run.x, el.y + baseline, run.fontSize, 0, false, gradientBox);
           }
         }
       }

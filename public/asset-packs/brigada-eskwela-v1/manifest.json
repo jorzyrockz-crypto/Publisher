@@ -1,0 +1,210 @@
+{
+  "packId": "brigada-eskwela-v1",
+  "title": "Brigada Eskwela & Bayanihan",
+  "name": "Brigada Eskwela & Bayanihan",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "be-bg-classroom-makeover-wide",
+      "label": "Freshly Made-Over Public School Classroom",
+      "layer": "backdrop",
+      "tags": [
+        "brigada-eskwela-v1",
+        "brigada-eskwela",
+        "bayanihan",
+        "classroom",
+        "school-makeover",
+        "public-school",
+        "philippines",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/be-bg-classroom-makeover-wide.webp",
+      "full": "full/be-bg-classroom-makeover-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "be-bg-campus-bayanihan-wide",
+      "label": "Community Volunteers at the School Courtyard",
+      "layer": "backdrop",
+      "tags": [
+        "brigada-eskwela-v1",
+        "brigada-eskwela",
+        "bayanihan",
+        "volunteers",
+        "school-campus",
+        "gardening",
+        "community",
+        "philippines",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/be-bg-campus-bayanihan-wide.webp",
+      "full": "full/be-bg-campus-bayanihan-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "be-frame-tools-foliage-border",
+      "label": "Paintbrush, Seedling and Bamboo Border",
+      "layer": "frame",
+      "tags": [
+        "brigada-eskwela-v1",
+        "brigada-eskwela",
+        "bayanihan",
+        "tools",
+        "paintbrush",
+        "seedlings",
+        "bamboo",
+        "foliage",
+        "border",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/be-frame-tools-foliage-border.webp",
+      "full": "full/be-frame-tools-foliage-border.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "be-sticker-volunteers-painting",
+      "label": "Volunteers Repainting a School Chair",
+      "layer": "sticker",
+      "tags": [
+        "brigada-eskwela-v1",
+        "brigada-eskwela",
+        "bayanihan",
+        "volunteers",
+        "parent",
+        "teacher",
+        "painting",
+        "school-chair",
+        "sticker"
+      ],
+      "thumb": "thumbs/be-sticker-volunteers-painting.webp",
+      "full": "full/be-sticker-volunteers-painting.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "be-sticker-cleaning-kit",
+      "label": "Walis Tambo and Cleaning Kit",
+      "layer": "sticker",
+      "tags": [
+        "brigada-eskwela-v1",
+        "brigada-eskwela",
+        "cleaning",
+        "walis-tambo",
+        "broom",
+        "mop",
+        "school",
+        "sticker"
+      ],
+      "thumb": "thumbs/be-sticker-cleaning-kit.webp",
+      "full": "full/be-sticker-cleaning-kit.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "be-sticker-paint-bucket-brushes",
+      "label": "Sky-Blue and Cream Paint Supplies",
+      "layer": "sticker",
+      "tags": [
+        "brigada-eskwela-v1",
+        "brigada-eskwela",
+        "painting",
+        "paint",
+        "rollers",
+        "brushes",
+        "school-makeover",
+        "sticker"
+      ],
+      "thumb": "thumbs/be-sticker-paint-bucket-brushes.webp",
+      "full": "full/be-sticker-paint-bucket-brushes.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "be-sticker-carpentry-repair",
+      "label": "Toolbox and Repaired School Desk",
+      "layer": "sticker",
+      "tags": [
+        "brigada-eskwela-v1",
+        "brigada-eskwela",
+        "carpentry",
+        "toolbox",
+        "hammer",
+        "handsaw",
+        "school-desk",
+        "repair",
+        "sticker"
+      ],
+      "thumb": "thumbs/be-sticker-carpentry-repair.webp",
+      "full": "full/be-sticker-carpentry-repair.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "be-sticker-donation-care-box",
+      "label": "School Supplies and Hygiene Care Box",
+      "layer": "sticker",
+      "tags": [
+        "brigada-eskwela-v1",
+        "brigada-eskwela",
+        "donation",
+        "care-box",
+        "notebooks",
+        "pencils",
+        "backpack",
+        "hygiene-kit",
+        "sticker"
+      ],
+      "thumb": "thumbs/be-sticker-donation-care-box.webp",
+      "full": "full/be-sticker-donation-care-box.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "be-sticker-bayanihan-hands",
+      "label": "Community Hands Lifting a Schoolhouse",
+      "layer": "sticker",
+      "tags": [
+        "brigada-eskwela-v1",
+        "brigada-eskwela",
+        "bayanihan",
+        "community",
+        "hands",
+        "schoolhouse",
+        "philippines",
+        "sticker"
+      ],
+      "thumb": "thumbs/be-sticker-bayanihan-hands.webp",
+      "full": "full/be-sticker-bayanihan-hands.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "be-badge-brigada-partner-seal",
+      "label": "Brigada Eskwela Community Partner Seal",
+      "layer": "badge",
+      "tags": [
+        "brigada-eskwela-v1",
+        "brigada-eskwela",
+        "community-partner",
+        "stakeholder",
+        "handshake",
+        "schoolhouse",
+        "rosette",
+        "badge",
+        "award"
+      ],
+      "thumb": "thumbs/be-badge-brigada-partner-seal.webp",
+      "full": "full/be-badge-brigada-partner-seal.webp",
+      "width": 895,
+      "height": 1200
+    }
+  ]
+}

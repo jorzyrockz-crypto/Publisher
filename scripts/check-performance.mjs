@@ -38,7 +38,9 @@ const kb = (n) => `${(n / 1024).toFixed(2)} kB`;
 /* ── budgets ───────────────────────────────────────────────────────────────────────────── */
 
 const BUDGET = {
-  templates: 116,
+  /* The reading-corner-v2 integration adds seven printables and three banners: 134 templates, up from 124.
+   * Keep the same two-template headroom as before the addition. */
+  templates: 136,
   /**
    * Four professional five-slide decks add 124.7 kB raw / 11.1 kB gzip of native editable content
    * over the 87-template baseline. The 640 / 68 kB ceilings retain a small margin for that real
@@ -55,22 +57,19 @@ const BUDGET = {
    * 664.2 kB and this is 693.8 kB — and the ceilings keep ~18 kB raw of room for the next page.
    */
   /*
-   * Historical raise for ten school tarpapels; those designs and the three Champs Reading tarpapels
-   * have since been retired pending replacement. The current catalogue measures 641.41 kB raw / 72.26
-   * kB gzip of project data. Keep the 760 / 86 kB ceilings as reserved room for replacement designs;
-   * remeasure when those specs are supplied.
+   * Seven A4 printables and three banner designs raise project data from 989.63 KiB raw / 124.04 KiB gzip
+   * to 1,141.50 / 136.29 KiB (+151.87 / +12.25). The 1,180 / 144 KiB ceilings leave 38.50 / 7.71 KiB.
    */
-  projectDataRaw: 760 * 1024,
-  projectDataGzip: 86 * 1024,
-  /* The earlier tarpapel designs raised this ceiling to 2100 elements. They are now retired; the
-   * current catalogue has 1716 elements. Keep the former allowance available for replacements and
-   * remeasure when new specs are added. */
-  elements: 2100,
+  projectDataRaw: 1180 * 1024,
+  projectDataGzip: 144 * 1024,
+  /* The ten Reading Corner designs bring the catalogue to 2,984 elements across 134 templates.
+   * A 3,050-element ceiling leaves 66 elements of headroom. */
+  elements: 3050,
   elementsPerTemplate: 260,
   /** Eight cards are roughly what a phone shows while scrolling a group. */
-  /* The earlier tarpapel artwork raised the eight-card thumbnail allowance to 1.4 MB. Those
-   * templates have been retired; current eight-card art measures 867.42 kB. Keep the old ceiling for
-   * replacement artwork and remeasure when the new designs are supplied. */
+  /* `TemplateCard` paints only `project.pages[0]` at 252 px; the eight most expensive card previews
+   * total 1,207.75 KiB of thumbs against the 1.4 MiB ceiling, leaving 225.85 KiB. Interior pages are
+   * covered by the whole-shelf check below, not charged as if eight full-preview dialogs were open. */
   viewportThumbs: 1.4 * 1024 * 1024,
   /**
    * Raised 1.6 → 1.8 MB for the Read-Aloud Story Spread, the first template to dress a gallery card
@@ -79,10 +78,11 @@ const BUDGET = {
    * to spare; the pack pieces a template points at are priced, while the 4.9 MB of pack thumbs the kit
    * picker reads are not, because the gallery is not what downloads them.
    */
-  /* The all-template thumbnail shelf was raised to 3.4 MB for the former tarpapel set, now
-   * retired. Current references measure 2,277.55 kB; keep the ceiling as replacement headroom. Pack
-   * folders remain excluded because the kit picker, not the gallery, reads those renditions. */
-  thumbsTotal: 3.4 * 1024 * 1024,
+  /*
+   * The ten Reading Corner designs add 341.30 KiB of referenced gallery thumbs, raising the shelf from
+   * 4,161.07 to 4,502.37 KiB. The 4.6 MiB ceiling leaves 208.03 KiB; pack art counts only when a template uses it.
+   */
+  thumbsTotal: 4.6 * 1024 * 1024,
   artTotal: 48 * 1024 * 1024,
   /**
    * Every chunk summed, including the ones a React.lazy split only fetches on demand.
@@ -158,13 +158,15 @@ const BUDGET = {
    * every chunk), comment stripping at −0 B (rolldown prints none), and there are no duplicated blocks between files
    * to remove. The remaining ~830 B of room is the next change's to argue from.
    */
-  /* Historical ceiling authorised for the former tarpapel redesign. That poster set is now retired;
-   * the 962 kB limit remains reserved for replacements rather than changing bundle policy in the
-   * removal patch. Re-measure when new designs are added. */
-  jsGzip: 962 * 1024,
+  /*
+   * The ten additional cover templates raise whole-app gzip from 992.96 to 1,001.79 KiB (+8.83 KiB).
+   * The 1,010 KiB ceiling leaves 8.21 KiB of measured headroom; this is not an open-ended reserve.
+   */
+  jsGzip: 1010 * 1024,
   startupGzip: 520 * 1024,
-  /* Historical tarpapel-payload allowance. The thirteen former posters are retired; current
-   * catalogue data is smaller, but retain the existing 170 kB entry ceiling for replacements. */
+  /* The Home entry is 145.73 kB gzip against a 170 kB ceiling (about 24.27 kB of headroom). The
+   * live tarpapel project payload is measured separately in the catalogue chunk and project-data
+   * budgets above; this remains the startup-entry budget. */
   entryGzip: 170 * 1024,
   /*
    * Raised 184 → 187 kB for the same six templates. The catalogue chunk is `PublisherContext` — every
@@ -182,10 +184,9 @@ const BUDGET = {
    * and this branch at 188.0 kB; the ceiling keeps a full kilobyte of headroom, because a ceiling
    * with 120 bytes of headroom is a tripwire on whatever ships next.
    */
-  /* Historical 200 kB ceiling for the former tarpapel category. Current catalogue chunk is
-   * 184.29 kB uncompressed; keep the allowance available for replacements and remeasure their cost
-   * before raising it again. */
-  catalogueChunkGzip: 200 * 1024,
+  /* The ten new school covers increase the catalogue chunk from 224.81 to 233.64 KiB gzip.
+   * The 242 KiB ceiling leaves 8.36 KiB of measured room for further catalogue additions. */
+  catalogueChunkGzip: 242 * 1024,
 };
 
 /* ── the catalogue ─────────────────────────────────────────────────────────────────────── */
@@ -373,7 +374,8 @@ check('the thumbnail shelf stays small', thumbsTotal <= BUDGET.thumbsTotal, kb(t
 
 const perCard = TEMPLATES.map((t) => {
   const srcs = new Set();
-  for (const page of t.project.pages) {
+  // The Home card paints only its live first page; full preview is a separate, user-opened surface.
+  for (const page of t.project.pages.slice(0, 1)) {
     for (const el of page.elements) {
       if (
         el.type === 'image' &&

@@ -1,0 +1,212 @@
+{
+  "packId": "teachers-day-v1",
+  "title": "Teachers' Day & Appreciation",
+  "name": "Teachers' Day & Appreciation",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "td-bg-chalkboard-tribute-wide",
+      "label": "Sunlit Chalkboard Tribute Classroom",
+      "layer": "backdrop",
+      "tags": [
+        "teachers-day-v1",
+        "teachers-day",
+        "world-teachers-day",
+        "appreciation",
+        "classroom",
+        "chalkboard",
+        "school",
+        "philippines",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/td-bg-chalkboard-tribute-wide.webp",
+      "full": "full/td-bg-chalkboard-tribute-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "td-bg-teachers-lounge-wide",
+      "label": "Decorated Teachers’ Lounge",
+      "layer": "backdrop",
+      "tags": [
+        "teachers-day-v1",
+        "teachers-day",
+        "world-teachers-day",
+        "appreciation",
+        "teachers-lounge",
+        "faculty-room",
+        "school",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/td-bg-teachers-lounge-wide.webp",
+      "full": "full/td-bg-teachers-lounge-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "td-frame-floral-chalk-border",
+      "label": "Sampaguita, Sunflower and Pencil Border",
+      "layer": "frame",
+      "tags": [
+        "teachers-day-v1",
+        "teachers-day",
+        "appreciation",
+        "sampaguita",
+        "sunflower",
+        "colored-pencils",
+        "floral",
+        "border",
+        "frame",
+        "school"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/td-frame-floral-chalk-border.webp",
+      "full": "full/td-frame-floral-chalk-border.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "td-sticker-filipino-teacher-class",
+      "label": "Filipino Teacher with Students’ Gifts",
+      "layer": "sticker",
+      "tags": [
+        "teachers-day-v1",
+        "teachers-day",
+        "teacher",
+        "students",
+        "filipino",
+        "bouquet",
+        "thank-you-card",
+        "appreciation",
+        "sticker"
+      ],
+      "thumb": "thumbs/td-sticker-filipino-teacher-class.webp",
+      "full": "full/td-sticker-filipino-teacher-class.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "td-sticker-bouquet-thank-you",
+      "label": "Sunflower and Rose Thank-You Bouquet",
+      "layer": "sticker",
+      "tags": [
+        "teachers-day-v1",
+        "teachers-day",
+        "bouquet",
+        "sunflowers",
+        "roses",
+        "eucalyptus",
+        "gift",
+        "appreciation",
+        "sticker"
+      ],
+      "thumb": "thumbs/td-sticker-bouquet-thank-you.webp",
+      "full": "full/td-sticker-bouquet-thank-you.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "td-sticker-apple-quill-books",
+      "label": "Apple, Quill and Lesson Books",
+      "layer": "sticker",
+      "tags": [
+        "teachers-day-v1",
+        "teachers-day",
+        "apple",
+        "quill",
+        "inkwell",
+        "books",
+        "lesson",
+        "school",
+        "sticker"
+      ],
+      "thumb": "thumbs/td-sticker-apple-quill-books.webp",
+      "full": "full/td-sticker-apple-quill-books.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "td-sticker-coffee-mug-heart",
+      "label": "Teacher Coffee Mug and Colorful Pens",
+      "layer": "sticker",
+      "tags": [
+        "teachers-day-v1",
+        "teachers-day",
+        "teacher",
+        "coffee",
+        "mug",
+        "heart",
+        "pens",
+        "appreciation",
+        "sticker"
+      ],
+      "thumb": "thumbs/td-sticker-coffee-mug-heart.webp",
+      "full": "full/td-sticker-coffee-mug-heart.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "td-sticker-paper-airplane-stars",
+      "label": "Paper Airplanes and Guiding Stars",
+      "layer": "sticker",
+      "tags": [
+        "teachers-day-v1",
+        "teachers-day",
+        "paper-airplane",
+        "stars",
+        "guidance",
+        "learning",
+        "school",
+        "sticker"
+      ],
+      "thumb": "thumbs/td-sticker-paper-airplane-stars.webp",
+      "full": "full/td-sticker-paper-airplane-stars.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "td-badge-best-teacher-rosette",
+      "label": "Best Teacher Book and Heart Rosette",
+      "layer": "badge",
+      "tags": [
+        "teachers-day-v1",
+        "teachers-day",
+        "best-teacher",
+        "rosette",
+        "open-book",
+        "heart",
+        "appreciation",
+        "badge",
+        "award"
+      ],
+      "thumb": "thumbs/td-badge-best-teacher-rosette.webp",
+      "full": "full/td-badge-best-teacher-rosette.webp",
+      "width": 895,
+      "height": 1200
+    },
+    {
+      "id": "td-badge-gurong-pilipino-medal",
+      "label": "Gurong Pilipino Educator Medal",
+      "layer": "badge",
+      "tags": [
+        "teachers-day-v1",
+        "teachers-day",
+        "gurong-pilipino",
+        "filipino-educators",
+        "medal",
+        "laurel",
+        "emerald",
+        "badge",
+        "award"
+      ],
+      "thumb": "thumbs/td-badge-gurong-pilipino-medal.webp",
+      "full": "full/td-badge-gurong-pilipino-medal.webp",
+      "width": 895,
+      "height": 1200
+    }
+  ]
+}

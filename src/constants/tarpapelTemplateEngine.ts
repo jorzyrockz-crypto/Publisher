@@ -5,8 +5,8 @@
  * it. `tarpapelToProject` turns that spec into one editable page at assembled size; the printer
  * continues to slice that page into sheets at print time.
  *
- * There are currently no built-in tarpapel poster specs. Keep this module as the reusable chassis for
- * the replacement designs when they are supplied.
+ * The school catalogue registers ten refreshed posters plus the retained Dive Into Reading banner
+ * through this shared model. Keep this module focused on the reusable chassis and print geometry.
  */
 import type {
   DocumentProject,

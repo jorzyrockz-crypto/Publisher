@@ -86,11 +86,23 @@ const BLOBS = 'blobs';
  */
 export const BUILTIN_PACKS: { packId: string; baseUrl: string }[] = [
   { packId: 'storybook-reading-v1', baseUrl: './asset-packs/storybook-reading-v1/' },
+  { packId: 'reading-corner-v2', baseUrl: './asset-packs/reading-corner-v2/' },
+  { packId: 'school-reading-literacy-v1', baseUrl: './asset-packs/school-reading-literacy-v1/' },
   { packId: 'champs-underwater-v1', baseUrl: './asset-packs/champs-underwater-v1/' },
   { packId: 'champs-cultural-v1', baseUrl: './asset-packs/champs-cultural-v1/' },
   { packId: 'champs-christmas-v1', baseUrl: './asset-packs/champs-christmas-v1/' },
   { packId: 'school-programs-v1', baseUrl: './asset-packs/school-programs-v1/' },
+  { packId: 'school-sports-v1', baseUrl: './asset-packs/school-sports-v1/' },
+  { packId: 'school-graduation-v1', baseUrl: './asset-packs/school-graduation-v1/' },
   { packId: 'school-valentines-v1', baseUrl: './asset-packs/school-valentines-v1/' },
+  { packId: 'school-stem-v1', baseUrl: './asset-packs/school-stem-v1/' },
+  { packId: 'teachers-day-v1', baseUrl: './asset-packs/teachers-day-v1/' },
+  { packId: 'brigada-eskwela-v1', baseUrl: './asset-packs/brigada-eskwela-v1/' },
+  { packId: 'drrm-clinic-v1', baseUrl: './asset-packs/drrm-clinic-v1/' },
+  { packId: 'civic-un-history-v1', baseUrl: './asset-packs/civic-un-history-v1/' },
+  { packId: 'campus-leadership-press-v1', baseUrl: './asset-packs/campus-leadership-press-v1/' },
+  { packId: 'school-canteen-culinary-v1', baseUrl: './asset-packs/school-canteen-culinary-v1/' },
+  { packId: 'arts-music-mapeh-v1', baseUrl: './asset-packs/arts-music-mapeh-v1/' },
 ];
 
 /** The starter kit — the one every other read path falls back to. */

@@ -204,6 +204,11 @@ const piece = (s: ImgSpec): ImageElement => ({
   maskShape: s.mask,
 });
 
+const readingCornerPiece = (s: ImgSpec): ImageElement => ({
+  ...piece(s),
+  src: `./asset-packs/reading-corner-v2/full/${s.id}.webp`,
+});
+
 const page = (p: {
   id: string;
   name: string;
@@ -1322,7 +1327,236 @@ function storySpreadPage(): Page {
 }
 
 /* ------------------------------------------------------------------ *
- * The three definitions
+ * Reading Corner v2 — seven print-ready classroom sheets
+ * ------------------------------------------------------------------ */
+
+function readingRulesPage(): Page {
+  startPage();
+  const el: PublisherElement[] = [];
+  el.push(shape({ x: 38, y: 34, w: 718, h: 142, fill: '#0f766e', radius: 18, name: 'Reading rules header' }));
+  el.push(text({ x: 66, y: 57, w: 536, h: 55, text: 'READING CORNER RULES', size: 34, weight: '900', font: FONT_DISPLAY, color: WHITE, name: 'Poster title' }));
+  el.push(text({ x: 68, y: 119, w: 530, h: 24, text: 'A few kind habits make every story better.', size: 14, weight: '600', color: '#d1fae5', name: 'Poster subtitle' }));
+  el.push(readingCornerPiece({ id: 'rc-badge-batang-mambabasa-seal', x: 631, y: 59, w: 94, h: 94, locked: true, name: 'Batang Mambabasa seal' }));
+
+  const rules = [
+    { title: 'KEEP HANDS CLEAN', body: 'Wash and dry your hands before you read.', icon: 'rc-icon-clean-hands-book', color: TEAL },
+    { title: 'READ QUIETLY', body: 'Use a calm voice so everyone can enjoy a story.', icon: 'rc-icon-quiet-reading', color: BLUE },
+    { title: 'BE GENTLE WITH PAGES', body: 'Turn one page at a time; use a bookmark.', icon: 'rc-icon-bookmark-care', color: AMBER },
+    { title: 'RETURN BOOKS', body: 'Put each book back on its labelled shelf.', icon: 'rc-icon-return-shelf', color: CORAL },
+    { title: 'SHARE THE STORY', body: 'Take turns, listen, and welcome every reader.', icon: 'rc-sticker-filipino-storybook-stack', color: GREEN },
+  ];
+  rules.forEach((item, index) => {
+    const y = 211 + index * 145;
+    el.push(shape({ x: 48, y, w: 698, h: 127, fill: index % 2 ? '#f1f7f5' : WHITE, stroke: '#d6e5df', width: 1.4, radius: 13, name: `Rule ${index + 1} card` }));
+    el.push(shape({ x: 65, y: y + 35, w: 56, h: 56, kind: 'circle', fill: item.color, name: `Rule ${index + 1} number badge` }));
+    el.push(text({ x: 65, y: y + 49, w: 56, h: 25, text: String(index + 1), size: 18, weight: '900', color: WHITE, align: 'center', valign: 'middle', name: `Rule ${index + 1} number` }));
+    el.push(readingCornerPiece({
+      id: item.icon,
+      x: 133,
+      y: y + 25,
+      w: item.icon === 'rc-sticker-filipino-storybook-stack' ? 91 : 78,
+      h: item.icon === 'rc-sticker-filipino-storybook-stack' ? 68 : 78,
+      locked: true,
+      name: item.title,
+    }));
+    el.push(text({ x: 240, y: y + 24, w: 478, h: 34, text: item.title, size: 20, weight: '900', font: FONT_DISPLAY, color: item.color, name: `Rule ${index + 1} title` }));
+    el.push(text({ x: 240, y: y + 64, w: 475, h: 39, text: item.body, size: 14, weight: '500', color: SOFT, name: `Rule ${index + 1} reminder` }));
+  });
+  el.push(text({ x: 48, y: 964, w: 698, h: 34, text: 'READ  •  CARE  •  RETURN  •  REPEAT', size: 17, weight: '800', font: FONT_DISPLAY, color: '#0f766e', align: 'center', name: 'Reading routine footer' }));
+  el.push(text({ x: 48, y: 1003, w: 698, h: 20, text: 'Champs Reading Corner  •  [School Name]', size: 10, weight: '600', color: MUTED, align: 'center', name: 'School footer' }));
+
+  return page({ id: 'page-champs-reading-rules', name: 'Reading Corner Rules', width: A4_PORT_W, height: A4_PORT_H, orientation: 'portrait', margin: M_PORT, elements: el });
+}
+
+function reading100BooksPage(): Page {
+  startPage();
+  const el: PublisherElement[] = [];
+  el.push(shape({ x: 38, y: 34, w: 718, h: 140, fill: '#1e3a8a', radius: 18, name: 'Tracker header' }));
+  el.push(text({ x: 63, y: 58, w: 545, h: 53, text: 'MY 100-BOOK READING TRAIL', size: 31, weight: '900', font: FONT_DISPLAY, color: WHITE, name: 'Tracker title' }));
+  el.push(text({ x: 66, y: 119, w: 535, h: 22, text: 'Read a book, then colour or tick its circle.', size: 14, weight: '600', color: '#dbeafe', name: 'Tracker instruction' }));
+  el.push(readingCornerPiece({ id: 'rc-sticker-reading-trail-milestone', x: 658, y: 63, w: 72, h: 72, locked: true, name: 'Reading trail milestone' }));
+  el.push(text({ x: 52, y: 194, w: 288, h: 24, text: 'Name: __________________________________', size: 12, weight: '600', color: SOFT, name: 'Learner name field' }));
+  el.push(text({ x: 405, y: 194, w: 330, h: 24, text: 'Grade & Section: __________________________', size: 12, weight: '600', color: SOFT, name: 'Grade and section field' }));
+  el.push(shape({ x: 54, y: 233, w: 686, h: 710, fill: '#fffdf7', stroke: '#d9e3ef', width: 1.2, radius: 13, name: '100-book grid backing' }));
+
+  const x0 = 82;
+  const y0 = 270;
+  const stepX = 64;
+  const stepY = 64;
+  const diameter = 45;
+  for (let row = 0; row < 10; row += 1) {
+    for (let col = 0; col < 10; col += 1) {
+      const index = row * 10 + col + 1;
+      const x = x0 + col * stepX;
+      const y = y0 + row * stepY;
+      const color = [TEAL, BLUE, AMBER, CORAL, GREEN][row % 5];
+      el.push(shape({ x, y, w: diameter, h: diameter, kind: 'circle', fill: WHITE, stroke: color, width: 1.6, name: `Book ${index} circle` }));
+      el.push(text({ x: x + 1, y: y + 12, w: diameter - 2, h: 20, text: String(index).padStart(2, '0'), size: 9.5, weight: '600', color: '#334155', align: 'center', valign: 'middle', name: `Book ${index} number` }));
+    }
+  }
+  el.push(text({ x: 58, y: 962, w: 310, h: 31, text: 'BOOKS READ: ______ / 100', size: 17, weight: '900', font: FONT_DISPLAY, color: '#1e3a8a', name: 'Books completed' }));
+  el.push(text({ x: 395, y: 962, w: 344, h: 31, text: 'My next reading goal: ______________', size: 12, weight: '600', color: SOFT, name: 'Next goal' }));
+  el.push(text({ x: 58, y: 1009, w: 680, h: 22, text: 'Every book opens a new door. Keep going, Batang Mambabasa!', size: 11, weight: '600', color: MUTED, align: 'center', name: 'Tracker footer' }));
+
+  return page({ id: 'page-champs-reading-100-books', name: '100-Book Reading Trail', width: A4_PORT_W, height: A4_PORT_H, orientation: 'portrait', margin: M_PORT, elements: el });
+}
+
+function readingStationGuidePage(): Page {
+  startPage();
+  const el: PublisherElement[] = [];
+  el.push(shape({ x: 38, y: 34, w: 718, h: 142, fill: '#2563eb', radius: 18, name: 'Station guide header' }));
+  el.push(text({ x: 64, y: 59, w: 545, h: 52, text: 'YOUR READING STATION', size: 34, weight: '900', font: FONT_DISPLAY, color: WHITE, name: 'Station guide title' }));
+  el.push(text({ x: 66, y: 119, w: 528, h: 23, text: 'Four simple steps for a calm, happy reading session.', size: 13.5, weight: '600', color: '#dbeafe', name: 'Station guide subtitle' }));
+  el.push(readingCornerPiece({ id: 'rc-sticker-clock-open-book', x: 647, y: 56, w: 96, h: 96, locked: true, name: 'Reading time clock' }));
+
+  const steps = [
+    { title: 'CHOOSE A BOOK', body: 'Pick a story that interests you. Ask for help if you need a good-fit book.', icon: 'rc-sticker-filipino-storybook-stack', color: TEAL },
+    { title: 'FIND YOUR SPOT', body: 'Settle into the reading nook, keep your feet safe, and give others room.', icon: 'rc-icon-quiet-reading', color: BLUE },
+    { title: 'READ AND WONDER', body: 'Read the words and pictures. Pause to imagine, ask questions, or share a thought.', icon: 'rc-icon-bookmark-care', color: AMBER },
+    { title: 'RECORD AND RETURN', body: 'Log your book, use a bookmark, then return it to the right shelf.', icon: 'rc-icon-return-shelf', color: CORAL },
+  ];
+  steps.forEach((step, index) => {
+    const y = 218 + index * 177;
+    el.push(shape({ x: 48, y, w: 698, h: 151, fill: index % 2 ? '#f4f7ff' : WHITE, stroke: '#d8e2f0', width: 1.3, radius: 14, name: `Station step ${index + 1} card` }));
+    el.push(shape({ x: 68, y: y + 44, w: 62, h: 62, kind: 'circle', fill: step.color, name: `Step ${index + 1} badge` }));
+    el.push(text({ x: 68, y: y + 62, w: 62, h: 25, text: String(index + 1), size: 19, weight: '900', color: WHITE, align: 'center', valign: 'middle', name: `Step ${index + 1} number` }));
+    el.push(readingCornerPiece({ id: step.icon, x: 147, y: y + 37, w: step.icon === 'rc-sticker-filipino-storybook-stack' ? 102 : 78, h: step.icon === 'rc-sticker-filipino-storybook-stack' ? 76 : 78, locked: true, name: step.title }));
+    el.push(text({ x: 274, y: y + 34, w: 438, h: 32, text: step.title, size: 20, weight: '900', font: FONT_DISPLAY, color: step.color, name: `Step ${index + 1} title` }));
+    el.push(text({ x: 274, y: y + 73, w: 430, h: 57, text: step.body, size: 13, weight: '500', color: SOFT, name: `Step ${index + 1} description` }));
+  });
+  el.push(text({ x: 52, y: 948, w: 690, h: 36, text: 'A LITTLE READING EVERY DAY ADDS UP TO A BIG ADVENTURE.', size: 14, weight: '900', font: FONT_DISPLAY, color: '#1e3a8a', align: 'center', name: 'Station guide encouragement' }));
+  el.push(text({ x: 52, y: 995, w: 690, h: 22, text: 'Champs Reading Corner  •  [School Name]', size: 10, weight: '600', color: MUTED, align: 'center', name: 'Station guide footer' }));
+
+  return page({ id: 'page-champs-reading-station-guide', name: 'Reading Station Guide', width: A4_PORT_W, height: A4_PORT_H, orientation: 'portrait', margin: M_PORT, elements: el });
+}
+
+function shelfLabelsPage(): Page {
+  startPage();
+  const el: PublisherElement[] = [];
+  el.push(text({ x: 46, y: 40, w: 700, h: 48, text: 'READING CORNER SHELF LABELS', size: 29, weight: '900', font: FONT_DISPLAY, color: '#0f766e', align: 'center', name: 'Shelf label sheet title' }));
+  el.push(text({ x: 48, y: 91, w: 698, h: 21, text: 'Six sturdy labels — print, cut on the dashed line, and attach to your shelves.', size: 11, weight: '500', color: SOFT, align: 'center', name: 'Shelf label instructions' }));
+  const labels = [
+    { title: 'FILIPINO STORIES', note: 'Kuwentong Pilipino', icon: 'rc-sticker-filipino-storybook-stack', color: '#0f766e' },
+    { title: 'ENGLISH STORIES', note: 'Picture books & readers', icon: 'rc-sticker-astronaut-kid-reader', color: '#2563eb' },
+    { title: 'EASY READERS', note: 'Books to practise with', icon: 'rc-icon-quiet-reading', color: '#d97706' },
+    { title: 'BIG BOOKS', note: 'Read together • Share aloud', icon: 'rc-sticker-rocket-bookshelf', color: '#7c3aed' },
+    { title: 'FACTS & NONFICTION', note: 'Explore • Ask • Discover', icon: 'rc-sticker-reading-trail-milestone', color: '#0891b2' },
+    { title: 'BOOKS TO RETURN', note: 'Please place books here', icon: 'rc-icon-return-shelf', color: '#e11d48' },
+  ];
+  labels.forEach((label, index) => {
+    const col = index % 2;
+    const row = Math.floor(index / 2);
+    const x = col === 0 ? 50 : 407;
+    const y = 132 + row * 305;
+    el.push(shape({ x, y, w: 337, h: 278, fill: '#fffef9', stroke: '#64748b', width: 1.2, dash: 'dashed', radius: 12, name: `${label.title} cut line` }));
+    el.push(shape({ x: x + 1, y: y + 1, w: 335, h: 48, fill: label.color, name: `${label.title} colour bar` }));
+    el.push(text({ x: x + 12, y: y + 11, w: 313, h: 28, text: label.title, size: 17, weight: '900', font: FONT_DISPLAY, color: WHITE, align: 'center', valign: 'middle', name: `${label.title} title` }));
+    const wideArt = label.icon === 'rc-sticker-filipino-storybook-stack';
+    el.push(readingCornerPiece({ id: label.icon, x: x + (wideArt ? 119 : 127), y: y + 66, w: wideArt ? 100 : 82, h: wideArt ? 75 : 82, locked: true, name: `${label.title} illustration` }));
+    el.push(text({ x: x + 18, y: y + 162, w: 301, h: 32, text: label.note, size: 12, weight: '600', color: '#334155', align: 'center', name: `${label.title} shelf note` }));
+    el.push(rule(x + 38, y + 211, 261, '#d7dce2', 1));
+    el.push(text({ x: x + 22, y: y + 224, w: 293, h: 20, text: 'CHAMPS READING CORNER', size: 8, weight: '600', ls: 1.6, color: MUTED, align: 'center', name: `${label.title} footer` }));
+  });
+  el.push(text({ x: 50, y: 1051, w: 694, h: 20, text: 'Keep shelves tidy: choose a book, read with care, and return it to its home.', size: 10, weight: '600', color: SOFT, align: 'center', name: 'Shelf labels footer' }));
+  return page({ id: 'page-champs-reading-shelf-labels', name: 'Shelf Labels — 6 Up', width: A4_PORT_W, height: A4_PORT_H, orientation: 'portrait', margin: M_PORT, elements: el });
+}
+
+function bookOfTheWeekPage(): Page {
+  startPage();
+  const el: PublisherElement[] = [];
+  el.push(shape({ x: 38, y: 34, w: 718, h: 135, fill: '#1e3a8a', radius: 18, name: 'Book of the week header' }));
+  el.push(text({ x: 64, y: 56, w: 540, h: 52, text: 'BOOK OF THE WEEK', size: 36, weight: '900', font: FONT_DISPLAY, color: WHITE, name: 'Book of the week title' }));
+  el.push(text({ x: 67, y: 116, w: 520, h: 24, text: 'A reader’s recommendation for our classroom shelf.', size: 13, weight: '600', color: '#dbeafe', name: 'Book of the week subtitle' }));
+  el.push(readingCornerPiece({ id: 'rc-sticker-filipino-storybook-stack', x: 638, y: 57, w: 96, h: 72, locked: true, name: 'Storybook stack' }));
+  el.push(text({ x: 51, y: 185, w: 335, h: 24, text: 'Week of: __________________________', size: 12, weight: '600', color: SOFT, name: 'Week of field' }));
+  el.push(text({ x: 410, y: 185, w: 335, h: 24, text: 'Reader: ____________________________', size: 12, weight: '600', color: SOFT, name: 'Reader field' }));
+
+  el.push(shape({ x: 48, y: 222, w: 698, h: 181, fill: WHITE, stroke: '#d9e2ef', width: 1.2, radius: 12, name: 'Book details card' }));
+  el.push(shape({ x: 48, y: 222, w: 698, h: 39, fill: '#dbeafe', name: 'Book details heading band' }));
+  el.push(text({ x: 65, y: 232, w: 660, h: 22, text: 'THE BOOK', size: 14, weight: '900', color: '#1e3a8a', name: 'Book details label' }));
+  el.push(shape({ x: 70, y: 276, w: 126, h: 105, fill: '#fffdf7', stroke: '#94a3b8', width: 1.2, dash: 'dashed', radius: 6, name: 'Draw the cover box' }));
+  el.push(text({ x: 82, y: 318, w: 102, h: 26, text: 'DRAW THE\nCOVER', size: 10, weight: '600', color: MUTED, align: 'center', valign: 'middle', name: 'Cover prompt' }));
+  el.push(text({ x: 220, y: 277, w: 504, h: 22, text: 'Title: __________________________________________________________', size: 12, weight: '600', color: SOFT, name: 'Book title field' }));
+  el.push(text({ x: 220, y: 316, w: 504, h: 22, text: 'Author: ________________________________________________________', size: 12, weight: '600', color: SOFT, name: 'Book author field' }));
+  el.push(text({ x: 220, y: 355, w: 504, h: 22, text: 'Genre / reading level: ___________________________________________', size: 12, weight: '600', color: SOFT, name: 'Genre and level field' }));
+
+  el.push(shape({ x: 48, y: 426, w: 698, h: 235, fill: '#fffef9', stroke: '#d9e2ef', width: 1.2, radius: 12, name: 'Story summary card' }));
+  el.push(shape({ x: 48, y: 426, w: 698, h: 38, fill: '#ccfbf1', name: 'Summary heading band' }));
+  el.push(text({ x: 65, y: 436, w: 660, h: 22, text: 'A STORY IN MY WORDS', size: 14, weight: '900', color: '#115e59', name: 'Summary heading' }));
+  [490, 528, 566, 604, 642].forEach((y, index) => el.push(rule(68, y, 656, index === 4 ? '#e5e7eb' : '#d8dedf', 1)));
+
+  el.push(shape({ x: 48, y: 684, w: 698, h: 135, fill: '#fff7ed', stroke: '#fed7aa', width: 1.2, radius: 12, name: 'Favourite part card' }));
+  el.push(text({ x: 68, y: 703, w: 650, h: 26, text: 'MY FAVOURITE PART WAS…', size: 14, weight: '900', color: '#9a3412', name: 'Favourite part prompt' }));
+  el.push(rule(68, 760, 656, '#ead3bf', 1));
+  el.push(rule(68, 798, 656, '#ead3bf', 1));
+
+  el.push(shape({ x: 48, y: 843, w: 698, h: 114, fill: '#f1f5f9', stroke: '#d7dee7', width: 1.2, radius: 12, name: 'Recommendation card' }));
+  el.push(text({ x: 68, y: 860, w: 420, h: 25, text: 'I RECOMMEND THIS BOOK BECAUSE…', size: 13, weight: '900', color: '#334155', name: 'Recommendation prompt' }));
+  el.push(rule(68, 905, 420, '#cbd5e1', 1));
+  el.push(text({ x: 533, y: 864, w: 175, h: 19, text: 'MY RATING', size: 10, weight: '800', color: SOFT, align: 'center', name: 'Rating label' }));
+  el.push(text({ x: 525, y: 889, w: 190, h: 32, text: '☆  ☆  ☆  ☆  ☆', size: 23, weight: '600', color: '#d97706', align: 'center', name: 'Five-star rating' }));
+  el.push(text({ x: 48, y: 989, w: 698, h: 25, text: 'Champs Reading Corner  •  [School Name]  •  School Year 2026–2027', size: 10, weight: '600', color: MUTED, align: 'center', name: 'Book of the week footer' }));
+
+  return page({ id: 'page-champs-book-of-week', name: 'Book of the Week', width: A4_PORT_W, height: A4_PORT_H, orientation: 'portrait', margin: M_PORT, elements: el });
+}
+
+function readingBookmarksPage(): Page {
+  startPage();
+  const el: PublisherElement[] = [];
+  el.push(text({ x: 48, y: 40, w: 698, h: 42, text: 'CHAMPS READING BOOKMARKS', size: 28, weight: '900', font: FONT_DISPLAY, color: '#1e3a8a', align: 'center', name: 'Bookmark sheet title' }));
+  el.push(text({ x: 48, y: 87, w: 698, h: 20, text: 'Four keepsakes for a favourite story — cut along the dashed lines.', size: 10.5, weight: '500', color: SOFT, align: 'center', name: 'Bookmark sheet instructions' }));
+  const bookmarks = [
+    { title: 'READ WITH WONDER', line: 'Read  •  Imagine  •  Grow', icon: 'rc-sticker-reading-trail-milestone', color: '#0f766e' },
+    { title: 'BASA AT MANGARAP', line: 'Bawat pahina, bagong mundo', icon: 'rc-sticker-filipino-storybook-stack', color: '#d97706' },
+    { title: 'ONE MORE CHAPTER', line: 'Stories take you farther', icon: 'rc-sticker-astronaut-kid-reader', color: '#4338ca' },
+    { title: 'BATANG MAMBABASA', line: 'Handle every book with care', icon: 'rc-badge-batang-mambabasa-seal', color: '#e11d48' },
+  ];
+  bookmarks.forEach((bookmark, index) => {
+    const col = index % 2;
+    const row = Math.floor(index / 2);
+    const x = col === 0 ? 56 : 408;
+    const y = 122 + row * 462;
+    el.push(shape({ x, y, w: 328, h: 438, fill: '#fffdf7', stroke: '#64748b', width: 1.3, dash: 'dashed', radius: 16, name: `${bookmark.title} cut line` }));
+    el.push(shape({ x: x + 14, y: y + 14, w: 300, h: 410, fill: 'transparent', stroke: bookmark.color, width: 2, radius: 12, name: `${bookmark.title} inner border` }));
+    el.push(shape({ x: x + 14, y: y + 14, w: 300, h: 14, fill: bookmark.color, name: `${bookmark.title} top stripe` }));
+    el.push(readingCornerPiece({ id: bookmark.icon, x: x + 110, y: y + 54, w: bookmark.icon === 'rc-sticker-filipino-storybook-stack' ? 108 : 104, h: bookmark.icon === 'rc-sticker-filipino-storybook-stack' ? 81 : 104, locked: true, name: `${bookmark.title} illustration` }));
+    el.push(text({ x: x + 28, y: y + 183, w: 272, h: 53, text: bookmark.title, size: 18, weight: '900', font: FONT_DISPLAY, color: bookmark.color, align: 'center', valign: 'middle', name: `${bookmark.title} motto` }));
+    el.push(text({ x: x + 34, y: y + 245, w: 260, h: 44, text: bookmark.line, size: 11, weight: '600', color: SOFT, align: 'center', valign: 'middle', name: `${bookmark.title} message` }));
+    el.push(shape({ x: x + 147, y: y + 306, w: 34, h: 34, kind: 'circle', fill: '#fffdf7', stroke: bookmark.color, width: 1.3, name: `${bookmark.title} punch mark` }));
+    el.push(rule(x + 63, y + 378, 202, '#d8dee7', 1));
+    el.push(text({ x: x + 60, y: y + 386, w: 208, h: 18, text: 'MY NAME', size: 8, weight: '600', ls: 2, color: MUTED, align: 'center', name: `${bookmark.title} name line` }));
+  });
+  el.push(text({ x: 52, y: 1053, w: 690, h: 18, text: 'Tip: laminate for longer life. Keep the ribbon outside the book, not the spine.', size: 9.5, weight: '600', color: MUTED, align: 'center', name: 'Bookmark footer' }));
+  return page({ id: 'page-champs-reading-bookmarks', name: 'Bookmarks — 4 Up', width: A4_PORT_W, height: A4_PORT_H, orientation: 'portrait', margin: M_PORT, elements: el });
+}
+
+function readingChampionCertificatePage(): Page {
+  startPage();
+  const el: PublisherElement[] = [];
+  el.push(shape({ x: 28, y: 24, w: A4_LAND_W - 56, h: A4_LAND_H - 48, fill: '#fffdf7', stroke: '#0f766e', width: 3, name: 'Certificate outer frame' }));
+  el.push(shape({ x: 39, y: 35, w: A4_LAND_W - 78, h: A4_LAND_H - 70, fill: 'transparent', stroke: '#d5b76a', width: 1.4, name: 'Certificate inner frame' }));
+  el.push(readingCornerPiece({ id: 'rc-badge-batang-mambabasa-seal', x: 65, y: 77, w: 160, h: 160, locked: true, name: 'Reading champion seal' }));
+  el.push(text({ x: 242, y: 83, w: 640, h: 63, text: 'READING CHAMPION', size: 42, weight: '900', font: FONT_DISPLAY, wordArt: 'trophy-gold', color: '#1e3a8a', align: 'center', valign: 'middle', name: 'Certificate title' }));
+  el.push(text({ x: 262, y: 157, w: 600, h: 31, text: 'CHAMPS READING CORNER  •  CERTIFICATE OF ACHIEVEMENT', size: 12, weight: '800', ls: 1.8, color: '#0f766e', align: 'center', name: 'Certificate subtitle' }));
+  el.push(readingCornerPiece({ id: 'rc-sticker-filipino-storybook-stack', x: 902, y: 91, w: 150, h: 112, locked: true, name: 'Storybook stack seal accent' }));
+  el.push(text({ x: 264, y: 231, w: 594, h: 29, text: 'This certificate is proudly presented to', size: 16, weight: '500', color: SOFT, align: 'center', name: 'Presented to' }));
+  el.push(text({ x: 192, y: 283, w: 738, h: 66, text: '[LEARNER NAME]', size: 34, weight: '800', font: FONT_DISPLAY, color: '#1e3a8a', align: 'center', valign: 'middle', name: 'Learner name' }));
+  el.push(rule(250, 353, 620, '#b7c9c3', 1.6));
+  el.push(text({ x: 218, y: 378, w: 684, h: 53, text: 'for curiosity, perseverance, and a joyful journey\nthrough the world of books.', size: 16, weight: '500', color: '#334155', align: 'center', valign: 'middle', name: 'Achievement citation' }));
+  el.push(shape({ x: 335, y: 468, w: 452, h: 59, fill: '#ecfdf5', stroke: '#bbded2', width: 1, radius: 14, name: 'Reading achievement panel' }));
+  el.push(text({ x: 350, y: 486, w: 422, h: 25, text: 'BOOKS READ: ________     GRADE & SECTION: __________________', size: 12, weight: '600', color: '#115e59', align: 'center', name: 'Reading achievement details' }));
+  el.push(text({ x: 170, y: 580, w: 310, h: 26, text: 'Date: __________________________', size: 12, weight: '600', color: SOFT, align: 'center', name: 'Certificate date' }));
+  el.push(text({ x: 645, y: 580, w: 310, h: 26, text: 'School Year: _____________________', size: 12, weight: '600', color: SOFT, align: 'center', name: 'Certificate school year' }));
+  el.push(rule(157, 683, 325, '#64748b', 1.3));
+  el.push(rule(642, 683, 325, '#64748b', 1.3));
+  el.push(text({ x: 157, y: 692, w: 325, h: 22, text: 'TEACHER / ADVISER', size: 9, weight: '800', ls: 1.6, color: '#475569', align: 'center', name: 'Teacher signature' }));
+  el.push(text({ x: 642, y: 692, w: 325, h: 22, text: 'READING COORDINATOR', size: 9, weight: '800', ls: 1.6, color: '#475569', align: 'center', name: 'Coordinator signature' }));
+  el.push(text({ x: 194, y: 727, w: 735, h: 20, text: '[School Name]  •  Schools Division of [Division]', size: 10, weight: '600', color: MUTED, align: 'center', name: 'Certificate school footer' }));
+  return page({ id: 'page-champs-reading-certificate', name: 'Reading Champion Certificate', width: A4_LAND_W, height: A4_LAND_H, orientation: 'landscape', margin: M_LAND, elements: el });
+}
+
+/* ------------------------------------------------------------------ *
+ * The definitions
  * ------------------------------------------------------------------ */
 
 const project = (id: string, name: string, pageSizeName: string, pages: Page[]): DocumentProject => ({
@@ -1383,5 +1617,68 @@ export const CHAMPS_READING_TEMPLATES: TemplateDefinition[] = [
     thumbnailColor: '#2f5d3a',
     thumbnailGradient: 'linear-gradient(135deg, #2f5d3a 0%, #c8a96a 55%, #fdf8ec 100%)',
     project: project('proj-champs-story', 'Read-Aloud Story Spread.pub', 'a4', [storySpreadPage()]),
+  },
+  {
+    id: 'champs-reading-rules-a4',
+    name: 'Reading Corner Rules Poster (A4)',
+    description: 'A friendly A4 routine poster with five editable reminders, watercolor book-care icons and a Batang Mambabasa seal for a welcoming Champs Reading Corner.',
+    category: 'Champs Reading',
+    thumbnailColor: '#0f766e',
+    thumbnailGradient: 'linear-gradient(135deg, #0f766e 0%, #14b8a6 52%, #fef3c7 100%)',
+    project: project('proj-champs-reading-rules', 'Reading Corner Rules.pub', 'a4', [readingRulesPage()]),
+  },
+  {
+    id: 'champs-reading-100-books-tracker',
+    name: '100-Book Reading Trail Tracker',
+    description: 'An A4 learner tracker with 100 numbered check-off circles, name and section fields, a next-goal prompt and an encouraging milestone finish.',
+    category: 'Champs Reading',
+    thumbnailColor: '#1e3a8a',
+    thumbnailGradient: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #fbbf24 100%)',
+    project: project('proj-champs-reading-100-books', '100-Book Reading Trail.pub', 'a4', [reading100BooksPage()]),
+  },
+  {
+    id: 'champs-reading-station-guide',
+    name: 'Reading Station Guide (A4)',
+    description: 'A four-step classroom guide for choosing a just-right book, settling into a reading spot, reading thoughtfully, and logging and returning the book.',
+    category: 'Champs Reading',
+    thumbnailColor: '#2563eb',
+    thumbnailGradient: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #bfdbfe 100%)',
+    project: project('proj-champs-reading-station', 'Reading Station Guide.pub', 'a4', [readingStationGuidePage()]),
+  },
+  {
+    id: 'champs-reading-shelf-labels-6up',
+    name: 'Reading Corner Shelf Labels (6-Up)',
+    description: 'Six editable, dashed-cut A4 shelf labels for Filipino stories, English stories, easy readers, big books, nonfiction and returns.',
+    category: 'Champs Reading',
+    thumbnailColor: '#0d9488',
+    thumbnailGradient: 'linear-gradient(135deg, #0d9488 0%, #2563eb 45%, #f59e0b 100%)',
+    project: project('proj-champs-reading-shelf-labels', 'Reading Corner Shelf Labels.pub', 'a4', [shelfLabelsPage()]),
+  },
+  {
+    id: 'champs-reading-book-of-the-week',
+    name: 'Book of the Week Feature Sheet',
+    description: 'An A4 classroom feature sheet with writable book and author details, a story-summary area, favourite-part prompt, recommendation and five-star rating.',
+    category: 'Champs Reading',
+    thumbnailColor: '#1e3a8a',
+    thumbnailGradient: 'linear-gradient(135deg, #1e3a8a 0%, #0f766e 55%, #fbbf24 100%)',
+    project: project('proj-champs-book-of-week', 'Book of the Week.pub', 'a4', [bookOfTheWeekPage()]),
+  },
+  {
+    id: 'champs-reading-bookmarks-4up',
+    name: 'Champs Reading Bookmarks (4-Up)',
+    description: 'Four cut-out A4 bookmarks with editable Filipino and English reading mottos, transparent watercolor illustrations, a name line and a punch mark.',
+    category: 'Champs Reading',
+    thumbnailColor: '#d97706',
+    thumbnailGradient: 'linear-gradient(135deg, #0f766e 0%, #d97706 52%, #e11d48 100%)',
+    project: project('proj-champs-reading-bookmarks', 'Champs Reading Bookmarks.pub', 'a4', [readingBookmarksPage()]),
+  },
+  {
+    id: 'champs-reading-champion-certificate',
+    name: 'Batang Mambabasa Reading Champion Certificate',
+    description: 'An editable A4 landscape certificate recognising a learner’s curiosity, perseverance and reading milestones, with name, books-read, date and signature fields.',
+    category: 'Champs Reading',
+    thumbnailColor: '#d97706',
+    thumbnailGradient: 'linear-gradient(135deg, #1e3a8a 0%, #d97706 60%, #fff7ed 100%)',
+    project: project('proj-champs-reading-certificate', 'Batang Mambabasa Certificate.pub', 'a4-landscape', [readingChampionCertificatePage()]),
   },
 ];

@@ -1,0 +1,192 @@
+{
+  "packId": "campus-leadership-press-v1",
+  "title": "Student Leadership & Campus Press",
+  "name": "Student Leadership & Campus Press",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "clp-bg-pressroom-wide",
+      "label": "Student Newspaper Pressroom",
+      "layer": "backdrop",
+      "tags": [
+        "campus-leadership-press-v1",
+        "campus-press",
+        "student-journalism",
+        "pressroom",
+        "school",
+        "philippines",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/clp-bg-pressroom-wide.webp",
+      "full": "full/clp-bg-pressroom-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "clp-bg-student-assembly-wide",
+      "label": "Student Council Assembly",
+      "layer": "backdrop",
+      "tags": [
+        "campus-leadership-press-v1",
+        "student-leadership",
+        "student-council",
+        "assembly",
+        "school",
+        "philippines",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/clp-bg-student-assembly-wide.webp",
+      "full": "full/clp-bg-student-assembly-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "clp-frame-newsprint-quill-border",
+      "label": "Newsprint and Quill Page Border",
+      "layer": "frame",
+      "tags": [
+        "campus-leadership-press-v1",
+        "campus-press",
+        "newsprint",
+        "quill",
+        "fountain-pen",
+        "journalism",
+        "border",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/clp-frame-newsprint-quill-border.webp",
+      "full": "full/clp-frame-newsprint-quill-border.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "clp-sticker-student-journalists",
+      "label": "Filipino Student Journalists",
+      "layer": "sticker",
+      "tags": [
+        "campus-leadership-press-v1",
+        "student-journalism",
+        "filipino-students",
+        "camera",
+        "notebook",
+        "press",
+        "sticker"
+      ],
+      "thumb": "thumbs/clp-sticker-student-journalists.webp",
+      "full": "full/clp-sticker-student-journalists.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "clp-sticker-ballot-box-vote",
+      "label": "Student Council Ballot Box and Vote",
+      "layer": "sticker",
+      "tags": [
+        "campus-leadership-press-v1",
+        "student-council",
+        "school-election",
+        "ballot-box",
+        "voting",
+        "civic-participation",
+        "sticker"
+      ],
+      "thumb": "thumbs/clp-sticker-ballot-box-vote.webp",
+      "full": "full/clp-sticker-ballot-box-vote.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "clp-sticker-campaign-megaphone",
+      "label": "Student Campaign Megaphone",
+      "layer": "sticker",
+      "tags": [
+        "campus-leadership-press-v1",
+        "student-campaign",
+        "megaphone",
+        "school-election",
+        "leadership",
+        "sticker"
+      ],
+      "thumb": "thumbs/clp-sticker-campaign-megaphone.webp",
+      "full": "full/clp-sticker-campaign-megaphone.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "clp-sticker-fountain-pen-scroll",
+      "label": "Fountain Pen and Writing Scroll",
+      "layer": "sticker",
+      "tags": [
+        "campus-leadership-press-v1",
+        "campus-press",
+        "fountain-pen",
+        "scroll",
+        "writing",
+        "journalism",
+        "sticker"
+      ],
+      "thumb": "thumbs/clp-sticker-fountain-pen-scroll.webp",
+      "full": "full/clp-sticker-fountain-pen-scroll.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "clp-sticker-leadership-gavel",
+      "label": "Student Leadership Gavel and Notebook",
+      "layer": "sticker",
+      "tags": [
+        "campus-leadership-press-v1",
+        "student-leadership",
+        "gavel",
+        "responsibility",
+        "school-notebook",
+        "sticker"
+      ],
+      "thumb": "thumbs/clp-sticker-leadership-gavel.webp",
+      "full": "full/clp-sticker-leadership-gavel.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "clp-badge-campus-press-pass",
+      "label": "Campus Press Pass",
+      "layer": "badge",
+      "tags": [
+        "campus-leadership-press-v1",
+        "campus-press",
+        "student-journalism",
+        "press-pass",
+        "camera",
+        "badge"
+      ],
+      "thumb": "thumbs/clp-badge-campus-press-pass.webp",
+      "full": "full/clp-badge-campus-press-pass.webp",
+      "width": 895,
+      "height": 1200
+    },
+    {
+      "id": "clp-badge-student-leader-seal",
+      "label": "Student Leader Seal",
+      "layer": "badge",
+      "tags": [
+        "campus-leadership-press-v1",
+        "student-leadership",
+        "student-council",
+        "book",
+        "torch",
+        "star",
+        "seal",
+        "badge"
+      ],
+      "thumb": "thumbs/clp-badge-student-leader-seal.webp",
+      "full": "full/clp-badge-student-leader-seal.webp",
+      "width": 895,
+      "height": 1200
+    }
+  ]
+}

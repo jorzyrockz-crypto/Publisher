@@ -567,8 +567,8 @@ export const PROGRAM_AND_TARPAPEL_TEMPLATES: TemplateDefinition[] = [
     },
   },
 
-  // The former school-specific tarpapel posters were removed from the live catalogue. New poster
-  // designs will be registered through `schoolTarpapelTemplates.ts` when the replacement is ready.
+  // School-specific tarpapel specs live in `schoolTarpapelTemplates.ts` and are composed into the
+  // catalogue by `templates.ts` through the shared `tarpapelTemplateEngine.ts` builder.
 
   // =========================================================================
   // 3. CARDS (Holiday & Special Occasions)

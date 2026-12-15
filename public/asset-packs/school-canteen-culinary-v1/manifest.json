@@ -1,0 +1,198 @@
+{
+  "packId": "school-canteen-culinary-v1",
+  "title": "School Canteen & Filipino Culinary",
+  "name": "School Canteen & Filipino Culinary",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "cul-bg-canteen-counter-wide",
+      "label": "Filipino School Canteen Counter",
+      "layer": "backdrop",
+      "tags": [
+        "school-canteen-culinary-v1",
+        "school-canteen",
+        "filipino-food",
+        "students",
+        "lunch",
+        "canteen",
+        "philippines",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/cul-bg-canteen-counter-wide.webp",
+      "full": "full/cul-bg-canteen-counter-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "cul-bg-tle-kitchen-wide",
+      "label": "TLE Home-Economics Teaching Kitchen",
+      "layer": "backdrop",
+      "tags": [
+        "school-canteen-culinary-v1",
+        "tle",
+        "home-economics",
+        "teaching-kitchen",
+        "filipino-students",
+        "healthy-cooking",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/cul-bg-tle-kitchen-wide.webp",
+      "full": "full/cul-bg-tle-kitchen-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "cul-frame-menu-chalkboard-border",
+      "label": "Chalkboard Menu and Filipino Food Border",
+      "layer": "frame",
+      "tags": [
+        "school-canteen-culinary-v1",
+        "chalkboard",
+        "menu",
+        "utensils",
+        "vegetables",
+        "filipino-food",
+        "border",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/cul-frame-menu-chalkboard-border.webp",
+      "full": "full/cul-frame-menu-chalkboard-border.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "cul-sticker-pinggang-pinoy-meal",
+      "label": "Balanced Pinggang Pinoy Meal",
+      "layer": "sticker",
+      "tags": [
+        "school-canteen-culinary-v1",
+        "pinggang-pinoy",
+        "balanced-meal",
+        "rice",
+        "fish",
+        "vegetables",
+        "fruit",
+        "sticker"
+      ],
+      "thumb": "thumbs/cul-sticker-pinggang-pinoy-meal.webp",
+      "full": "full/cul-sticker-pinggang-pinoy-meal.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "cul-sticker-munggo-malunggay-bowl",
+      "label": "Munggo and Malunggay Bowl",
+      "layer": "sticker",
+      "tags": [
+        "school-canteen-culinary-v1",
+        "munggo",
+        "mung-beans",
+        "malunggay",
+        "filipino-food",
+        "soup",
+        "sticker"
+      ],
+      "thumb": "thumbs/cul-sticker-munggo-malunggay-bowl.webp",
+      "full": "full/cul-sticker-munggo-malunggay-bowl.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "cul-sticker-veggie-pinakbet-bowl",
+      "label": "Filipino Vegetable Pinakbet Bowl",
+      "layer": "sticker",
+      "tags": [
+        "school-canteen-culinary-v1",
+        "pinakbet",
+        "vegetables",
+        "squash",
+        "eggplant",
+        "okra",
+        "filipino-food",
+        "sticker"
+      ],
+      "thumb": "thumbs/cul-sticker-veggie-pinakbet-bowl.webp",
+      "full": "full/cul-sticker-veggie-pinakbet-bowl.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "cul-sticker-healthy-almusal-plate",
+      "label": "Healthy Filipino Almusal Plate",
+      "layer": "sticker",
+      "tags": [
+        "school-canteen-culinary-v1",
+        "almusal",
+        "breakfast",
+        "garlic-rice",
+        "egg",
+        "bangus",
+        "healthy-food",
+        "sticker"
+      ],
+      "thumb": "thumbs/cul-sticker-healthy-almusal-plate.webp",
+      "full": "full/cul-sticker-healthy-almusal-plate.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "cul-sticker-arroz-caldo-bowl",
+      "label": "Chicken Arroz Caldo Bowl",
+      "layer": "sticker",
+      "tags": [
+        "school-canteen-culinary-v1",
+        "arroz-caldo",
+        "chicken",
+        "rice-porridge",
+        "ginger",
+        "filipino-food",
+        "sticker"
+      ],
+      "thumb": "thumbs/cul-sticker-arroz-caldo-bowl.webp",
+      "full": "full/cul-sticker-arroz-caldo-bowl.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "cul-sticker-halo-halo-merienda",
+      "label": "Halo-Halo Merienda Glass",
+      "layer": "sticker",
+      "tags": [
+        "school-canteen-culinary-v1",
+        "halo-halo",
+        "merienda",
+        "ube",
+        "leche-flan",
+        "filipino-dessert",
+        "sticker"
+      ],
+      "thumb": "thumbs/cul-sticker-halo-halo-merienda.webp",
+      "full": "full/cul-sticker-halo-halo-merienda.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "cul-badge-healthy-canteen-seal",
+      "label": "Healthy School Canteen Seal",
+      "layer": "badge",
+      "tags": [
+        "school-canteen-culinary-v1",
+        "healthy-canteen",
+        "school-health",
+        "balanced-meal",
+        "fresh-food",
+        "seal",
+        "badge"
+      ],
+      "thumb": "thumbs/cul-badge-healthy-canteen-seal.webp",
+      "full": "full/cul-badge-healthy-canteen-seal.webp",
+      "width": 895,
+      "height": 1200
+    }
+  ]
+}

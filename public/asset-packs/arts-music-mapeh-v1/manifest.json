@@ -1,0 +1,191 @@
+{
+  "packId": "arts-music-mapeh-v1",
+  "title": "Arts, Music & MAPEH",
+  "name": "Arts, Music & MAPEH",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "art-bg-gallery-stage-wide",
+      "label": "School Arts Gallery and Performance Stage",
+      "layer": "backdrop",
+      "tags": [
+        "arts-music-mapeh-v1",
+        "arts",
+        "gallery",
+        "school-stage",
+        "student-art",
+        "performance",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/art-bg-gallery-stage-wide.webp",
+      "full": "full/art-bg-gallery-stage-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "art-bg-music-room-wide",
+      "label": "Filipino School Music Room",
+      "layer": "backdrop",
+      "tags": [
+        "arts-music-mapeh-v1",
+        "music-room",
+        "music-classroom",
+        "rondalla",
+        "kulintang",
+        "students",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/art-bg-music-room-wide.webp",
+      "full": "full/art-bg-music-room-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "art-frame-palette-notes-border",
+      "label": "Artist Palette and Music Notes Border",
+      "layer": "frame",
+      "tags": [
+        "arts-music-mapeh-v1",
+        "artist-palette",
+        "paintbrushes",
+        "musical-notes",
+        "woven-pattern",
+        "border",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/art-frame-palette-notes-border.webp",
+      "full": "full/art-frame-palette-notes-border.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "art-sticker-tinikling-dancers",
+      "label": "Tinikling Student Dancers",
+      "layer": "sticker",
+      "tags": [
+        "arts-music-mapeh-v1",
+        "tinikling",
+        "folk-dance",
+        "filipino-dance",
+        "students",
+        "bamboo-poles",
+        "sticker"
+      ],
+      "thumb": "thumbs/art-sticker-tinikling-dancers.webp",
+      "full": "full/art-sticker-tinikling-dancers.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "art-sticker-rondalla-ensemble",
+      "label": "Student Rondalla Ensemble",
+      "layer": "sticker",
+      "tags": [
+        "arts-music-mapeh-v1",
+        "rondalla",
+        "bandurria",
+        "octavina",
+        "guitar",
+        "student-musicians",
+        "sticker"
+      ],
+      "thumb": "thumbs/art-sticker-rondalla-ensemble.webp",
+      "full": "full/art-sticker-rondalla-ensemble.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "art-sticker-kulintang-gong",
+      "label": "Kulintang Gong Ensemble",
+      "layer": "sticker",
+      "tags": [
+        "arts-music-mapeh-v1",
+        "kulintang",
+        "gong",
+        "filipino-music",
+        "indigenous-instrument",
+        "sticker"
+      ],
+      "thumb": "thumbs/art-sticker-kulintang-gong.webp",
+      "full": "full/art-sticker-kulintang-gong.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "art-sticker-painting-easel",
+      "label": "Painting Easel and Art Supplies",
+      "layer": "sticker",
+      "tags": [
+        "arts-music-mapeh-v1",
+        "painting",
+        "easel",
+        "canvas",
+        "palette",
+        "paintbrush",
+        "sticker"
+      ],
+      "thumb": "thumbs/art-sticker-painting-easel.webp",
+      "full": "full/art-sticker-painting-easel.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "art-sticker-theater-masks",
+      "label": "Theater Comedy and Tragedy Masks",
+      "layer": "sticker",
+      "tags": [
+        "arts-music-mapeh-v1",
+        "theater",
+        "drama",
+        "comedy-mask",
+        "tragedy-mask",
+        "performing-arts",
+        "sticker"
+      ],
+      "thumb": "thumbs/art-sticker-theater-masks.webp",
+      "full": "full/art-sticker-theater-masks.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "art-sticker-choir-singers",
+      "label": "Filipino Student Choir",
+      "layer": "sticker",
+      "tags": [
+        "arts-music-mapeh-v1",
+        "choir",
+        "singing",
+        "students",
+        "school-music",
+        "sticker"
+      ],
+      "thumb": "thumbs/art-sticker-choir-singers.webp",
+      "full": "full/art-sticker-choir-singers.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "art-badge-sining-at-musika-medal",
+      "label": "Sining at Musika Medal",
+      "layer": "badge",
+      "tags": [
+        "arts-music-mapeh-v1",
+        "sining-at-musika",
+        "arts",
+        "music",
+        "medal",
+        "award",
+        "badge"
+      ],
+      "thumb": "thumbs/art-badge-sining-at-musika-medal.webp",
+      "full": "full/art-badge-sining-at-musika-medal.webp",
+      "width": 895,
+      "height": 1200
+    }
+  ]
+}

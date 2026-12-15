@@ -19,6 +19,16 @@
  *      on another face exports the style in the wrong font. The check measures the painted face's
  *      advance width against the style's own, and reports a mismatch rather than a silent substitution.
  *
+ *   3. **A curved WordArt title was cropped to its handle.** The DOM deliberately lets glyphs, rims
+ *      and effects paint outside that rectangle; the PNG/PDF path used to clip them there. The PTA
+ *      Meeting title is the fixture: its curve crosses the short selection box, and the exported pixels
+ *      must continue below it just as they do on screen.
+ *
+ *   4. **A drop-cap paragraph ran under its initial.** The second line stopped reserving the cap's
+ *      gutter, so long narrative copy could clip at the right edge even though its vertical layout fit.
+ *      The narrative-report templates are the regression fixture; every run must remain inside its text
+ *      frame on all pages.
+ *
  * What it does not prove: fonts that are only on the host machine (system faces are drawn by whatever
  * the machine has), shadows and blend modes the shim does not implement, and whether the result *looks*
  * good. Those stay a reviewer's job.
@@ -94,6 +104,7 @@ const server = await createServer({
 try {
   const { TEMPLATES } = await server.ssrLoadModule('/src/constants/templates.ts');
   const { renderPageModelToCanvas } = await server.ssrLoadModule('/src/utils/canvasRenderer.ts');
+  const { layoutText } = await server.ssrLoadModule('/src/utils/textLayout.ts');
   const { wordArtDefaultFont } = await server.ssrLoadModule('/src/utils/wordArt.ts');
 
   /* ---- 1. a rounded-corner picture paints ------------------------------------------------ */
@@ -215,12 +226,82 @@ try {
     check(`${id} exports at its page size`, canvas.width === page.width && canvas.height === page.height);
   }
 
+  /* ---- 4. a curved WordArt title can paint outside its selection handle ------------------ */
+  /*
+   * PTA Meeting uses the Bubble Sign preset's default arch. Its glyphs extend below the short handle;
+   * the DOM renderer intentionally paints overflow, so the PNG/PDF path must not crop the arc there.
+   */
+  const pta = TEMPLATES.find((entry) => entry.id === 'tarpapel-pta-meeting');
+  const ptaPage = pta?.project.pages[0];
+  const curvedTitle = ptaPage?.elements.find((el) => el.id === 'tp-title-meeting');
+  check('the PTA curved WordArt fixture is registered', !!curvedTitle);
+  if (ptaPage && curvedTitle) {
+    const canvas = await renderPageModelToCanvas({ ...ptaPage, elements: [curvedTitle] }, 1, true);
+    const context = canvas.getContext('2d');
+    const belowFrame = Math.ceil(curvedTitle.y + curvedTitle.height) + 1;
+    const pixels = context.getImageData(0, belowFrame, canvas.width, canvas.height - belowFrame).data;
+    let paintsBelowHandle = false;
+    for (let alpha = 3; alpha < pixels.length; alpha += 4) {
+      if (pixels[alpha] > 0) {
+        paintsBelowHandle = true;
+        break;
+      }
+    }
+    check(
+      'curved WordArt overflow survives PNG/PDF rendering',
+      paintsBelowHandle,
+      `the meeting title's handle ends at y=${Math.round(curvedTitle.y + curvedTitle.height)}`
+    );
+  }
+
+  /* ---- 5. authored report and campus-paper copy stays inside its frame ---------------------- */
+  for (const id of [
+    'narrative-reading-intervention',
+    'narrative-buwan-ng-wika-4p',
+    'narrative-nutrition-month-4p',
+    'campus-paper-english-4p',
+    'campus-paper-filipino-4p',
+    'campus-paper-editorial-broadsheet-4p',
+    'cover-folder-teacher-rpms',
+    'cover-folder-class-advisory',
+    'cover-sip-aip-plan',
+    'cover-action-research',
+    'cover-lac-inset-training',
+    'cover-brigada-eskwela',
+    'cover-smea-quarterly',
+    'cover-drrm-contingency',
+    'cover-reading-phil-iri',
+    'cover-gad-advocacy',
+    'cover-child-protection-guidance',
+    'cover-student-org-selg',
+  ]) {
+    const template = TEMPLATES.find((entry) => entry.id === id);
+    check(`${id} is registered for text-fit QA`, !!template);
+    if (!template) continue;
+    for (const [pageIndex, page] of template.project.pages.entries()) {
+      for (const el of page.elements.filter((item) => item.type === 'text')) {
+        const layout = layoutText(el);
+        const left = Math.min(0, ...layout.lines.flatMap((line) => line.runs.map((run) => run.x)));
+        const right = Math.max(0, ...layout.lines.flatMap((line) => line.runs.map((run) => run.x + run.width)));
+        const fits =
+          !layout.overflows &&
+          left >= -0.5 &&
+          right <= el.width - layout.padding + 0.5;
+        check(
+          `${id} page ${pageIndex + 1} text ${el.id} fits its frame`,
+          fits,
+          `vertical overflow=${layout.overflows}, horizontal bounds=${left.toFixed(1)}–${right.toFixed(1)} in ${el.width - layout.padding}px`,
+        );
+      }
+    }
+  }
+
   if (failures.length) {
     console.log(`\nExport render: ${failures.length} problem(s).\n`);
     for (const failure of failures) console.log(`  ✗ ${failure}`);
     process.exitCode = 1;
   } else {
-    console.log(`\nExport render: ${passed} checks passed — pictures paint, corners round, faces match.`);
+    console.log(`\nExport render: ${passed} checks passed — pictures, text fit, curved WordArt overflow and font faces paint correctly.`);
   }
 } finally {
   await server.close();

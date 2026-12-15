@@ -3757,6 +3757,116 @@
       "full": "full/sp-sticker-faculty-meeting-lesson-books-bookmark-v1.webp",
       "width": 895,
       "height": 1200
+    },
+    {
+      "id": "cp-editorial-cartoon-media-literacy",
+      "label": "Campus Paper Media Literacy Editorial Cartoon",
+      "layer": "sticker",
+      "tags": [
+        "journalism",
+        "school-paper",
+        "editorial",
+        "media-literacy",
+        "fact-checking",
+        "student-press",
+        "sticker"
+      ],
+      "thumb": "thumbs/cp-editorial-cartoon-media-literacy.webp",
+      "full": "full/cp-editorial-cartoon-media-literacy.webp",
+      "width": 1199,
+      "height": 1312
+    },
+    {
+      "id": "cp-photo-student-journalists",
+      "label": "Campus Paper Student Journalists on Assignment",
+      "layer": "backdrop",
+      "tags": [
+        "journalism",
+        "school-paper",
+        "editorial",
+        "student-press",
+        "interview",
+        "campus",
+        "school",
+        "pressroom"
+      ],
+      "thumb": "thumbs/cp-photo-student-journalists.webp",
+      "full": "full/cp-photo-student-journalists.webp",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "cp-photo-robotics-flood-buoy",
+      "label": "Student Inventors Test a Flood-Warning Buoy",
+      "layer": "backdrop",
+      "tags": [
+        "journalism",
+        "school-paper",
+        "science",
+        "stem",
+        "robotics",
+        "flood-warning",
+        "school",
+        "ict-lab"
+      ],
+      "thumb": "thumbs/cp-photo-robotics-flood-buoy.webp",
+      "full": "full/cp-photo-robotics-flood-buoy.webp",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "cp-photo-district-basketball",
+      "label": "District High School Basketball Championship",
+      "layer": "backdrop",
+      "tags": [
+        "journalism",
+        "school-paper",
+        "sports",
+        "basketball",
+        "championship",
+        "covered-court",
+        "school"
+      ],
+      "thumb": "thumbs/cp-photo-district-basketball.webp",
+      "full": "full/cp-photo-district-basketball.webp",
+      "width": 1200,
+      "height": 900
+    },
+    {
+      "id": "cp-sticker-press-badge",
+      "label": "Campus Press Pass Badge",
+      "layer": "badge",
+      "tags": [
+        "journalism",
+        "school-paper",
+        "editorial",
+        "press-pass",
+        "student-press",
+        "badge",
+        "sticker"
+      ],
+      "thumb": "thumbs/cp-sticker-press-badge.webp",
+      "full": "full/cp-sticker-press-badge.webp",
+      "width": 1024,
+      "height": 1536
+    },
+    {
+      "id": "cp-sticker-editorial-pen",
+      "label": "Editorial Fountain Pen and Newsprint Scroll",
+      "layer": "sticker",
+      "tags": [
+        "journalism",
+        "school-paper",
+        "editorial",
+        "writing",
+        "newspaper",
+        "fountain-pen",
+        "sticker"
+      ],
+      "thumb": "thumbs/cp-sticker-editorial-pen.webp",
+      "full": "full/cp-sticker-editorial-pen.webp",
+      "width": 1254,
+      "height": 1254
     }
   ]
 }

@@ -1,0 +1,210 @@
+{
+  "packId": "school-stem-v1",
+  "title": "Science, Math & Robotics",
+  "name": "Science, Math & Robotics",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "stem-bg-science-lab-wide",
+      "label": "Bright School Science Laboratory",
+      "layer": "backdrop",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "laboratory",
+        "school",
+        "education",
+        "philippines",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/stem-bg-science-lab-wide.webp",
+      "full": "full/stem-bg-science-lab-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "stem-bg-fair-exhibit-wide",
+      "label": "School Science Fair Exhibition Hall",
+      "layer": "backdrop",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "science-fair",
+        "exhibition",
+        "school",
+        "education",
+        "philippines",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/stem-bg-fair-exhibit-wide.webp",
+      "full": "full/stem-bg-fair-exhibit-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "stem-frame-circuit-atoms-border",
+      "label": "Circuit, Atom and Drafting Border",
+      "layer": "frame",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "math",
+        "robotics",
+        "circuit",
+        "atoms",
+        "gears",
+        "ruler",
+        "border",
+        "frame",
+        "school"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/stem-frame-circuit-atoms-border.webp",
+      "full": "full/stem-frame-circuit-atoms-border.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "stem-sticker-student-scientists",
+      "label": "Student Scientists with Microscope",
+      "layer": "sticker",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "students",
+        "filipino",
+        "microscope",
+        "leaf",
+        "school",
+        "sticker"
+      ],
+      "thumb": "thumbs/stem-sticker-student-scientists.webp",
+      "full": "full/stem-sticker-student-scientists.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "stem-sticker-robotics-rover",
+      "label": "Student Robotics Rover",
+      "layer": "sticker",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "robotics",
+        "rover",
+        "solar",
+        "sensors",
+        "school-project",
+        "sticker"
+      ],
+      "thumb": "thumbs/stem-sticker-robotics-rover.webp",
+      "full": "full/stem-sticker-robotics-rover.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "stem-sticker-chemistry-flasks",
+      "label": "Chemistry Flasks and Safety Goggles",
+      "layer": "sticker",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "chemistry",
+        "flasks",
+        "test-tubes",
+        "safety-goggles",
+        "sticker"
+      ],
+      "thumb": "thumbs/stem-sticker-chemistry-flasks.webp",
+      "full": "full/stem-sticker-chemistry-flasks.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "stem-sticker-solar-system",
+      "label": "Hand-Painted Planetary Mobile",
+      "layer": "sticker",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "solar-system",
+        "sun",
+        "earth",
+        "saturn",
+        "planets",
+        "sticker"
+      ],
+      "thumb": "thumbs/stem-sticker-solar-system.webp",
+      "full": "full/stem-sticker-solar-system.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "stem-sticker-math-geometry",
+      "label": "Geometry Tools and Colorful Solids",
+      "layer": "sticker",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "math",
+        "geometry",
+        "compass",
+        "protractor",
+        "abacus",
+        "sticker"
+      ],
+      "thumb": "thumbs/stem-sticker-math-geometry.webp",
+      "full": "full/stem-sticker-math-geometry.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "stem-sticker-dna-magnifier",
+      "label": "DNA Helix and Field Magnifier",
+      "layer": "sticker",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "dna",
+        "magnifying-glass",
+        "notebook",
+        "sticker"
+      ],
+      "thumb": "thumbs/stem-sticker-dna-magnifier.webp",
+      "full": "full/stem-sticker-dna-magnifier.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "stem-badge-stem-innovator",
+      "label": "STEM Innovator Rosette",
+      "layer": "badge",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science-fair",
+        "innovator",
+        "rosette",
+        "atom",
+        "lightbulb",
+        "badge",
+        "award"
+      ],
+      "thumb": "thumbs/stem-badge-stem-innovator.webp",
+      "full": "full/stem-badge-stem-innovator.webp",
+      "width": 895,
+      "height": 1200
+    }
+  ]
+}

@@ -1,9 +1,10 @@
 /**
  * Checks for the tarpapel template builder and any school specs that are registered.
  *
- * No built-in tarpapel posters are currently registered. Keep a tiny in-memory fixture here so the
- * shared A4-grid builder remains covered while replacements are pending; real specs added later are
- * checked for canvas dimensions, seams, page bounds and shipped assets below.
+ * The school catalogue contains ten refreshed posters, the retained Dive Into Reading banner, and
+ * three Champs Reading Corner additions. Keep a tiny in-memory fixture here so the shared A4-grid
+ * builder remains covered; every registered spec is checked for canvas dimensions, seams, page bounds
+ * and shipped assets below.
  *
  *   npm run check:tarpapel
  */
@@ -20,17 +21,23 @@ import { SCHOOL_TARPAPEL_TEMPLATES, seamBands as specSeamBands } from '../src/co
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const PX_PER_MM = 794 / 210;
-const RETIRED_IDS = [
-  'tarpapel-letter-welcome',
-  'tarpapel-a4-birthday',
-  'tarpapel-legal-pep',
-  'tarpapel-tabloid-stage',
+const EXPECTED_SCHOOL_IDS = [
   'tarpapel-buwan-ng-wika',
   'tarpapel-reading-corner',
   'tarpapel-graduation-backdrop',
+  'tarpapel-tabloid-stage',
   'tarpapel-nutrition-month',
   'tarpapel-pta-meeting',
   'tarpapel-pasko',
+  'tarpapel-letter-welcome',
+  'tarpapel-a4-birthday',
+  'tarpapel-legal-pep',
+  'tarpapel-dive-into-reading',
+  'tarpapel-sulok-ng-pagbasa',
+  'tarpapel-woodland-reading-nook',
+  'tarpapel-space-reading-zone',
+];
+const REMOVED_CHAMPS_IDS = [
   'champs-tarpapel-3x2',
   'champs-tarpapel-tree',
   'champs-wordwall-2x2',
@@ -56,10 +63,21 @@ const ok = (condition, message) => {
   }
 };
 
-/* The old school and Champs posters must not silently return to the live catalogue. */
-const retired = TEMPLATE_DEFINITIONS.filter((template) => RETIRED_IDS.includes(template.id));
-ok(retired.length === 0, `retired tarpapel templates are still registered: ${retired.map((t) => t.id).join(', ')}`);
-console.log(`retired tarpapel templates: ${RETIRED_IDS.length} IDs absent from the catalogue`);
+/* All ten refreshed school specs, the retained Dive banner and three Champs Reading banners are registered. */
+const schoolIds = SCHOOL_TARPAPEL_TEMPLATES.map((spec) => spec.id);
+const uniqueSchoolIds = new Set(schoolIds);
+const missingSchoolIds = EXPECTED_SCHOOL_IDS.filter((id) => !uniqueSchoolIds.has(id));
+const unexpectedSchoolIds = schoolIds.filter((id) => !EXPECTED_SCHOOL_IDS.includes(id));
+ok(schoolIds.length === EXPECTED_SCHOOL_IDS.length, `school catalogue has ${schoolIds.length} specs, expected ${EXPECTED_SCHOOL_IDS.length}`);
+ok(uniqueSchoolIds.size === schoolIds.length, 'school catalogue contains duplicate template ids');
+ok(missingSchoolIds.length === 0, `school catalogue is missing: ${missingSchoolIds.join(', ')}`);
+ok(unexpectedSchoolIds.length === 0, `school catalogue has unexpected ids: ${unexpectedSchoolIds.join(', ')}`);
+const missingLive = EXPECTED_SCHOOL_IDS.filter((id) => !TEMPLATE_DEFINITIONS.some((template) => template.id === id));
+ok(missingLive.length === 0, `school specs are not registered in the live catalogue: ${missingLive.join(', ')}`);
+const removedChamps = TEMPLATE_DEFINITIONS.filter((template) => REMOVED_CHAMPS_IDS.includes(template.id));
+ok(removedChamps.length === 0, `removed Champs templates are still registered: ${removedChamps.map((t) => t.id).join(', ')}`);
+console.log(`school tarpapels: ${schoolIds.length} expected specs registered (including retained Dive banner)`);
+console.log(`removed Champs templates: ${REMOVED_CHAMPS_IDS.length} IDs absent from the catalogue`);
 
 /* Exercise the shared engine without keeping a design in the catalogue. */
 const fixture = {
@@ -142,7 +160,7 @@ const fixtureTextHits = fixtureElements.filter((element) => {
 ok(fixtureTextHits.length === 0, 'the engine fixture headline unexpectedly crosses a glue seam');
 console.log(`engine fixture: ${fixtureProject.pages[0].width}×${fixtureProject.pages[0].height}px from ${fixtureGeometry.sheets.length} sheets`);
 
-/* Validate every school tarpapel spec added to the catalogue in the future. */
+/* Validate every registered school tarpapel spec, including the retained Dive banner. */
 for (const spec of SCHOOL_TARPAPEL_TEMPLATES) {
   const geo = tarpapelGeometry(spec);
   const project = tarpapelToProject(spec);
@@ -231,10 +249,6 @@ for (const spec of SCHOOL_TARPAPEL_TEMPLATES) {
     `${spec.id}: 1 page ${page.width}×${page.height}px = ${mmW.toFixed(0)}×${mmH.toFixed(0)} mm, ` +
       `${elements.length} layers, ${bands.length} seams, ${textHits.length} text hits`
   );
-}
-
-if (SCHOOL_TARPAPEL_TEMPLATES.length === 0) {
-  console.log('school tarpapels: 0 templates registered (ready for replacement)');
 }
 
 console.log(fail === 0 ? 'ALL CHECKS PASSED' : `${fail} FAILURES`);

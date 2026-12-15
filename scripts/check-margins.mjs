@@ -125,10 +125,10 @@ for (const template of TEMPLATE_DEFINITIONS) {
       const { lines, needed, size } = m;
       // 1.05, not 1: sub-pixel rounding in the renderer is not a clipping bug.
       //
-      // Word art is exempt from the height test. Its box is a handle, not a frame: the renderer gives it
-      // `overflow: visible` and centres the glyphs on the box's middle, so a short box does not clip a
-      // tall glyph — it only means the handle is smaller than the paint. The width test below still
-      // applies, because a line wider than the box *is* broken into chunks by the wrapper.
+      // Word art is exempt from the height test. Its box is a handle, not a frame: the screen and
+      // export renderers let glyphs overflow it, so a short box does not clip a tall glyph — it only
+      // means the handle is smaller than the paint. `check:render` pins that export behavior. The
+      // width test below still applies, because a line wider than the box *is* broken into chunks.
       if (!el.isWordArt && needed > el.height * 1.05) {
         failures.push(
           `${where}: ${lines.length} line(s) at ${size}px need ${Math.round(needed)}px, box is ${el.height}px`
