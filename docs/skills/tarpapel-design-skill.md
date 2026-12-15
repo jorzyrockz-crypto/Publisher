@@ -136,6 +136,8 @@ If not, remove it.
 
 ### Text backing
 
+**Default title treatment: open-sky/open-wall WordArt.** Place hero lettering directly over a clear part of the backdrop; do not put titles in giant bordered rectangle boxes or oversized plaques. When a title's footprint must be reserved for seam checks, add a `seamGuard`: an invisible shape beneath the WordArt, with transparent fill, zero opacity, and no visible stroke. It is geometry only and must not render as a box. Use visible ribbons, pills, and cards for short kickers, subtitles, dates, and information blocks—not as large title panels. A compact visible title backing is an exception only when open-sky/open-wall lettering cannot provide adequate contrast or seam safety; keep it restrained and document the reason.
+
 Do not use muddy grey or brown translucent rectangles as generic text holders.
 
 Use one of the following:

@@ -1,0 +1,109 @@
+{
+  "packId": "school-reading-literacy-v1",
+  "title": "Reading & Literacy",
+  "name": "Reading & Literacy",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "rl-bg-library-reading-corner-wide",
+      "label": "Sunlit Library Reading Corner",
+      "layer": "backdrop",
+      "tags": ["school-reading-literacy", "reading", "literacy", "library", "reading-corner", "books", "school", "backdrop", "background", "philippines"],
+      "thumb": "thumbs/rl-bg-library-reading-corner-wide.webp",
+      "full": "full/rl-bg-library-reading-corner-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "rl-bg-storytelling-stage-wide",
+      "label": "School Storytelling Stage",
+      "layer": "backdrop",
+      "tags": ["school-reading-literacy", "reading", "literacy", "storytelling", "stage", "event", "school", "backdrop", "background", "philippines"],
+      "thumb": "thumbs/rl-bg-storytelling-stage-wide.webp",
+      "full": "full/rl-bg-storytelling-stage-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "rl-frame-books-sampaguita-border",
+      "label": "Books and Sampaguita Perimeter Frame",
+      "layer": "frame",
+      "tags": ["school-reading-literacy", "reading", "literacy", "books", "pencils", "glasses", "sampaguita", "border", "frame", "school"],
+      "fit": "page",
+      "thumb": "thumbs/rl-frame-books-sampaguita-border.webp",
+      "full": "full/rl-frame-books-sampaguita-border.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "rl-sticker-filipino-readers",
+      "label": "Filipino Students Reading Together",
+      "layer": "sticker",
+      "tags": ["school-reading-literacy", "reading", "literacy", "students", "filipino", "children", "book", "school", "sticker"],
+      "thumb": "thumbs/rl-sticker-filipino-readers.webp",
+      "full": "full/rl-sticker-filipino-readers.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rl-sticker-storytelling-teacher",
+      "label": "Teacher Reading to Elementary Students",
+      "layer": "sticker",
+      "tags": ["school-reading-literacy", "reading", "literacy", "storytelling", "teacher", "students", "elementary", "school", "sticker"],
+      "thumb": "thumbs/rl-sticker-storytelling-teacher.webp",
+      "full": "full/rl-sticker-storytelling-teacher.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rl-sticker-library-books-stack",
+      "label": "Library Book Stack with Glasses and Plant",
+      "layer": "sticker",
+      "tags": ["school-reading-literacy", "reading", "literacy", "library", "books", "bookmark", "glasses", "plant", "sticker"],
+      "thumb": "thumbs/rl-sticker-library-books-stack.webp",
+      "full": "full/rl-sticker-library-books-stack.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rl-sticker-alphabet-cards",
+      "label": "Literacy Learning Cards and Desk Bell",
+      "layer": "sticker",
+      "tags": ["school-reading-literacy", "reading", "literacy", "learning-cards", "alphabet", "pencil", "desk-bell", "school", "sticker"],
+      "thumb": "thumbs/rl-sticker-alphabet-cards.webp",
+      "full": "full/rl-sticker-alphabet-cards.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rl-sticker-reading-lamp-open-book",
+      "label": "Brass Reading Lamp and Open Book",
+      "layer": "sticker",
+      "tags": ["school-reading-literacy", "reading", "literacy", "lamp", "open-book", "paper-leaves", "gold", "sticker"],
+      "thumb": "thumbs/rl-sticker-reading-lamp-open-book.webp",
+      "full": "full/rl-sticker-reading-lamp-open-book.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rl-sticker-poetry-quill-scroll",
+      "label": "Poetry Quill, Ink Pot and Scroll",
+      "layer": "sticker",
+      "tags": ["school-reading-literacy", "reading", "literacy", "poetry", "quill", "ink", "scroll", "notebook", "sticker"],
+      "thumb": "thumbs/rl-sticker-poetry-quill-scroll.webp",
+      "full": "full/rl-sticker-poetry-quill-scroll.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rl-badge-bookworm-champion",
+      "label": "Bookworm Champion Rosette",
+      "layer": "badge",
+      "tags": ["school-reading-literacy", "reading", "literacy", "bookworm", "champion", "rosette", "laurel", "badge", "award"],
+      "thumb": "thumbs/rl-badge-bookworm-champion.webp",
+      "full": "full/rl-badge-bookworm-champion.webp",
+      "width": 895,
+      "height": 1200
+    }
+  ]
+}

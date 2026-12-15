@@ -395,10 +395,10 @@ function buildRawLines(
       const wordWidth = measureRun(word, font, letterSpacing, wordSpacing);
       const spaceWidth =
         current.length > 0 ? measureRun(' ', font, letterSpacing, wordSpacing) : 0;
-      // The line being built is the next line of the block; counting words
-      // here made the drop-cap gutter vanish after the first line, so the
-      // text ran under the cap and out of its box.
-      const limit = availableWidth(out.length + (current.length > 0 ? 1 : 0), first);
+      // `out.length` is the index of the line currently being built: it counts only
+      // completed lines. Adding one while a line already has words removes the drop-cap
+      // gutter too early and lets the second line paint under the cap and outside its box.
+      const limit = availableWidth(out.length, first);
       const nextWidth = currentWidth + spaceWidth + wordWidth;
       void baseSize;
 

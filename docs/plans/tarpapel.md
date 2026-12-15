@@ -3,7 +3,7 @@
 A historical plan for the poster path — where it was, what was broken, and the order in which it was fixed.
 Written against the code as of `fd93ba5`.
 
-**Current status:** the reusable print/tiling engine remains, but all thirteen built-in tarpapel poster templates have been retired pending replacement. References below to a live poster set describe the earlier implementation.
+**Current status:** the reusable print/tiling engine remains active. The school catalogue now registers ten refreshed poster specs plus the retained Dive Into Reading banner; the three former Champs Reading tarpapels remain retired. The rest of this plan records the earlier implementation and its audit history.
 
 ## Where it stands
 

@@ -151,21 +151,21 @@ The colour-coded cards ship as the templates that fill them: the eight genre ico
 blocks, pop-up book, audio station, puppets, return bin, local tales, storybooks) are pieces in the
 built-in Story Kit, so a teacher who renames a bin can swap the picture with art already on the shelf.
 
-## 6. Tarpapel: print engine, poster templates pending replacement
+## 6. Tarpapel: print engine and school poster templates
 
 Tarpapel printing remains available for any document page: the app tiles a poster-sized canvas into A4
 sheets and exports the sheets as a PDF. The print engine and controls are unchanged.
 
-There are currently **no built-in tarpapel poster templates**. The ten former `Tarpapel` category
-designs and three `Champs Reading` tarpapels have been removed while replacement designs are prepared.
-The old set's audit and delivery notes are archived in [`tarpapel-audit-plan.md`](tarpapel-audit-plan.md).
+The built-in catalogue has **11 Tarpapel posters**: ten refreshed school designs plus the retained
+`Dive Into Reading` banner. The three former `Champs Reading` tarpapels remain excluded. The earlier
+set's audit and delivery notes are archived in [`tarpapel-audit-plan.md`](tarpapel-audit-plan.md).
 
-The reusable spec model and builder live in `src/constants/tarpapelTemplateEngine.ts`. New designs can
-be registered through `src/constants/schoolTarpapelTemplates.ts`; each spec describes the assembled
-canvas in millimetres, its A4 tile grid, and layers in normalized coordinates. The builder opens it as
-one editable page at assembled size, and the existing printer slices it into sheets at print time.
-For replacements, follow `docs/skills/tarpapel-design-skill.md` and run `npm run check:tarpapel` and
-`npm run check:tarpapel-templates` before previewing each new catalogue ID.
+The reusable spec model and builder live in `src/constants/tarpapelTemplateEngine.ts`. Designs are
+registered through `src/constants/schoolTarpapelTemplates.ts`; each spec describes the assembled canvas
+in millimetres, its A4 tile grid, and layers in normalized coordinates. The builder opens it as one
+editable page at assembled size, and the existing printer slices it into sheets at print time. Follow
+`docs/skills/tarpapel-design-skill.md`, run `npm run check:tarpapel` and
+`npm run check:tarpapel-templates`, then preview each changed catalogue ID.
 
 ## The twelve certificates, drawn in parts
 

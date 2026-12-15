@@ -149,10 +149,15 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
   const wordSpacing = el.wordSpacing || 0;
 
   ctx.save();
-  ctx.beginPath();
-  if (el.borderRadius) ctx.roundRect(0, 0, width, height, el.borderRadius);
-  else ctx.rect(0, 0, width, height);
-  ctx.clip();
+  // WordArt's rectangle is a selection handle, not a paint mask. The DOM renderer lets its arc,
+  // rim and effects overflow the frame, so clipping here made PNG/PDF exports crop curved titles
+  // that were complete on screen. Explicit clip-to-shape paths are applied by the page renderer.
+  if (!el.isWordArt) {
+    ctx.beginPath();
+    if (el.borderRadius) ctx.roundRect(0, 0, width, height, el.borderRadius);
+    else ctx.rect(0, 0, width, height);
+    ctx.clip();
+  }
 
   if (el.highlightColor && el.highlightColor !== 'transparent') {
     ctx.fillStyle = el.highlightColor;

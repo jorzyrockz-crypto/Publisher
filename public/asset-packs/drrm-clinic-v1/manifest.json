@@ -1,0 +1,206 @@
+{
+  "packId": "drrm-clinic-v1",
+  "title": "DRRM & School Health",
+  "name": "DRRM & School Health",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "drrm-bg-school-clinic-wide",
+      "label": "Clean and Welcoming School Clinic",
+      "layer": "backdrop",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "school-health",
+        "clinic",
+        "nurse",
+        "first-aid",
+        "philippines",
+        "school",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/drrm-bg-school-clinic-wide.webp",
+      "full": "full/drrm-bg-school-clinic-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "drrm-bg-evacuation-drill-wide",
+      "label": "School Emergency Assembly Area",
+      "layer": "backdrop",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "emergency",
+        "evacuation-drill",
+        "assembly-area",
+        "safety",
+        "school",
+        "philippines",
+        "backdrop",
+        "background",
+        "landscape"
+      ],
+      "thumb": "thumbs/drrm-bg-evacuation-drill-wide.webp",
+      "full": "full/drrm-bg-evacuation-drill-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "drrm-frame-safety-shield-border",
+      "label": "Safety Shield, Medical Cross and Lifebuoy Border",
+      "layer": "frame",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "school-safety",
+        "medical-cross",
+        "lifebuoy",
+        "olive-leaves",
+        "shield",
+        "border",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/drrm-frame-safety-shield-border.webp",
+      "full": "full/drrm-frame-safety-shield-border.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "drrm-sticker-duck-cover-hold",
+      "label": "Duck, Cover and Hold Safety Drill",
+      "layer": "sticker",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "earthquake-drill",
+        "duck-cover-hold",
+        "students",
+        "school-safety",
+        "sticker"
+      ],
+      "thumb": "thumbs/drrm-sticker-duck-cover-hold.webp",
+      "full": "full/drrm-sticker-duck-cover-hold.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "drrm-sticker-emergency-gobag",
+      "label": "Emergency Go-Bag Preparedness Kit",
+      "layer": "sticker",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "emergency",
+        "go-bag",
+        "backpack",
+        "flashlight",
+        "whistle",
+        "first-aid",
+        "sticker"
+      ],
+      "thumb": "thumbs/drrm-sticker-emergency-gobag.webp",
+      "full": "full/drrm-sticker-emergency-gobag.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "drrm-sticker-first-aid-kit",
+      "label": "Open School First-Aid Kit",
+      "layer": "sticker",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "first-aid",
+        "bandages",
+        "thermometer",
+        "stethoscope",
+        "clinic",
+        "sticker"
+      ],
+      "thumb": "thumbs/drrm-sticker-first-aid-kit.webp",
+      "full": "full/drrm-sticker-first-aid-kit.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "drrm-sticker-school-nurse-checkup",
+      "label": "Filipino School Nurse Height Check",
+      "layer": "sticker",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "school-nurse",
+        "filipino",
+        "student",
+        "wellness",
+        "height-chart",
+        "sticker"
+      ],
+      "thumb": "thumbs/drrm-sticker-school-nurse-checkup.webp",
+      "full": "full/drrm-sticker-school-nurse-checkup.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "drrm-sticker-handwashing-hygiene",
+      "label": "Handwashing with Soap and Towel",
+      "layer": "sticker",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "handwashing",
+        "hygiene",
+        "soap",
+        "clean-hands",
+        "health",
+        "sticker"
+      ],
+      "thumb": "thumbs/drrm-sticker-handwashing-hygiene.webp",
+      "full": "full/drrm-sticker-handwashing-hygiene.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "drrm-sticker-fire-extinguisher-bell",
+      "label": "Fire Extinguisher, Alarm Bell and Hard Hat",
+      "layer": "sticker",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "fire-safety",
+        "fire-extinguisher",
+        "alarm-bell",
+        "hard-hat",
+        "sticker"
+      ],
+      "thumb": "thumbs/drrm-sticker-fire-extinguisher-bell.webp",
+      "full": "full/drrm-sticker-fire-extinguisher-bell.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "drrm-badge-safe-school-seal",
+      "label": "Ready and Safe School Shield",
+      "layer": "badge",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "ready-safe-school",
+        "school-safety",
+        "shield",
+        "medical-cross",
+        "schoolhouse",
+        "badge",
+        "award"
+      ],
+      "thumb": "thumbs/drrm-badge-safe-school-seal.webp",
+      "full": "full/drrm-badge-safe-school-seal.webp",
+      "width": 895,
+      "height": 1200
+    }
+  ]
+}

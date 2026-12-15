@@ -1,0 +1,127 @@
+{
+  "packId": "reading-corner-v2",
+  "name": "Champs Reading Corner — Story, Space & Printables",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "rc-sticker-filipino-storybook-stack",
+      "label": "Filipino Storybook Stack",
+      "layer": "sticker",
+      "tags": ["reading-corner", "champs-reading", "literacy", "nrp", "filipino", "storybook", "books", "sampaguita"],
+      "thumb": "thumbs/rc-sticker-filipino-storybook-stack.webp",
+      "full": "full/rc-sticker-filipino-storybook-stack.webp",
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "id": "rc-sticker-lantern-reading-arch",
+      "label": "Lantern Reading Arch",
+      "layer": "sticker",
+      "tags": ["reading-corner", "champs-reading", "literacy", "nrp", "parol", "frame", "reading-nook", "books"],
+      "thumb": "thumbs/rc-sticker-lantern-reading-arch.webp",
+      "full": "full/rc-sticker-lantern-reading-arch.webp",
+      "width": 1024,
+      "height": 768
+    },
+    {
+      "id": "rc-bg-cosmic-library-wide",
+      "label": "Cosmic Library Panorama",
+      "layer": "backdrop",
+      "tags": ["reading-corner", "champs-reading", "literacy", "nrp", "space", "library", "landscape", "wide"],
+      "thumb": "thumbs/rc-bg-cosmic-library-wide.webp",
+      "full": "full/rc-bg-cosmic-library-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "rc-sticker-astronaut-kid-reader",
+      "label": "Astronaut Kid Reader",
+      "layer": "sticker",
+      "tags": ["reading-corner", "champs-reading", "literacy", "nrp", "space", "astronaut", "student", "reader"],
+      "thumb": "thumbs/rc-sticker-astronaut-kid-reader.webp",
+      "full": "full/rc-sticker-astronaut-kid-reader.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rc-sticker-rocket-bookshelf",
+      "label": "Rocket Bookshelf",
+      "layer": "sticker",
+      "tags": ["reading-corner", "champs-reading", "literacy", "nrp", "space", "bookshelf", "books", "classroom"],
+      "thumb": "thumbs/rc-sticker-rocket-bookshelf.webp",
+      "full": "full/rc-sticker-rocket-bookshelf.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rc-icon-clean-hands-book",
+      "label": "Clean Hands Protect Books",
+      "layer": "sticker",
+      "tags": ["reading-corner", "champs-reading", "literacy", "nrp", "hygiene", "book-care", "routine"],
+      "thumb": "thumbs/rc-icon-clean-hands-book.webp",
+      "full": "full/rc-icon-clean-hands-book.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rc-icon-quiet-reading",
+      "label": "Quiet Reading",
+      "layer": "sticker",
+      "tags": ["reading-corner", "champs-reading", "literacy", "nrp", "quiet", "reading-rules", "routine"],
+      "thumb": "thumbs/rc-icon-quiet-reading.webp",
+      "full": "full/rc-icon-quiet-reading.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rc-icon-bookmark-care",
+      "label": "Bookmark & Page Care",
+      "layer": "sticker",
+      "tags": ["reading-corner", "champs-reading", "literacy", "nrp", "bookmark", "book-care", "routine"],
+      "thumb": "thumbs/rc-icon-bookmark-care.webp",
+      "full": "full/rc-icon-bookmark-care.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rc-icon-return-shelf",
+      "label": "Return Books to the Shelf",
+      "layer": "sticker",
+      "tags": ["reading-corner", "champs-reading", "literacy", "nrp", "shelf", "book-care", "routine"],
+      "thumb": "thumbs/rc-icon-return-shelf.webp",
+      "full": "full/rc-icon-return-shelf.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rc-sticker-reading-trail-milestone",
+      "label": "Reading Trail Milestone",
+      "layer": "sticker",
+      "tags": ["reading-corner", "champs-reading", "literacy", "nrp", "reading-tracker", "milestone", "achievement"],
+      "thumb": "thumbs/rc-sticker-reading-trail-milestone.webp",
+      "full": "full/rc-sticker-reading-trail-milestone.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rc-sticker-clock-open-book",
+      "label": "Reading Time Clock & Open Book",
+      "layer": "sticker",
+      "tags": ["reading-corner", "champs-reading", "literacy", "nrp", "time", "routine", "book"],
+      "thumb": "thumbs/rc-sticker-clock-open-book.webp",
+      "full": "full/rc-sticker-clock-open-book.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "rc-badge-batang-mambabasa-seal",
+      "label": "Batang Mambabasa Reading Champion Seal",
+      "layer": "badge",
+      "tags": ["reading-corner", "champs-reading", "literacy", "nrp", "badge", "filipino", "reader", "award"],
+      "thumb": "thumbs/rc-badge-batang-mambabasa-seal.webp",
+      "full": "full/rc-badge-batang-mambabasa-seal.webp",
+      "width": 1024,
+      "height": 1024
+    }
+  ]
+}

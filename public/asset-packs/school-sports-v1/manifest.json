@@ -1,0 +1,215 @@
+{
+  "packId": "school-sports-v1",
+  "title": "Sports & Intramurals",
+  "name": "Sports & Intramurals",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "sp-sports-bg-gymnasium-wide",
+      "label": "Covered-Court Gymnasium Backdrop",
+      "layer": "backdrop",
+      "tags": [
+        "school-sports",
+        "sports",
+        "intramurals",
+        "palaro",
+        "gymnasium",
+        "covered-court",
+        "basketball",
+        "school",
+        "backdrop",
+        "background",
+        "event",
+        "Philippines"
+      ],
+      "thumb": "thumbs/sp-sports-bg-gymnasium-wide.webp",
+      "full": "full/sp-sports-bg-gymnasium-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "sp-sports-bg-track-oval-wide",
+      "label": "Athletic Oval & Track Backdrop",
+      "layer": "backdrop",
+      "tags": [
+        "school-sports",
+        "sports",
+        "intramurals",
+        "palaro",
+        "athletics",
+        "track",
+        "oval",
+        "relay",
+        "school",
+        "backdrop",
+        "background",
+        "Philippines"
+      ],
+      "thumb": "thumbs/sp-sports-bg-track-oval-wide.webp",
+      "full": "full/sp-sports-bg-track-oval-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "sp-sports-frame-pennants-border",
+      "label": "Intramural Pennants Frame",
+      "layer": "frame",
+      "tags": [
+        "school-sports",
+        "sports",
+        "intramurals",
+        "palaro",
+        "pennants",
+        "whistle",
+        "laurel",
+        "border",
+        "frame",
+        "school",
+        "Philippines"
+      ],
+      "thumb": "thumbs/sp-sports-frame-pennants-border.webp",
+      "full": "full/sp-sports-frame-pennants-border.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "sp-sports-sticker-basketball-hoop",
+      "label": "Basketball Hoop & Court Shoes",
+      "layer": "sticker",
+      "tags": [
+        "school-sports",
+        "sports",
+        "basketball",
+        "hoop",
+        "ball",
+        "sneakers",
+        "court",
+        "sticker",
+        "school"
+      ],
+      "thumb": "thumbs/sp-sports-sticker-basketball-hoop.webp",
+      "full": "full/sp-sports-sticker-basketball-hoop.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "sp-sports-sticker-volleyball-net",
+      "label": "Volleyball Net & Ball",
+      "layer": "sticker",
+      "tags": [
+        "school-sports",
+        "sports",
+        "volleyball",
+        "net",
+        "ball",
+        "intramurals",
+        "sticker",
+        "school"
+      ],
+      "thumb": "thumbs/sp-sports-sticker-volleyball-net.webp",
+      "full": "full/sp-sports-sticker-volleyball-net.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "sp-sports-sticker-badminton-shuttle",
+      "label": "Badminton Rackets & Shuttlecock",
+      "layer": "sticker",
+      "tags": [
+        "school-sports",
+        "sports",
+        "badminton",
+        "racket",
+        "shuttlecock",
+        "intramurals",
+        "sticker",
+        "school"
+      ],
+      "thumb": "thumbs/sp-sports-sticker-badminton-shuttle.webp",
+      "full": "full/sp-sports-sticker-badminton-shuttle.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "sp-sports-sticker-arnis-sticks",
+      "label": "Arnis Rattan Sticks",
+      "layer": "sticker",
+      "tags": [
+        "school-sports",
+        "sports",
+        "arnis",
+        "rattan",
+        "martial-arts",
+        "Filipino",
+        "palaro",
+        "sticker",
+        "school"
+      ],
+      "thumb": "thumbs/sp-sports-sticker-arnis-sticks.webp",
+      "full": "full/sp-sports-sticker-arnis-sticks.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "sp-sports-sticker-chess-board",
+      "label": "Tournament Chess Board",
+      "layer": "sticker",
+      "tags": [
+        "school-sports",
+        "sports",
+        "chess",
+        "board-game",
+        "tournament",
+        "strategy",
+        "intramurals",
+        "sticker",
+        "school"
+      ],
+      "thumb": "thumbs/sp-sports-sticker-chess-board.webp",
+      "full": "full/sp-sports-sticker-chess-board.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "sp-sports-sticker-track-runners",
+      "label": "Relay Runners",
+      "layer": "sticker",
+      "tags": [
+        "school-sports",
+        "sports",
+        "athletics",
+        "track",
+        "relay",
+        "students",
+        "palaro",
+        "sticker",
+        "school"
+      ],
+      "thumb": "thumbs/sp-sports-sticker-track-runners.webp",
+      "full": "full/sp-sports-sticker-track-runners.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "sp-sports-badge-palaro-champion",
+      "label": "Palaro Champion Rosette",
+      "layer": "badge",
+      "tags": [
+        "school-sports",
+        "sports",
+        "palaro",
+        "champion",
+        "rosette",
+        "torch",
+        "laurel",
+        "badge",
+        "award",
+        "school"
+      ],
+      "thumb": "thumbs/sp-sports-badge-palaro-champion.webp",
+      "full": "full/sp-sports-badge-palaro-champion.webp",
+      "width": 895,
+      "height": 1200
+    }
+  ]
+}

@@ -346,7 +346,7 @@ repo does not depend on, so it is not committed; `check:home` covers everything 
 
 **Status:** shipped. `npm run check:home` holds it.
 
-**Current catalogue:** 92 templates across 120 pages. The ten school-specific tarpapels and three Champs Reading tarpapels have been removed pending replacement; the empty Tarpapel Posters filter is hidden.
+**Current catalogue:** 109 templates across 143 pages. Ten refreshed school tarpapels plus the retained Dive Into Reading banner are registered; the three former Champs Reading tarpapels remain excluded. Four A4 school cover and narrative-report templates and two four-page Narrative Reports are also registered, and the Tarpapel Posters filter is active.
 
 At the time of this audit, Home printed thirteen cards and then "Browse all 99". The gallery order is Home's front page, so whatever leads the catalogue is the first thing a teacher is shown. Before this audit the order happened
 to be written as a corporate trifold brochure, a tech summit flyer, an executive business card, a bistro menu, a
@@ -378,13 +378,13 @@ is*, not by how good the artwork is — the artwork was never the problem.
 |---|---|
 | Presentations, brochures, menus, resumes, business cards, web & branding | 19 |
 
-At the time of that audit, nothing was deleted. The current cleanup has since retired the thirteen tarpapel templates; no replacements are registered yet.
+At the time of that audit, nothing was deleted. A later cleanup temporarily retired the thirteen tarpapel templates; this follow-up restored ten refreshed school designs and retained Dive Into Reading, while the three Champs Reading tarpapels remain retired.
 
 ### What changed
 
 1. **The catalogue's assembly order** (`TEMPLATE_DEFINITIONS`). The themed spreads now lead — certificates, programs, reading corner, posters, GAD — and the thirty-two designs written inline in `templates.ts` follow
    them. The theme-linked starters stay last as one block.
-2. **The filter bar** (`TEMPLATE_GROUPS`). Seventeen groups remain, ordered school work first; the empty Tarpapel Posters chip is hidden until replacements arrive.
+2. **The filter bar** (`TEMPLATE_GROUPS`). Eighteen groups are ordered school work first; Tarpapel Posters is visible again with the refreshed designs.
 3. **Home's thirteen cards** (`featuredTemplates`). The catalogue's head is twenty-three certificates; printed
    straight through, the first screen is a wall of them. The taste is now spread two-per-category, so every kind of
    school work is on the first screen and the rest is one press away.
@@ -402,4 +402,5 @@ derived the match silently failed and "Presentations" returned all fifty landsca
 ### What is not measured
 
 There is no browser here. The order, the counts, the chips and the spread are asserted in `check:home`; whether a
-teacher recognises the generic Tarpapel print shortcut as the right tool is a judgement to make with eyes on it; built-in poster templates are pending replacement.
+teacher finds the refreshed poster designs useful and readable is a visual judgement to make with eyes on the
+render.

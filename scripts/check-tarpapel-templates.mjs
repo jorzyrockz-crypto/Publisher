@@ -21,10 +21,9 @@
  *
  * ## Migration queue
  *
- * Every registered tarpapel must pass these rules. The current catalogue has no built-in tarpapel
- * posters; when replacements are registered, findings should be repaired in the design, not parked
- * as warnings. If a migration ever needs to land incrementally, an id added to PENDING_MIGRATION turns
- * its findings into warnings, so adding one requires a dated reason.
+ * Every registered tarpapel must pass these rules. Findings should be repaired in the design, not
+ * parked as warnings. If a migration ever needs to land incrementally, an id added to
+ * PENDING_MIGRATION turns its findings into warnings, so adding one requires a dated reason.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -44,11 +43,8 @@ const verbose = process.argv.includes('--verbose');
  */
 const PENDING_MIGRATION = new Set([
   /*
-   * Empty on purpose, and meant to stay that way.
-   *
-   * No school-specific poster templates are currently registered; the set remains empty until a
-   * replacement is added. Every new template must pass these rules rather than being parked as a
-   * warning. An id added here turns its findings into warnings, so adding one requires a dated reason.
+   * Empty on purpose: all registered school tarpapel specs must pass every rule. Do not use this set
+   * to waive findings for a new or refreshed design.
    */
 ]);
 
@@ -232,6 +228,15 @@ const containsCentre = (inner, outer) => {
   return cx >= outer.x && cx <= outer.x + outer.width && cy >= outer.y && cy <= outer.y + outer.height;
 };
 
+/* Transparent seam guards reserve geometry, but they are not visible cards or text backing. */
+const isSeamGuard = (el) =>
+  el.type === 'shape' &&
+  el.opacity === 0 &&
+  String(el.fillColor ?? '').toLowerCase() === 'transparent' &&
+  /guard/i.test(String(el.name ?? el.id ?? ''));
+const isVisibleShape = (el) =>
+  el.type === 'shape' && (el.opacity ?? 1) > 0 && String(el.fillColor ?? '').toLowerCase() !== 'transparent';
+
 const hexToHsl = (hex) => {
   const clean = String(hex).replace('#', '');
   if (clean.length !== 6) return { s: 0, l: 0.5 };
@@ -355,7 +360,7 @@ const checkTemplate = (tpl) => {
 
   /* 3 — every text box sits inside its card with padding. A card is the topmost shape under the
    * text's centre that is not the page background. */
-  const shapes = els.filter((el) => el.type === 'shape' && !covers(el, page));
+  const shapes = els.filter((el) => isVisibleShape(el) && !covers(el, page));
   for (const el of els.filter((e) => e.type === 'text')) {
     const card = shapes
       .filter((s) => containsCentre(el, s) && (s.zIndex ?? 0) < (el.zIndex ?? 0))
@@ -526,14 +531,12 @@ const checkTemplate = (tpl) => {
         right = Math.max(right, centre + painted / 2);
       }
       /*
-       * The block is measured to its *card* when it has one.
-       *
-       * v2 sizes "the centered hero title block" at 55–70 % of the width, and a title on a signboard is
-       * exactly that block: the board is what the eye reads as one object, and it is what the flanking
-       * art is arranged around. Measuring the glyphs alone would fail a correct poster whose letters sit
-       * inside a 60 % board with air at each end — which is the composition the archetype asks for.
+       * Measure the title's declared composition area when it has one. A visible signboard is the
+       * block the eye reads; for open-sky/open-wall WordArt, an invisible `*-guard` is the equivalent
+       * geometry marker. Guards count here as layout extent only — they are excluded from clipping,
+       * contrast, overlay and visible-card checks below.
        */
-      const board = shapes
+      const board = [...shapes, ...els.filter(isSeamGuard)]
         .filter((shape) => containsCentre(titleLines[0], shape) && (shape.zIndex ?? 0) < (titleLines[0].zIndex ?? 0))
         .sort((a, b) => b.width * b.height - a.width * a.height)[0];
       if (board) {
@@ -589,15 +592,26 @@ const checkTemplate = (tpl) => {
       .sort((a, b) => (b.zIndex ?? 0) - (a.zIndex ?? 0))[0];
     const surface = card?.fillColor ?? page.backgroundColor ?? tpl.project.backgroundColor;
     if (typeof surface !== 'string' || !surface.startsWith('#')) continue;
-    if (typeof el.color !== 'string' || !el.color.startsWith('#')) continue;
     /* A card at partial opacity is not a surface you can trust — skip it rather than guess. */
     if (card && (card.opacity ?? 1) < 0.9) continue;
-    const ratio = contrastRatio(el.color, surface);
+    const paint = el.isWordArt ? wordArtSpec(el.wordArtStyle) : undefined;
+    const inkColors = el.isWordArt
+      ? [
+          ...(paint?.stops ?? []).map((stop) => stop.color),
+          paint?.stroke?.color,
+          paint?.outline?.color,
+        ].filter((color) => typeof color === 'string' && color.startsWith('#'))
+      : typeof el.color === 'string' && el.color.startsWith('#')
+        ? [el.color]
+        : [];
+    if (!inkColors.length) continue;
+    /* A WordArt style paints its gradient and rim, not the model's placeholder `color` field. */
+    const ratio = Math.max(...inkColors.map((color) => contrastRatio(color, surface)));
     const floor = large ? 3 : 4.5;
     if (ratio < floor) {
       fail(
         'contrast',
-        `"${el.name || el.id}" is ${el.color} on ${surface} (${card ? `card "${card.name || card.id}"` : 'the page'}) — ${ratio.toFixed(1)}:1, under the ${floor}:1 WCAG floor for ${large ? 'large' : 'body'} type`
+        `"${el.name || el.id}" has no WordArt/text paint with ${floor}:1 contrast on ${surface} (${card ? `card "${card.name || card.id}"` : 'the page'}); its effective ink colors are ${inkColors.join(', ')}`
       );
     }
   }
@@ -636,7 +650,7 @@ const checkTemplate = (tpl) => {
   }
 
   /* 6 — no muddy plate behind a title. */
-  for (const el of els.filter((e) => e.type === 'shape' && !covers(e, page))) {
+  for (const el of els.filter((e) => isVisibleShape(e) && !covers(e, page))) {
     const opacity = el.opacity ?? 1;
     if (opacity < MUDDY_MIN_OPACITY || opacity > MUDDY_MAX_OPACITY) continue;
     const fill = el.fillColor;
@@ -657,7 +671,7 @@ const checkTemplate = (tpl) => {
   /* 7 — a 3×2 banner has a footer you can read from the back of the hall. */
   if (landscape) {
     const footerBar = els
-      .filter((el) => el.type === 'shape' && !covers(el, page) && el.width >= W * 0.9 && el.y + el.height >= H * 0.97)
+      .filter((el) => isVisibleShape(el) && !covers(el, page) && el.width >= W * 0.9 && el.y + el.height >= H * 0.97)
       .sort((a, b) => b.height - a.height)[0];
     if (!footerBar) {
       fail('footer', 'a 3×2 banner has no full-width footer bar along the bottom edge');

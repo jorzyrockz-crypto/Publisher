@@ -167,7 +167,7 @@ const whiteBox = ({ data: d, width: W, height: H }) => {
 const packs = readdirSync(ROOT, { withFileTypes: true }).filter((entry) => entry.isDirectory());
 const rows = [];
 /** Every shipped bitmap's own shape, for boxes that must match their art (see `artFit`). */
-const TARPAPEL_PACKS = new Set(['school-programs-v1', 'storybook-reading-v1', 'champs-christmas-v1', 'champs-cultural-v1', 'champs-underwater-v1']);
+const TARPAPEL_PACKS = new Set(['school-programs-v1', 'storybook-reading-v1', 'champs-christmas-v1', 'champs-cultural-v1', 'champs-underwater-v1', 'reading-corner-v2']);
 const aspects = {};
 for (const pack of packs) {
   const dir = join(ROOT, pack.name, 'full');

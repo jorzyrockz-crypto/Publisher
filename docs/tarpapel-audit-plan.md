@@ -1,7 +1,7 @@
 # Tarpapel Posters — audit and plan
 
-**Status:** Historical. The ten school-specific posters documented below and the three former Champs Reading tarpapels have all been removed from the live catalogue pending replacement.
-**Scope:** Audit and delivery record for the retired designs; none of the sections below describe the current catalogue.
+**Status:** Historical. The earlier ten school-specific designs were retired during cleanup; the live catalogue now has ten refreshed school specs plus the retained Dive Into Reading banner. The three former Champs Reading tarpapels remain excluded.
+**Scope:** Audit and delivery record for the earlier designs. For the live catalogue, see `src/constants/schoolTarpapelTemplates.ts` and `docs/skills/tarpapel-design-skill.md`.
 
 ---
 

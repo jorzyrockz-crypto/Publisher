@@ -27,7 +27,7 @@ export const groupLabel = ({ label, categories: [first] }: TemplateGroup) => lab
  *
  *   · **Asked for by a date, every term, at every level** — certificates (a card per quarter, per section),
  *     recognition and graduation programs, reading-corner signage, and the posters and flyers that go up around
- *     campus. Built-in tarpapel posters are temporarily absent while their replacement designs are prepared.
+ *     campus. The Tarpapel Posters group now holds ten refreshed school designs plus the retained Dive Into Reading banner.
  *   · Then **also every term, but on a calendar rather than a deadline** — the term report, newsletters to
  *     parents, collages and photo recaps, cards and invitations, calendars, social posts.
  *

@@ -31,5 +31,11 @@ dist-ssr
 .pack-src-eco
 .pack-dist
 
-# Scratch render previews (npm run pack renders stay out of the repo)
+# Scratch render previews stay out of the repo
 /story-*.png
+/.tarpapel-review/
+
+# Local asset-generation and review workspaces (ship only final exports under public/asset-packs)
+/.campus-paper-review/
+/.school-reading-literacy-v1-work/
+/.school-valentines-v1-work/

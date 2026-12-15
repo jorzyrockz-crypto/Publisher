@@ -2,7 +2,8 @@
  * Structural audit of the real template projects, not gallery thumbnails.
  * Run with npm run check:templates.
  */
-import { existsSync } from 'node:fs';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'vite';
 
 const server = await createServer({
@@ -14,6 +15,8 @@ try {
   const { TEMPLATE_DEFINITIONS, TEMPLATES, THEME_STARTER_TEMPLATE_IDS } = await server.ssrLoadModule(
     '/src/constants/templates.ts'
   );
+  const { TEMPLATE_GROUPS } = await server.ssrLoadModule('/src/components/home/homeCatalog.ts');
+  const { BUILTIN_PACKS, parseManifest } = await server.ssrLoadModule('/src/utils/assetStore.ts');
   const THEME_STARTER_IDS = new Set(THEME_STARTER_TEMPLATE_IDS);
   const byId = new Map(TEMPLATES.map((template) => [template.id, template]));
   const failures = [];
@@ -23,6 +26,284 @@ try {
   const neon = new Set(['#00ff00', '#00ffff', '#ff00ff']);
   const validNumber = (value) => Number.isFinite(value);
   const check = (condition, message) => { if (!condition) failures.push(message); };
+  const requiredCoverNarrative = new Map([
+    ['cover-deped-portfolio', 'Cover Document'],
+    ['cover-program-documentation', 'Cover Document'],
+    ['cover-folder-teacher-rpms', 'Cover Document'],
+    ['cover-folder-class-advisory', 'Cover Document'],
+    ['cover-sip-aip-plan', 'Cover Document'],
+    ['cover-action-research', 'Cover Document'],
+    ['cover-lac-inset-training', 'Cover Document'],
+    ['cover-brigada-eskwela', 'Cover Document'],
+    ['cover-smea-quarterly', 'Cover Document'],
+    ['cover-drrm-contingency', 'Cover Document'],
+    ['cover-reading-phil-iri', 'Cover Document'],
+    ['cover-gad-advocacy', 'Cover Document'],
+    ['cover-child-protection-guidance', 'Cover Document'],
+    ['cover-student-org-selg', 'Cover Document'],
+    ['narrative-activity-report', 'Narrative Report'],
+    ['narrative-reading-intervention', 'Narrative Report'],
+    ['narrative-buwan-ng-wika-4p', 'Narrative Report'],
+    ['narrative-nutrition-month-4p', 'Narrative Report'],
+  ]);
+  for (const [id, category] of requiredCoverNarrative) {
+    const template = byId.get(id);
+    check(!!template, `${id}: required school cover/report template is not registered`);
+    if (template) check(template.category === category, `${id}: expected category "${category}", got "${template.category}"`);
+  }
+  for (const [id, expectedName] of [
+    ['cover-folder-teacher-rpms', 'Teacher Portfolio Folder Cover'],
+    ['cover-folder-class-advisory', 'Class Records Folder Cover'],
+    ['cover-sip-aip-plan', 'School Improvement Plan (E-SIP & AIP) Cover'],
+    ['cover-action-research', 'Action Research & Innovation Cover'],
+    ['cover-lac-inset-training', 'SLAC & INSET Training Portfolio Cover'],
+    ['cover-brigada-eskwela', 'Brigada Eskwela Report Cover'],
+    ['cover-smea-quarterly', 'SMEA Quarterly Review Cover'],
+    ['cover-drrm-contingency', 'School DRRM & Contingency Plan Cover'],
+    ['cover-reading-phil-iri', 'Phil-IRI & Literacy Portfolio Cover'],
+    ['cover-gad-advocacy', 'GAD Plan & Budget Binder Cover'],
+    ['cover-child-protection-guidance', 'Child Protection & Guidance Cover'],
+    ['cover-student-org-selg', 'SELG / SSLG Student Leadership Cover'],
+  ]) {
+    const template = byId.get(id);
+    check(TEMPLATE_DEFINITIONS.filter((candidate) => candidate.id === id).length === 1, `${id}: expected exactly one catalogue definition`);
+    if (!template) continue;
+    check(template.name === expectedName, `${id}: expected gallery name "${expectedName}", got "${template.name}"`);
+    check(template.project.pageSizeName === 'a4', `${id}: expected A4 page-size metadata`);
+    check(template.project.pages.length === 1, `${id}: expected one folder-cover page, got ${template.project.pages.length}`);
+  }
+  for (const id of ['narrative-buwan-ng-wika-4p', 'narrative-nutrition-month-4p']) {
+    const template = byId.get(id);
+    if (template) check(template.project.pages.length === 4, `${id}: expected exactly 4 report pages, got ${template.project.pages.length}`);
+  }
+
+  const requiredCampusPapers = new Map([
+    ['campus-paper-english-4p', 'Newsletter'],
+    ['campus-paper-filipino-4p', 'Newsletter'],
+    ['campus-paper-editorial-broadsheet-4p', 'Newsletter'],
+  ]);
+  for (const [id, category] of requiredCampusPapers) {
+    const template = byId.get(id);
+    const registrations = TEMPLATE_DEFINITIONS.filter((candidate) => candidate.id === id).length;
+    check(registrations === 1, `${id}: expected exactly one catalogue definition, found ${registrations}`);
+    check(!!template, `${id}: required campus-paper template is not registered`);
+    if (!template) continue;
+    check(template.category === category, `${id}: expected category "${category}", got "${template.category}"`);
+    check(template.project.pages.length === 4, `${id}: expected exactly 4 pages, got ${template.project.pages.length}`);
+    check(template.project.pageSizeName === 'a4', `${id}: expected A4 page-size metadata`);
+    if (id === 'campus-paper-english-4p') {
+      check(template.name.includes('The Torchbearer'), `${id}: gallery name must identify The Torchbearer`);
+    } else if (id === 'campus-paper-filipino-4p') {
+      check(template.name.includes('Ang Tanglaw'), `${id}: gallery name must identify Ang Tanglaw`);
+    } else {
+      check(template.name.includes('Editorial Broadsheet'), `${id}: gallery name must identify the Editorial Broadsheet`);
+      check(template.project.name.includes('The Clarion'), `${id}: project name must identify The Clarion`);
+    }
+  }
+  const clarion = byId.get('campus-paper-editorial-broadsheet-4p');
+  if (clarion) {
+    const elements = clarion.project.pages.flatMap((page) => page.elements);
+    const shapes = elements.filter((element) => element.type === 'shape');
+    const editorialImages = elements.filter((element) => element.type === 'image');
+    const expectedEditorialImages = [
+      './asset-packs/storybook-reading-v1/full/bg-treehouse-library-wide.webp',
+      './asset-packs/champs-cultural-v1/full/bg-capiz-veranda-wide.webp',
+      './asset-packs/school-programs-v1/full/sp-backdrop-nutrition-month-school-garden-v1.webp',
+    ];
+    check(
+      shapes.length > 0 && shapes.every((element) => element.shapeType === 'rectangle' && Math.min(element.width, element.height) <= 2),
+      'campus-paper-editorial-broadsheet-4p: its shapes must remain hairline rectangular rules, never rounded cards or banners',
+    );
+    check(
+      !elements.some((element) => element.type === 'accent' || element.type === 'sticker'),
+      'campus-paper-editorial-broadsheet-4p: no added accents or stickers',
+    );
+    check(
+      JSON.stringify(editorialImages.map((element) => element.src).sort()) === JSON.stringify([...expectedEditorialImages].sort()),
+      'campus-paper-editorial-broadsheet-4p: expected exactly the three verified built-in photo paths',
+    );
+    check(
+      editorialImages.length === 3 && editorialImages.every((element) => element.aspectRatioLocked === true && element.locked === true),
+      'campus-paper-editorial-broadsheet-4p: all three photos must stay locked to their source proportions',
+    );
+    check(
+      elements.some((element) => element.type === 'text' && element.columns === 3) &&
+        elements.some((element) => element.type === 'text' && element.columns === 2),
+      'campus-paper-editorial-broadsheet-4p: broadsheet keeps its three- and two-column text flow',
+    );
+  }
+  check(
+    TEMPLATE_GROUPS.some((group) => group.categories.includes('Newsletter')),
+    'Newsletter templates must remain exposed through a Home gallery filter',
+  );
+  check(
+    TEMPLATE_GROUPS.some((group) => group.categories.includes('Champs Reading')),
+    'Champs Reading templates must remain exposed through the Reading Corner Home filter',
+  );
+
+  const readingCornerTemplates = [
+    ['champs-reading-rules-a4', 'a4'],
+    ['champs-reading-100-books-tracker', 'a4'],
+    ['champs-reading-station-guide', 'a4'],
+    ['champs-reading-shelf-labels-6up', 'a4'],
+    ['champs-reading-book-of-the-week', 'a4'],
+    ['champs-reading-bookmarks-4up', 'a4'],
+    ['champs-reading-champion-certificate', 'a4-landscape'],
+  ];
+  for (const [id, pageSize] of readingCornerTemplates) {
+    const template = byId.get(id);
+    const registrations = TEMPLATE_DEFINITIONS.filter((candidate) => candidate.id === id).length;
+    check(registrations === 1, `${id}: expected exactly one Champs Reading definition, found ${registrations}`);
+    check(!!template, `${id}: required Reading Corner printable is not registered`);
+    if (!template) continue;
+    check(template.category === 'Champs Reading', `${id}: expected category "Champs Reading", got "${template.category}"`);
+    check(template.project.pageSizeName === pageSize, `${id}: expected ${pageSize} paper metadata`);
+    check(template.project.pages.length === 1, `${id}: expected one printable page, got ${template.project.pages.length}`);
+  }
+
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'reading-corner-v2' && pack.baseUrl === './asset-packs/reading-corner-v2/'),
+    'reading-corner-v2 must be registered as a built-in asset pack',
+  );
+
+  const campusAssets = [
+    { id: 'cp-editorial-cartoon-media-literacy', label: 'Campus Paper Media Literacy Editorial Cartoon', layer: 'sticker', width: 1199, height: 1312, tags: ['journalism', 'school-paper', 'editorial'], alpha: true },
+    { id: 'cp-photo-student-journalists', label: 'Campus Paper Student Journalists on Assignment', layer: 'backdrop', width: 1600, height: 900, tags: ['journalism', 'school-paper', 'editorial'] },
+    { id: 'cp-photo-robotics-flood-buoy', label: 'Student Inventors Test a Flood-Warning Buoy', layer: 'backdrop', width: 1600, height: 900, tags: ['journalism', 'school-paper', 'science'] },
+    { id: 'cp-photo-district-basketball', label: 'District High School Basketball Championship', layer: 'backdrop', width: 1200, height: 900, tags: ['journalism', 'school-paper', 'sports'] },
+    { id: 'cp-sticker-press-badge', label: 'Campus Press Pass Badge', layer: 'badge', width: 1024, height: 1536, tags: ['journalism', 'school-paper', 'editorial'], alpha: true },
+    { id: 'cp-sticker-editorial-pen', label: 'Editorial Fountain Pen and Newsprint Scroll', layer: 'sticker', width: 1254, height: 1254, tags: ['journalism', 'school-paper', 'editorial'], alpha: true },
+  ];
+  const schoolPack = JSON.parse(readFileSync('public/asset-packs/school-programs-v1/manifest.json', 'utf8'));
+  const storybookPack = JSON.parse(readFileSync('public/asset-packs/storybook-reading-v1/manifest.json', 'utf8'));
+  const readingCornerPack = JSON.parse(readFileSync('public/asset-packs/reading-corner-v2/manifest.json', 'utf8'));
+  const parsedReadingCornerPack = parseManifest(readingCornerPack);
+  check(parsedReadingCornerPack.packId === 'reading-corner-v2', 'Reading Corner v2 manifest passes runtime parsing');
+  check(readingCornerPack.packId === 'reading-corner-v2', 'Reading Corner v2 manifest has the expected pack id');
+  check(readingCornerPack.assets.length === 12, `Reading Corner v2 manifest has ${readingCornerPack.assets.length} assets, expected 12`);
+  const readingCornerAssets = [
+    { id: 'rc-sticker-filipino-storybook-stack', label: 'Filipino Storybook Stack', layer: 'sticker', width: 1024, height: 768, alpha: true },
+    { id: 'rc-sticker-lantern-reading-arch', label: 'Lantern Reading Arch', layer: 'sticker', width: 1024, height: 768, alpha: true },
+    { id: 'rc-bg-cosmic-library-wide', label: 'Cosmic Library Panorama', layer: 'backdrop', width: 1400, height: 788, alpha: false },
+    { id: 'rc-sticker-astronaut-kid-reader', label: 'Astronaut Kid Reader', layer: 'sticker', width: 1024, height: 1024, alpha: true },
+    { id: 'rc-sticker-rocket-bookshelf', label: 'Rocket Bookshelf', layer: 'sticker', width: 1024, height: 1024, alpha: true },
+    { id: 'rc-icon-clean-hands-book', label: 'Clean Hands Protect Books', layer: 'sticker', width: 1024, height: 1024, alpha: true },
+    { id: 'rc-icon-quiet-reading', label: 'Quiet Reading', layer: 'sticker', width: 1024, height: 1024, alpha: true },
+    { id: 'rc-icon-bookmark-care', label: 'Bookmark & Page Care', layer: 'sticker', width: 1024, height: 1024, alpha: true },
+    { id: 'rc-icon-return-shelf', label: 'Return Books to the Shelf', layer: 'sticker', width: 1024, height: 1024, alpha: true },
+    { id: 'rc-sticker-reading-trail-milestone', label: 'Reading Trail Milestone', layer: 'sticker', width: 1024, height: 1024, alpha: true },
+    { id: 'rc-sticker-clock-open-book', label: 'Reading Time Clock & Open Book', layer: 'sticker', width: 1024, height: 1024, alpha: true },
+    { id: 'rc-badge-batang-mambabasa-seal', label: 'Batang Mambabasa Reading Champion Seal', layer: 'badge', width: 1024, height: 1024, alpha: true },
+  ];
+  const readingCornerById = new Map(readingCornerPack.assets.map((asset) => [asset.id, asset]));
+  const readingCornerSharedTags = ['reading-corner', 'champs-reading', 'literacy', 'nrp'];
+  const alphaStats = async (image) => {
+    const canvas = createCanvas(image.width, image.height);
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    let transparent = 0;
+    let opaque = 0;
+    for (let i = 3; i < pixels.length; i += 4) {
+      if (pixels[i] === 0) transparent += 1;
+      if (pixels[i] === 255) opaque += 1;
+    }
+    const total = image.width * image.height;
+    return { transparent: transparent / total, opaque: opaque / total, corners: [[0, 0], [image.width - 1, 0], [0, image.height - 1], [image.width - 1, image.height - 1]].map(([x, y]) => pixels[(y * image.width + x) * 4 + 3]) };
+  };
+  for (const expected of readingCornerAssets) {
+    const asset = readingCornerById.get(expected.id);
+    check(!!asset, `${expected.id}: missing from the Reading Corner v2 manifest`);
+    if (!asset) continue;
+    check(asset.label === expected.label, `${expected.id}: expected label "${expected.label}", got "${asset.label}"`);
+    check(asset.layer === expected.layer, `${expected.id}: expected layer "${expected.layer}", got "${asset.layer}"`);
+    check(asset.width === expected.width && asset.height === expected.height, `${expected.id}: manifest dimensions are ${asset.width}×${asset.height}, expected ${expected.width}×${expected.height}`);
+    check(asset.full === `full/${expected.id}.webp`, `${expected.id}: full path does not match its id`);
+    check(asset.thumb === `thumbs/${expected.id}.webp`, `${expected.id}: thumb path does not match its id`);
+    check(readingCornerSharedTags.every((tag) => asset.tags.includes(tag)), `${expected.id}: missing shared pack tags`);
+    const full = `public/asset-packs/reading-corner-v2/${asset.full}`;
+    const thumb = `public/asset-packs/reading-corner-v2/${asset.thumb}`;
+    check(existsSync(full), `${expected.id}: full image is missing`);
+    check(existsSync(thumb), `${expected.id}: thumbnail is missing`);
+    if (!existsSync(full) || !existsSync(thumb)) continue;
+    const fullImage = await loadImage(full);
+    const thumbImage = await loadImage(thumb);
+    check(fullImage.width === expected.width && fullImage.height === expected.height, `${expected.id}: full image is ${fullImage.width}×${fullImage.height}, expected ${expected.width}×${expected.height}`);
+    check(Math.max(thumbImage.width, thumbImage.height) === 400, `${expected.id}: thumbnail long edge is ${Math.max(thumbImage.width, thumbImage.height)}px, expected exactly 400px`);
+    check(Math.abs(thumbImage.width / thumbImage.height - expected.width / expected.height) < 0.002, `${expected.id}: thumbnail aspect ratio differs from its full image`);
+    const fullAlpha = await alphaStats(fullImage);
+    const thumbAlpha = await alphaStats(thumbImage);
+    if (expected.alpha) {
+      check(fullAlpha.corners.every((alpha) => alpha === 0), `${expected.id}: full image must have transparent corners`);
+      check(thumbAlpha.corners.every((alpha) => alpha === 0), `${expected.id}: thumbnail must have transparent corners`);
+      check(fullAlpha.transparent > 0.05, `${expected.id}: full cut-out has only ${(fullAlpha.transparent * 100).toFixed(1)}% transparent pixels`);
+      check(thumbAlpha.transparent > 0.05, `${expected.id}: thumbnail cut-out has only ${(thumbAlpha.transparent * 100).toFixed(1)}% transparent pixels`);
+    } else {
+      check(fullAlpha.opaque === 1 && thumbAlpha.opaque === 1, `${expected.id}: backdrop should remain full-bleed and opaque`);
+    }
+  }
+  const schoolAssets = new Map(schoolPack.assets.map((asset) => [asset.id, asset]));
+  const coverPackImages = [
+    ['school-programs-v1', 'sp-sticker-faculty-meeting-books-apple-v1'],
+    ['school-programs-v1', 'sp-sticker-faculty-meeting-color-folders-v1'],
+    ['school-programs-v1', 'sp-backdrop-buwan-ng-wika-school-entrance-v1'],
+    ['school-programs-v1', 'sp-backdrop-faculty-meeting-staff-room-v1'],
+    ['school-programs-v1', 'sp-backdrop-gad-inclusive-classroom-v1'],
+    ['school-programs-v1', 'sp-backdrop-gad-counseling-room-v1'],
+    ['storybook-reading-v1', 'bg-treehouse-library-wide'],
+  ];
+  const packManifests = new Map([
+    ['school-programs-v1', schoolPack],
+    ['storybook-reading-v1', storybookPack],
+  ]);
+  for (const [packId, id] of coverPackImages) {
+    const pack = packManifests.get(packId);
+    const asset = pack?.assets.find((candidate) => candidate.id === id);
+    check(!!asset, `${id}: missing from the ${packId} manifest`);
+    if (!asset) continue;
+    check(asset.full === `full/${id}.webp`, `${id}: incorrect full-size manifest path`);
+    check(asset.thumb === `thumbs/${id}.webp`, `${id}: incorrect thumbnail manifest path`);
+    check(existsSync(`public/asset-packs/${packId}/full/${id}.webp`), `${id}: full-size image is missing`);
+    check(existsSync(`public/asset-packs/${packId}/thumbs/${id}.webp`), `${id}: thumbnail is missing`);
+  }
+  const campusAssetById = new Map(campusAssets.map((asset) => [asset.id, asset]));
+  const campusAssetUses = new Map(campusAssets.map((asset) => [asset.id, 0]));
+  for (const expected of campusAssets) {
+    const asset = schoolAssets.get(expected.id);
+    check(!!asset, `${expected.id}: missing from the built-in School Programs manifest`);
+    if (!asset) continue;
+    check(asset.label === expected.label, `${expected.id}: expected label "${expected.label}", got "${asset.label}"`);
+    check(asset.layer === expected.layer, `${expected.id}: expected layer "${expected.layer}", got "${asset.layer}"`);
+    check(asset.width === expected.width && asset.height === expected.height, `${expected.id}: manifest dimensions are ${asset.width}×${asset.height}, expected ${expected.width}×${expected.height}`);
+    check(asset.full === `full/${expected.id}.webp`, `${expected.id}: full path does not match its manifest id`);
+    check(asset.thumb === `thumbs/${expected.id}.webp`, `${expected.id}: thumb path does not match its manifest id`);
+    check(expected.tags.every((tag) => asset.tags.includes(tag)), `${expected.id}: missing required tags ${expected.tags.filter((tag) => !asset.tags.includes(tag)).join(', ')}`);
+    const full = `public/asset-packs/school-programs-v1/${asset.full}`;
+    const thumb = `public/asset-packs/school-programs-v1/${asset.thumb}`;
+    check(existsSync(full), `${expected.id}: full image is missing`);
+    check(existsSync(thumb), `${expected.id}: thumbnail is missing`);
+    if (!existsSync(full) || !existsSync(thumb)) continue;
+    const fullImage = await loadImage(full);
+    const thumbImage = await loadImage(thumb);
+    const fullWidth = fullImage.width;
+    const fullHeight = fullImage.height;
+    const thumbWidth = thumbImage.width;
+    const thumbHeight = thumbImage.height;
+    check(fullWidth === expected.width && fullHeight === expected.height, `${expected.id}: full image is ${fullWidth}×${fullHeight}, expected ${expected.width}×${expected.height}`);
+    check(Math.max(thumbWidth, thumbHeight) === 400, `${expected.id}: thumbnail long edge is ${Math.max(thumbWidth, thumbHeight)}px, expected exactly 400px`);
+    check(Math.abs(thumbWidth / thumbHeight - fullWidth / fullHeight) < 0.002, `${expected.id}: thumbnail aspect ratio differs from its full image`);
+    if (expected.alpha) {
+      const transparentCorners = (image) => {
+        const canvas = createCanvas(image.width, image.height);
+        const context = canvas.getContext('2d');
+        context.drawImage(image, 0, 0);
+        return [[0, 0], [image.width - 1, 0], [0, image.height - 1], [image.width - 1, image.height - 1]]
+          .map(([x, y]) => context.getImageData(x, y, 1, 1).data[3] === 0);
+      };
+      check(transparentCorners(fullImage).every(Boolean), `${expected.id}: full image lacks genuine transparent corners (possible fake checkerboard)`);
+      check(transparentCorners(thumbImage).every(Boolean), `${expected.id}: thumbnail lacks genuine transparent corners (possible fake checkerboard)`);
+    }
+  }
 
   for (const original of TEMPLATE_DEFINITIONS) {
     const live = byId.get(original.id);
@@ -80,6 +361,14 @@ try {
           }
           if (!el.name) check(false, `${original.id}: pack art "${rel}" has no layer name`);
           if (el.locked !== true) check(false, `${original.id}: pack art "${rel}" must be locked`);
+          const assetId = rel.split('/').at(-1)?.replace(/\.webp$/i, '');
+          const campusAsset = campusAssetById.get(assetId);
+          if (campusAsset) {
+            campusAssetUses.set(assetId, campusAssetUses.get(assetId) + 1);
+            check(rel.includes('/full/'), `${original.id}/${el.id}: generated campus imagery must use its full-size path`);
+            check(el.aspectRatioLocked === true, `${original.id}/${el.id}: generated campus art must be aspect-ratio locked`);
+            check(Math.abs(el.width / el.height - campusAsset.width / campusAsset.height) < 0.0001, `${original.id}/${el.id}: frame ratio ${el.width / el.height} does not match ${campusAsset.width}×${campusAsset.height}`);
+          }
           counts.packArt += 1;
         } else if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./')) {
           // Data-backed and runtime-generated images are not filesystem assets; `./assets/` existence is
@@ -133,6 +422,10 @@ try {
     const action = geometryIssues || printHazards ? 'Full Redesign' : originalUntagged ? 'Polish' : 'Keep';
     rows.push({ name: original.name, action, issues: issues.join('; ') || 'No structural flags' });
     counts.taggedText += liveText - liveUntagged;
+  }
+
+  for (const asset of campusAssets) {
+    check(campusAssetUses.get(asset.id) > 0, `${asset.id}: generated imagery is registered but unused by the Campus Paper templates`);
   }
 
   console.log(`Template structural audit: ${counts.templates} templates · ${counts.pages} pages · ${counts.elements} source elements · ${counts.text} editable text boxes`);

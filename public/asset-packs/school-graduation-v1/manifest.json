@@ -1,0 +1,100 @@
+{
+  "packId": "school-graduation-v1",
+  "title": "School Graduation & Honors",
+  "name": "School Graduation & Honors",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "grad-bg-stage-ceremony-wide",
+      "label": "Graduation Stage Ceremony Backdrop",
+      "layer": "backdrop",
+      "tags": ["school-graduation", "graduation", "commencement", "ceremony", "stage", "school", "backdrop", "background", "event", "philippines"],
+      "thumb": "thumbs/grad-bg-stage-ceremony-wide.webp",
+      "full": "full/grad-bg-stage-ceremony-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "grad-bg-auditorium-aisle-wide",
+      "label": "Graduation Auditorium Aisle Backdrop",
+      "layer": "backdrop",
+      "tags": ["school-graduation", "graduation", "commencement", "ceremony", "auditorium", "aisle", "school", "backdrop", "background", "philippines"],
+      "thumb": "thumbs/grad-bg-auditorium-aisle-wide.webp",
+      "full": "full/grad-bg-auditorium-aisle-wide.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "grad-frame-gold-laurel-border",
+      "label": "Gold Laurel Graduation Frame",
+      "layer": "frame",
+      "tags": ["school-graduation", "graduation", "commencement", "certificate", "laurel", "gold", "border", "frame", "honors"],
+      "slot": "corner",
+      "fit": "page",
+      "thumb": "thumbs/grad-frame-gold-laurel-border.webp",
+      "full": "full/grad-frame-gold-laurel-border.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "grad-sticker-toga-cap-diploma",
+      "label": "Graduation Cap and Diploma",
+      "layer": "sticker",
+      "tags": ["school-graduation", "graduation", "toga", "cap", "mortarboard", "diploma", "sticker", "commencement"],
+      "thumb": "thumbs/grad-sticker-toga-cap-diploma.webp",
+      "full": "full/grad-sticker-toga-cap-diploma.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "grad-sticker-sablay-sash",
+      "label": "Filipino Sablay Sash",
+      "layer": "sticker",
+      "tags": ["school-graduation", "graduation", "filipino", "sablay", "sash", "woven", "honors", "sticker", "philippines"],
+      "thumb": "thumbs/grad-sticker-sablay-sash.webp",
+      "full": "full/grad-sticker-sablay-sash.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "grad-sticker-torch-of-wisdom",
+      "label": "Torch of Wisdom and Laurel",
+      "layer": "sticker",
+      "tags": ["school-graduation", "graduation", "academic", "torch", "wisdom", "laurel", "achievement", "sticker"],
+      "thumb": "thumbs/grad-sticker-torch-of-wisdom.webp",
+      "full": "full/grad-sticker-torch-of-wisdom.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "grad-sticker-stack-of-honors",
+      "label": "Books, Quill and Honors Rosette",
+      "layer": "sticker",
+      "tags": ["school-graduation", "graduation", "honors", "academic", "books", "quill", "rosette", "achievement", "sticker"],
+      "thumb": "thumbs/grad-sticker-stack-of-honors.webp",
+      "full": "full/grad-sticker-stack-of-honors.webp",
+      "width": 1024,
+      "height": 1024
+    },
+    {
+      "id": "grad-badge-with-highest-honors",
+      "label": "Highest Honors Rosette",
+      "layer": "badge",
+      "tags": ["school-graduation", "graduation", "highest-honors", "honors", "academic-achievement", "rosette", "badge", "award"],
+      "thumb": "thumbs/grad-badge-with-highest-honors.webp",
+      "full": "full/grad-badge-with-highest-honors.webp",
+      "width": 895,
+      "height": 1200
+    },
+    {
+      "id": "grad-badge-valedictory-seal",
+      "label": "Valedictory Award Seal",
+      "layer": "badge",
+      "tags": ["school-graduation", "graduation", "valedictory", "valedictorian", "academic-achievement", "award", "badge", "seal"],
+      "thumb": "thumbs/grad-badge-valedictory-seal.webp",
+      "full": "full/grad-badge-valedictory-seal.webp",
+      "width": 895,
+      "height": 1200
+    }
+  ]
+}
