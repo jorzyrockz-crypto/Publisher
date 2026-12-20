@@ -215,6 +215,7 @@ try {
   const ecoEarthPack = JSON.parse(readFileSync('public/asset-packs/eco-earth-day-v1/manifest.json', 'utf8'));
   const filipinoHeritagePack = JSON.parse(readFileSync('public/asset-packs/school-filipino-heritage-v1/manifest.json', 'utf8'));
   const nutritionMonthPack = JSON.parse(readFileSync('public/asset-packs/school-nutrition-v1/manifest.json', 'utf8'));
+  const earlyGradesPack = JSON.parse(readFileSync('public/asset-packs/school-early-grades-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
@@ -236,6 +237,10 @@ try {
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-nutrition-v1' && pack.baseUrl === './asset-packs/school-nutrition-v1/'),
     'school-nutrition-v1 must be registered as a built-in asset pack',
+  );
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'school-early-grades-v1' && pack.baseUrl === './asset-packs/school-early-grades-v1/'),
+    'school-early-grades-v1 must be registered as a built-in asset pack',
   );
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-stem-v1' && pack.baseUrl === './asset-packs/school-stem-v1/'),
@@ -332,6 +337,27 @@ try {
     if (!asset) continue;
     const full = `public/asset-packs/school-nutrition-v1/${asset.full}`;
     const thumb = `public/asset-packs/school-nutrition-v1/${asset.thumb}`;
+    check(asset.layer === 'backdrop' && existsSync(full) && existsSync(thumb), `${id}: backdrop and thumbnail files exist`);
+    if (existsSync(full) && existsSync(thumb)) {
+      const image = await loadImage(full);
+      const thumbImage = await loadImage(thumb);
+      check((await alphaStats(image)).opaque === 1, `${id}: backdrop stays full-bleed and opaque`);
+      check(Math.max(thumbImage.width, thumbImage.height) === 400, `${id}: thumbnail long edge is 400px`);
+    }
+  }
+  check(earlyGradesPack.packId === 'school-early-grades-v1' && earlyGradesPack.version === '1.0.0', 'Early Grades pack identity and version are current');
+  check(earlyGradesPack.assets.length === 10, `Early Grades pack has ${earlyGradesPack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(earlyGradesPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ backdrop: 2, frame: 1, sticker: 6, badge: 1 }),
+    'Early Grades pack contains two backdrops, one frame, six stickers and one badge',
+  );
+  check(parseManifest(earlyGradesPack).packId === 'school-early-grades-v1', 'Early Grades manifest passes runtime parsing');
+  for (const id of ['early-bg-sunny-sky-portrait', 'early-bg-moving-up-meadow-wide']) {
+    const asset = earlyGradesPack.assets.find((candidate) => candidate.id === id);
+    check(!!asset, `${id}: required Early Grades backdrop is present`);
+    if (!asset) continue;
+    const full = `public/asset-packs/school-early-grades-v1/${asset.full}`;
+    const thumb = `public/asset-packs/school-early-grades-v1/${asset.thumb}`;
     check(asset.layer === 'backdrop' && existsSync(full) && existsSync(thumb), `${id}: backdrop and thumbnail files exist`);
     if (existsSync(full) && existsSync(thumb)) {
       const image = await loadImage(full);
@@ -454,6 +480,14 @@ try {
     }
   }
   const newPackAssets = [
+    { packId: 'school-early-grades-v1', pack: earlyGradesPack, id: 'early-frame-toy-block-scallop', layer: 'frame', tags: ['school-early-grades-v1', 'kindergarten', 'toy-blocks'] },
+    { packId: 'school-early-grades-v1', pack: earlyGradesPack, id: 'early-sticker-toy-blocks', layer: 'sticker', tags: ['school-early-grades-v1', 'toy-blocks', 'blank'] },
+    { packId: 'school-early-grades-v1', pack: earlyGradesPack, id: 'early-sticker-teddy-graduate', layer: 'sticker', tags: ['school-early-grades-v1', 'moving-up', 'graduation'] },
+    { packId: 'school-early-grades-v1', pack: earlyGradesPack, id: 'early-sticker-toy-train', layer: 'sticker', tags: ['school-early-grades-v1', 'toy-train', 'early-learning'] },
+    { packId: 'school-early-grades-v1', pack: earlyGradesPack, id: 'early-sticker-wax-crayons', layer: 'sticker', tags: ['school-early-grades-v1', 'crayons', 'art'] },
+    { packId: 'school-early-grades-v1', pack: earlyGradesPack, id: 'early-sticker-owl-books', layer: 'sticker', tags: ['school-early-grades-v1', 'owl', 'reading'] },
+    { packId: 'school-early-grades-v1', pack: earlyGradesPack, id: 'early-sticker-puzzle-pinwheel', layer: 'sticker', tags: ['school-early-grades-v1', 'puzzle', 'curiosity'] },
+    { packId: 'school-early-grades-v1', pack: earlyGradesPack, id: 'early-badge-kindergarten-rosette', layer: 'badge', tags: ['school-early-grades-v1', 'kindergarten', 'award'] },
     { packId: 'school-nutrition-v1', pack: nutritionMonthPack, id: 'nutrition-frame-leaf-vine-landscape', layer: 'frame', tags: ['school-nutrition-v1', 'nutrition-month', 'leafy-vine'] },
     { packId: 'school-nutrition-v1', pack: nutritionMonthPack, id: 'nutrition-sticker-fruit-basket', layer: 'sticker', tags: ['school-nutrition-v1', 'nutrition-month', 'fruit'] },
     { packId: 'school-nutrition-v1', pack: nutritionMonthPack, id: 'nutrition-sticker-vegetable-bunch', layer: 'sticker', tags: ['school-nutrition-v1', 'vegetables', 'pechay'] },

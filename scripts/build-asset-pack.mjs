@@ -24,6 +24,7 @@
  *   npm run pack:eco-earth-day # clean & green school kit → public/asset-packs/eco-earth-day-v1/
  *   npm run pack:filipino-heritage # civic and heritage kit → public/asset-packs/school-filipino-heritage-v1/
  *   npm run pack:nutrition-month # healthy habits kit → public/asset-packs/school-nutrition-v1/
+ *   npm run pack:early-grades # kindergarten and moving up → public/asset-packs/school-early-grades-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
@@ -2207,6 +2208,57 @@ const NUTRITION_MONTH_ASSETS = [
   },
 ];
 
+const EARLY_GRADES_ASSETS = [
+  {
+    id: 'early-bg-sunny-sky-portrait', label: 'Sunny Sky & Storybook Clouds (Portrait)', layer: 'backdrop',
+    tags: ['school-early-grades-v1', 'kindergarten', 'early-grades', 'sunny-sky', 'clouds', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'early-bg-moving-up-meadow-wide', label: 'Moving Up Meadow Stage (Wide)', layer: 'backdrop',
+    tags: ['school-early-grades-v1', 'kindergarten', 'moving-up', 'meadow', 'daisies', 'wide', 'backdrop'],
+  },
+  {
+    id: 'early-frame-toy-block-scallop', label: 'Scalloped Toy Blocks & Balloons Frame', layer: 'frame',
+    tags: ['school-early-grades-v1', 'kindergarten', 'early-grades', 'toy-blocks', 'balloons', 'portrait', 'frame'],
+    fit: 'page', cutout: true, fuzz: 5, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'early-sticker-toy-blocks', label: 'Blank Pastel Blocks & Golden Star', layer: 'sticker',
+    tags: ['school-early-grades-v1', 'kindergarten', 'toy-blocks', 'blank', 'star', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'early-sticker-teddy-graduate', label: 'Teddy Bear Moving Up with Diploma', layer: 'sticker',
+    tags: ['school-early-grades-v1', 'kindergarten', 'moving-up', 'graduation', 'teddy-bear', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'early-sticker-toy-train', label: 'Pastel Toy Train with Star Carriages', layer: 'sticker',
+    tags: ['school-early-grades-v1', 'kindergarten', 'toy-train', 'early-learning', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'early-sticker-wax-crayons', label: 'Rainbow Wax Crayons & Cream Bow', layer: 'sticker',
+    tags: ['school-early-grades-v1', 'kindergarten', 'crayons', 'art', 'early-grades', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'early-sticker-owl-books', label: 'Friendly Owl with Storybooks', layer: 'sticker',
+    tags: ['school-early-grades-v1', 'kindergarten', 'owl', 'books', 'reading', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'early-sticker-puzzle-pinwheel', label: 'Puzzle Pieces & Paper Pinwheel', layer: 'sticker',
+    tags: ['school-early-grades-v1', 'kindergarten', 'puzzle', 'pinwheel', 'curiosity', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'early-badge-kindergarten-rosette', label: 'Blank Kindergarten Celebration Rosette', layer: 'badge',
+    tags: ['school-early-grades-v1', 'kindergarten', 'moving-up', 'rosette', 'award', 'blank', 'badge'],
+    cutout: true, fuzz: 6,
+  },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2378,6 +2430,15 @@ const PACKS = [
     out: 'public/asset-packs/school-nutrition-v1',
     zip: null,
     assets: NUTRITION_MONTH_ASSETS,
+  },
+  {
+    packId: 'school-early-grades-v1',
+    name: 'Kindergarten, Early Grades & Moving Up',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-early-grades-v1',
+    zip: null,
+    assets: EARLY_GRADES_ASSETS,
   },
   {
     packId: 'deped-classroom-v1',

@@ -1101,12 +1101,59 @@ const GROUPS_2026_12_16: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_16: WhatsNewRelease = {
+  id: '2026.12.16',
+  label: 'December 2026 · Nutrition Month & Healthy Habits',
   groups: GROUPS_2026_12_16,
   items: GROUPS_2026_12_16.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 17 — kindergarten, early grades and moving up
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_17: WhatsNewGroup[] = [
+  {
+    id: 'early-grades-moving-up-kit',
+    title: 'A playful kit for Kinder through early grades',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in sky blue and butter yellow representing kindergarten and Moving Up art',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A ten-piece Kindergarten & Moving Up kit',
+        detail:
+          'The new built-in pack includes two sunny storybook backdrops, a scalloped toy-block frame, six playful learning and celebration stickers, and a blank kindergarten rosette. It is ready in the picker for Kinder, Grade 1–3, learning corners and Moving Up ceremonies.',
+      },
+      {
+        icon: 'brand',
+        title: 'Little details for early learning milestones',
+        detail:
+          'Add blank toy blocks, a teddy graduate, toy train, rainbow crayons, book-loving owl, or puzzle and pinwheel stickers to classroom and ceremony designs.',
+      },
+    ],
+  },
+  {
+    id: 'editable-moving-up-designs',
+    title: 'Keep each school’s celebration words editable',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel and pastel shapes representing editable early-grade ceremony typography',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free art leaves room for school details',
+        detail:
+          'The backdrops, toy-block border, stickers and rosette have no baked-in wording. Add class names, school identity, ceremony schedules and Moving Up headlines as editable typography.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_17,
+  items: GROUPS_2026_12_17.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_15, RELEASE_2026_12_14];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_16, RELEASE_2026_12_15];

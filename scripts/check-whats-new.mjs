@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.17',
+    topics: [
+      {
+        topic: 'built-in early-grades and Moving Up kit',
+        pattern: /\bten-piece Kindergarten & Moving Up kit\b[\s\S]{0,180}\btwo sunny storybook backdrops\b[\s\S]{0,180}\bblank kindergarten rosette\b[\s\S]{0,180}\bready in the picker\b/i,
+        why: 'the new early-grades set should be discoverable as a built-in kit for learning and ceremony designs',
+      },
+      {
+        topic: 'editable early-grades ceremony wording',
+        pattern: /\bText-free art\b[\s\S]{0,160}\bclass names\b[\s\S]{0,120}\bMoving Up headlines as editable typography\b/i,
+        why: 'school identity and ceremony headlines should not be flattened into the illustrations',
+      },
+    ],
+  },
+  {
     release: '2026.12.16',
     topics: [
       {
