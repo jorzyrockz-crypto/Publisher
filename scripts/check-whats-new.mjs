@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.23',
+    topics: [
+      {
+        topic: 'ten elementary boys character stickers',
+        pattern: /\bTen Elementary Boys character stickers\b[\s\S]{0,260}\bbackpack greeting, storybook reading, star-sticker celebration, joyful jump, notebook writing, nature exploration, raised hand, basketball, library books and Barong-inspired cultural outfit\b/i,
+        why: 'the ten elementary boy poses should be described in What’s New',
+      },
+      {
+        topic: 'editable text-free pupil art',
+        pattern: /\bEvery boy is a separate transparent cut-out without baked-in captions\b[\s\S]{0,180}\badd crisp editable names, labels and school messages\b/i,
+        why: 'school-specific pupil labels must stay editable instead of being baked into art',
+      },
+    ],
+  },
+  {
     release: '2026.12.22',
     topics: [
       {

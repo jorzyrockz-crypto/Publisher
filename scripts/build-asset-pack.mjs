@@ -2585,6 +2585,19 @@ const SCHOOL_TEACHER_LIFE_ACTIONS = [
   },
 ];
 
+const ELEMENTARY_BOY_CHARACTERS = [
+  { id: 'character-boy-backpack-wave', label: 'Elementary Boy Greeting with Backpack', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'backpack', 'school-welcome', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-reading', label: 'Elementary Boy Reading a Storybook', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'reading', 'storybook', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-star-sticker', label: 'Elementary Boy Celebrating with Star Stickers', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'achievement', 'stars', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-celebration-jump', label: 'Elementary Boy Jumping in Celebration', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'celebration', 'movement', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-writing', label: 'Elementary Boy Writing in a Notebook', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'writing', 'notebook', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-nature-explorer', label: 'Elementary Boy Exploring a Potted Plant', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'nature', 'magnifying-glass', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-raises-hand', label: 'Elementary Boy Raising His Hand', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'classroom', 'participation', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-basketball', label: 'Elementary Boy Holding a Basketball', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'basketball', 'sports', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-library-books', label: 'Elementary Boy Carrying Library Books', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'library', 'books', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-barong', label: 'Elementary Boy in a Barong-Inspired Outfit', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'barong', 'buwan-ng-wika', 'sticker'], cutout: true, fuzz: 6 },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2828,6 +2841,15 @@ const PACKS = [
     out: 'public/asset-packs/school-teacher-life-actions-v1',
     zip: null,
     assets: SCHOOL_TEACHER_LIFE_ACTIONS,
+  },
+  {
+    packId: 'school-elementary-boys-v1',
+    name: 'Elementary Pupils — Boys',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-elementary-boys-v1',
+    zip: null,
+    assets: ELEMENTARY_BOY_CHARACTERS,
   },
   {
     packId: 'deped-classroom-v1',

@@ -1429,12 +1429,59 @@ const GROUPS_2026_12_22: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_22: WhatsNewRelease = {
+  id: '2026.12.22',
+  label: 'December 2026 · Teacher Life & School Events',
   groups: GROUPS_2026_12_22,
   items: GROUPS_2026_12_22.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 23 — elementary boys
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_23: WhatsNewGroup[] = [
+  {
+    id: 'elementary-boys-characters',
+    title: 'Bring everyday pupil moments into school designs',
+    image: './whats-new/elementary-boys-banner.webp',
+    imageAlt: 'An elementary boy waving with a backpack on a soft school-themed banner',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten Elementary Boys character stickers',
+        detail:
+          'Mix and match a backpack greeting, storybook reading, star-sticker celebration, joyful jump, notebook writing, nature exploration, raised hand, basketball, library books and Barong-inspired cultural outfit.',
+      },
+      {
+        icon: 'brand',
+        title: 'Flexible cut-outs for charts, flyers and classroom corners',
+        detail:
+          'Use the friendly pupil poses across elementary classroom charts, school flyers, tarpapels, certificates, reading corners, sports designs and cultural celebrations.',
+      },
+    ],
+  },
+  {
+    id: 'elementary-boys-editable-copy',
+    title: 'Keep pupil names and school messages editable',
+    image: './whats-new/elementary-boys-reading-banner.webp',
+    imageAlt: 'An elementary boy reading an open book on a soft school-themed banner',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free characters leave room for your wording',
+        detail:
+          'Every boy is a separate transparent cut-out without baked-in captions. The notebooks, storybook and library-book covers are blank, so add crisp editable names, labels and school messages in your design.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_23,
+  items: GROUPS_2026_12_23.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_21, RELEASE_2026_12_20];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_22, RELEASE_2026_12_21];

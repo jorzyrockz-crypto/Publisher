@@ -1,0 +1,177 @@
+{
+  "packId": "school-elementary-boys-v1",
+  "name": "Elementary Pupils — Boys",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "character-boy-backpack-wave",
+      "label": "Elementary Boy Greeting with Backpack",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-boys-v1",
+        "elementary",
+        "boy",
+        "backpack",
+        "school-welcome",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-boy-backpack-wave.webp",
+      "full": "full/character-boy-backpack-wave.webp",
+      "width": 359,
+      "height": 699
+    },
+    {
+      "id": "character-boy-reading",
+      "label": "Elementary Boy Reading a Storybook",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-boys-v1",
+        "elementary",
+        "boy",
+        "reading",
+        "storybook",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-boy-reading.webp",
+      "full": "full/character-boy-reading.webp",
+      "width": 390,
+      "height": 634
+    },
+    {
+      "id": "character-boy-star-sticker",
+      "label": "Elementary Boy Celebrating with Star Stickers",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-boys-v1",
+        "elementary",
+        "boy",
+        "achievement",
+        "stars",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-boy-star-sticker.webp",
+      "full": "full/character-boy-star-sticker.webp",
+      "width": 426,
+      "height": 703
+    },
+    {
+      "id": "character-boy-celebration-jump",
+      "label": "Elementary Boy Jumping in Celebration",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-boys-v1",
+        "elementary",
+        "boy",
+        "celebration",
+        "movement",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-boy-celebration-jump.webp",
+      "full": "full/character-boy-celebration-jump.webp",
+      "width": 444,
+      "height": 666
+    },
+    {
+      "id": "character-boy-writing",
+      "label": "Elementary Boy Writing in a Notebook",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-boys-v1",
+        "elementary",
+        "boy",
+        "writing",
+        "notebook",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-boy-writing.webp",
+      "full": "full/character-boy-writing.webp",
+      "width": 460,
+      "height": 608
+    },
+    {
+      "id": "character-boy-nature-explorer",
+      "label": "Elementary Boy Exploring a Potted Plant",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-boys-v1",
+        "elementary",
+        "boy",
+        "nature",
+        "magnifying-glass",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-boy-nature-explorer.webp",
+      "full": "full/character-boy-nature-explorer.webp",
+      "width": 636,
+      "height": 636
+    },
+    {
+      "id": "character-boy-raises-hand",
+      "label": "Elementary Boy Raising His Hand",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-boys-v1",
+        "elementary",
+        "boy",
+        "classroom",
+        "participation",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-boy-raises-hand.webp",
+      "full": "full/character-boy-raises-hand.webp",
+      "width": 394,
+      "height": 680
+    },
+    {
+      "id": "character-boy-basketball",
+      "label": "Elementary Boy Holding a Basketball",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-boys-v1",
+        "elementary",
+        "boy",
+        "basketball",
+        "sports",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-boy-basketball.webp",
+      "full": "full/character-boy-basketball.webp",
+      "width": 321,
+      "height": 681
+    },
+    {
+      "id": "character-boy-library-books",
+      "label": "Elementary Boy Carrying Library Books",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-boys-v1",
+        "elementary",
+        "boy",
+        "library",
+        "books",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-boy-library-books.webp",
+      "full": "full/character-boy-library-books.webp",
+      "width": 265,
+      "height": 693
+    },
+    {
+      "id": "character-boy-barong",
+      "label": "Elementary Boy in a Barong-Inspired Outfit",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-boys-v1",
+        "elementary",
+        "boy",
+        "barong",
+        "buwan-ng-wika",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-boy-barong.webp",
+      "full": "full/character-boy-barong.webp",
+      "width": 257,
+      "height": 708
+    }
+  ]
+}
