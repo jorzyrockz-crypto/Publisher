@@ -160,6 +160,9 @@ export function loadGoogleFontStylesheet(family: string): Promise<void> {
   if (SELF_HOSTED_FONTS.has(family)) {
     return Promise.resolve();
   }
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function' || !document.head) {
+    return Promise.resolve();
+  }
   const safeId = stylesheetId(family);
   if (document.getElementById(safeId)) {
     return Promise.resolve();
@@ -237,10 +240,14 @@ export async function ensureFontsReady(
   timeoutMs = 2000
 ): Promise<void> {
   if (typeof document === 'undefined') return;
+  const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+  const canLoadStylesheet = typeof document.getElementById === 'function' && Boolean(document.head);
+  if (!fonts && !canLoadStylesheet) return;
   const unique = Array.from(new Set(families.filter(Boolean)));
   const work = (async () => {
-    await Promise.all(unique.map((family) => loadGoogleFontStylesheet(family)));
-    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    if (canLoadStylesheet) {
+      await Promise.all(unique.map((family) => loadGoogleFontStylesheet(family)));
+    }
     if (!fonts) return;
     await Promise.all(
       unique.flatMap((family) =>
