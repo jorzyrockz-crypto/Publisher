@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Builds the asset packs this repo authors: the Storybook & Reading Corner kit (shipped unpacked as
- * the built-in pack) and the Eco-Campaign & Fiesta Awards kit (shipped as a `.zip` you import).
+ * Builds the asset packs this repo authors: the DepEd Classroom Corners & Charts pack and the
+ * Storybook & Reading Corner kit (shipped unpacked as built-in packs), plus the Eco-Campaign & Fiesta
+ * Awards kit (shipped as a `.zip` you import).
  *
  * Source art lives in `.pack-src/<id>.png` (generated, not committed). This turns each piece into
  * the two sizes anyone needs — a 400px gallery thumb and a full-size WebP — and writes the pack's
@@ -18,12 +19,15 @@
  *
  * Requires ImageMagick (`convert`) on PATH.
  *
+ *   npm run pack:deped-classroom # school posters → public/asset-packs/deped-classroom-v1/
+ *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
+ *   npm run pack:valentines-additions # romantic badges → public/asset-packs/school-valentines-v1/
  *   npm run pack:storybook      # built-in kit → public/asset-packs/storybook-reading-v1/
  *   npm run pack:underwater     # reef kit → public/asset-packs/champs-underwater-v1/
  *   npm run pack:cultural       # cultural kit → public/asset-packs/champs-cultural-v1/
  *   npm run pack:christmas      # christmas kit → public/asset-packs/champs-christmas-v1/
  *   npm run pack:eco            # eco kit → .pack-dist/ + public/asset-packs/eco-fiesta-v1.zip
- *   npm run pack:all            # all five
+ *   npm run pack:all            # all authored packs
  */
 import { execFileSync } from 'node:child_process';
 import zlib from 'node:zlib';
@@ -1210,6 +1214,22 @@ const CHAMPS_UNDERWATER_ASSETS = [
       [0.698, 0.576],
     ],
   },
+  {
+    id: 'badge-seashell-pearl-award',
+    label: 'Pearl & Coral Seashell Award Seal',
+    layer: 'badge',
+    tags: ['underwater', 'ocean', 'seashell', 'pearls', 'coral', 'award', 'badge', 'blank'],
+    cutout: true,
+    fuzz: 5,
+  },
+  {
+    id: 'badge-sailor-compass',
+    label: 'Sailor’s Compass Rose Medallion',
+    layer: 'badge',
+    tags: ['underwater', 'ocean', 'compass', 'starfish', 'waves', 'reading-level', 'badge', 'blank'],
+    cutout: true,
+    fuzz: 5,
+  },
 ];
 
 /**
@@ -1542,6 +1562,30 @@ const CHAMPS_CULTURAL_ASSETS = [
     layer: 'sticker',
     tags: ['word card', 'abaca', 'banana leaf', 'vocabulary', 'blank'],
     cutout: true,
+  },
+  {
+    id: 'badge-hablon-sampaguita-medallion',
+    label: 'Hablon & Sampaguita Heritage Medallion',
+    layer: 'badge',
+    tags: ['cultural', 'hablon', 'woven', 'sampaguita', 'heritage', 'medallion', 'badge', 'blank'],
+    cutout: true,
+    fuzz: 36,
+  },
+  {
+    id: 'badge-heritage-ribbon-rosette',
+    label: 'Philippine Heritage Ribbon Rosette',
+    layer: 'badge',
+    tags: ['cultural', 'heritage', 'ribbon', 'rosette', 'red', 'blue', 'gold', 'badge', 'blank'],
+    cutout: true,
+    fuzz: 5,
+  },
+  {
+    id: 'sticker-parol-capiz-miniature',
+    label: 'Capiz & Crimson Parol Lantern',
+    layer: 'sticker',
+    tags: ['cultural', 'parol', 'capiz', 'lantern', 'filipino', 'christmas', 'heritage'],
+    cutout: true,
+    fuzz: 4,
   },
 ];
 
@@ -1940,7 +1984,80 @@ const CHAMPS_CHRISTMAS_ASSETS = [
   },
 ];
 
+const DEPED_CLASSROOM_ASSETS = [
+  { id: 'backdrop-classroom-board', label: 'Cream Classroom Bulletin Board', layer: 'backdrop', tags: ['classroom', 'bulletin-board', 'cream', 'sage', 'poster', 'chart'], cutout: false },
+  { id: 'frame-desk-nameplate', label: 'Pencil & Star Nameplate Frame', layer: 'frame', tags: ['nameplate', 'desk', 'pencil', 'stars', 'border', 'frame', 'classroom'], slot: 'top', cutout: true, clearSeeds: [[0.5, 0.5]], fuzz: 5 },
+  { id: 'sticker-birthday-cake', label: 'Pastel Birthday Cake & Candles', layer: 'sticker', tags: ['birthday', 'cake', 'candles', 'celebration', 'classroom'], cutout: true, fuzz: 6 },
+  { id: 'sticker-party-balloons', label: 'Pastel Party Balloons', layer: 'sticker', tags: ['birthday', 'balloons', 'party', 'celebration'], cutout: true, fuzz: 6 },
+  { id: 'sticker-classroom-values', label: 'Classroom Values Icons', layer: 'sticker', tags: ['classroom', 'values', 'respect', 'kindness', 'safety', 'rules'], cutout: true, fuzz: 6 },
+  { id: 'sticker-child-protection', label: 'Helping Hands & Safety Shield', layer: 'sticker', tags: ['child-protection', 'safety', 'care', 'shield', 'hands', 'school'], cutout: true, fuzz: 6 },
+  { id: 'sticker-vegetable-crate', label: 'Gulayan Harvest Crate', layer: 'sticker', tags: ['gulayan', 'garden', 'vegetables', 'nutrition', 'harvest', 'school'], cutout: true, fuzz: 6 },
+  { id: 'sticker-emergency-go-bag', label: 'Emergency Go-Bag', layer: 'sticker', tags: ['drrm', 'safety', 'emergency', 'go-bag', 'preparedness', 'school'], cutout: true, fuzz: 6 },
+  { id: 'sticker-stem-tools', label: 'STEM Discovery Tools', layer: 'sticker', tags: ['stem', 'science', 'math', 'microscope', 'gear', 'learning'], cutout: true, fuzz: 6 },
+  { id: 'badge-merit-seal', label: 'Navy & Gold Merit Seal', layer: 'badge', tags: ['merit', 'award', 'laurel', 'badge', 'classroom', 'blank'], cutout: true, fuzz: 4 },
+];
+
+const READING_CORNER_ADDITIONS = [
+  {
+    id: 'rc-frame-wooden-nook-portrait', label: 'Storybooks & Pothos Reading Border', layer: 'frame',
+    tags: ['reading-corner', 'champs-reading', 'literacy', 'nrp', 'books', 'pothos', 'fairy lights', 'portrait', 'border', 'frame'],
+    slot: 'corner', fit: 'page', cutout: true, fuzz: 5, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'rc-frame-storybook-moon-banner', label: 'Moonlit Storybook Banner Frame', layer: 'frame',
+    tags: ['reading-corner', 'champs-reading', 'literacy', 'nrp', 'books', 'moon', 'stars', 'banner', 'frame'],
+    slot: 'top', cutout: true, fuzz: 5, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'rc-sticker-open-storybook-cushion', label: 'Open Storybook on a Knitted Cushion', layer: 'sticker',
+    tags: ['reading-corner', 'champs-reading', 'literacy', 'nrp', 'storybook', 'cushion', 'sparkles', 'reading'],
+    cutout: true, fuzz: 6,
+  },
+];
+
+const VALENTINES_ADDITIONS = [
+  {
+    id: 'val-badge-wax-seal-heart', label: 'Rose & Gold Heart Wax Seal', layer: 'badge',
+    tags: ['valentines', 'valentine', 'love', 'heart', 'wax seal', 'rose', 'gold', 'badge', 'blank'],
+    cutout: true, fuzz: 5,
+  },
+  {
+    id: 'val-badge-satin-rosette', label: 'Blush Satin Heart Rosette', layer: 'badge',
+    tags: ['valentines', 'valentine', 'love', 'heart', 'ribbon', 'rosette', 'satin', 'badge', 'blank'],
+    cutout: true, fuzz: 5,
+  },
+];
+
 const PACKS = [
+  {
+    packId: 'deped-classroom-v1',
+    name: 'DepEd Classroom Corners & Charts',
+    version: '1.0.0',
+    src: '.pack-src-deped-classroom',
+    out: 'public/asset-packs/deped-classroom-v1',
+    zip: null,
+    assets: DEPED_CLASSROOM_ASSETS,
+  },
+  {
+    packId: 'reading-corner-v2',
+    name: 'Champs Reading Corner — Story, Space & Printables',
+    version: '1.1.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/reading-corner-v2',
+    zip: null,
+    mergeManifest: true,
+    assets: READING_CORNER_ADDITIONS,
+  },
+  {
+    packId: 'school-valentines-v1',
+    name: "Valentine's Day & Love",
+    version: '1.1.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-valentines-v1',
+    zip: null,
+    mergeManifest: true,
+    assets: VALENTINES_ADDITIONS,
+  },
   {
     packId: 'storybook-reading-v1',
     name: 'Story Kit',
@@ -1958,7 +2075,7 @@ const PACKS = [
   {
     packId: 'champs-underwater-v1',
     name: 'Underwater Reading Reef',
-    version: '1.4.0',
+    version: '1.5.0',
     src: '.pack-src',
     out: 'public/asset-packs/champs-underwater-v1',
     zip: null,
@@ -1967,7 +2084,7 @@ const PACKS = [
   {
     packId: 'champs-cultural-v1',
     name: 'Local Cultural Motifs',
-    version: '1.4.0',
+    version: '1.5.0',
     src: '.pack-src',
     out: 'public/asset-packs/champs-cultural-v1',
     zip: null,
@@ -2294,19 +2411,27 @@ function buildPack(pack, only) {
   const LAYER_RANK = { backdrop: 0, frame: 1, sticker: 2, badge: 3 };
   assets.sort((a, b) => LAYER_RANK[a.layer] - LAYER_RANK[b.layer]);
 
-  const manifest = { packId: pack.packId, name: pack.name, version: pack.version, assets };
+  const manifestPath = path.join(out, 'manifest.json');
+  const existingManifest = pack.mergeManifest && fs.existsSync(manifestPath)
+    ? JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+    : {};
+  const existingAssets = Array.isArray(existingManifest.assets) ? existingManifest.assets : [];
+  const newIds = new Set(assets.map((asset) => asset.id));
+  const manifestAssets = [...existingAssets.filter((asset) => !newIds.has(asset.id)), ...assets]
+    .sort((a, b) => LAYER_RANK[a.layer] - LAYER_RANK[b.layer]);
+  const manifest = { ...existingManifest, packId: pack.packId, name: pack.name, version: pack.version, assets: manifestAssets };
   const manifestText = `${JSON.stringify(manifest, null, 2)}\n`;
-  fs.writeFileSync(path.join(out, 'manifest.json'), manifestText);
+  fs.writeFileSync(manifestPath, manifestText);
 
-  const bytes = assets.reduce(
+  const bytes = manifestAssets.reduce(
     (sum, a) => sum + fs.statSync(path.join(out, a.full)).size + fs.statSync(path.join(out, a.thumb)).size,
     0
   );
-  console.log(`\n${pack.packId} ${pack.version}: ${assets.length} assets, ${(bytes / 1024 / 1024).toFixed(2)} MB`);
+  console.log(`\n${pack.packId} ${pack.version}: ${manifestAssets.length} assets, ${(bytes / 1024 / 1024).toFixed(2)} MB`);
 
   if (pack.zip) {
     const entries = ['manifest.json'];
-    for (const asset of assets) entries.push(asset.thumb, asset.full);
+    for (const asset of manifestAssets) entries.push(asset.thumb, asset.full);
     const zipBytes = writeZip(path.join(ROOT, pack.zip), out, entries);
     console.log(`packed ${pack.zip} — ${(zipBytes / 1024 / 1024).toFixed(2)} MB`);
   }

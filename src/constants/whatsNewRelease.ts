@@ -719,12 +719,112 @@ const GROUPS_2026_12_8: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_8: WhatsNewRelease = {
+  id: '2026.12.8',
+  label: 'December 2026 · Event Programs',
   groups: GROUPS_2026_12_8,
   items: GROUPS_2026_12_8.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 9 — classroom corners & charts
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_9: WhatsNewGroup[] = [
+  {
+    id: 'classroom-artwork',
+    title: 'Illustrations for classroom posters',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two matching clay layout cards in indigo and emerald, illustrating the new classroom template artwork',
+    items: [
+      {
+        icon: 'brand',
+        title: 'Seven DepEd classroom pages get matching artwork',
+        detail:
+          'The birthday chart, four-up nameplates, classroom rules poster and four mandatory classroom corners now have artwork chosen for their subject: celebrations, care, gardening, safety and STEM.',
+      },
+      {
+        icon: 'layers',
+        title: 'A ten-piece classroom kit, sorted by layer',
+        detail:
+          'The new pack has a cream classroom-board backdrop, a transparent pencil-and-star nameplate frame, seven classroom stickers and a navy-and-gold merit badge. Add each piece independently from the Story Kit panel.',
+      },
+    ],
+  },
+  {
+    id: 'editable-classroom-pages',
+    title: 'Artwork leaves the words editable',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel with a rainbow artwork beside neatly stacked pastel clay shapes',
+    items: [
+      {
+        icon: 'type',
+        title: 'Artwork stays behind your editable words',
+        detail:
+          'The illustrations contain no lettering, so school names, learner names, rules and schedules remain crisp editable text. The nameplate frame keeps its middle transparent for each student’s name.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_9: WhatsNewRelease = {
+  id: '2026.12.9',
+  label: 'December 2026 · Classroom Artwork',
+  groups: GROUPS_2026_12_9,
+  items: GROUPS_2026_12_9.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 10 — frames and badges for themed packs
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_10: WhatsNewGroup[] = [
+  {
+    id: 'reading-corner-frames',
+    title: 'Frames for storytime pages',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in indigo and emerald, illustrating the new reading-corner frame additions',
+    items: [
+      {
+        icon: 'corners',
+        title: 'Two new frames for a reading nook',
+        detail:
+          'Reading Corner now includes a portrait page border with storybooks, pothos and fairy lights, plus a moon-and-stars banner frame. Both have transparent centers so a classroom name or directions can sit above them.',
+      },
+      {
+        icon: 'layers',
+        title: 'A cozy storybook sticker joins the kit',
+        detail:
+          'An open book on a knitted cushion, with gentle sparkles above the pages, is a separate Reading Corner sticker. Move it independently of the new frames and other page elements.',
+      },
+    ],
+  },
+  {
+    id: 'themed-pack-badges',
+    title: 'Badges for three themed packs',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel with a rainbow poster beside neatly stacked pastel clay slabs',
+    items: [
+      {
+        icon: 'brand',
+        title: 'Six blank badges for awards and labels',
+        detail:
+          'Cultural, underwater and Valentine’s Day kits each gain two blank badges: woven hablon and ribbon rosettes, seashell and compass seals, and a rose wax heart and satin rosette. Add your own level or award wording.',
+      },
+      {
+        icon: 'palette',
+        title: 'A capiz parol completes the cultural set',
+        detail:
+          'A miniature five-point parol in capiz cream, crimson and gold joins the Cultural Motifs stickers. The updated pack keeps it alongside the existing woven frames, heritage backdrops and classroom pieces.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_10,
+  items: GROUPS_2026_12_10.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_7, RELEASE_2026_12_6];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_9, RELEASE_2026_12_8];

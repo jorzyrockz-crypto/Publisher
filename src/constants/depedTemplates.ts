@@ -86,6 +86,30 @@ const rect = (
   opacity: opts.opacity,
 });
 
+const classroomArt = (
+  id: string,
+  assetId: string,
+  alt: string,
+  [x, y, width, height]: Box,
+  opts: Partial<ImageElement> = {},
+): ImageElement => ({
+  id,
+  name: alt,
+  type: 'image',
+  src: `./asset-packs/deped-classroom-v1/full/${assetId}.webp`,
+  alt,
+  x,
+  y,
+  width,
+  height,
+  rotation: 0,
+  zIndex: 4,
+  objectFit: 'contain',
+  aspectRatioLocked: true,
+  locked: true,
+  ...opts,
+});
+
 const hline = (
   id: string,
   x: number,
@@ -448,6 +472,8 @@ const MONTHS = [
 ] as const;
 
 const birthdayElements: Page['elements'] = [
+  classroomArt('db-birthday-cake-art', 'sticker-birthday-cake', 'Pastel birthday cake with candles', [18, 10, 146, 112]),
+  classroomArt('db-birthday-balloons-art', 'sticker-party-balloons', 'Pastel party balloons', [959, 10, 146, 112]),
   rect('db-header-pill', [262, 34, 600, 74], '#ffffff', { z: 2, radius: 37, strokeColor: '#fde68a', strokeWidth: 3 }),
   txt('db-kicker', [280, 44, 564, 18], 'CELEBRATING OUR LEARNERS · SY 2026–2027', {
     color: '#b45309', size: 10.5, weight: 'bold', align: 'center', spacing: 1.4,
@@ -516,6 +542,7 @@ PLATE_PALETTES.forEach(([accent, tint, badge], idx) => {
     rect(`dn-card-${idx}`, [x, y, 508, 316], '#ffffff', {
       z: 2, radius: 14, strokeColor: '#94a3b8', strokeWidth: 1.5, strokeDash: 'dashed',
     }),
+    classroomArt(`dn-frame-art-${idx}`, 'frame-desk-nameplate', 'Colored pencil and star desk nameplate frame', [x + 6, y + 6, 496, 304], { zIndex: 4 }),
     rect(`dn-top-${idx}`, [x + 12, y + 12, 484, 48], accent, { z: 3, radius: 10 }),
     txt(`dn-badge-${idx}`, [x + 28, y + 24, 452, 24], `GRADE [__] · ${badge.toUpperCase()}`, {
       color: '#ffffff', size: 13, weight: 'bold', align: 'center', font: 'Montserrat', spacing: 1.2, z: 5,
@@ -564,15 +591,20 @@ const RULES = [
 ] as const;
 
 const ruleElements: Page['elements'] = [
+  classroomArt('dr-classroom-backdrop', 'backdrop-classroom-board', 'Cream classroom board with sage corner leaves', [0, 0, 794, 1123], {
+    zIndex: 0, objectFit: 'cover', isPageBackdrop: true,
+  }),
   rect('dr-bg-top', [0, 0, 794, 210], '#1e3a8a', { z: 2 }),
   rect('dr-gold-band', [0, 210, 794, 8], '#f59e0b', { z: 2 }),
-  txt('dr-kicker', [64, 58, 666, 22], 'OUR LEARNING COMMUNITY · SY 2026–2027', {
+  classroomArt('dr-merit-seal', 'badge-merit-seal', 'Navy and gold laurel merit seal', [18, 18, 92, 92]),
+  classroomArt('dr-classroom-values-icons', 'sticker-classroom-values', 'Respect, kindness, care and learning icons', [684, 24, 92, 92]),
+  txt('dr-kicker', [124, 58, 546, 22], 'OUR LEARNING COMMUNITY · SY 2026–2027', {
     color: '#fde68a', size: 12, weight: 'bold', align: 'center', spacing: 1.6,
   }),
-  txt('dr-title', [64, 86, 666, 64], 'Classroom Rules', {
+  txt('dr-title', [124, 86, 546, 64], 'Classroom Rules', {
     color: '#ffffff', size: 48, weight: 'bold', align: 'center', font: 'Fredoka',
   }),
-  txt('dr-sub', [64, 152, 666, 28], 'Six simple promises that help everyone learn and feel welcome.', {
+  txt('dr-sub', [124, 152, 546, 28], 'Six simple promises that help everyone learn and feel welcome.', {
     color: '#dbeafe', size: 14, align: 'center',
   }),
 ];
@@ -972,18 +1004,21 @@ function cornerHeaderTemplate(opts: {
   calloutTitle: string;
   calloutBody: string;
   cards: readonly [string, string][];
+  artAssetId: string;
+  artAlt: string;
 }): TemplateDefinition {
   const els: Page['elements'] = [
     rect(`${opts.id}-top`, [0, 0, 1123, 250], opts.primary, { z: 2 }),
     rect(`${opts.id}-acc`, [0, 250, 1123, 12], opts.accent, { z: 2 }),
+    classroomArt(`${opts.id}-corner-art`, opts.artAssetId, opts.artAlt, [956, 82, 142, 142], { zIndex: 4 }),
     rect(`${opts.id}-pill`, [332, 46, 460, 36], opts.accent, { z: 3, radius: 18 }),
     txt(`${opts.id}-kicker`, [340, 54, 444, 22], opts.kicker, {
       color: '#0f172a', size: 11.5, weight: 'bold', align: 'center', font: 'Montserrat', spacing: 1.4, z: 5,
     }),
-    txt(`${opts.id}-h1`, [56, 98, 1011, 78], opts.headline, {
+    txt(`${opts.id}-h1`, [70, 98, 835, 78], opts.headline, {
       color: '#ffffff', size: 54, weight: 'bold', align: 'center', font: 'Fredoka', z: 5,
     }),
-    txt(`${opts.id}-sub`, [80, 184, 963, 36], opts.subline, {
+    txt(`${opts.id}-sub`, [70, 184, 835, 36], opts.subline, {
       color: '#f8fafc', size: 17, align: 'center', z: 5,
     }),
 
@@ -1050,6 +1085,8 @@ const childProtectionCorner = cornerHeaderTemplate({
   tint: '#f0fdfa',
   calloutTitle: 'ZERO-TOLERANCE COMMITMENT',
   calloutBody: 'All forms of bullying, abuse, discrimination, and violence are strictly prohibited. Report concerns immediately to your Adviser, Guidance Designate, or the Child Protection Committee.',
+  artAssetId: 'sticker-child-protection',
+  artAlt: 'Helping hands around a protective shield with olive leaves',
   cards: [
     ['WHO TO APPROACH', '• Class Adviser\n• Guidance Counselor / Designate\n• School Principal / CPC Chair\n• Trusted Parent or Guardian'],
     ['HOTLINES & CONTACTS', '• School Office: [(0XX) XXX-XXXX]\n• Barangay Council: [Number]\n• DepEd Hotline: [Number]\n• Emergency: 911'],
@@ -1069,6 +1106,8 @@ const gulayanCorner = cornerHeaderTemplate({
   tint: '#f0fdf4',
   calloutTitle: 'SEASONAL GARDEN GOAL',
   calloutBody: 'Keep our classroom garden plots watered, weeded, and thriving to support healthy habits, science learning, and the School-Based Feeding Program (SBFP).',
+  artAssetId: 'sticker-vegetable-crate',
+  artAlt: 'Harvest crate of tropical vegetables and watering can',
   cards: [
     ['WATERING SCHEDULE', '• Monday: Group 1\n• Tuesday: Group 2\n• Wednesday: Group 3\n• Thursday: Group 4\n• Friday: All Helpers'],
     ['PLANTED CROPS', '• Pechay & Kangkong\n• Talong & Okra\n• Kamatis & Sitaw\n• Herbs: Tanglad & Malunggay'],
@@ -1088,6 +1127,8 @@ const drrmCorner = cornerHeaderTemplate({
   tint: '#fef2f2',
   calloutTitle: 'EARTHQUAKE DRILL REMINDER: DUCK, COVER & HOLD',
   calloutBody: 'During shaking: DROP under a sturdy desk, COVER your head and neck, and HOLD ON until the shaking stops. Proceed calmly to the designated Open Assembly Area.',
+  artAssetId: 'sticker-emergency-go-bag',
+  artAlt: 'Red emergency backpack with a flashlight, first aid kit, whistle and water',
   cards: [
     ['EMERGENCY KIT', '• First-Aid Supplies\n• Flashlight & Batteries\n• Whistle & Drinking Water\n• Class Contact Directory'],
     ['EVACUATION ROUTE', '• Pin updated Room Map here\n• Primary Exit: [Door / Stairs]\n• Assembly Area: [Open Field]\n• Buddy System Assigned'],
@@ -1107,6 +1148,8 @@ const subjectCorner = cornerHeaderTemplate({
   tint: '#eff6ff',
   calloutTitle: 'THIS WEEK’S BIG IDEA',
   calloutBody: 'Write the current quarter’s key question, featured story, or science discovery challenge here to spark daily curiosity and class discussion.',
+  artAssetId: 'sticker-stem-tools',
+  artAlt: 'Microscope, gear, atom, magnifier and triangle ruler STEM icons',
   cards: [
     ['MATH CHALLENGE', '• Problem of the Week\n• Key Formula / Strategy\n• Fast-Finisher Brain Teaser\n• Pin Best Solutions Here'],
     ['SCIENCE WONDER', '• Featured Experiment / Fact\n• Word of the Week\n• Observation Notes\n• Eco-Action Reminder'],

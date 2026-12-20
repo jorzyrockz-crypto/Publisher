@@ -27,8 +27,9 @@ dist-ssr
 *.sln
 *.sw?
 
-# Source art for the eco kit and the unpacked build of any zip-only pack
+# Source art for the eco kit, the DepEd classroom kit, and the unpacked build of any zip-only pack
 .pack-src-eco
+.pack-src-deped-classroom
 .pack-dist
 
 # Scratch render previews stay out of the repo

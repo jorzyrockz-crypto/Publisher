@@ -1,8 +1,8 @@
 # Asset packs
 
 A pack is a kit of pieces drawn to be used together — a backdrop, the frames that sit on it, the
-stickers that go over both — plus one `manifest.json` that lists them. Two exist: the **Story Kit**
-that ships inside the app, and whatever the user imports.
+stickers that go over both — plus one `manifest.json` that lists them. The app ships a broad **Story Kit**
+and dedicated school and theme packs; readers can also import their own.
 
 The Story Kit holds both of the registers we drew — storybook reading corners and the eco / fiesta
 campaign pieces — because a teacher choosing a frame should not have to know which drawing session it
@@ -125,6 +125,9 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 
 ## The shipped kit
 
+`public/asset-packs/deped-classroom-v1/` — **DepEd Classroom Corners & Charts, v1.0.0, 10 pieces**, built by
+**`npm run pack:deped-classroom`** from generated source art in `.pack-src-deped-classroom/` (gitignored). The pack contains a cream classroom-board backdrop, a transparent nameplate frame, seven classroom stickers, and a navy-and-gold merit badge. Its artwork is used by the birthday chart, student nameplates, classroom-rules poster, and four DepEd classroom-corner posters.
+
 `public/asset-packs/storybook-reading-v1/` — **Story Kit, v1.8.0, 71 pieces, 13.94 MB**, built by
 **`npm run pack:storybook`** from art in `.pack-src/` and `.pack-src-eco/` (generated, gitignored):
 
@@ -233,9 +236,13 @@ generate" line. The script prints anything missing rather than writing a manifes
 rewrites the whole manifest from what is already on disk — worth knowing, because a scanned piece
 takes a few seconds and a full rebuild of every cutout is closer to half a minute.
 
+### Reading Corner frames and Valentine badges
+
+The existing `reading-corner-v2` kit now has two transparent frames — a portrait storybook-and-pothos border and a moonlit banner frame — plus an open storybook sticker on a knitted cushion (**15 pieces total, v1.1.0**). The existing `school-valentines-v1` kit now includes a heart-shaped wax seal and a blush satin rosette (**52 pieces total, v1.1.0**). Both are merged into their existing manifests by `npm run pack:reading-corner` and `npm run pack:valentines-additions`, so existing pack pieces and metadata stay intact.
+
 ### The second built-in kit: Underwater Reading Reef
 
-`public/asset-packs/champs-underwater-v1/` — **Underwater Reading Reef, v1.4.0, 25 pieces, 4.95 MB**,
+`public/asset-packs/champs-underwater-v1/` — **Underwater Reading Reef, v1.5.0, 27 pieces, about 5.25 MB**,
 built by **`npm run pack:underwater`** from the `CHAMPS_UNDERWATER_ASSETS` table:
 
 | piece | layer | slot | size |
@@ -265,11 +272,13 @@ built by **`npm run pack:underwater`** from the `CHAMPS_UNDERWATER_ASSETS` table
 | Sand & Coral Sandcastle | sticker | — | 959×1024 |
 | Curious Pufferfish Explorer | sticker | — | 1024×846 |
 | Bubble & Shell Word Cards | sticker | — | 1024×348 |
+| Pearl & Coral Seashell Award Seal | badge | — | 721×724 |
+| Sailor’s Compass Rose Medallion | badge | — | 690×687 |
 
 It is a **second built-in pack, not a bigger first one** — `BUILTIN_PACKS` in `assetStore.ts` is a
 table of folders, and the picker lists them as chips, so each kit's manifest and thumbnails are only
-touched when it is selected. That is what keeps adding art cheap: 37 pieces and 9 pieces cost the
-picker one manifest each, where a single 46-piece kit would make every "All" tab pay for both.
+touched when it is selected. That is what keeps adding art cheap: each pack costs the picker only
+its own manifest, rather than making every "All" tab decode every image from every kit.
 
 Two deliberate cuts in that table:
 
@@ -281,7 +290,7 @@ Two deliberate cuts in that table:
 
 ### The third built-in kit: Local Cultural Motifs
 
-`public/asset-packs/champs-cultural-v1/` — **Local Cultural Motifs, v1.4.0, 25 pieces, 5.32 MB**, built by
+`public/asset-packs/champs-cultural-v1/` — **Local Cultural Motifs, v1.5.0, 28 pieces, about 5.75 MB**, built by
 **`npm run pack:cultural`**:
 
 | piece | layer | slot | size |
@@ -311,6 +320,9 @@ Two deliberate cuts in that table:
 | Narra & Capiz Heritage Lantern | sticker | — | 654×1024 |
 | Colorful Dirty-Ice-Cream Cart | sticker | — | 799×1024 |
 | Abaca Fan & Leaf Word Cards | sticker | — | 1024×394 |
+| Hablon & Sampaguita Heritage Medallion | badge | — | 724×737 |
+| Philippine Heritage Ribbon Rosette | badge | — | 1024×513 |
+| Capiz & Crimson Parol Lantern | sticker | — | 580×718 |
 
 The materials are the point: hablon and piña weave, abaca and banana leaf, banig, salakot, narra —
 Western Visayas rather than generic tropical clip art, because a reading corner in Region VI should
@@ -433,8 +445,8 @@ it — thumb and full are separate files so the picker never decodes a 1024px im
 Store, zip and picker logic are exercised in Node with `fake-indexeddb`:
 
 - every included kit is fetched and parsed through `listAssetPacks` as the app does it: **Story Kit 71
-  pieces, layers 13 / 17 / 38 / 3**, Underwater Reading Reef 25, Local Cultural Motifs 25, Christmas
-  Motifs 26 — and each kit's `baseUrl` and `manifest.json` must exist on disk, which is the check that
+  pieces, layers 13 / 17 / 38 / 3**, Underwater Reading Reef 27, Local Cultural Motifs 28, Reading
+  Corner 15, Valentine's Day & Love 52, Christmas Motifs 26 — and each kit's `baseUrl` and `manifest.json` must exist on disk, which is the check that
   catches a manifest which has outrun the files;
 - every piece is then found by a word from its own art (`sea`, `parol`, `corner`, `border`), so a
   sticker's label and tags are really indexed rather than only written down;

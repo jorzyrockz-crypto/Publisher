@@ -163,9 +163,18 @@ check('history starts with the current release', RELEASE_HISTORY[0].id === CURRE
 check('history is at most three deep', RELEASE_HISTORY.length <= 3, `${RELEASE_HISTORY.length}`);
 const historyIds = await releaseIds();
 check('history ids are unique', new Set(historyIds).size === RELEASE_HISTORY.length, historyIds.join(', '));
+const compareReleaseIds = (left, right) => {
+  const a = left.split('.').map(Number);
+  const b = right.split('.').map(Number);
+  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference) return difference;
+  }
+  return 0;
+};
 check(
   'history runs newest first',
-  RELEASE_HISTORY.every((release, i) => i === 0 || release.id < RELEASE_HISTORY[i - 1].id),
+  RELEASE_HISTORY.every((release, i) => i === 0 || compareReleaseIds(release.id, RELEASE_HISTORY[i - 1].id) < 0),
   historyIds.join(' > ')
 );
 
@@ -192,6 +201,51 @@ check(
 // a missing sentence. Each entry is the release it describes, and the checks below run it against that release
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
+  {
+    release: '2026.12.10',
+    topics: [
+      {
+        topic: 'Reading Corner frames with transparent centers',
+        pattern: /\bportrait page border\b[\s\S]{0,180}\bbanner frame\b[\s\S]{0,80}\btransparent centers\b/i,
+        why: 'the two requested frame formats must be discoverable and usable over editable text',
+      },
+      {
+        topic: 'the open-book reading sticker',
+        pattern: /\bopen book\b[\s\S]{0,180}\bReading Corner sticker\b/i,
+        why: 'the cozy storybook illustration is a separate movable pack asset',
+      },
+      {
+        topic: 'six blank badges across three themed kits',
+        pattern: /\bSix blank badges\b[\s\S]{0,260}\bseashell\b[\s\S]{0,140}\brosette\b/i,
+        why: 'two badges were added to each of the cultural, underwater and Valentine kits',
+      },
+      {
+        topic: 'the capiz parol sticker',
+        pattern: /\bparol\b[\s\S]{0,180}\bCultural Motifs\b/i,
+        why: 'the cultural pack also gets its requested Filipino lantern sticker',
+      },
+    ],
+  },
+  {
+    release: '2026.12.9',
+    topics: [
+      {
+        topic: 'seven DepEd pages receiving subject-matched artwork',
+        pattern: /\bSeven DepEd\b[\s\S]{0,140}\bartwork\b/i,
+        why: 'the seven poster and corner templates are the user-visible scope of the pack',
+      },
+      {
+        topic: 'the pack layers and piece count',
+        pattern: /\bten-piece\b[\s\S]{0,180}\bbackdrop\b[\s\S]{0,180}\bframe\b[\s\S]{0,180}\bstickers\b[\s\S]{0,120}\bbadge\b/i,
+        why: 'the new built-in pack has four layer types, not one flattened illustration',
+      },
+      {
+        topic: 'editable text and the transparent frame center',
+        pattern: /\beditable text\b[\s\S]{0,160}\btransparent\b/i,
+        why: 'the artwork must not compromise editable words or the nameplate frame opening',
+      },
+    ],
+  },
   {
     release: '2026.12.8',
     topics: [

@@ -43,7 +43,7 @@ All of it already ships; none of it needs generating:
 |---|---|---|
 | `school-programs-v1` | 136 — themed backdrops, frames, badges, stickers for **Buwan ng Wika, Nutrition Month, GAD, PTA meeting, Faculty meeting** | the four ceremony/occasion tarpapels |
 | `storybook-reading-v1` | ~150 — storybook, fiesta, eco, underwater, plus ~90 clip-art children/plants | reading corner, celebration |
-| `champs-cultural-v1` | 25 — hablon, banig, capiz, jeepney | Filipino/heritage occasions |
+| `champs-cultural-v1` | 28 — hablon, banig, capiz, jeepney, badges & parol | Filipino/heritage occasions |
 | `champs-christmas-v1` | 23 — parol, belen, pasko | the December tarpapel |
 | `champs-underwater-v1` | 22 — reef, coral, sea creatures | reading corner theme |
 

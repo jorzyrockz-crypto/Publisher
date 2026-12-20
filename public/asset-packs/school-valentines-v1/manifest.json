@@ -2,7 +2,7 @@
   "packId": "school-valentines-v1",
   "title": "Valentine's Day & Love",
   "name": "Valentine's Day & Love",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "assets": [
     {
       "id": "val-couple-bg-sunset-landscape",
@@ -45,6 +45,172 @@
       "height": 1400
     },
     {
+      "id": "val-bfgf-bg-twilight-bougainvillea-landscape",
+      "label": "Twilight Bougainvillea Garden",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "valentine",
+        "boyfriend",
+        "girlfriend",
+        "romance",
+        "bougainvillea",
+        "twilight",
+        "cebu",
+        "landscape",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-bfgf-bg-twilight-bougainvillea-landscape.webp",
+      "full": "full/val-bfgf-bg-twilight-bougainvillea-landscape.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "val-bfgf-bg-cafe-garden-portrait",
+      "label": "Cebu Cafe Garden at Dusk",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "valentine",
+        "boyfriend",
+        "girlfriend",
+        "romance",
+        "cafe",
+        "garden",
+        "sampaguita",
+        "portrait",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-bfgf-bg-cafe-garden-portrait.webp",
+      "full": "full/val-bfgf-bg-cafe-garden-portrait.webp",
+      "width": 788,
+      "height": 1400
+    },
+    {
+      "id": "val-crush-bg-campus-garden-landscape",
+      "label": "After-Class Campus Garden",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "valentine",
+        "crush",
+        "secret-admirer",
+        "campus",
+        "garden",
+        "sampaguita",
+        "landscape",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-crush-bg-campus-garden-landscape.webp",
+      "full": "full/val-crush-bg-campus-garden-landscape.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "val-crush-bg-letter-writing-nook-portrait",
+      "label": "Secret Note Writing Nook",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "valentine",
+        "crush",
+        "secret-admirer",
+        "letter",
+        "writing-desk",
+        "window",
+        "portrait",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-crush-bg-letter-writing-nook-portrait.webp",
+      "full": "full/val-crush-bg-letter-writing-nook-portrait.webp",
+      "width": 788,
+      "height": 1400
+    },
+    {
+      "id": "val-wedding-bg-seaside-chapel-landscape",
+      "label": "Seaside Chapel Wedding Backdrop",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "wedding",
+        "marriage",
+        "chapel",
+        "coastal",
+        "cebu",
+        "landscape",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-wedding-bg-seaside-chapel-landscape.webp",
+      "full": "full/val-wedding-bg-seaside-chapel-landscape.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "val-wedding-bg-reception-courtyard-portrait",
+      "label": "Candlelit Reception Courtyard",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "wedding",
+        "reception",
+        "courtyard",
+        "sampaguita",
+        "lanterns",
+        "portrait",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-wedding-bg-reception-courtyard-portrait.webp",
+      "full": "full/val-wedding-bg-reception-courtyard-portrait.webp",
+      "width": 788,
+      "height": 1400
+    },
+    {
+      "id": "val-anniversary-bg-coastal-evening-landscape",
+      "label": "Cebu Coastal Anniversary Sunset",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "couple",
+        "coastal",
+        "sunset",
+        "cebu",
+        "landscape",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-anniversary-bg-coastal-evening-landscape.webp",
+      "full": "full/val-anniversary-bg-coastal-evening-landscape.webp",
+      "width": 1400,
+      "height": 788
+    },
+    {
+      "id": "val-anniversary-bg-home-veranda-candlelight-portrait",
+      "label": "Candlelit Home Veranda",
+      "layer": "backdrop",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "couple",
+        "home",
+        "veranda",
+        "lanterns",
+        "portrait",
+        "backdrop",
+        "background"
+      ],
+      "thumb": "thumbs/val-anniversary-bg-home-veranda-candlelight-portrait.webp",
+      "full": "full/val-anniversary-bg-home-veranda-candlelight-portrait.webp",
+      "width": 788,
+      "height": 1400
+    },
+    {
       "id": "val-couple-frame-sampaguita-corners",
       "label": "Sampaguita and Rose Corner Border",
       "layer": "frame",
@@ -61,6 +227,87 @@
       "fit": "page",
       "thumb": "thumbs/val-couple-frame-sampaguita-corners.webp",
       "full": "full/val-couple-frame-sampaguita-corners.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "val-bfgf-frame-rose-bougainvillea-corners",
+      "label": "Rose and Bougainvillea Corner Border",
+      "layer": "frame",
+      "tags": [
+        "valentines",
+        "boyfriend",
+        "girlfriend",
+        "rose",
+        "bougainvillea",
+        "sampaguita",
+        "corner-border",
+        "frame",
+        "border"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/val-bfgf-frame-rose-bougainvillea-corners.webp",
+      "full": "full/val-bfgf-frame-rose-bougainvillea-corners.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "val-crush-frame-envelopes-sampaguita-corners",
+      "label": "Sampaguita and Love-Note Corner Border",
+      "layer": "frame",
+      "tags": [
+        "valentines",
+        "crush",
+        "secret-admirer",
+        "envelope",
+        "sampaguita",
+        "corner-border",
+        "frame",
+        "border"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/val-crush-frame-envelopes-sampaguita-corners.webp",
+      "full": "full/val-crush-frame-envelopes-sampaguita-corners.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "val-wedding-frame-ivory-rose-sampaguita-corners",
+      "label": "Ivory Rose and Sampaguita Corner Border",
+      "layer": "frame",
+      "tags": [
+        "valentines",
+        "wedding",
+        "ivory-rose",
+        "sampaguita",
+        "champagne-ribbon",
+        "corner-border",
+        "frame",
+        "border"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/val-wedding-frame-ivory-rose-sampaguita-corners.webp",
+      "full": "full/val-wedding-frame-ivory-rose-sampaguita-corners.webp",
+      "width": 1408,
+      "height": 768
+    },
+    {
+      "id": "val-anniversary-frame-timeless-rose-vines-corners",
+      "label": "Timeless Rose and Sampaguita Corner Border",
+      "layer": "frame",
+      "tags": [
+        "valentines",
+        "anniversary",
+        "roses",
+        "sampaguita",
+        "vines",
+        "corner-border",
+        "frame",
+        "border"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/val-anniversary-frame-timeless-rose-vines-corners.webp",
+      "full": "full/val-anniversary-frame-timeless-rose-vines-corners.webp",
       "width": 1408,
       "height": 768
     },
@@ -192,71 +439,6 @@
       "full": "full/val-couple-sticker-lovebirds-branch.webp",
       "width": 1024,
       "height": 1024
-    },
-    {
-      "id": "val-bfgf-bg-twilight-bougainvillea-landscape",
-      "label": "Twilight Bougainvillea Garden",
-      "layer": "backdrop",
-      "tags": [
-        "valentines",
-        "valentine",
-        "boyfriend",
-        "girlfriend",
-        "romance",
-        "bougainvillea",
-        "twilight",
-        "cebu",
-        "landscape",
-        "backdrop",
-        "background"
-      ],
-      "thumb": "thumbs/val-bfgf-bg-twilight-bougainvillea-landscape.webp",
-      "full": "full/val-bfgf-bg-twilight-bougainvillea-landscape.webp",
-      "width": 1400,
-      "height": 788
-    },
-    {
-      "id": "val-bfgf-bg-cafe-garden-portrait",
-      "label": "Cebu Cafe Garden at Dusk",
-      "layer": "backdrop",
-      "tags": [
-        "valentines",
-        "valentine",
-        "boyfriend",
-        "girlfriend",
-        "romance",
-        "cafe",
-        "garden",
-        "sampaguita",
-        "portrait",
-        "backdrop",
-        "background"
-      ],
-      "thumb": "thumbs/val-bfgf-bg-cafe-garden-portrait.webp",
-      "full": "full/val-bfgf-bg-cafe-garden-portrait.webp",
-      "width": 788,
-      "height": 1400
-    },
-    {
-      "id": "val-bfgf-frame-rose-bougainvillea-corners",
-      "label": "Rose and Bougainvillea Corner Border",
-      "layer": "frame",
-      "tags": [
-        "valentines",
-        "boyfriend",
-        "girlfriend",
-        "rose",
-        "bougainvillea",
-        "sampaguita",
-        "corner-border",
-        "frame",
-        "border"
-      ],
-      "fit": "page",
-      "thumb": "thumbs/val-bfgf-frame-rose-bougainvillea-corners.webp",
-      "full": "full/val-bfgf-frame-rose-bougainvillea-corners.webp",
-      "width": 1408,
-      "height": 768
     },
     {
       "id": "val-bfgf-divider-sweetheart-sampaguita-swoosh",
@@ -399,68 +581,6 @@
       "height": 1024
     },
     {
-      "id": "val-crush-bg-campus-garden-landscape",
-      "label": "After-Class Campus Garden",
-      "layer": "backdrop",
-      "tags": [
-        "valentines",
-        "valentine",
-        "crush",
-        "secret-admirer",
-        "campus",
-        "garden",
-        "sampaguita",
-        "landscape",
-        "backdrop",
-        "background"
-      ],
-      "thumb": "thumbs/val-crush-bg-campus-garden-landscape.webp",
-      "full": "full/val-crush-bg-campus-garden-landscape.webp",
-      "width": 1400,
-      "height": 788
-    },
-    {
-      "id": "val-crush-bg-letter-writing-nook-portrait",
-      "label": "Secret Note Writing Nook",
-      "layer": "backdrop",
-      "tags": [
-        "valentines",
-        "valentine",
-        "crush",
-        "secret-admirer",
-        "letter",
-        "writing-desk",
-        "window",
-        "portrait",
-        "backdrop",
-        "background"
-      ],
-      "thumb": "thumbs/val-crush-bg-letter-writing-nook-portrait.webp",
-      "full": "full/val-crush-bg-letter-writing-nook-portrait.webp",
-      "width": 788,
-      "height": 1400
-    },
-    {
-      "id": "val-crush-frame-envelopes-sampaguita-corners",
-      "label": "Sampaguita and Love-Note Corner Border",
-      "layer": "frame",
-      "tags": [
-        "valentines",
-        "crush",
-        "secret-admirer",
-        "envelope",
-        "sampaguita",
-        "corner-border",
-        "frame",
-        "border"
-      ],
-      "fit": "page",
-      "thumb": "thumbs/val-crush-frame-envelopes-sampaguita-corners.webp",
-      "full": "full/val-crush-frame-envelopes-sampaguita-corners.webp",
-      "width": 1408,
-      "height": 768
-    },
-    {
       "id": "val-crush-divider-petals-and-ribbon",
       "label": "Petals and Secret-Note Ribbon Divider",
       "layer": "sticker",
@@ -591,66 +711,6 @@
       "full": "full/val-crush-sticker-note-coffee-cups.webp",
       "width": 1024,
       "height": 1024
-    },
-    {
-      "id": "val-wedding-bg-seaside-chapel-landscape",
-      "label": "Seaside Chapel Wedding Backdrop",
-      "layer": "backdrop",
-      "tags": [
-        "valentines",
-        "wedding",
-        "marriage",
-        "chapel",
-        "coastal",
-        "cebu",
-        "landscape",
-        "backdrop",
-        "background"
-      ],
-      "thumb": "thumbs/val-wedding-bg-seaside-chapel-landscape.webp",
-      "full": "full/val-wedding-bg-seaside-chapel-landscape.webp",
-      "width": 1400,
-      "height": 788
-    },
-    {
-      "id": "val-wedding-bg-reception-courtyard-portrait",
-      "label": "Candlelit Reception Courtyard",
-      "layer": "backdrop",
-      "tags": [
-        "valentines",
-        "wedding",
-        "reception",
-        "courtyard",
-        "sampaguita",
-        "lanterns",
-        "portrait",
-        "backdrop",
-        "background"
-      ],
-      "thumb": "thumbs/val-wedding-bg-reception-courtyard-portrait.webp",
-      "full": "full/val-wedding-bg-reception-courtyard-portrait.webp",
-      "width": 788,
-      "height": 1400
-    },
-    {
-      "id": "val-wedding-frame-ivory-rose-sampaguita-corners",
-      "label": "Ivory Rose and Sampaguita Corner Border",
-      "layer": "frame",
-      "tags": [
-        "valentines",
-        "wedding",
-        "ivory-rose",
-        "sampaguita",
-        "champagne-ribbon",
-        "corner-border",
-        "frame",
-        "border"
-      ],
-      "fit": "page",
-      "thumb": "thumbs/val-wedding-frame-ivory-rose-sampaguita-corners.webp",
-      "full": "full/val-wedding-frame-ivory-rose-sampaguita-corners.webp",
-      "width": 1408,
-      "height": 768
     },
     {
       "id": "val-wedding-divider-intertwined-rings-flourish",
@@ -784,66 +844,6 @@
       "height": 1024
     },
     {
-      "id": "val-anniversary-bg-coastal-evening-landscape",
-      "label": "Cebu Coastal Anniversary Sunset",
-      "layer": "backdrop",
-      "tags": [
-        "valentines",
-        "anniversary",
-        "couple",
-        "coastal",
-        "sunset",
-        "cebu",
-        "landscape",
-        "backdrop",
-        "background"
-      ],
-      "thumb": "thumbs/val-anniversary-bg-coastal-evening-landscape.webp",
-      "full": "full/val-anniversary-bg-coastal-evening-landscape.webp",
-      "width": 1400,
-      "height": 788
-    },
-    {
-      "id": "val-anniversary-bg-home-veranda-candlelight-portrait",
-      "label": "Candlelit Home Veranda",
-      "layer": "backdrop",
-      "tags": [
-        "valentines",
-        "anniversary",
-        "couple",
-        "home",
-        "veranda",
-        "lanterns",
-        "portrait",
-        "backdrop",
-        "background"
-      ],
-      "thumb": "thumbs/val-anniversary-bg-home-veranda-candlelight-portrait.webp",
-      "full": "full/val-anniversary-bg-home-veranda-candlelight-portrait.webp",
-      "width": 788,
-      "height": 1400
-    },
-    {
-      "id": "val-anniversary-frame-timeless-rose-vines-corners",
-      "label": "Timeless Rose and Sampaguita Corner Border",
-      "layer": "frame",
-      "tags": [
-        "valentines",
-        "anniversary",
-        "roses",
-        "sampaguita",
-        "vines",
-        "corner-border",
-        "frame",
-        "border"
-      ],
-      "fit": "page",
-      "thumb": "thumbs/val-anniversary-frame-timeless-rose-vines-corners.webp",
-      "full": "full/val-anniversary-frame-timeless-rose-vines-corners.webp",
-      "width": 1408,
-      "height": 768
-    },
-    {
       "id": "val-anniversary-divider-sampaguita-heart-vine",
       "label": "Sampaguita Heart Vine Divider",
       "layer": "sticker",
@@ -971,6 +971,46 @@
       "full": "full/val-anniversary-sticker-vintage-radio-serenade.webp",
       "width": 1024,
       "height": 1024
+    },
+    {
+      "id": "val-badge-wax-seal-heart",
+      "label": "Rose & Gold Heart Wax Seal",
+      "layer": "badge",
+      "tags": [
+        "valentines",
+        "valentine",
+        "love",
+        "heart",
+        "wax seal",
+        "rose",
+        "gold",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/val-badge-wax-seal-heart.webp",
+      "full": "full/val-badge-wax-seal-heart.webp",
+      "width": 752,
+      "height": 683
+    },
+    {
+      "id": "val-badge-satin-rosette",
+      "label": "Blush Satin Heart Rosette",
+      "layer": "badge",
+      "tags": [
+        "valentines",
+        "valentine",
+        "love",
+        "heart",
+        "ribbon",
+        "rosette",
+        "satin",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/val-badge-satin-rosette.webp",
+      "full": "full/val-badge-satin-rosette.webp",
+      "width": 472,
+      "height": 697
     }
   ]
 }

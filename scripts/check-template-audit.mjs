@@ -207,10 +207,29 @@ try {
   const schoolPack = JSON.parse(readFileSync('public/asset-packs/school-programs-v1/manifest.json', 'utf8'));
   const storybookPack = JSON.parse(readFileSync('public/asset-packs/storybook-reading-v1/manifest.json', 'utf8'));
   const readingCornerPack = JSON.parse(readFileSync('public/asset-packs/reading-corner-v2/manifest.json', 'utf8'));
+  const underwaterPack = JSON.parse(readFileSync('public/asset-packs/champs-underwater-v1/manifest.json', 'utf8'));
+  const culturalPack = JSON.parse(readFileSync('public/asset-packs/champs-cultural-v1/manifest.json', 'utf8'));
+  const valentinesPack = JSON.parse(readFileSync('public/asset-packs/school-valentines-v1/manifest.json', 'utf8'));
+  const depedClassroomPack = JSON.parse(readFileSync('public/asset-packs/deped-classroom-v1/manifest.json', 'utf8'));
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'deped-classroom-v1' && pack.baseUrl === './asset-packs/deped-classroom-v1/'),
+    'deped-classroom-v1 must be registered as a built-in asset pack',
+  );
+  const parsedDepedClassroomPack = parseManifest(depedClassroomPack);
+  check(parsedDepedClassroomPack.packId === 'deped-classroom-v1', 'DepEd Classroom manifest passes runtime parsing');
+  check(underwaterPack.assets.length === 27, `Underwater pack has ${underwaterPack.assets.length} assets, expected 27`);
+  check(culturalPack.assets.length === 28, `Cultural pack has ${culturalPack.assets.length} assets, expected 28`);
+  check(valentinesPack.assets.length === 52, `Valentines pack has ${valentinesPack.assets.length} assets, expected 52`);
+  check(valentinesPack.title === "Valentine's Day & Love", 'Valentines manifest title metadata is preserved while merging additions');
+  check(depedClassroomPack.assets.length === 10, `DepEd Classroom pack has ${depedClassroomPack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(depedClassroomPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ backdrop: 1, frame: 1, sticker: 7, badge: 1 }),
+    'DepEd Classroom pack contains one backdrop, one frame, seven stickers and one badge',
+  );
   const parsedReadingCornerPack = parseManifest(readingCornerPack);
   check(parsedReadingCornerPack.packId === 'reading-corner-v2', 'Reading Corner v2 manifest passes runtime parsing');
   check(readingCornerPack.packId === 'reading-corner-v2', 'Reading Corner v2 manifest has the expected pack id');
-  check(readingCornerPack.assets.length === 12, `Reading Corner v2 manifest has ${readingCornerPack.assets.length} assets, expected 12`);
+  check(readingCornerPack.assets.length === 15, `Reading Corner v2 manifest has ${readingCornerPack.assets.length} assets, expected 15`);
   const readingCornerAssets = [
     { id: 'rc-sticker-filipino-storybook-stack', label: 'Filipino Storybook Stack', layer: 'sticker', width: 1024, height: 768, alpha: true },
     { id: 'rc-sticker-lantern-reading-arch', label: 'Lantern Reading Arch', layer: 'sticker', width: 1024, height: 768, alpha: true },
@@ -224,6 +243,9 @@ try {
     { id: 'rc-sticker-reading-trail-milestone', label: 'Reading Trail Milestone', layer: 'sticker', width: 1024, height: 1024, alpha: true },
     { id: 'rc-sticker-clock-open-book', label: 'Reading Time Clock & Open Book', layer: 'sticker', width: 1024, height: 1024, alpha: true },
     { id: 'rc-badge-batang-mambabasa-seal', label: 'Batang Mambabasa Reading Champion Seal', layer: 'badge', width: 1024, height: 1024, alpha: true },
+    { id: 'rc-frame-wooden-nook-portrait', label: 'Storybooks & Pothos Reading Border', layer: 'frame', width: 767, height: 1024, alpha: true },
+    { id: 'rc-frame-storybook-moon-banner', label: 'Moonlit Storybook Banner Frame', layer: 'frame', width: 1024, height: 756, alpha: true },
+    { id: 'rc-sticker-open-storybook-cushion', label: 'Open Storybook on a Knitted Cushion', layer: 'sticker', width: 1024, height: 698, alpha: true },
   ];
   const readingCornerById = new Map(readingCornerPack.assets.map((asset) => [asset.id, asset]));
   const readingCornerSharedTags = ['reading-corner', 'champs-reading', 'literacy', 'nrp'];
@@ -272,6 +294,34 @@ try {
       check(fullAlpha.opaque === 1 && thumbAlpha.opaque === 1, `${expected.id}: backdrop should remain full-bleed and opaque`);
     }
   }
+  const newPackAssets = [
+    { packId: 'champs-cultural-v1', pack: culturalPack, id: 'badge-hablon-sampaguita-medallion', layer: 'badge', tags: ['cultural', 'hablon', 'sampaguita'] },
+    { packId: 'champs-cultural-v1', pack: culturalPack, id: 'badge-heritage-ribbon-rosette', layer: 'badge', tags: ['cultural', 'heritage', 'rosette'] },
+    { packId: 'champs-cultural-v1', pack: culturalPack, id: 'sticker-parol-capiz-miniature', layer: 'sticker', tags: ['cultural', 'parol', 'capiz'] },
+    { packId: 'champs-underwater-v1', pack: underwaterPack, id: 'badge-seashell-pearl-award', layer: 'badge', tags: ['underwater', 'seashell', 'pearls'] },
+    { packId: 'champs-underwater-v1', pack: underwaterPack, id: 'badge-sailor-compass', layer: 'badge', tags: ['underwater', 'compass', 'starfish'] },
+    { packId: 'school-valentines-v1', pack: valentinesPack, id: 'val-badge-wax-seal-heart', layer: 'badge', tags: ['valentines', 'heart', 'wax seal'] },
+    { packId: 'school-valentines-v1', pack: valentinesPack, id: 'val-badge-satin-rosette', layer: 'badge', tags: ['valentines', 'heart', 'rosette'] },
+  ];
+  for (const { packId, pack, id, layer, tags } of newPackAssets) {
+    const asset = pack.assets.find((candidate) => candidate.id === id);
+    check(!!asset, `${id}: missing from the ${packId} manifest`);
+    if (!asset) continue;
+    check(asset.layer === layer, `${id}: expected ${layer} layer, got ${asset.layer}`);
+    check(tags.every((tag) => asset.tags.includes(tag)), `${id}: missing required tags ${tags.filter((tag) => !asset.tags.includes(tag)).join(', ')}`);
+    const full = `public/asset-packs/${packId}/${asset.full}`;
+    const thumb = `public/asset-packs/${packId}/${asset.thumb}`;
+    check(existsSync(full), `${id}: full image is missing`);
+    check(existsSync(thumb), `${id}: thumbnail is missing`);
+    if (!existsSync(full) || !existsSync(thumb)) continue;
+    const fullImage = await loadImage(full);
+    const thumbImage = await loadImage(thumb);
+    check(fullImage.width === asset.width && fullImage.height === asset.height, `${id}: manifest dimensions disagree with its full image`);
+    check(Math.max(thumbImage.width, thumbImage.height) === 400, `${id}: thumbnail long edge should be 400px`);
+    const fullAlpha = await alphaStats(fullImage);
+    check(fullAlpha.corners.every((alpha) => alpha === 0), `${id}: badge/sticker needs a real transparent cutout`);
+    check(fullAlpha.transparent > 0.05, `${id}: cutout has too little transparent area`);
+  }
   const schoolAssets = new Map(schoolPack.assets.map((asset) => [asset.id, asset]));
   const coverPackImages = [
     ['school-programs-v1', 'sp-sticker-faculty-meeting-books-apple-v1'],
@@ -298,6 +348,27 @@ try {
   }
   const campusAssetById = new Map(campusAssets.map((asset) => [asset.id, asset]));
   const campusAssetUses = new Map(campusAssets.map((asset) => [asset.id, 0]));
+  const depedClassroomAssetById = new Map(depedClassroomPack.assets.map((asset) => [asset.id, asset]));
+  const depedClassroomAssetUses = new Map(depedClassroomPack.assets.map((asset) => [asset.id, 0]));
+  const depedArtTemplates = [
+    ['deped-birthday-chart', 'sticker-birthday-cake'],
+    ['deped-birthday-chart', 'sticker-party-balloons'],
+    ['deped-desk-nameplates-4up', 'frame-desk-nameplate'],
+    ['deped-classroom-rules', 'backdrop-classroom-board'],
+    ['deped-classroom-rules', 'sticker-classroom-values'],
+    ['deped-classroom-rules', 'badge-merit-seal'],
+    ['deped-corner-child-protection', 'sticker-child-protection'],
+    ['deped-corner-gulayan', 'sticker-vegetable-crate'],
+    ['deped-corner-drrm-safety', 'sticker-emergency-go-bag'],
+    ['deped-corner-subject-stem', 'sticker-stem-tools'],
+  ];
+  for (const [templateId, assetId] of depedArtTemplates) {
+    const template = byId.get(templateId);
+    check(
+      template?.project.pages.some((page) => page.elements.some((element) => element.type === 'image' && element.src.endsWith(`/full/${assetId}.webp`))),
+      `${templateId}: expected to use DepEd Classroom pack art ${assetId}`,
+    );
+  }
   for (const expected of campusAssets) {
     const asset = schoolAssets.get(expected.id);
     check(!!asset, `${expected.id}: missing from the built-in School Programs manifest`);
@@ -399,6 +470,12 @@ try {
             check(el.aspectRatioLocked === true, `${original.id}/${el.id}: generated campus art must be aspect-ratio locked`);
             check(Math.abs(el.width / el.height - campusAsset.width / campusAsset.height) < 0.0001, `${original.id}/${el.id}: frame ratio ${el.width / el.height} does not match ${campusAsset.width}×${campusAsset.height}`);
           }
+          const depedClassroomAsset = depedClassroomAssetById.get(assetId);
+          if (depedClassroomAsset) {
+            depedClassroomAssetUses.set(assetId, depedClassroomAssetUses.get(assetId) + 1);
+            check(rel.includes('/full/'), `${original.id}/${el.id}: DepEd Classroom art must use its full-size path`);
+            check(el.aspectRatioLocked === true, `${original.id}/${el.id}: DepEd Classroom art must be aspect-ratio locked`);
+          }
           counts.packArt += 1;
         } else if (el.type === 'image' && typeof el.src === 'string' && el.src.startsWith('./')) {
           // Data-backed and runtime-generated images are not filesystem assets; `./assets/` existence is
@@ -456,6 +533,34 @@ try {
 
   for (const asset of campusAssets) {
     check(campusAssetUses.get(asset.id) > 0, `${asset.id}: generated imagery is registered but unused by the Campus Paper templates`);
+  }
+  for (const asset of depedClassroomPack.assets) {
+    check(depedClassroomAssetUses.get(asset.id) > 0, `${asset.id}: DepEd Classroom art is registered but unused by its target posters`);
+    check(asset.full === `full/${asset.id}.webp` && asset.thumb === `thumbs/${asset.id}.webp`, `${asset.id}: full/thumb paths must match its id`);
+    const fullPath = `public/asset-packs/deped-classroom-v1/${asset.full}`;
+    const thumbPath = `public/asset-packs/deped-classroom-v1/${asset.thumb}`;
+    check(existsSync(fullPath), `${asset.id}: DepEd Classroom full-size artwork is missing`);
+    check(existsSync(thumbPath), `${asset.id}: DepEd Classroom thumbnail is missing`);
+    if (!existsSync(fullPath) || !existsSync(thumbPath)) continue;
+    const fullImage = await loadImage(fullPath);
+    const thumbImage = await loadImage(thumbPath);
+    check(fullImage.width === asset.width && fullImage.height === asset.height, `${asset.id}: manifest dimensions disagree with the full image`);
+    check(Math.max(thumbImage.width, thumbImage.height) === 400, `${asset.id}: thumbnail long edge is ${Math.max(thumbImage.width, thumbImage.height)}, expected 400`);
+    check(Math.abs(thumbImage.width / thumbImage.height - fullImage.width / fullImage.height) < 0.005, `${asset.id}: thumbnail aspect ratio differs from the full image`);
+    const fullAlpha = await alphaStats(fullImage);
+    if (asset.layer === 'backdrop') {
+      check(fullAlpha.opaque === 1, `${asset.id}: classroom backdrop must stay fully opaque`);
+    } else {
+      check(fullAlpha.corners.every((alpha) => alpha === 0), `${asset.id}: cutout must have transparent corners`);
+      check(fullAlpha.transparent > 0.05, `${asset.id}: cutout has too little transparent area`);
+    }
+    if (asset.id === 'frame-desk-nameplate') {
+      const canvas = createCanvas(fullImage.width, fullImage.height);
+      const context = canvas.getContext('2d');
+      context.drawImage(fullImage, 0, 0);
+      const centerAlpha = context.getImageData(Math.floor(fullImage.width / 2), Math.floor(fullImage.height / 2), 1, 1).data[3];
+      check(centerAlpha === 0, 'frame-desk-nameplate: editable center must remain transparent');
+    }
   }
 
   console.log(`Template structural audit: ${counts.templates} templates · ${counts.pages} pages · ${counts.elements} source elements · ${counts.text} editable text boxes`);

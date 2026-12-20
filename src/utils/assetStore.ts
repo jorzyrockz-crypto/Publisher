@@ -85,6 +85,7 @@ const BLOBS = 'blobs';
  * a trimmed deploy should get fewer packs, not an error.
  */
 export const BUILTIN_PACKS: { packId: string; baseUrl: string }[] = [
+  { packId: 'deped-classroom-v1', baseUrl: './asset-packs/deped-classroom-v1/' },
   { packId: 'storybook-reading-v1', baseUrl: './asset-packs/storybook-reading-v1/' },
   { packId: 'reading-corner-v2', baseUrl: './asset-packs/reading-corner-v2/' },
   { packId: 'school-reading-literacy-v1', baseUrl: './asset-packs/school-reading-literacy-v1/' },
