@@ -154,6 +154,8 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 
 `public/asset-packs/school-elementary-boys-v1/` — **Elementary Pupils — Boys, v1.0.0, 10 stickers, about 0.51 MB**, built by **`npm run pack:elementary-boys`**. Text-free boy character cut-outs cover greeting, reading, star-sticker celebration, jumping, writing, nature exploration, class participation, basketball, library books and Barong-inspired culture.
 
+`public/asset-packs/school-elementary-girls-v1/` — **Elementary Pupils — Girls, v1.0.0, 10 stickers, about 0.52 MB**, built by **`npm run pack:elementary-girls`**. Text-free girl character cut-outs cover greeting, reading, achievement, painting, hijab and notebooks, jump rope, globe exploration, plant care, speaking and Filipiniana culture.
+
 `public/asset-packs/school-stem-v1/` — **Science, Math & Robotics, v1.1.0, 20 pieces, about 2.94 MB**, built by
 **`npm run pack:school-stem-additions`**. Ten new pieces merge into the existing pack: one science-classroom backdrop, two transparent blueprint/circuit frames, five science and engineering stickers, and two blank award badges. The pack now has **3 backdrops, 3 frames, 11 stickers and 3 badges**; existing pieces and metadata are preserved.
 

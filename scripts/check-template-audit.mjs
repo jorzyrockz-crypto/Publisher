@@ -224,6 +224,7 @@ try {
   const schoolCampusActionsPack = JSON.parse(readFileSync('public/asset-packs/school-campus-actions-v1/manifest.json', 'utf8'));
   const schoolTeacherLifeActionsPack = JSON.parse(readFileSync('public/asset-packs/school-teacher-life-actions-v1/manifest.json', 'utf8'));
   const schoolElementaryBoysPack = JSON.parse(readFileSync('public/asset-packs/school-elementary-boys-v1/manifest.json', 'utf8'));
+  const schoolElementaryGirlsPack = JSON.parse(readFileSync('public/asset-packs/school-elementary-girls-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
@@ -460,6 +461,13 @@ try {
     'Elementary Boys pack contains ten text-free elementary pupil stickers',
   );
   check(parseManifest(schoolElementaryBoysPack).packId === 'school-elementary-boys-v1', 'Elementary Boys manifest passes runtime parsing');
+  check(schoolElementaryGirlsPack.packId === 'school-elementary-girls-v1' && schoolElementaryGirlsPack.version === '1.0.0', 'Elementary Girls pack identity and version are current');
+  check(schoolElementaryGirlsPack.assets.length === 10, `Elementary Girls pack has ${schoolElementaryGirlsPack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(schoolElementaryGirlsPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ sticker: 10 }),
+    'Elementary Girls pack contains ten text-free elementary pupil stickers',
+  );
+  check(parseManifest(schoolElementaryGirlsPack).packId === 'school-elementary-girls-v1', 'Elementary Girls manifest passes runtime parsing');
   check(schoolStemPack.packId === 'school-stem-v1' && schoolStemPack.version === '1.1.0', 'School STEM pack identity and version are current');
   check(schoolStemPack.assets.length === 20, `School STEM pack has ${schoolStemPack.assets.length} assets, expected 20`);
   check(
@@ -574,6 +582,7 @@ try {
     }
   }
   const newPackAssets = [
+    ...schoolElementaryGirlsPack.assets.map((asset) => ({ packId: 'school-elementary-girls-v1', pack: schoolElementaryGirlsPack, id: asset.id, layer: 'sticker', tags: asset.tags })),
     ...schoolElementaryBoysPack.assets.map((asset) => ({ packId: 'school-elementary-boys-v1', pack: schoolElementaryBoysPack, id: asset.id, layer: 'sticker', tags: asset.tags })),
     ...schoolTeacherLifeActionsPack.assets.map((asset) => ({ packId: 'school-teacher-life-actions-v1', pack: schoolTeacherLifeActionsPack, id: asset.id, layer: 'sticker', tags: asset.tags })),
     ...schoolCampusActionsPack.assets.map((asset) => ({ packId: 'school-campus-actions-v1', pack: schoolCampusActionsPack, id: asset.id, layer: 'sticker', tags: asset.tags })),

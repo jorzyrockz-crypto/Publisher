@@ -2598,6 +2598,19 @@ const ELEMENTARY_BOY_CHARACTERS = [
   { id: 'character-boy-barong', label: 'Elementary Boy in a Barong-Inspired Outfit', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'barong', 'buwan-ng-wika', 'sticker'], cutout: true, fuzz: 6 },
 ];
 
+const ELEMENTARY_GIRL_CHARACTERS = [
+  { id: 'character-girl-backpack-wave', label: 'Elementary Girl Greeting with Backpack', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'backpack', 'school-welcome', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-reading', label: 'Elementary Girl Reading a Picture Book', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'reading', 'picture-book', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-certificate', label: 'Elementary Girl Holding a Certificate', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'achievement', 'certificate', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-painter', label: 'Elementary Girl Painting with a Palette', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'painting', 'creative-arts', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-hijab-notebooks', label: 'Elementary Girl in a Hijab Carrying Notebooks', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'hijab', 'notebooks', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-jump-rope', label: 'Elementary Girl Skipping Rope', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'jump-rope', 'physical-education', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-globe', label: 'Elementary Girl Exploring a Globe', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'globe', 'geography', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-watering-plant', label: 'Elementary Girl Watering a Potted Plant', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'gardening', 'plant-care', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-mic-program', label: 'Elementary Girl Speaking at a Class Program', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'microphone', 'class-program', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-filipiniana', label: 'Elementary Girl in a Modern Filipiniana Outfit', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'filipiniana', 'buwan-ng-wika', 'sticker'], cutout: true, fuzz: 6 },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2850,6 +2863,15 @@ const PACKS = [
     out: 'public/asset-packs/school-elementary-boys-v1',
     zip: null,
     assets: ELEMENTARY_BOY_CHARACTERS,
+  },
+  {
+    packId: 'school-elementary-girls-v1',
+    name: 'Elementary Pupils — Girls',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-elementary-girls-v1',
+    zip: null,
+    assets: ELEMENTARY_GIRL_CHARACTERS,
   },
   {
     packId: 'deped-classroom-v1',

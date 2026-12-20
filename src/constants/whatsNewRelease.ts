@@ -1476,12 +1476,59 @@ const GROUPS_2026_12_23: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_23: WhatsNewRelease = {
+  id: '2026.12.23',
+  label: 'December 2026 · Elementary Boys',
   groups: GROUPS_2026_12_23,
   items: GROUPS_2026_12_23.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 24 — elementary girls
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_24: WhatsNewGroup[] = [
+  {
+    id: 'elementary-girls-characters',
+    title: 'Make room for every curious, creative pupil',
+    image: './whats-new/elementary-girls-banner.webp',
+    imageAlt: 'An elementary girl greeting her school community on a soft banner',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten Elementary Girls character stickers',
+        detail:
+          'Mix and match a backpack greeting, picture-book reading, blank certificate, painting, hijab and notebooks, jump rope, globe exploration, plant care, class-program speaking and modern Filipiniana outfit.',
+      },
+      {
+        icon: 'brand',
+        title: 'Flexible character art for classroom and community designs',
+        detail:
+          'Layer the friendly pupil cut-outs into school flyers, classroom corners, charts, certificates, art displays, reading activities, program materials and cultural celebrations.',
+      },
+    ],
+  },
+  {
+    id: 'elementary-girls-editable-copy',
+    title: 'Keep every pupil message ready to personalize',
+    image: './whats-new/elementary-girls-reading-banner.webp',
+    imageAlt: 'An elementary girl reading an open picture book on a soft banner',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free characters keep school wording editable',
+        detail:
+          'Every girl is a separate transparent cut-out without baked-in captions. Blank storybook pages, certificate and notebook covers leave space for crisp editable names, labels and school messages.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_24,
+  items: GROUPS_2026_12_24.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_22, RELEASE_2026_12_21];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_23, RELEASE_2026_12_22];

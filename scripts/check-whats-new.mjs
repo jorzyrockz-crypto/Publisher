@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.24',
+    topics: [
+      {
+        topic: 'ten elementary girls character stickers',
+        pattern: /\bTen Elementary Girls character stickers\b[\s\S]{0,260}\bbackpack greeting, picture-book reading, blank certificate, painting, hijab and notebooks, jump rope, globe exploration, plant care, class-program speaking and modern Filipiniana outfit\b/i,
+        why: 'the ten elementary girl poses should be described in What’s New',
+      },
+      {
+        topic: 'editable, text-free girl characters',
+        pattern: /\bEvery girl is a separate transparent cut-out without baked-in captions\b[\s\S]{0,180}\bcrisp editable names, labels and school messages\b/i,
+        why: 'school wording should remain editable and the character art text-free',
+      },
+    ],
+  },
+  {
     release: '2026.12.23',
     topics: [
       {
