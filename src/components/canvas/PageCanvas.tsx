@@ -492,6 +492,9 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
         return;
       }
 
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+
       if (e.key === 'Delete' || e.key === 'Backspace') {
         if (selectedElementIds.length > 0) {
           e.preventDefault();
@@ -499,41 +502,45 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
         }
       } else if (e.key === 'Escape') {
         clearSelection();
-      } else if (e.ctrlKey && e.key.toLowerCase() === 'a') {
+      } else if (mod && key === 'a') {
         e.preventDefault();
         selectAll();
-      } else if (e.ctrlKey && e.key.toLowerCase() === 'c') {
+      } else if (mod && key === 'c') {
         if (selectedElementIds.length > 0) {
           e.preventDefault();
           copySelectedElements();
         }
-      } else if (e.ctrlKey && e.key.toLowerCase() === 'v') {
+      } else if (mod && key === 'v') {
         e.preventDefault();
         pasteElements();
-      } else if (e.ctrlKey && e.key.toLowerCase() === 'd') {
+      } else if (mod && key === 'd') {
         e.preventDefault();
         duplicateSelectedElements();
-      } else if (e.ctrlKey && e.key.toLowerCase() === 'g') {
-        // The context menu prints these two shortcuts, so they have to work.
+      } else if (mod && key === 'g') {
+        // Group / ungroup (Ctrl on Windows/Linux, Cmd on macOS).
+        // Always preventDefault so the browser's Find Next shortcut doesn't steal Ctrl/Cmd+G.
         e.preventDefault();
-        if (e.shiftKey) ungroupSelected();
-        else groupSelected();
-      } else if (e.ctrlKey && (e.key === ']' || e.key === '}')) {
+        if (e.shiftKey) {
+          if (selectedElementIds.length > 0) ungroupSelected();
+        } else if (selectedElementIds.length >= 2) {
+          groupSelected();
+        }
+      } else if (mod && (e.key === ']' || e.key === '}')) {
         // Z-order, the Illustrator convention: bracket steps one place, Shift+bracket jumps to the
         // end. The Layers panel prints these on its selection bar, so they live here — one handler.
         if (selectedElementIds.length === 0) return;
         e.preventDefault();
         if (e.shiftKey) bringToFront();
         else bringForward();
-      } else if (e.ctrlKey && (e.key === '[' || e.key === '{')) {
+      } else if (mod && (e.key === '[' || e.key === '{')) {
         if (selectedElementIds.length === 0) return;
         e.preventDefault();
         if (e.shiftKey) sendToBack();
         else sendBackward();
-      } else if (e.ctrlKey && e.key.toLowerCase() === 'z') {
+      } else if (mod && key === 'z') {
         e.preventDefault();
         undo();
-      } else if (e.ctrlKey && e.key.toLowerCase() === 'y') {
+      } else if (mod && key === 'y') {
         e.preventDefault();
         redo();
       } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
@@ -817,7 +824,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       setActivePageIndex(targetPageIndex);
     }
 
-    const isMulti = e.shiftKey || e.ctrlKey;
+    const isMulti = e.shiftKey || e.ctrlKey || e.metaKey;
     if (!selectedElementIds.includes(element.id)) {
       selectElement(element.id, isMulti);
     }
@@ -2093,7 +2100,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                 className="pointer-events-auto cursor-pointer"
                 onMouseDown={(e) => {
                   e.stopPropagation();
-                  selectElement(conn.id, e.shiftKey || e.ctrlKey);
+                  selectElement(conn.id, e.shiftKey || e.ctrlKey || e.metaKey);
                 }}
                 onContextMenu={(e) => {
                   e.preventDefault();
