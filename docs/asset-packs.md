@@ -128,6 +128,8 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 `public/asset-packs/deped-classroom-v1/` — **DepEd Classroom Corners & Charts, v1.0.0, 10 pieces**, built by
 **`npm run pack:deped-classroom`** from generated source art in `.pack-src-deped-classroom/` (gitignored). The pack contains a cream classroom-board backdrop, a transparent nameplate frame, seven classroom stickers, and a navy-and-gold merit badge. Its artwork is used by the birthday chart, student nameplates, classroom-rules poster, and four DepEd classroom-corner posters.
 
+`public/asset-packs/school-welcome-pta-v1/` — **Back-to-School, PTA & Enrollment, v1.0.0, 10 pieces, about 0.83 MB**, built by **`npm run pack:school-welcome-pta`**. The pack includes two backdrops, a transparent school-supplies frame, six school/family stickers, and a blank enrollment seal badge. The classroom, PTA, family-partnership and school-supply artwork is text-free for editable enrollment and meeting details.
+
 `public/asset-packs/school-stem-v1/` — **Science, Math & Robotics, v1.1.0, 20 pieces, about 2.94 MB**, built by
 **`npm run pack:school-stem-additions`**. Ten new pieces merge into the existing pack: one science-classroom backdrop, two transparent blueprint/circuit frames, five science and engineering stickers, and two blank award badges. The pack now has **3 backdrops, 3 frames, 11 stickers and 3 badges**; existing pieces and metadata are preserved.
 

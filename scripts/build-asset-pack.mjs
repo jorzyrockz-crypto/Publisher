@@ -20,6 +20,7 @@
  * Requires ImageMagick (`convert`) on PATH.
  *
  *   npm run pack:deped-classroom # school posters → public/asset-packs/deped-classroom-v1/
+ *   npm run pack:school-welcome-pta # back-to-school, PTA and enrollment → public/asset-packs/school-welcome-pta-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
@@ -1999,6 +2000,57 @@ const DEPED_CLASSROOM_ASSETS = [
   { id: 'badge-merit-seal', label: 'Navy & Gold Merit Seal', layer: 'badge', tags: ['merit', 'award', 'laurel', 'badge', 'classroom', 'blank'], cutout: true, fuzz: 4 },
 ];
 
+const SCHOOL_WELCOME_PTA_ASSETS = [
+  {
+    id: 'welcome-bg-classroom-portrait', label: 'Sunlit Classroom Welcome', layer: 'backdrop',
+    tags: ['school-welcome-pta-v1', 'back-to-school', 'classroom', 'welcome', 'enrollment', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'welcome-bg-pta-banner-landscape', label: 'Chalkboard & Wood-Rail PTA Banner', layer: 'backdrop',
+    tags: ['school-welcome-pta-v1', 'pta', 'family-engagement', 'meeting', 'chalkboard', 'landscape', 'backdrop'],
+  },
+  {
+    id: 'welcome-frame-supplies-border', label: 'Crayons, Rulers & Notebook Border', layer: 'frame',
+    tags: ['school-welcome-pta-v1', 'back-to-school', 'school-supplies', 'crayons', 'notebook', 'border', 'frame'],
+    fit: 'page', cutout: true, fuzz: 6, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'welcome-sticker-backpack', label: 'Packed Canvas School Backpack', layer: 'sticker',
+    tags: ['school-welcome-pta-v1', 'back-to-school', 'backpack', 'notebooks', 'water-bottle', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'welcome-sticker-books-apple', label: 'Text-Free Textbooks, Apple & Bell', layer: 'sticker',
+    tags: ['school-welcome-pta-v1', 'school-books', 'apple', 'bell', 'ruler', 'supplies', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'welcome-sticker-study-notebook', label: 'Open Study Notebook & Supplies', layer: 'sticker',
+    tags: ['school-welcome-pta-v1', 'notebook', 'pencil', 'scissors', 'study', 'school-supplies', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'welcome-sticker-school-bus', label: 'Friendly Yellow School Bus', layer: 'sticker',
+    tags: ['school-welcome-pta-v1', 'school-bus', 'transportation', 'back-to-school', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'welcome-sticker-schoolhouse-arch', label: 'Welcoming Schoolhouse & Pennants', layer: 'sticker',
+    tags: ['school-welcome-pta-v1', 'schoolhouse', 'welcome', 'potted-plants', 'bunting', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'welcome-sticker-family-partnership', label: 'Family & Teacher Partnership', layer: 'sticker',
+    tags: ['school-welcome-pta-v1', 'pta', 'family', 'teacher', 'partnership', 'open-book', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'welcome-badge-enrollment-seal', label: 'Blank Enrollment Ribbon Seal', layer: 'badge',
+    tags: ['school-welcome-pta-v1', 'enrollment', 'laurel', 'ribbon', 'school', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2135,6 +2187,15 @@ const VALENTINES_ADDITIONS = [
 ];
 
 const PACKS = [
+  {
+    packId: 'school-welcome-pta-v1',
+    name: 'Back-to-School, PTA & Enrollment',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-welcome-pta-v1',
+    zip: null,
+    assets: SCHOOL_WELCOME_PTA_ASSETS,
+  },
   {
     packId: 'deped-classroom-v1',
     name: 'DepEd Classroom Corners & Charts',

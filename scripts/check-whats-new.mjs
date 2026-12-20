@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.13',
+    topics: [
+      {
+        topic: 'ten-piece Back-to-School, PTA & Enrollment kit',
+        pattern: /\bten-piece Back-to-School, PTA & Enrollment kit\b[\s\S]{0,220}\btwo welcome and PTA backdrops\b[\s\S]{0,120}\bsix school and family stickers\b/i,
+        why: 'the pack layout and school/community scope must be clear in the release notes',
+      },
+      {
+        topic: 'editable school names and enrollment details',
+        pattern: /\bText-free artwork\b[\s\S]{0,170}\bschool names\b[\s\S]{0,120}\benrollment instructions\b/i,
+        why: 'all generated art leaves typography editable for school-specific use',
+      },
+    ],
+  },
+  {
     release: '2026.12.12',
     topics: [
       {

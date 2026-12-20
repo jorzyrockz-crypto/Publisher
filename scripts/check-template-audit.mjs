@@ -211,11 +211,16 @@ try {
   const culturalPack = JSON.parse(readFileSync('public/asset-packs/champs-cultural-v1/manifest.json', 'utf8'));
   const valentinesPack = JSON.parse(readFileSync('public/asset-packs/school-valentines-v1/manifest.json', 'utf8'));
   const depedClassroomPack = JSON.parse(readFileSync('public/asset-packs/deped-classroom-v1/manifest.json', 'utf8'));
+  const schoolWelcomePack = JSON.parse(readFileSync('public/asset-packs/school-welcome-pta-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'deped-classroom-v1' && pack.baseUrl === './asset-packs/deped-classroom-v1/'),
     'deped-classroom-v1 must be registered as a built-in asset pack',
+  );
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'school-welcome-pta-v1' && pack.baseUrl === './asset-packs/school-welcome-pta-v1/'),
+    'school-welcome-pta-v1 must be registered as a built-in asset pack',
   );
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-stem-v1' && pack.baseUrl === './asset-packs/school-stem-v1/'),
@@ -236,6 +241,27 @@ try {
     JSON.stringify(depedClassroomPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ backdrop: 1, frame: 1, sticker: 7, badge: 1 }),
     'DepEd Classroom pack contains one backdrop, one frame, seven stickers and one badge',
   );
+  check(schoolWelcomePack.packId === 'school-welcome-pta-v1' && schoolWelcomePack.version === '1.0.0', 'Back-to-School pack identity and version are current');
+  check(schoolWelcomePack.assets.length === 10, `Back-to-School pack has ${schoolWelcomePack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(schoolWelcomePack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ backdrop: 2, frame: 1, sticker: 6, badge: 1 }),
+    'Back-to-School pack contains two backdrops, one frame, six stickers and one badge',
+  );
+  check(parseManifest(schoolWelcomePack).packId === 'school-welcome-pta-v1', 'Back-to-School manifest passes runtime parsing');
+  for (const id of ['welcome-bg-classroom-portrait', 'welcome-bg-pta-banner-landscape']) {
+    const asset = schoolWelcomePack.assets.find((candidate) => candidate.id === id);
+    check(!!asset, `${id}: required welcome backdrop is present`);
+    if (!asset) continue;
+    const full = `public/asset-packs/school-welcome-pta-v1/${asset.full}`;
+    const thumb = `public/asset-packs/school-welcome-pta-v1/${asset.thumb}`;
+    check(asset.layer === 'backdrop' && existsSync(full) && existsSync(thumb), `${id}: backdrop and thumbnail files exist`);
+    if (existsSync(full) && existsSync(thumb)) {
+      const image = await loadImage(full);
+      const thumbImage = await loadImage(thumb);
+      check((await alphaStats(image)).opaque === 1, `${id}: backdrop stays full-bleed and opaque`);
+      check(Math.max(thumbImage.width, thumbImage.height) === 400, `${id}: thumbnail long edge is 400px`);
+    }
+  }
   check(schoolStemPack.packId === 'school-stem-v1' && schoolStemPack.version === '1.1.0', 'School STEM pack identity and version are current');
   check(schoolStemPack.assets.length === 20, `School STEM pack has ${schoolStemPack.assets.length} assets, expected 20`);
   check(
@@ -350,6 +376,14 @@ try {
     }
   }
   const newPackAssets = [
+    { packId: 'school-welcome-pta-v1', pack: schoolWelcomePack, id: 'welcome-frame-supplies-border', layer: 'frame', tags: ['school-welcome-pta-v1', 'school-supplies', 'notebook'] },
+    { packId: 'school-welcome-pta-v1', pack: schoolWelcomePack, id: 'welcome-sticker-backpack', layer: 'sticker', tags: ['school-welcome-pta-v1', 'back-to-school', 'backpack'] },
+    { packId: 'school-welcome-pta-v1', pack: schoolWelcomePack, id: 'welcome-sticker-books-apple', layer: 'sticker', tags: ['school-welcome-pta-v1', 'school-books', 'apple'] },
+    { packId: 'school-welcome-pta-v1', pack: schoolWelcomePack, id: 'welcome-sticker-study-notebook', layer: 'sticker', tags: ['school-welcome-pta-v1', 'notebook', 'study'] },
+    { packId: 'school-welcome-pta-v1', pack: schoolWelcomePack, id: 'welcome-sticker-school-bus', layer: 'sticker', tags: ['school-welcome-pta-v1', 'school-bus', 'transportation'] },
+    { packId: 'school-welcome-pta-v1', pack: schoolWelcomePack, id: 'welcome-sticker-schoolhouse-arch', layer: 'sticker', tags: ['school-welcome-pta-v1', 'schoolhouse', 'welcome'] },
+    { packId: 'school-welcome-pta-v1', pack: schoolWelcomePack, id: 'welcome-sticker-family-partnership', layer: 'sticker', tags: ['school-welcome-pta-v1', 'pta', 'family'] },
+    { packId: 'school-welcome-pta-v1', pack: schoolWelcomePack, id: 'welcome-badge-enrollment-seal', layer: 'badge', tags: ['school-welcome-pta-v1', 'enrollment', 'laurel'] },
     { packId: 'drrm-clinic-v1', pack: drrmClinicPack, id: 'drrm-frame-clinic-cross-border', layer: 'frame', tags: ['drrm-clinic-v1', 'drrm', 'medical-cross'] },
     { packId: 'drrm-clinic-v1', pack: drrmClinicPack, id: 'drrm-frame-evacuation-header', layer: 'frame', tags: ['drrm-clinic-v1', 'drrm', 'evacuation'] },
     { packId: 'drrm-clinic-v1', pack: drrmClinicPack, id: 'drrm-sticker-response-volunteers', layer: 'sticker', tags: ['drrm-clinic-v1', 'drrm', 'student-volunteers'] },

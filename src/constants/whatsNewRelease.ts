@@ -913,12 +913,59 @@ const GROUPS_2026_12_12: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_12: WhatsNewRelease = {
+  id: '2026.12.12',
+  label: 'December 2026 · DRRM & School Health Kit',
   groups: GROUPS_2026_12_12,
   items: GROUPS_2026_12_12.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 13 — back-to-school, PTA and enrollment kit
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_13: WhatsNewGroup[] = [
+  {
+    id: 'welcome-and-pta-artwork',
+    title: 'A warm welcome for the new school year',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay school layout cards in indigo and emerald, representing welcome and PTA artwork',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A ten-piece Back-to-School, PTA & Enrollment kit',
+        detail:
+          'The new built-in pack brings two welcome and PTA backdrops, a school-supplies frame, six school and family stickers, and a blank enrollment seal. Pick a single piece and layer it with your own school details.',
+      },
+      {
+        icon: 'brand',
+        title: 'School supplies and family-partnership stickers',
+        detail:
+          'A packed backpack, books and apple, study notebook, yellow bus, welcoming schoolhouse and parent-teacher partnership icon add movable accents for enrollment and community notices.',
+      },
+    ],
+  },
+  {
+    id: 'editable-school-welcome',
+    title: 'Your school name and meeting details stay editable',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel beside pastel clay forms, illustrating a blank badge and editable school welcome art',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free artwork leaves room for your words',
+        detail:
+          'The backdrops, supplies border, stickers and enrollment badge contain no baked-in wording. Add school names, dates, PTA details and enrollment instructions as editable text.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_13,
+  items: GROUPS_2026_12_13.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_11, RELEASE_2026_12_10];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_12, RELEASE_2026_12_11];
