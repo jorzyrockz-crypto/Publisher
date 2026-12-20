@@ -2611,6 +2611,19 @@ const ELEMENTARY_GIRL_CHARACTERS = [
   { id: 'character-girl-filipiniana', label: 'Elementary Girl in a Modern Filipiniana Outfit', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'filipiniana', 'buwan-ng-wika', 'sticker'], cutout: true, fuzz: 6 },
 ];
 
+const SCHOOL_TEACHER_CHARACTERS = [
+  { id: 'character-teacher-male-welcome-textbook', label: 'Male Teacher Welcoming Students with a Textbook', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'male-teacher', 'textbook', 'welcome', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-male-laptop-mug', label: 'Male Teacher Carrying a Laptop and Coffee Mug', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'male-teacher', 'laptop', 'faculty', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-male-barong', label: 'Male Teacher in a Barong Tagalog', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'male-teacher', 'barong', 'ceremony', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-male-pointer', label: 'Male Teacher with Pointer and Blank Idea Bubble', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'male-teacher', 'pointer', 'blank-bubble', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-male-coach', label: 'Male PE Teacher with Clipboard and Whistle', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'male-teacher', 'coach', 'physical-education', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-female-welcome', label: 'Female Teacher Welcoming Students with Notebooks', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'female-teacher', 'notebooks', 'welcome', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-female-storybook', label: 'Female Teacher Reading a Storybook', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'female-teacher', 'storybook', 'reading', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-female-presenter', label: 'Female Teacher Presenting Beside a Blank Easel', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'female-teacher', 'presenter', 'classroom', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-female-award', label: 'Female Teacher Praising a Student with a Blank Star Ribbon', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'female-teacher', 'award', 'encouragement', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-female-hijab-tablet', label: 'Female Teacher in a Hijab Carrying a Tablet', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'female-teacher', 'hijab', 'tablet', 'sticker'], cutout: true, fuzz: 6 },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2872,6 +2885,15 @@ const PACKS = [
     out: 'public/asset-packs/school-elementary-girls-v1',
     zip: null,
     assets: ELEMENTARY_GIRL_CHARACTERS,
+  },
+  {
+    packId: 'school-teacher-characters-v1',
+    name: 'Teacher Characters — Male & Female',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-teacher-characters-v1',
+    zip: null,
+    assets: SCHOOL_TEACHER_CHARACTERS,
   },
   {
     packId: 'deped-classroom-v1',

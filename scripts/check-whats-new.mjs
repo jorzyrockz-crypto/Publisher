@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.25',
+    topics: [
+      {
+        topic: 'ten male and female teacher character stickers',
+        pattern: /\bTen Teacher Characters action stickers\b[\s\S]{0,240}\bfive male and five female educators: textbook welcome, laptop and mug, Barong, pointer with blank idea bubble, PE coach, female welcome, storybook reading, presenter at a blank easel, star award ribbon, and a hijab-wearing teacher with tablet and folder\b/i,
+        why: 'the educator set balances five male and five female teacher poses',
+      },
+      {
+        topic: 'text-free educator art with editable school wording',
+        pattern: /\bEvery educator is a separate transparent cut-out without baked-in lettering\b[\s\S]{0,180}\bblank bubbles, notebooks, book pages, easel, ribbon and clipboard leave school-specific wording ready to edit\b/i,
+        why: 'school typography must remain editable rather than baked into teacher illustrations',
+      },
+    ],
+  },
+  {
     release: '2026.12.24',
     topics: [
       {

@@ -1523,12 +1523,59 @@ const GROUPS_2026_12_24: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_24: WhatsNewRelease = {
+  id: '2026.12.24',
+  label: 'December 2026 · Elementary Girls',
   groups: GROUPS_2026_12_24,
   items: GROUPS_2026_12_24.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 25 — teacher characters
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_25: WhatsNewGroup[] = [
+  {
+    id: 'teacher-characters-male-female',
+    title: 'Put familiar educators at the heart of school designs',
+    image: './whats-new/teacher-characters-banner.webp',
+    imageAlt: 'A male teacher points toward a blank idea bubble on a soft school-themed banner',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten Teacher Characters action stickers',
+        detail:
+          'The 10-pose pack balances five male and five female educators: textbook welcome, laptop and mug, Barong, pointer with blank idea bubble, PE coach, female welcome, storybook reading, presenter at a blank easel, star award ribbon, and a hijab-wearing teacher with tablet and folder.',
+      },
+      {
+        icon: 'brand',
+        title: 'Teacher moments for lessons, recognition and ceremonies',
+        detail:
+          'Layer approachable educator cut-outs into classroom materials, faculty notices, sports events, reading programs, award designs, graduation and school ceremonies.',
+      },
+    ],
+  },
+  {
+    id: 'teacher-characters-editable-copy',
+    title: 'Keep classroom text and school details editable',
+    image: './whats-new/teacher-characters-female-banner.webp',
+    imageAlt: 'A female teacher reading an open storybook on a soft school-themed banner',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free cut-outs keep your typography crisp',
+        detail:
+          'Every educator is a separate transparent cut-out without baked-in lettering; blank bubbles, notebooks, book pages, easel, ribbon and clipboard leave school-specific wording ready to edit.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_25,
+  items: GROUPS_2026_12_25.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_23, RELEASE_2026_12_22];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_24, RELEASE_2026_12_23];
