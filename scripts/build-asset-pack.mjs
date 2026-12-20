@@ -30,6 +30,7 @@
  *   npm run pack:sports-actions # school sports and intramurals → public/asset-packs/school-sports-actions-v1/
  *   npm run pack:arts-actions # MAPEH, performance and visual arts → public/asset-packs/school-arts-actions-v1/
  *   npm run pack:community-actions # school service and safety → public/asset-packs/school-community-actions-v1/
+ *   npm run pack:campus-actions # campus routines and student participation → public/asset-packs/school-campus-actions-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
@@ -2497,6 +2498,49 @@ const SCHOOL_COMMUNITY_ACTIONS = [
   },
 ];
 
+const SCHOOL_CAMPUS_ACTIONS = [
+  {
+    id: 'campus-action-school-gate-welcome', label: 'Student Welcomed at the School Gate', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'arrival', 'school-gate', 'welcome', 'sticker'], cutout: true, fuzz: 14,
+  },
+  {
+    id: 'campus-action-flag-ceremony', label: 'Students Raising the Philippine Flag', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'flag-ceremony', 'citizenship', 'school-pride', 'sticker'], cutout: true, fuzz: 16,
+  },
+  {
+    id: 'campus-action-campus-tour', label: 'Student Ambassador Giving a Campus Tour', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'orientation', 'student-ambassador', 'sticker'], cutout: true, fuzz: 14,
+  },
+  {
+    id: 'campus-action-library-checkout', label: 'Student Borrowing a Book from the School Librarian', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'library', 'book-checkout', 'librarian', 'sticker'], cutout: true, fuzz: 16,
+  },
+  {
+    id: 'campus-action-assembly-setup', label: 'Students Setting Up Chairs for a School Assembly', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'assembly', 'event-setup', 'teamwork', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'campus-action-student-forum', label: 'Student Speaking at a Campus Forum', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'student-voice', 'forum', 'leadership', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'campus-action-office-volunteer', label: 'Student Volunteer Helping in the School Office', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'school-office', 'volunteer', 'service', 'sticker'], cutout: true, fuzz: 16,
+  },
+  {
+    id: 'campus-action-cafeteria-service', label: 'Student Serving a Meal at the School Canteen', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'canteen', 'school-meals', 'service', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'campus-action-noticeboard-helper', label: 'Student Updating a Campus Bulletin Board', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'bulletin-board', 'announcements', 'student-service', 'sticker'], cutout: true, fuzz: 16,
+  },
+  {
+    id: 'campus-action-school-arrival', label: 'Students Walking to School Together', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'arrival', 'students', 'school-routine', 'sticker'], cutout: true, fuzz: 16,
+  },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2722,6 +2766,15 @@ const PACKS = [
     out: 'public/asset-packs/school-community-actions-v1',
     zip: null,
     assets: SCHOOL_COMMUNITY_ACTIONS,
+  },
+  {
+    packId: 'school-campus-actions-v1',
+    name: 'School Campus Actions',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-campus-actions-v1',
+    zip: null,
+    assets: SCHOOL_CAMPUS_ACTIONS,
   },
   {
     packId: 'deped-classroom-v1',

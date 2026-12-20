@@ -1,0 +1,176 @@
+{
+  "packId": "school-campus-actions-v1",
+  "name": "School Campus Actions",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "campus-action-school-gate-welcome",
+      "label": "Student Welcomed at the School Gate",
+      "layer": "sticker",
+      "tags": [
+        "school-campus-actions-v1",
+        "campus",
+        "arrival",
+        "school-gate",
+        "welcome",
+        "sticker"
+      ],
+      "thumb": "thumbs/campus-action-school-gate-welcome.webp",
+      "full": "full/campus-action-school-gate-welcome.webp",
+      "width": 820,
+      "height": 649
+    },
+    {
+      "id": "campus-action-flag-ceremony",
+      "label": "Students Raising the Philippine Flag",
+      "layer": "sticker",
+      "tags": [
+        "school-campus-actions-v1",
+        "campus",
+        "flag-ceremony",
+        "citizenship",
+        "school-pride",
+        "sticker"
+      ],
+      "thumb": "thumbs/campus-action-flag-ceremony.webp",
+      "full": "full/campus-action-flag-ceremony.webp",
+      "width": 444,
+      "height": 675
+    },
+    {
+      "id": "campus-action-campus-tour",
+      "label": "Student Ambassador Giving a Campus Tour",
+      "layer": "sticker",
+      "tags": [
+        "school-campus-actions-v1",
+        "campus",
+        "orientation",
+        "student-ambassador",
+        "sticker"
+      ],
+      "thumb": "thumbs/campus-action-campus-tour.webp",
+      "full": "full/campus-action-campus-tour.webp",
+      "width": 782,
+      "height": 654
+    },
+    {
+      "id": "campus-action-library-checkout",
+      "label": "Student Borrowing a Book from the School Librarian",
+      "layer": "sticker",
+      "tags": [
+        "school-campus-actions-v1",
+        "campus",
+        "library",
+        "book-checkout",
+        "librarian",
+        "sticker"
+      ],
+      "thumb": "thumbs/campus-action-library-checkout.webp",
+      "full": "full/campus-action-library-checkout.webp",
+      "width": 1024,
+      "height": 570
+    },
+    {
+      "id": "campus-action-assembly-setup",
+      "label": "Students Setting Up Chairs for a School Assembly",
+      "layer": "sticker",
+      "tags": [
+        "school-campus-actions-v1",
+        "campus",
+        "assembly",
+        "event-setup",
+        "teamwork",
+        "sticker"
+      ],
+      "thumb": "thumbs/campus-action-assembly-setup.webp",
+      "full": "full/campus-action-assembly-setup.webp",
+      "width": 1024,
+      "height": 620
+    },
+    {
+      "id": "campus-action-student-forum",
+      "label": "Student Speaking at a Campus Forum",
+      "layer": "sticker",
+      "tags": [
+        "school-campus-actions-v1",
+        "campus",
+        "student-voice",
+        "forum",
+        "leadership",
+        "sticker"
+      ],
+      "thumb": "thumbs/campus-action-student-forum.webp",
+      "full": "full/campus-action-student-forum.webp",
+      "width": 682,
+      "height": 642
+    },
+    {
+      "id": "campus-action-office-volunteer",
+      "label": "Student Volunteer Helping in the School Office",
+      "layer": "sticker",
+      "tags": [
+        "school-campus-actions-v1",
+        "campus",
+        "school-office",
+        "volunteer",
+        "service",
+        "sticker"
+      ],
+      "thumb": "thumbs/campus-action-office-volunteer.webp",
+      "full": "full/campus-action-office-volunteer.webp",
+      "width": 1024,
+      "height": 558
+    },
+    {
+      "id": "campus-action-cafeteria-service",
+      "label": "Student Serving a Meal at the School Canteen",
+      "layer": "sticker",
+      "tags": [
+        "school-campus-actions-v1",
+        "campus",
+        "canteen",
+        "school-meals",
+        "service",
+        "sticker"
+      ],
+      "thumb": "thumbs/campus-action-cafeteria-service.webp",
+      "full": "full/campus-action-cafeteria-service.webp",
+      "width": 885,
+      "height": 680
+    },
+    {
+      "id": "campus-action-noticeboard-helper",
+      "label": "Student Updating a Campus Bulletin Board",
+      "layer": "sticker",
+      "tags": [
+        "school-campus-actions-v1",
+        "campus",
+        "bulletin-board",
+        "announcements",
+        "student-service",
+        "sticker"
+      ],
+      "thumb": "thumbs/campus-action-noticeboard-helper.webp",
+      "full": "full/campus-action-noticeboard-helper.webp",
+      "width": 550,
+      "height": 668
+    },
+    {
+      "id": "campus-action-school-arrival",
+      "label": "Students Walking to School Together",
+      "layer": "sticker",
+      "tags": [
+        "school-campus-actions-v1",
+        "campus",
+        "arrival",
+        "students",
+        "school-routine",
+        "sticker"
+      ],
+      "thumb": "thumbs/campus-action-school-arrival.webp",
+      "full": "full/campus-action-school-arrival.webp",
+      "width": 1024,
+      "height": 537
+    }
+  ]
+}

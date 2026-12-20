@@ -1297,9 +1297,29 @@ const RELEASE_2026_12_20: WhatsNewRelease = {
 };
 
 /* ------------------------------------------------------------------ *
- * December 2026 · patch 21 — school arts and MAPEH actions
+ * December 2026 · patch 21 — school action sticker packs
  * ------------------------------------------------------------------ */
 const GROUPS_2026_12_21: WhatsNewGroup[] = [
+  {
+    id: 'school-campus-actions',
+    title: 'Bring the energy of everyday campus life into designs',
+    image: './asset-packs/school-campus-actions-v1/full/campus-action-school-arrival.webp',
+    imageAlt: 'Two students walking to school together with their backpacks',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten School Campus action stickers',
+        detail:
+          'The text-free built-in set spans school-gate welcome, flag ceremony, campus tours, library checkout, assembly setup, student forums, office and canteen service, bulletin-board help and school arrival.',
+      },
+      {
+        icon: 'brand',
+        title: 'Student moments for school-wide communication',
+        detail:
+          'Use the isolated student and staff illustrations in orientation, assembly, library, service and campus-life designs while keeping all school messaging editable.',
+      },
+    ],
+  },
   {
     id: 'school-community-service-actions',
     title: 'Celebrate the people who make a school community',

@@ -221,6 +221,7 @@ try {
   const schoolSportsActionsPack = JSON.parse(readFileSync('public/asset-packs/school-sports-actions-v1/manifest.json', 'utf8'));
   const schoolArtsActionsPack = JSON.parse(readFileSync('public/asset-packs/school-arts-actions-v1/manifest.json', 'utf8'));
   const schoolCommunityActionsPack = JSON.parse(readFileSync('public/asset-packs/school-community-actions-v1/manifest.json', 'utf8'));
+  const schoolCampusActionsPack = JSON.parse(readFileSync('public/asset-packs/school-campus-actions-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
@@ -436,6 +437,13 @@ try {
     'School Community Actions pack contains ten community-action stickers',
   );
   check(parseManifest(schoolCommunityActionsPack).packId === 'school-community-actions-v1', 'School Community Actions manifest passes runtime parsing');
+  check(schoolCampusActionsPack.packId === 'school-campus-actions-v1' && schoolCampusActionsPack.version === '1.0.0', 'School Campus Actions pack identity and version are current');
+  check(schoolCampusActionsPack.assets.length === 10, `School Campus Actions pack has ${schoolCampusActionsPack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(schoolCampusActionsPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ sticker: 10 }),
+    'School Campus Actions pack contains ten campus-action stickers',
+  );
+  check(parseManifest(schoolCampusActionsPack).packId === 'school-campus-actions-v1', 'School Campus Actions manifest passes runtime parsing');
   check(schoolStemPack.packId === 'school-stem-v1' && schoolStemPack.version === '1.1.0', 'School STEM pack identity and version are current');
   check(schoolStemPack.assets.length === 20, `School STEM pack has ${schoolStemPack.assets.length} assets, expected 20`);
   check(
@@ -550,6 +558,7 @@ try {
     }
   }
   const newPackAssets = [
+    ...schoolCampusActionsPack.assets.map((asset) => ({ packId: 'school-campus-actions-v1', pack: schoolCampusActionsPack, id: asset.id, layer: 'sticker', tags: asset.tags })),
     ...schoolCommunityActionsPack.assets.map((asset) => ({ packId: 'school-community-actions-v1', pack: schoolCommunityActionsPack, id: asset.id, layer: 'sticker', tags: asset.tags })),
     { packId: 'school-arts-actions-v1', pack: schoolArtsActionsPack, id: 'arts-action-painting-canvas', layer: 'sticker', tags: ['school-arts-actions-v1', 'painting', 'visual-arts'] },
     { packId: 'school-arts-actions-v1', pack: schoolArtsActionsPack, id: 'arts-action-clay-sculpture', layer: 'sticker', tags: ['school-arts-actions-v1', 'sculpture', 'clay'] },
