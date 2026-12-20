@@ -146,6 +146,8 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 
 `public/asset-packs/school-arts-actions-v1/` — **School Arts & MAPEH Actions, v1.0.0, 10 stickers, about 1.10 MB**, built by **`npm run pack:arts-actions`**. The die-cut illustrations cover painting, sculpture, guitar, hand drum, choir, theater, folk dance, photography, paper crafts and contemporary dance.
 
+`public/asset-packs/school-community-actions-v1/` — **School Community & Service Actions, v1.0.0, 10 stickers, about 1.12 MB**, built by **`npm run pack:community-actions`**. Text-free community art covers Gulayan planting, Brigada Eskwela painting and clean-up, recycling, DRRM preparedness, school-supply sharing, peer first aid, water service and inclusive access.
+
 `public/asset-packs/school-stem-v1/` — **Science, Math & Robotics, v1.1.0, 20 pieces, about 2.94 MB**, built by
 **`npm run pack:school-stem-additions`**. Ten new pieces merge into the existing pack: one science-classroom backdrop, two transparent blueprint/circuit frames, five science and engineering stickers, and two blank award badges. The pack now has **3 backdrops, 3 frames, 11 stickers and 3 badges**; existing pieces and metadata are preserved.
 

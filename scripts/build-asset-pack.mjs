@@ -29,6 +29,7 @@
  *   npm run pack:classroom-human-actions # student and teacher actions → public/asset-packs/classroom-human-actions-v1/
  *   npm run pack:sports-actions # school sports and intramurals → public/asset-packs/school-sports-actions-v1/
  *   npm run pack:arts-actions # MAPEH, performance and visual arts → public/asset-packs/school-arts-actions-v1/
+ *   npm run pack:community-actions # school service and safety → public/asset-packs/school-community-actions-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
@@ -2453,6 +2454,49 @@ const SCHOOL_ARTS_ACTIONS = [
   },
 ];
 
+const SCHOOL_COMMUNITY_ACTIONS = [
+  {
+    id: 'community-action-school-garden-planting', label: 'Students Planting Together in the School Garden', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'gulayan', 'gardening', 'seedling', 'students', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-brigada-painting', label: 'Parent & Student Painting a School Fence', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'brigada-eskwela', 'volunteer', 'school-repair', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-brigada-sweeping', label: 'Student Sweeping the School Courtyard', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'brigada-eskwela', 'clean-up', 'native-broom', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-recycling-cleanup', label: 'Student Volunteer Collecting Recyclables', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'recycling', 'clean-up', 'eco-volunteer', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-duck-cover-hold', label: 'Student Demonstrating Duck, Cover & Hold', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'drrm', 'earthquake-drill', 'safety', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-emergency-go-bag', label: 'Students Preparing an Emergency Go-Bag', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'drrm', 'preparedness', 'go-bag', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-school-supply-donation', label: 'Student Sharing School Supplies', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'outreach', 'school-supplies', 'kindness', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-first-aid-support', label: 'Student Peer Support with First Aid', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'first-aid', 'peer-support', 'wellness', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-water-station', label: 'Students Helping at a School Water Station', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'hydration', 'service', 'school-water-station', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-accessibility-help', label: 'Inclusive Student Support on an Accessible Path', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'inclusive-education', 'accessibility', 'wheelchair', 'sticker'], cutout: true, fuzz: 6,
+  },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2669,6 +2713,15 @@ const PACKS = [
     out: 'public/asset-packs/school-arts-actions-v1',
     zip: null,
     assets: SCHOOL_ARTS_ACTIONS,
+  },
+  {
+    packId: 'school-community-actions-v1',
+    name: 'School Community & Service Actions',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-community-actions-v1',
+    zip: null,
+    assets: SCHOOL_COMMUNITY_ACTIONS,
   },
   {
     packId: 'deped-classroom-v1',

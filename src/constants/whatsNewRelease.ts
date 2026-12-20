@@ -1301,6 +1301,26 @@ const RELEASE_2026_12_20: WhatsNewRelease = {
  * ------------------------------------------------------------------ */
 const GROUPS_2026_12_21: WhatsNewGroup[] = [
   {
+    id: 'school-community-service-actions',
+    title: 'Celebrate the people who make a school community',
+    image: './asset-packs/school-community-actions-v1/full/community-action-school-garden-planting.webp',
+    imageAlt: 'Two students planting seedlings together in a school garden',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten school community and service action stickers',
+        detail:
+          'The new built-in set includes garden planting, Brigada Eskwela painting and sweeping, recycling, disaster preparedness, supply sharing, peer first aid, water service and inclusive access.',
+      },
+      {
+        icon: 'brand',
+        title: 'Text-free cut-outs for real school actions',
+        detail:
+          'Use the separate illustrations in community, outreach, safety and service designs, then add event names and school details as editable text.',
+      },
+    ],
+  },
+  {
     id: 'school-arts-mapeh-actions',
     title: 'Make room for arts and MAPEH moments',
     image: './whats-new/theme-templates.webp',
