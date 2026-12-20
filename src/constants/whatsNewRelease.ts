@@ -1195,12 +1195,59 @@ const GROUPS_2026_12_18: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_18: WhatsNewRelease = {
+  id: '2026.12.18',
+  label: 'December 2026 · School Clubs & Digital Citizenship',
   groups: GROUPS_2026_12_18,
   items: GROUPS_2026_12_18.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 19 — student and teacher classroom actions
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_19: WhatsNewGroup[] = [
+  {
+    id: 'classroom-human-actions',
+    title: 'More human moments for classroom storytelling',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in warm classroom colors representing new student and teacher action illustrations',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten reusable Student & Teacher action stickers',
+        detail:
+          'The new built-in character pack adds students reading, presenting, experimenting, painting, collaborating, graduating, raising a hand and supporting one another, alongside teacher mentoring and encouragement scenes.',
+      },
+      {
+        icon: 'brand',
+        title: 'Show everyday learning and inclusive leadership',
+        detail:
+          'Use diverse Filipino and Asian school characters for science activities, teamwork, participation, classroom creativity, graduation, mentoring and inclusive friendship moments.',
+      },
+    ],
+  },
+  {
+    id: 'editable-human-action-scenes',
+    title: 'Character stickers leave the message to you',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel and warm pastel shapes representing reusable student and teacher action stickers',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free illustrations keep layouts flexible',
+        detail:
+          'Each character scene is a separate cut-out sticker with no baked-in wording. Combine actions with your own editable lesson titles, school messages, program copy and award details.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_19,
+  items: GROUPS_2026_12_19.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_17, RELEASE_2026_12_16];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_18, RELEASE_2026_12_17];

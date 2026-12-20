@@ -26,6 +26,7 @@
  *   npm run pack:nutrition-month # healthy habits kit → public/asset-packs/school-nutrition-v1/
  *   npm run pack:early-grades # kindergarten and moving up → public/asset-packs/school-early-grades-v1/
  *   npm run pack:school-clubs-digital # journalism, clubs and ICT → public/asset-packs/school-clubs-digital-v1/
+ *   npm run pack:classroom-human-actions # student and teacher actions → public/asset-packs/classroom-human-actions-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
@@ -2311,6 +2312,59 @@ const SCHOOL_CLUBS_DIGITAL_ASSETS = [
   },
 ];
 
+const CLASSROOM_HUMAN_ACTIONS = [
+  {
+    id: 'human-classroom-students-reading-together', label: 'Students Reading a Picture Book Together', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'students', 'reading', 'picture-book', 'collaboration', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-student-presenting', label: 'Student Presenting a Blank Cue Card', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'student', 'presentation', 'leadership', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-teacher-mentoring', label: 'Teacher Mentoring a Student at Their Desk', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'teacher', 'mentoring', 'writing', 'student', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-student-science-experiment', label: 'Student Conducting a Safe Beaker Experiment', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'student', 'science', 'experiment', 'safety-goggles', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-students-project-team', label: 'Students Collaborating on a Classroom Project', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'students', 'collaboration', 'project', 'teamwork', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-student-painting', label: 'Student Painting at a Tabletop Easel', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'student', 'painting', 'art', 'creative', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-graduate-celebrating', label: 'Graduate Celebrating with Cap & Diploma', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'student', 'graduation', 'moving-up', 'celebration', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-student-raising-hand', label: 'Student Raising a Hand to Participate', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'student', 'participation', 'classroom', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-inclusive-friends', label: 'Inclusive Friends Moving Forward Together', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'inclusive-education', 'wheelchair', 'friendship', 'student', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-teacher-high-five', label: 'Teacher & Student High-Five', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'teacher', 'student', 'encouragement', 'celebration', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2500,6 +2554,15 @@ const PACKS = [
     out: 'public/asset-packs/school-clubs-digital-v1',
     zip: null,
     assets: SCHOOL_CLUBS_DIGITAL_ASSETS,
+  },
+  {
+    packId: 'classroom-human-actions-v1',
+    name: 'Student & Teacher Classroom Actions',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/classroom-human-actions-v1',
+    zip: null,
+    assets: CLASSROOM_HUMAN_ACTIONS,
   },
   {
     packId: 'deped-classroom-v1',

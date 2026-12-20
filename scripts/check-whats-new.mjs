@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.19',
+    topics: [
+      {
+        topic: 'ten human-action stickers and their classroom scenes',
+        pattern: /\bTen reusable Student & Teacher action stickers\b[\s\S]{0,180}\bstudents reading, presenting, experimenting, painting, collaborating\b[\s\S]{0,150}\bteacher mentoring and encouragement scenes\b/i,
+        why: 'the new built-in pack fills the identified gap in reusable student and teacher activity art',
+      },
+      {
+        topic: 'separate text-free cut-out character illustrations',
+        pattern: /\bText-free illustrations\b[\s\S]{0,140}\bseparate cut-out sticker\b[\s\S]{0,140}\beditable lesson titles\b/i,
+        why: 'reusable human illustrations stay separate from school-specific editable copy',
+      },
+    ],
+  },
+  {
     release: '2026.12.18',
     topics: [
       {

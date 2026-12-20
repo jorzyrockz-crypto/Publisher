@@ -85,6 +85,7 @@
     "pack:nutrition-month": "node scripts/build-asset-pack.mjs school-nutrition-v1",
     "pack:early-grades": "node scripts/build-asset-pack.mjs school-early-grades-v1",
     "pack:school-clubs-digital": "node scripts/build-asset-pack.mjs school-clubs-digital-v1",
+    "pack:classroom-human-actions": "node scripts/build-asset-pack.mjs classroom-human-actions-v1",
     "pack:school-stem-additions": "node scripts/build-asset-pack.mjs school-stem-v1",
     "pack:drrm-clinic-additions": "node scripts/build-asset-pack.mjs drrm-clinic-v1",
     "pack:reading-corner": "node scripts/build-asset-pack.mjs reading-corner-v2",

@@ -1,0 +1,175 @@
+{
+  "packId": "classroom-human-actions-v1",
+  "name": "Student & Teacher Classroom Actions",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "human-classroom-students-reading-together",
+      "label": "Students Reading a Picture Book Together",
+      "layer": "sticker",
+      "tags": [
+        "classroom-human-actions-v1",
+        "students",
+        "reading",
+        "picture-book",
+        "collaboration",
+        "sticker"
+      ],
+      "thumb": "thumbs/human-classroom-students-reading-together.webp",
+      "full": "full/human-classroom-students-reading-together.webp",
+      "width": 1024,
+      "height": 521
+    },
+    {
+      "id": "human-classroom-student-presenting",
+      "label": "Student Presenting a Blank Cue Card",
+      "layer": "sticker",
+      "tags": [
+        "classroom-human-actions-v1",
+        "student",
+        "presentation",
+        "leadership",
+        "sticker"
+      ],
+      "thumb": "thumbs/human-classroom-student-presenting.webp",
+      "full": "full/human-classroom-student-presenting.webp",
+      "width": 391,
+      "height": 665
+    },
+    {
+      "id": "human-classroom-teacher-mentoring",
+      "label": "Teacher Mentoring a Student at Their Desk",
+      "layer": "sticker",
+      "tags": [
+        "classroom-human-actions-v1",
+        "teacher",
+        "mentoring",
+        "writing",
+        "student",
+        "sticker"
+      ],
+      "thumb": "thumbs/human-classroom-teacher-mentoring.webp",
+      "full": "full/human-classroom-teacher-mentoring.webp",
+      "width": 726,
+      "height": 695
+    },
+    {
+      "id": "human-classroom-student-science-experiment",
+      "label": "Student Conducting a Safe Beaker Experiment",
+      "layer": "sticker",
+      "tags": [
+        "classroom-human-actions-v1",
+        "student",
+        "science",
+        "experiment",
+        "safety-goggles",
+        "sticker"
+      ],
+      "thumb": "thumbs/human-classroom-student-science-experiment.webp",
+      "full": "full/human-classroom-student-science-experiment.webp",
+      "width": 446,
+      "height": 657
+    },
+    {
+      "id": "human-classroom-students-project-team",
+      "label": "Students Collaborating on a Classroom Project",
+      "layer": "sticker",
+      "tags": [
+        "classroom-human-actions-v1",
+        "students",
+        "collaboration",
+        "project",
+        "teamwork",
+        "sticker"
+      ],
+      "thumb": "thumbs/human-classroom-students-project-team.webp",
+      "full": "full/human-classroom-students-project-team.webp",
+      "width": 856,
+      "height": 676
+    },
+    {
+      "id": "human-classroom-student-painting",
+      "label": "Student Painting at a Tabletop Easel",
+      "layer": "sticker",
+      "tags": [
+        "classroom-human-actions-v1",
+        "student",
+        "painting",
+        "art",
+        "creative",
+        "sticker"
+      ],
+      "thumb": "thumbs/human-classroom-student-painting.webp",
+      "full": "full/human-classroom-student-painting.webp",
+      "width": 583,
+      "height": 648
+    },
+    {
+      "id": "human-classroom-graduate-celebrating",
+      "label": "Graduate Celebrating with Cap & Diploma",
+      "layer": "sticker",
+      "tags": [
+        "classroom-human-actions-v1",
+        "student",
+        "graduation",
+        "moving-up",
+        "celebration",
+        "sticker"
+      ],
+      "thumb": "thumbs/human-classroom-graduate-celebrating.webp",
+      "full": "full/human-classroom-graduate-celebrating.webp",
+      "width": 394,
+      "height": 680
+    },
+    {
+      "id": "human-classroom-student-raising-hand",
+      "label": "Student Raising a Hand to Participate",
+      "layer": "sticker",
+      "tags": [
+        "classroom-human-actions-v1",
+        "student",
+        "participation",
+        "classroom",
+        "sticker"
+      ],
+      "thumb": "thumbs/human-classroom-student-raising-hand.webp",
+      "full": "full/human-classroom-student-raising-hand.webp",
+      "width": 345,
+      "height": 696
+    },
+    {
+      "id": "human-classroom-inclusive-friends",
+      "label": "Inclusive Friends Moving Forward Together",
+      "layer": "sticker",
+      "tags": [
+        "classroom-human-actions-v1",
+        "inclusive-education",
+        "wheelchair",
+        "friendship",
+        "student",
+        "sticker"
+      ],
+      "thumb": "thumbs/human-classroom-inclusive-friends.webp",
+      "full": "full/human-classroom-inclusive-friends.webp",
+      "width": 1024,
+      "height": 600
+    },
+    {
+      "id": "human-classroom-teacher-high-five",
+      "label": "Teacher & Student High-Five",
+      "layer": "sticker",
+      "tags": [
+        "classroom-human-actions-v1",
+        "teacher",
+        "student",
+        "encouragement",
+        "celebration",
+        "sticker"
+      ],
+      "thumb": "thumbs/human-classroom-teacher-high-five.webp",
+      "full": "full/human-classroom-teacher-high-five.webp",
+      "width": 753,
+      "height": 687
+    }
+  ]
+}

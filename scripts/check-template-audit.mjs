@@ -217,6 +217,7 @@ try {
   const nutritionMonthPack = JSON.parse(readFileSync('public/asset-packs/school-nutrition-v1/manifest.json', 'utf8'));
   const earlyGradesPack = JSON.parse(readFileSync('public/asset-packs/school-early-grades-v1/manifest.json', 'utf8'));
   const schoolClubsDigitalPack = JSON.parse(readFileSync('public/asset-packs/school-clubs-digital-v1/manifest.json', 'utf8'));
+  const classroomHumanActionsPack = JSON.parse(readFileSync('public/asset-packs/classroom-human-actions-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
@@ -246,6 +247,10 @@ try {
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-clubs-digital-v1' && pack.baseUrl === './asset-packs/school-clubs-digital-v1/'),
     'school-clubs-digital-v1 must be registered as a built-in asset pack',
+  );
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'classroom-human-actions-v1' && pack.baseUrl === './asset-packs/classroom-human-actions-v1/'),
+    'classroom-human-actions-v1 must be registered as a built-in asset pack',
   );
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-stem-v1' && pack.baseUrl === './asset-packs/school-stem-v1/'),
@@ -392,6 +397,13 @@ try {
       check(Math.max(thumbImage.width, thumbImage.height) === 400, `${id}: thumbnail long edge is 400px`);
     }
   }
+  check(classroomHumanActionsPack.packId === 'classroom-human-actions-v1' && classroomHumanActionsPack.version === '1.0.0', 'Classroom Human Actions pack identity and version are current');
+  check(classroomHumanActionsPack.assets.length === 10, `Classroom Human Actions pack has ${classroomHumanActionsPack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(classroomHumanActionsPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ sticker: 10 }),
+    'Classroom Human Actions pack contains ten action stickers',
+  );
+  check(parseManifest(classroomHumanActionsPack).packId === 'classroom-human-actions-v1', 'Classroom Human Actions manifest passes runtime parsing');
   check(schoolStemPack.packId === 'school-stem-v1' && schoolStemPack.version === '1.1.0', 'School STEM pack identity and version are current');
   check(schoolStemPack.assets.length === 20, `School STEM pack has ${schoolStemPack.assets.length} assets, expected 20`);
   check(
@@ -506,6 +518,16 @@ try {
     }
   }
   const newPackAssets = [
+    { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-students-reading-together', layer: 'sticker', tags: ['classroom-human-actions-v1', 'students', 'reading'] },
+    { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-student-presenting', layer: 'sticker', tags: ['classroom-human-actions-v1', 'presentation', 'leadership'] },
+    { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-teacher-mentoring', layer: 'sticker', tags: ['classroom-human-actions-v1', 'teacher', 'mentoring'] },
+    { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-student-science-experiment', layer: 'sticker', tags: ['classroom-human-actions-v1', 'science', 'experiment'] },
+    { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-students-project-team', layer: 'sticker', tags: ['classroom-human-actions-v1', 'collaboration', 'teamwork'] },
+    { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-student-painting', layer: 'sticker', tags: ['classroom-human-actions-v1', 'painting', 'creative'] },
+    { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-graduate-celebrating', layer: 'sticker', tags: ['classroom-human-actions-v1', 'graduation', 'moving-up'] },
+    { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-student-raising-hand', layer: 'sticker', tags: ['classroom-human-actions-v1', 'participation', 'classroom'] },
+    { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-inclusive-friends', layer: 'sticker', tags: ['classroom-human-actions-v1', 'inclusive-education', 'wheelchair'] },
+    { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-teacher-high-five', layer: 'sticker', tags: ['classroom-human-actions-v1', 'teacher', 'encouragement'] },
     { packId: 'school-clubs-digital-v1', pack: schoolClubsDigitalPack, id: 'clubs-frame-tech-editorial', layer: 'frame', tags: ['school-clubs-digital-v1', 'technology', 'telemetry'] },
     { packId: 'school-clubs-digital-v1', pack: schoolClubsDigitalPack, id: 'clubs-sticker-press-camera', layer: 'sticker', tags: ['school-clubs-digital-v1', 'journalism', 'camera'] },
     { packId: 'school-clubs-digital-v1', pack: schoolClubsDigitalPack, id: 'clubs-sticker-microphone', layer: 'sticker', tags: ['school-clubs-digital-v1', 'broadcasting', 'microphone'] },
