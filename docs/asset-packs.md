@@ -158,6 +158,8 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 
 `public/asset-packs/school-teacher-characters-v1/` — **Teacher Characters — Male & Female, v1.0.0, 10 stickers, about 0.42 MB**, built by **`npm run pack:teacher-characters`**. Text-free educator cut-outs feature five male and five female teacher poses for classroom welcome, books, faculty work, PE, awards, an idea bubble and ceremonies.
 
+`public/asset-packs/school-community-characters-v1/` — **Parents & Community Characters, v1.0.0, 10 stickers, about 0.48 MB**, built by **`npm run pack:community-characters`**. Text-free cut-outs cover parents, grandparents, school volunteers, a local farmer, a health worker, a safety officer and a four-person community partnership group.
+
 `public/asset-packs/school-stem-v1/` — **Science, Math & Robotics, v1.1.0, 20 pieces, about 2.94 MB**, built by
 **`npm run pack:school-stem-additions`**. Ten new pieces merge into the existing pack: one science-classroom backdrop, two transparent blueprint/circuit frames, five science and engineering stickers, and two blank award badges. The pack now has **3 backdrops, 3 frames, 11 stickers and 3 badges**; existing pieces and metadata are preserved.
 

@@ -1570,12 +1570,59 @@ const GROUPS_2026_12_25: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_25: WhatsNewRelease = {
+  id: '2026.12.25',
+  label: 'December 2026 · Teacher Characters',
   groups: GROUPS_2026_12_25,
   items: GROUPS_2026_12_25.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 26 — parents and community members
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_26: WhatsNewGroup[] = [
+  {
+    id: 'parents-community-characters',
+    title: 'Bring families and local partners into school designs',
+    image: './whats-new/community-characters-banner.webp',
+    imageAlt: 'Four community stakeholders standing together on a soft school-themed banner',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten Parents & Community character stickers',
+        detail:
+          'The text-free set includes a mother with a tote, a father helping a child, a welcoming parent couple, lola with fruit, lolo reading, a Brigada volunteer, a local farmer, a health worker, a safety officer and four partners standing together.',
+      },
+      {
+        icon: 'brand',
+        title: 'Ready-made partners for PTA, Brigada and family day',
+        detail:
+          'Layer parents, elders, volunteers, growers, health workers and safety officers into enrollment flyers, PTA materials, Brigada Eskwela, Gulayan, Nutrition Month, DRRM and community partnership designs.',
+      },
+    ],
+  },
+  {
+    id: 'parents-community-editable-copy',
+    title: 'Keep community messages open for local details',
+    image: './whats-new/community-characters-family-banner.webp',
+    imageAlt: 'A father helping a child with a backpack on a soft family-school banner',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free people keep local wording editable',
+        detail:
+          'Every community figure is a separate transparent cut-out without baked-in captions, leaving school names, event dates, partner credits and local calls to action ready to add as editable text.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_26,
+  items: GROUPS_2026_12_26.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_24, RELEASE_2026_12_23];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_25, RELEASE_2026_12_24];

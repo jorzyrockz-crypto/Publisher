@@ -94,6 +94,7 @@
     "pack:elementary-boys": "node scripts/build-asset-pack.mjs school-elementary-boys-v1",
     "pack:elementary-girls": "node scripts/build-asset-pack.mjs school-elementary-girls-v1",
     "pack:teacher-characters": "node scripts/build-asset-pack.mjs school-teacher-characters-v1",
+    "pack:community-characters": "node scripts/build-asset-pack.mjs school-community-characters-v1",
     "pack:school-stem-additions": "node scripts/build-asset-pack.mjs school-stem-v1",
     "pack:drrm-clinic-additions": "node scripts/build-asset-pack.mjs drrm-clinic-v1",
     "pack:reading-corner": "node scripts/build-asset-pack.mjs reading-corner-v2",

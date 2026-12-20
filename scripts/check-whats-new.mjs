@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.26',
+    topics: [
+      {
+        topic: 'ten parents and community character stickers',
+        pattern: /\bTen Parents & Community character stickers\b[\s\S]{0,280}\bThe text-free set includes a mother with a tote, a father helping a child, a welcoming parent couple, lola with fruit, lolo reading, a Brigada volunteer, a local farmer, a health worker, a safety officer and four partners standing together\b/i,
+        why: 'the ten parent, elder and community-helper scenes should be described in What’s New',
+      },
+      {
+        topic: 'text-free community art with editable local details',
+        pattern: /\bEvery community figure is a separate transparent cut-out without baked-in captions\b[\s\S]{0,170}\bschool names, event dates, partner credits and local calls to action ready to add as editable text\b/i,
+        why: 'community artwork must leave local school and event wording editable',
+      },
+    ],
+  },
+  {
     release: '2026.12.25',
     topics: [
       {

@@ -226,6 +226,7 @@ try {
   const schoolElementaryBoysPack = JSON.parse(readFileSync('public/asset-packs/school-elementary-boys-v1/manifest.json', 'utf8'));
   const schoolElementaryGirlsPack = JSON.parse(readFileSync('public/asset-packs/school-elementary-girls-v1/manifest.json', 'utf8'));
   const schoolTeacherCharactersPack = JSON.parse(readFileSync('public/asset-packs/school-teacher-characters-v1/manifest.json', 'utf8'));
+  const schoolCommunityCharactersPack = JSON.parse(readFileSync('public/asset-packs/school-community-characters-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
@@ -476,6 +477,13 @@ try {
     'Teacher Characters pack contains ten text-free educator stickers',
   );
   check(parseManifest(schoolTeacherCharactersPack).packId === 'school-teacher-characters-v1', 'Teacher Characters manifest passes runtime parsing');
+  check(schoolCommunityCharactersPack.packId === 'school-community-characters-v1' && schoolCommunityCharactersPack.version === '1.0.0', 'Community Characters pack identity and version are current');
+  check(schoolCommunityCharactersPack.assets.length === 10, `Community Characters pack has ${schoolCommunityCharactersPack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(schoolCommunityCharactersPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ sticker: 10 }),
+    'Community Characters pack contains ten text-free parent and community stickers',
+  );
+  check(parseManifest(schoolCommunityCharactersPack).packId === 'school-community-characters-v1', 'Community Characters manifest passes runtime parsing');
   check(schoolStemPack.packId === 'school-stem-v1' && schoolStemPack.version === '1.1.0', 'School STEM pack identity and version are current');
   check(schoolStemPack.assets.length === 20, `School STEM pack has ${schoolStemPack.assets.length} assets, expected 20`);
   check(
@@ -590,6 +598,7 @@ try {
     }
   }
   const newPackAssets = [
+    ...schoolCommunityCharactersPack.assets.map((asset) => ({ packId: 'school-community-characters-v1', pack: schoolCommunityCharactersPack, id: asset.id, layer: 'sticker', tags: asset.tags })),
     ...schoolTeacherCharactersPack.assets.map((asset) => ({ packId: 'school-teacher-characters-v1', pack: schoolTeacherCharactersPack, id: asset.id, layer: 'sticker', tags: asset.tags })),
     ...schoolElementaryGirlsPack.assets.map((asset) => ({ packId: 'school-elementary-girls-v1', pack: schoolElementaryGirlsPack, id: asset.id, layer: 'sticker', tags: asset.tags })),
     ...schoolElementaryBoysPack.assets.map((asset) => ({ packId: 'school-elementary-boys-v1', pack: schoolElementaryBoysPack, id: asset.id, layer: 'sticker', tags: asset.tags })),

@@ -101,6 +101,7 @@ export const BUILTIN_PACKS: { packId: string; baseUrl: string }[] = [
   { packId: 'school-elementary-boys-v1', baseUrl: './asset-packs/school-elementary-boys-v1/' },
   { packId: 'school-elementary-girls-v1', baseUrl: './asset-packs/school-elementary-girls-v1/' },
   { packId: 'school-teacher-characters-v1', baseUrl: './asset-packs/school-teacher-characters-v1/' },
+  { packId: 'school-community-characters-v1', baseUrl: './asset-packs/school-community-characters-v1/' },
   { packId: 'storybook-reading-v1', baseUrl: './asset-packs/storybook-reading-v1/' },
   { packId: 'reading-corner-v2', baseUrl: './asset-packs/reading-corner-v2/' },
   { packId: 'school-reading-literacy-v1', baseUrl: './asset-packs/school-reading-literacy-v1/' },

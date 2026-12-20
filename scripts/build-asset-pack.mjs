@@ -2624,6 +2624,19 @@ const SCHOOL_TEACHER_CHARACTERS = [
   { id: 'character-teacher-female-hijab-tablet', label: 'Female Teacher in a Hijab Carrying a Tablet', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'female-teacher', 'hijab', 'tablet', 'sticker'], cutout: true, fuzz: 6 },
 ];
 
+const COMMUNITY_MEMBER_CHARACTERS = [
+  { id: 'character-community-mother-tote', label: 'Mother Carrying a Woven Tote for School', layer: 'sticker', tags: ['school-community-characters-v1', 'parent', 'mother', 'family-engagement', 'school-community', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-father-child', label: 'Father Helping a Child with a Backpack', layer: 'sticker', tags: ['school-community-characters-v1', 'parent', 'father', 'family-engagement', 'school-welcome', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-parents-couple', label: 'Parents Welcoming Families Together', layer: 'sticker', tags: ['school-community-characters-v1', 'parent', 'family', 'pta', 'family-day', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-grandmother-fruit', label: 'Grandmother Sharing a Basket of Fresh Fruit', layer: 'sticker', tags: ['school-community-characters-v1', 'grandparent', 'grandmother', 'nutrition', 'family', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-grandfather-storybook', label: 'Grandfather Reading a Storybook', layer: 'sticker', tags: ['school-community-characters-v1', 'grandparent', 'grandfather', 'reading', 'family', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-brigada-volunteer', label: 'Community Volunteer Ready for a School Paint Day', layer: 'sticker', tags: ['school-community-characters-v1', 'community', 'volunteer', 'brigada-eskwela', 'school-service', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-farmer-vegetables', label: 'Local Farmer Sharing Fresh Vegetables', layer: 'sticker', tags: ['school-community-characters-v1', 'community', 'farmer', 'gulayan', 'nutrition-month', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-health-worker', label: 'Community Health Worker with a First-Aid Kit', layer: 'sticker', tags: ['school-community-characters-v1', 'community', 'health-worker', 'first-aid', 'student-care', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-safety-officer', label: 'Community Safety Officer Giving a Thumbs-Up', layer: 'sticker', tags: ['school-community-characters-v1', 'community', 'safety-officer', 'drrm', 'preparedness', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-stakeholders-group', label: 'School and Community Stakeholders Standing Together', layer: 'sticker', tags: ['school-community-characters-v1', 'community', 'stakeholders', 'partnership', 'family-engagement', 'sticker'], cutout: true, fuzz: 6 },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2894,6 +2907,15 @@ const PACKS = [
     out: 'public/asset-packs/school-teacher-characters-v1',
     zip: null,
     assets: SCHOOL_TEACHER_CHARACTERS,
+  },
+  {
+    packId: 'school-community-characters-v1',
+    name: 'Parents & Community Characters',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-community-characters-v1',
+    zip: null,
+    assets: COMMUNITY_MEMBER_CHARACTERS,
   },
   {
     packId: 'deped-classroom-v1',
