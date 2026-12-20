@@ -2,7 +2,7 @@
   "packId": "drrm-clinic-v1",
   "title": "DRRM & School Health",
   "name": "DRRM & School Health",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "assets": [
     {
       "id": "drrm-bg-school-clinic-wide",
@@ -49,6 +49,25 @@
       "height": 788
     },
     {
+      "id": "drrm-bg-wellness-response-portrait",
+      "label": "School Wellness & Emergency Response Room",
+      "layer": "backdrop",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "school-health",
+        "clinic",
+        "wellness",
+        "preparedness",
+        "portrait",
+        "backdrop"
+      ],
+      "thumb": "thumbs/drrm-bg-wellness-response-portrait.webp",
+      "full": "full/drrm-bg-wellness-response-portrait.webp",
+      "width": 896,
+      "height": 1200
+    },
+    {
       "id": "drrm-frame-safety-shield-border",
       "label": "Safety Shield, Medical Cross and Lifebuoy Border",
       "layer": "frame",
@@ -68,6 +87,46 @@
       "full": "full/drrm-frame-safety-shield-border.webp",
       "width": 1408,
       "height": 768
+    },
+    {
+      "id": "drrm-frame-clinic-cross-border",
+      "label": "Medical Cross & Sampaguita Clinic Border",
+      "layer": "frame",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "school-health",
+        "medical-cross",
+        "sampaguita",
+        "clinic",
+        "border",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/drrm-frame-clinic-cross-border.webp",
+      "full": "full/drrm-frame-clinic-cross-border.webp",
+      "width": 763,
+      "height": 1024
+    },
+    {
+      "id": "drrm-frame-evacuation-header",
+      "label": "Lifebuoy & Directional Safety Header",
+      "layer": "frame",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "preparedness",
+        "evacuation",
+        "lifebuoy",
+        "safety",
+        "header",
+        "frame"
+      ],
+      "slot": "top",
+      "thumb": "thumbs/drrm-frame-evacuation-header.webp",
+      "full": "full/drrm-frame-evacuation-header.webp",
+      "width": 1024,
+      "height": 92
     },
     {
       "id": "drrm-sticker-duck-cover-hold",
@@ -183,6 +242,98 @@
       "height": 1024
     },
     {
+      "id": "drrm-sticker-response-volunteers",
+      "label": "Student Emergency Response Volunteers",
+      "layer": "sticker",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "preparedness",
+        "student-volunteers",
+        "safety-vest",
+        "emergency",
+        "sticker"
+      ],
+      "thumb": "thumbs/drrm-sticker-response-volunteers.webp",
+      "full": "full/drrm-sticker-response-volunteers.webp",
+      "width": 517,
+      "height": 707
+    },
+    {
+      "id": "drrm-sticker-flood-ready-kit",
+      "label": "Flood-Ready Emergency Supplies",
+      "layer": "sticker",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "flood",
+        "preparedness",
+        "solar-radio",
+        "water",
+        "emergency-kit",
+        "sticker"
+      ],
+      "thumb": "thumbs/drrm-sticker-flood-ready-kit.webp",
+      "full": "full/drrm-sticker-flood-ready-kit.webp",
+      "width": 1024,
+      "height": 508
+    },
+    {
+      "id": "drrm-sticker-school-triage",
+      "label": "Caring School Nurse Health Check",
+      "layer": "sticker",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "school-nurse",
+        "health-check",
+        "temperature",
+        "student",
+        "clinic",
+        "sticker"
+      ],
+      "thumb": "thumbs/drrm-sticker-school-triage.webp",
+      "full": "full/drrm-sticker-school-triage.webp",
+      "width": 764,
+      "height": 707
+    },
+    {
+      "id": "drrm-sticker-dental-health",
+      "label": "Bright Smile Dental Health Set",
+      "layer": "sticker",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "dental-health",
+        "toothbrush",
+        "oral-care",
+        "wellness",
+        "sticker"
+      ],
+      "thumb": "thumbs/drrm-sticker-dental-health.webp",
+      "full": "full/drrm-sticker-dental-health.webp",
+      "width": 599,
+      "height": 608
+    },
+    {
+      "id": "drrm-sticker-calm-breathing",
+      "label": "Calm Breathing & Student Wellness",
+      "layer": "sticker",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "mental-wellness",
+        "calm",
+        "breathing",
+        "student-health",
+        "sticker"
+      ],
+      "thumb": "thumbs/drrm-sticker-calm-breathing.webp",
+      "full": "full/drrm-sticker-calm-breathing.webp",
+      "width": 587,
+      "height": 584
+    },
+    {
       "id": "drrm-badge-safe-school-seal",
       "label": "Ready and Safe School Shield",
       "layer": "badge",
@@ -201,6 +352,44 @@
       "full": "full/drrm-badge-safe-school-seal.webp",
       "width": 895,
       "height": 1200
+    },
+    {
+      "id": "drrm-badge-preparedness-shield",
+      "label": "Preparedness Shield Award",
+      "layer": "badge",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "preparedness",
+        "school-safety",
+        "shield",
+        "award",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/drrm-badge-preparedness-shield.webp",
+      "full": "full/drrm-badge-preparedness-shield.webp",
+      "width": 461,
+      "height": 662
+    },
+    {
+      "id": "drrm-badge-wellness-heart",
+      "label": "School Wellness Heart Rosette",
+      "layer": "badge",
+      "tags": [
+        "drrm-clinic-v1",
+        "drrm",
+        "school-health",
+        "wellness",
+        "heart",
+        "award",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/drrm-badge-wellness-heart.webp",
+      "full": "full/drrm-badge-wellness-heart.webp",
+      "width": 528,
+      "height": 692
     }
   ]
 }

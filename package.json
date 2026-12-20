@@ -80,6 +80,7 @@
     "preview": "vite preview",
     "pack:deped-classroom": "node scripts/build-asset-pack.mjs deped-classroom-v1",
     "pack:school-stem-additions": "node scripts/build-asset-pack.mjs school-stem-v1",
+    "pack:drrm-clinic-additions": "node scripts/build-asset-pack.mjs drrm-clinic-v1",
     "pack:reading-corner": "node scripts/build-asset-pack.mjs reading-corner-v2",
     "pack:valentines-additions": "node scripts/build-asset-pack.mjs school-valentines-v1",
     "pack:storybook": "node scripts/build-asset-pack.mjs storybook-reading-v1",

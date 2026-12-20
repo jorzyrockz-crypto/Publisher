@@ -21,6 +21,7 @@
  *
  *   npm run pack:deped-classroom # school posters → public/asset-packs/deped-classroom-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
+ *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
  *   npm run pack:valentines-additions # romantic badges → public/asset-packs/school-valentines-v1/
  *   npm run pack:storybook      # built-in kit → public/asset-packs/storybook-reading-v1/
@@ -1998,6 +1999,58 @@ const DEPED_CLASSROOM_ASSETS = [
   { id: 'badge-merit-seal', label: 'Navy & Gold Merit Seal', layer: 'badge', tags: ['merit', 'award', 'laurel', 'badge', 'classroom', 'blank'], cutout: true, fuzz: 4 },
 ];
 
+const DRRM_CLINIC_ADDITIONS = [
+  {
+    id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
+    tags: ['drrm-clinic-v1', 'drrm', 'school-health', 'clinic', 'wellness', 'preparedness', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'drrm-frame-clinic-cross-border', label: 'Medical Cross & Sampaguita Clinic Border', layer: 'frame',
+    tags: ['drrm-clinic-v1', 'drrm', 'school-health', 'medical-cross', 'sampaguita', 'clinic', 'border', 'frame'],
+    fit: 'page', cutout: true, fuzz: 6, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'drrm-frame-evacuation-header', label: 'Lifebuoy & Directional Safety Header', layer: 'frame',
+    tags: ['drrm-clinic-v1', 'drrm', 'preparedness', 'evacuation', 'lifebuoy', 'safety', 'header', 'frame'],
+    slot: 'top', cutout: true, fuzz: 6, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'drrm-sticker-response-volunteers', label: 'Student Emergency Response Volunteers', layer: 'sticker',
+    tags: ['drrm-clinic-v1', 'drrm', 'preparedness', 'student-volunteers', 'safety-vest', 'emergency', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'drrm-sticker-flood-ready-kit', label: 'Flood-Ready Emergency Supplies', layer: 'sticker',
+    tags: ['drrm-clinic-v1', 'drrm', 'flood', 'preparedness', 'solar-radio', 'water', 'emergency-kit', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'drrm-sticker-school-triage', label: 'Caring School Nurse Health Check', layer: 'sticker',
+    tags: ['drrm-clinic-v1', 'drrm', 'school-nurse', 'health-check', 'temperature', 'student', 'clinic', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'drrm-sticker-dental-health', label: 'Bright Smile Dental Health Set', layer: 'sticker',
+    tags: ['drrm-clinic-v1', 'drrm', 'dental-health', 'toothbrush', 'oral-care', 'wellness', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'drrm-sticker-calm-breathing', label: 'Calm Breathing & Student Wellness', layer: 'sticker',
+    tags: ['drrm-clinic-v1', 'drrm', 'mental-wellness', 'calm', 'breathing', 'student-health', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'drrm-badge-preparedness-shield', label: 'Preparedness Shield Award', layer: 'badge',
+    tags: ['drrm-clinic-v1', 'drrm', 'preparedness', 'school-safety', 'shield', 'award', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'drrm-badge-wellness-heart', label: 'School Wellness Heart Rosette', layer: 'badge',
+    tags: ['drrm-clinic-v1', 'drrm', 'school-health', 'wellness', 'heart', 'award', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
 const SCHOOL_STEM_ADDITIONS = [
   {
     id: 'stem-bg-discovery-classroom-portrait', label: 'School Science Discovery Classroom', layer: 'backdrop',
@@ -2090,6 +2143,16 @@ const PACKS = [
     out: 'public/asset-packs/deped-classroom-v1',
     zip: null,
     assets: DEPED_CLASSROOM_ASSETS,
+  },
+  {
+    packId: 'drrm-clinic-v1',
+    name: 'DRRM & School Health',
+    version: '1.1.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/drrm-clinic-v1',
+    zip: null,
+    mergeManifest: true,
+    assets: DRRM_CLINIC_ADDITIONS,
   },
   {
     packId: 'school-stem-v1',

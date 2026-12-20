@@ -131,6 +131,9 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 `public/asset-packs/school-stem-v1/` — **Science, Math & Robotics, v1.1.0, 20 pieces, about 2.94 MB**, built by
 **`npm run pack:school-stem-additions`**. Ten new pieces merge into the existing pack: one science-classroom backdrop, two transparent blueprint/circuit frames, five science and engineering stickers, and two blank award badges. The pack now has **3 backdrops, 3 frames, 11 stickers and 3 badges**; existing pieces and metadata are preserved.
 
+`public/asset-packs/drrm-clinic-v1/` — **DRRM & School Health, v1.1.0, 20 pieces, about 2.70 MB**, built by
+**`npm run pack:drrm-clinic-additions`**. Ten new pieces add a wellness-and-response backdrop, two transparent clinic/safety frames, five health and preparedness stickers, and two blank award badges. The expanded pack now has **3 backdrops, 3 frames, 11 stickers and 3 badges**; existing emergency-drill and clinic pieces remain intact.
+
 `public/asset-packs/storybook-reading-v1/` — **Story Kit, v1.8.0, 71 pieces, 13.94 MB**, built by
 **`npm run pack:storybook`** from art in `.pack-src/` and `.pack-src-eco/` (generated, gitignored):
 

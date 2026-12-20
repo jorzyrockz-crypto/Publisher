@@ -202,6 +202,26 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.12',
+    topics: [
+      {
+        topic: 'ten new DRRM and school-health pieces',
+        pattern: /\bTen new pieces expand DRRM & School Health to twenty\b[\s\S]{0,210}\bwellness-and-response room backdrop\b[\s\S]{0,150}\bfive health and preparedness stickers\b/i,
+        why: 'Batch 4 adds assets without replacing the existing DRRM & School Health pack',
+      },
+      {
+        topic: 'flood preparedness and student response volunteers',
+        pattern: /\bflood-ready supply bundle\b[\s\S]{0,160}\bstudent emergency volunteers\b[\s\S]{0,100}\bsolar radio\b/i,
+        why: 'the new DRRM stickers make concrete safety concepts available as movable art',
+      },
+      {
+        topic: 'editable wellbeing instructions and badge centers',
+        pattern: /\bText-free health art\b[\s\S]{0,160}\bBlank badge centers\b[\s\S]{0,100}\beditable\b/i,
+        why: 'the health illustrations and badges must not flatten school-specific writing',
+      },
+    ],
+  },
+  {
     release: '2026.12.11',
     topics: [
       {

@@ -212,6 +212,7 @@ try {
   const valentinesPack = JSON.parse(readFileSync('public/asset-packs/school-valentines-v1/manifest.json', 'utf8'));
   const depedClassroomPack = JSON.parse(readFileSync('public/asset-packs/deped-classroom-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
+  const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'deped-classroom-v1' && pack.baseUrl === './asset-packs/deped-classroom-v1/'),
     'deped-classroom-v1 must be registered as a built-in asset pack',
@@ -219,6 +220,10 @@ try {
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-stem-v1' && pack.baseUrl === './asset-packs/school-stem-v1/'),
     'school-stem-v1 must remain registered as a built-in asset pack',
+  );
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'drrm-clinic-v1' && pack.baseUrl === './asset-packs/drrm-clinic-v1/'),
+    'drrm-clinic-v1 must remain registered as a built-in asset pack',
   );
   const parsedDepedClassroomPack = parseManifest(depedClassroomPack);
   check(parsedDepedClassroomPack.packId === 'deped-classroom-v1', 'DepEd Classroom manifest passes runtime parsing');
@@ -252,6 +257,28 @@ try {
       const alpha = await alphaStats(image);
       check(alpha.opaque === 1, 'School STEM discovery-classroom backdrop remains opaque and full bleed');
       check(Math.max(thumbImage.width, thumbImage.height) === 400, 'School STEM discovery-classroom thumbnail long edge is 400px');
+    }
+  }
+  check(drrmClinicPack.packId === 'drrm-clinic-v1' && drrmClinicPack.version === '1.1.0', 'DRRM & School Health pack identity and version are current');
+  check(drrmClinicPack.assets.length === 20, `DRRM & School Health pack has ${drrmClinicPack.assets.length} assets, expected 20`);
+  check(
+    JSON.stringify(drrmClinicPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ backdrop: 3, frame: 3, sticker: 11, badge: 3 }),
+    'DRRM & School Health pack contains three backdrops, three frames, eleven stickers and three badges',
+  );
+  check(parseManifest(drrmClinicPack).packId === 'drrm-clinic-v1', 'DRRM & School Health manifest passes runtime parsing');
+  const drrmBackdrop = drrmClinicPack.assets.find((asset) => asset.id === 'drrm-bg-wellness-response-portrait');
+  check(!!drrmBackdrop, 'DRRM wellness-and-response backdrop is present');
+  if (drrmBackdrop) {
+    const full = `public/asset-packs/drrm-clinic-v1/${drrmBackdrop.full}`;
+    const thumb = `public/asset-packs/drrm-clinic-v1/${drrmBackdrop.thumb}`;
+    check(drrmBackdrop.layer === 'backdrop', 'DRRM wellness-and-response art uses the backdrop layer');
+    check(existsSync(full) && existsSync(thumb), 'DRRM wellness-and-response full image and thumbnail exist');
+    if (existsSync(full) && existsSync(thumb)) {
+      const image = await loadImage(full);
+      const thumbImage = await loadImage(thumb);
+      const alpha = await alphaStats(image);
+      check(alpha.opaque === 1, 'DRRM wellness-and-response backdrop remains opaque and full bleed');
+      check(Math.max(thumbImage.width, thumbImage.height) === 400, 'DRRM wellness-and-response thumbnail long edge is 400px');
     }
   }
   const parsedReadingCornerPack = parseManifest(readingCornerPack);
@@ -323,6 +350,15 @@ try {
     }
   }
   const newPackAssets = [
+    { packId: 'drrm-clinic-v1', pack: drrmClinicPack, id: 'drrm-frame-clinic-cross-border', layer: 'frame', tags: ['drrm-clinic-v1', 'drrm', 'medical-cross'] },
+    { packId: 'drrm-clinic-v1', pack: drrmClinicPack, id: 'drrm-frame-evacuation-header', layer: 'frame', tags: ['drrm-clinic-v1', 'drrm', 'evacuation'] },
+    { packId: 'drrm-clinic-v1', pack: drrmClinicPack, id: 'drrm-sticker-response-volunteers', layer: 'sticker', tags: ['drrm-clinic-v1', 'drrm', 'student-volunteers'] },
+    { packId: 'drrm-clinic-v1', pack: drrmClinicPack, id: 'drrm-sticker-flood-ready-kit', layer: 'sticker', tags: ['drrm-clinic-v1', 'drrm', 'flood'] },
+    { packId: 'drrm-clinic-v1', pack: drrmClinicPack, id: 'drrm-sticker-school-triage', layer: 'sticker', tags: ['drrm-clinic-v1', 'drrm', 'school-nurse'] },
+    { packId: 'drrm-clinic-v1', pack: drrmClinicPack, id: 'drrm-sticker-dental-health', layer: 'sticker', tags: ['drrm-clinic-v1', 'drrm', 'dental-health'] },
+    { packId: 'drrm-clinic-v1', pack: drrmClinicPack, id: 'drrm-sticker-calm-breathing', layer: 'sticker', tags: ['drrm-clinic-v1', 'drrm', 'mental-wellness'] },
+    { packId: 'drrm-clinic-v1', pack: drrmClinicPack, id: 'drrm-badge-preparedness-shield', layer: 'badge', tags: ['drrm-clinic-v1', 'drrm', 'preparedness'] },
+    { packId: 'drrm-clinic-v1', pack: drrmClinicPack, id: 'drrm-badge-wellness-heart', layer: 'badge', tags: ['drrm-clinic-v1', 'drrm', 'wellness'] },
     { packId: 'school-stem-v1', pack: schoolStemPack, id: 'stem-frame-blueprint-portrait', layer: 'frame', tags: ['school-stem-v1', 'stem', 'blueprint'] },
     { packId: 'school-stem-v1', pack: schoolStemPack, id: 'stem-frame-circuit-header', layer: 'frame', tags: ['school-stem-v1', 'stem', 'circuit'] },
     { packId: 'school-stem-v1', pack: schoolStemPack, id: 'stem-sticker-engineering-bridge', layer: 'sticker', tags: ['school-stem-v1', 'stem', 'engineering'] },

@@ -866,12 +866,59 @@ const GROUPS_2026_12_11: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_11: WhatsNewRelease = {
+  id: '2026.12.11',
+  label: 'December 2026 · STEM Kit Expansion',
   groups: GROUPS_2026_12_11,
   items: GROUPS_2026_12_11.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 12 — DRRM & school health kit expansion
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_12: WhatsNewGroup[] = [
+  {
+    id: 'school-preparedness',
+    title: 'More visuals for school preparedness',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in indigo and emerald representing new school-safety kit artwork',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten new pieces expand DRRM & School Health to twenty',
+        detail:
+          'The updated kit adds a wellness-and-response room backdrop, two clinic and evacuation frames, five health and preparedness stickers, and two blank safety and wellness badges. Existing emergency-drill and clinic artwork stays in place.',
+      },
+      {
+        icon: 'brand',
+        title: 'Flood readiness and response-team stickers',
+        detail:
+          'A flood-ready supply bundle and student emergency volunteers join the safety set, with solar radio, water, rope and protective gear shown without embedded wording.',
+      },
+    ],
+  },
+  {
+    id: 'school-health-wellness',
+    title: 'Health and wellbeing for every learner',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel and pastel clay shapes representing school wellness artwork with editable wording',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free health art keeps your instructions editable',
+        detail:
+          'A school nurse checkup, dental-care set and calm-breathing illustration can sit beside your own school guidance. Blank badge centers and frame openings leave names and award wording editable.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_12,
+  items: GROUPS_2026_12_12.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_10, RELEASE_2026_12_9];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_11, RELEASE_2026_12_10];
