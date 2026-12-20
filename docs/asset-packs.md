@@ -138,6 +138,8 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 
 `public/asset-packs/school-early-grades-v1/` — **Kindergarten, Early Grades & Moving Up, v1.0.0, 10 pieces, about 0.62 MB**, built by **`npm run pack:early-grades`**. The pack includes two sunny storybook backdrops, a scalloped toy-block frame, six playful learning and celebration stickers, and a blank kindergarten rosette badge. Its text-free designs leave ceremony headings, school names and moving-up details editable.
 
+`public/asset-packs/school-clubs-digital-v1/` — **School Clubs, Journalism, Tech & Digital Citizenship, v1.0.0, 10 pieces, about 0.66 MB**, built by **`npm run pack:school-clubs-digital`**. The kit includes two modern editorial backdrops, a transparent telemetry-accented frame, six campus-press, broadcasting, robotics, ICT and esports stickers, and a blank hexagonal club crest. Abstract screens and blank pages keep editable club titles and event copy clear.
+
 `public/asset-packs/school-stem-v1/` — **Science, Math & Robotics, v1.1.0, 20 pieces, about 2.94 MB**, built by
 **`npm run pack:school-stem-additions`**. Ten new pieces merge into the existing pack: one science-classroom backdrop, two transparent blueprint/circuit frames, five science and engineering stickers, and two blank award badges. The pack now has **3 backdrops, 3 frames, 11 stickers and 3 badges**; existing pieces and metadata are preserved.
 

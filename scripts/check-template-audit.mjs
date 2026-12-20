@@ -216,6 +216,7 @@ try {
   const filipinoHeritagePack = JSON.parse(readFileSync('public/asset-packs/school-filipino-heritage-v1/manifest.json', 'utf8'));
   const nutritionMonthPack = JSON.parse(readFileSync('public/asset-packs/school-nutrition-v1/manifest.json', 'utf8'));
   const earlyGradesPack = JSON.parse(readFileSync('public/asset-packs/school-early-grades-v1/manifest.json', 'utf8'));
+  const schoolClubsDigitalPack = JSON.parse(readFileSync('public/asset-packs/school-clubs-digital-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
@@ -241,6 +242,10 @@ try {
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-early-grades-v1' && pack.baseUrl === './asset-packs/school-early-grades-v1/'),
     'school-early-grades-v1 must be registered as a built-in asset pack',
+  );
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'school-clubs-digital-v1' && pack.baseUrl === './asset-packs/school-clubs-digital-v1/'),
+    'school-clubs-digital-v1 must be registered as a built-in asset pack',
   );
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-stem-v1' && pack.baseUrl === './asset-packs/school-stem-v1/'),
@@ -366,6 +371,27 @@ try {
       check(Math.max(thumbImage.width, thumbImage.height) === 400, `${id}: thumbnail long edge is 400px`);
     }
   }
+  check(schoolClubsDigitalPack.packId === 'school-clubs-digital-v1' && schoolClubsDigitalPack.version === '1.0.0', 'School Clubs & Digital pack identity and version are current');
+  check(schoolClubsDigitalPack.assets.length === 10, `School Clubs & Digital pack has ${schoolClubsDigitalPack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(schoolClubsDigitalPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ backdrop: 2, frame: 1, sticker: 6, badge: 1 }),
+    'School Clubs & Digital pack contains two backdrops, one frame, six stickers and one badge',
+  );
+  check(parseManifest(schoolClubsDigitalPack).packId === 'school-clubs-digital-v1', 'School Clubs & Digital manifest passes runtime parsing');
+  for (const id of ['clubs-bg-indigo-grid-portrait', 'clubs-bg-editorial-glass-wide']) {
+    const asset = schoolClubsDigitalPack.assets.find((candidate) => candidate.id === id);
+    check(!!asset, `${id}: required School Clubs & Digital backdrop is present`);
+    if (!asset) continue;
+    const full = `public/asset-packs/school-clubs-digital-v1/${asset.full}`;
+    const thumb = `public/asset-packs/school-clubs-digital-v1/${asset.thumb}`;
+    check(asset.layer === 'backdrop' && existsSync(full) && existsSync(thumb), `${id}: backdrop and thumbnail files exist`);
+    if (existsSync(full) && existsSync(thumb)) {
+      const image = await loadImage(full);
+      const thumbImage = await loadImage(thumb);
+      check((await alphaStats(image)).opaque === 1, `${id}: backdrop stays full-bleed and opaque`);
+      check(Math.max(thumbImage.width, thumbImage.height) === 400, `${id}: thumbnail long edge is 400px`);
+    }
+  }
   check(schoolStemPack.packId === 'school-stem-v1' && schoolStemPack.version === '1.1.0', 'School STEM pack identity and version are current');
   check(schoolStemPack.assets.length === 20, `School STEM pack has ${schoolStemPack.assets.length} assets, expected 20`);
   check(
@@ -480,6 +506,14 @@ try {
     }
   }
   const newPackAssets = [
+    { packId: 'school-clubs-digital-v1', pack: schoolClubsDigitalPack, id: 'clubs-frame-tech-editorial', layer: 'frame', tags: ['school-clubs-digital-v1', 'technology', 'telemetry'] },
+    { packId: 'school-clubs-digital-v1', pack: schoolClubsDigitalPack, id: 'clubs-sticker-press-camera', layer: 'sticker', tags: ['school-clubs-digital-v1', 'journalism', 'camera'] },
+    { packId: 'school-clubs-digital-v1', pack: schoolClubsDigitalPack, id: 'clubs-sticker-microphone', layer: 'sticker', tags: ['school-clubs-digital-v1', 'broadcasting', 'microphone'] },
+    { packId: 'school-clubs-digital-v1', pack: schoolClubsDigitalPack, id: 'clubs-sticker-robot-mascot', layer: 'sticker', tags: ['school-clubs-digital-v1', 'robotics', 'robot'] },
+    { packId: 'school-clubs-digital-v1', pack: schoolClubsDigitalPack, id: 'clubs-sticker-laptop-creation', layer: 'sticker', tags: ['school-clubs-digital-v1', 'digital-creation', 'laptop'] },
+    { packId: 'school-clubs-digital-v1', pack: schoolClubsDigitalPack, id: 'clubs-sticker-press-pen-broadsheet', layer: 'sticker', tags: ['school-clubs-digital-v1', 'journalism', 'broadsheet'] },
+    { packId: 'school-clubs-digital-v1', pack: schoolClubsDigitalPack, id: 'clubs-sticker-esports-controller', layer: 'sticker', tags: ['school-clubs-digital-v1', 'esports', 'controller'] },
+    { packId: 'school-clubs-digital-v1', pack: schoolClubsDigitalPack, id: 'clubs-badge-tech-crest', layer: 'badge', tags: ['school-clubs-digital-v1', 'club-crest', 'blank'] },
     { packId: 'school-early-grades-v1', pack: earlyGradesPack, id: 'early-frame-toy-block-scallop', layer: 'frame', tags: ['school-early-grades-v1', 'kindergarten', 'toy-blocks'] },
     { packId: 'school-early-grades-v1', pack: earlyGradesPack, id: 'early-sticker-toy-blocks', layer: 'sticker', tags: ['school-early-grades-v1', 'toy-blocks', 'blank'] },
     { packId: 'school-early-grades-v1', pack: earlyGradesPack, id: 'early-sticker-teddy-graduate', layer: 'sticker', tags: ['school-early-grades-v1', 'moving-up', 'graduation'] },

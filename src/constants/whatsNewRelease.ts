@@ -1148,12 +1148,59 @@ const GROUPS_2026_12_17: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_17: WhatsNewRelease = {
+  id: '2026.12.17',
+  label: 'December 2026 · Kindergarten & Moving Up',
   groups: GROUPS_2026_12_17,
   items: GROUPS_2026_12_17.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 18 — school clubs, journalism and digital citizenship
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_18: WhatsNewGroup[] = [
+  {
+    id: 'school-clubs-digital-kit',
+    title: 'A modern toolkit for student clubs and digital creation',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in indigo and cyan representing school clubs, journalism and technology artwork',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A ten-piece School Clubs & Digital kit',
+        detail:
+          'The built-in pack adds two modern editorial backdrops, a telemetry-accented page frame, six campus-press, broadcasting, robotics, ICT and esports stickers, and a blank hexagonal club crest.',
+      },
+      {
+        icon: 'brand',
+        title: 'Make room for journalism, broadcast and ICT clubs',
+        detail:
+          'Layer a press camera, studio microphone, friendly robot, laptop with abstract interface bars, fountain pen and blank broadsheet, or esports controller as individual accents.',
+      },
+    ],
+  },
+  {
+    id: 'editable-club-designs',
+    title: 'Keep club titles and event copy yours',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel and indigo, cyan, slate and amber shapes representing editable student club artwork',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free assets protect editable typography',
+        detail:
+          'The geometric backdrops, tech frame, press illustrations and crest have no baked-in event wording. Add club names, debate topics, school identifiers and digital-citizenship messages as editable text.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_18,
+  items: GROUPS_2026_12_18.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_16, RELEASE_2026_12_15];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_17, RELEASE_2026_12_16];

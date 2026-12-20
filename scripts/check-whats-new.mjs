@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.18',
+    topics: [
+      {
+        topic: 'built-in School Clubs & Digital kit and layers',
+        pattern: /\bten-piece School Clubs & Digital kit\b[\s\S]{0,180}\btwo modern editorial backdrops\b[\s\S]{0,180}\bsix campus-press, broadcasting, robotics, ICT and esports stickers\b[\s\S]{0,120}\bblank hexagonal club crest\b/i,
+        why: 'the built-in pack covers student organizations, campus journalism and modern digital events',
+      },
+      {
+        topic: 'editable club and event typography',
+        pattern: /\bText-free assets\b[\s\S]{0,160}\bclub names\b[\s\S]{0,140}\bdigital-citizenship messages as editable text\b/i,
+        why: 'club identity and school-specific event copy should remain editable above the artwork',
+      },
+    ],
+  },
+  {
     release: '2026.12.17',
     topics: [
       {

@@ -25,6 +25,7 @@
  *   npm run pack:filipino-heritage # civic and heritage kit → public/asset-packs/school-filipino-heritage-v1/
  *   npm run pack:nutrition-month # healthy habits kit → public/asset-packs/school-nutrition-v1/
  *   npm run pack:early-grades # kindergarten and moving up → public/asset-packs/school-early-grades-v1/
+ *   npm run pack:school-clubs-digital # journalism, clubs and ICT → public/asset-packs/school-clubs-digital-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
@@ -2259,6 +2260,57 @@ const EARLY_GRADES_ASSETS = [
   },
 ];
 
+const SCHOOL_CLUBS_DIGITAL_ASSETS = [
+  {
+    id: 'clubs-bg-indigo-grid-portrait', label: 'Indigo Isometric Tech Grid (Portrait)', layer: 'backdrop',
+    tags: ['school-clubs-digital-v1', 'technology', 'ict', 'journalism', 'clubs', 'indigo', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'clubs-bg-editorial-glass-wide', label: 'Editorial Glass Ribbons (Wide)', layer: 'backdrop',
+    tags: ['school-clubs-digital-v1', 'technology', 'editorial', 'clubs', 'glass-ribbons', 'wide', 'backdrop'],
+  },
+  {
+    id: 'clubs-frame-tech-editorial', label: 'Cyan Corner-Bracket Tech Frame', layer: 'frame',
+    tags: ['school-clubs-digital-v1', 'technology', 'ict', 'editorial', 'telemetry', 'portrait', 'frame'],
+    fit: 'page', cutout: true, fuzz: 5, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'clubs-sticker-press-camera', label: 'Campus Press Camera & Blank Lanyard', layer: 'sticker',
+    tags: ['school-clubs-digital-v1', 'journalism', 'campus-press', 'camera', 'press-pass', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'clubs-sticker-microphone', label: 'Studio Microphone & Sound Waves', layer: 'sticker',
+    tags: ['school-clubs-digital-v1', 'debate', 'broadcasting', 'podcast', 'microphone', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'clubs-sticker-robot-mascot', label: 'Friendly ICT Club Robot', layer: 'sticker',
+    tags: ['school-clubs-digital-v1', 'ict', 'robotics', 'digital-citizenship', 'robot', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'clubs-sticker-laptop-creation', label: 'Laptop, Abstract Code & Lightbulb', layer: 'sticker',
+    tags: ['school-clubs-digital-v1', 'ict', 'digital-creation', 'laptop', 'technology', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'clubs-sticker-press-pen-broadsheet', label: 'Fountain Pen & Blank Campus Broadsheet', layer: 'sticker',
+    tags: ['school-clubs-digital-v1', 'journalism', 'campus-paper', 'fountain-pen', 'broadsheet', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'clubs-sticker-esports-controller', label: 'Esports Controller & Neon Sparks', layer: 'sticker',
+    tags: ['school-clubs-digital-v1', 'esports', 'gaming', 'technology-fair', 'controller', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'clubs-badge-tech-crest', label: 'Blank Hexagonal Tech Club Crest', layer: 'badge',
+    tags: ['school-clubs-digital-v1', 'technology', 'ict', 'club-crest', 'hexagonal', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2439,6 +2491,15 @@ const PACKS = [
     out: 'public/asset-packs/school-early-grades-v1',
     zip: null,
     assets: EARLY_GRADES_ASSETS,
+  },
+  {
+    packId: 'school-clubs-digital-v1',
+    name: 'School Clubs, Journalism, Tech & Digital Citizenship',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-clubs-digital-v1',
+    zip: null,
+    assets: SCHOOL_CLUBS_DIGITAL_ASSETS,
   },
   {
     packId: 'deped-classroom-v1',
