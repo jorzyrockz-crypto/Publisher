@@ -146,7 +146,7 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 
 `public/asset-packs/school-arts-actions-v1/` — **School Arts & MAPEH Actions, v1.0.0, 10 stickers, about 1.10 MB**, built by **`npm run pack:arts-actions`**. The die-cut illustrations cover painting, sculpture, guitar, hand drum, choir, theater, folk dance, photography, paper crafts and contemporary dance.
 
-`public/asset-packs/school-community-actions-v1/` — **School Community & Service Actions, v1.0.0, 10 stickers, about 1.12 MB**, built by **`npm run pack:community-actions`**. Text-free community art covers Gulayan planting, Brigada Eskwela painting and clean-up, recycling, DRRM preparedness, school-supply sharing, peer first aid, water service and inclusive access.
+`public/asset-packs/school-community-actions-v1/` — **School Community & Service Actions, v1.0.0, 10 stickers, about 1.10 MB**, built by **`npm run pack:community-actions`**. Text-free community art covers Gulayan planting, Brigada Eskwela painting and clean-up, recycling, DRRM preparedness, school-supply sharing, peer first aid, water service and inclusive access.
 
 `public/asset-packs/school-campus-actions-v1/` — **School Campus Actions, v1.0.0, 10 stickers, about 1.23 MB**, built by **`npm run pack:campus-actions`**. Text-free student cut-outs show school-gate welcome, flag ceremony, campus tours, library checkout, assembly setup, student forums, office and canteen service, bulletin-board help and school arrival.
 
