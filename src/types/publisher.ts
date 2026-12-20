@@ -590,9 +590,12 @@ export interface MasterPageDef {
   elements: PublisherElement[];
 }
 
+export type BrandKitCategory = 'school' | 'editorial' | 'modern' | 'events' | 'custom';
+
 export interface BrandKit {
   id: string;
   name: string;
+  category?: BrandKitCategory;
   logoSrc?: string;
   headingFont: string;
   bodyFont: string;

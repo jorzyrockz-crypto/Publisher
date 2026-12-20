@@ -355,6 +355,8 @@ export const BackstageModal: React.FC = () => {
                       confetti({ particleCount: 40 });
                     } catch (err) {
                       alert('Error loading publication: ' + (err as Error).message);
+                    } finally {
+                      e.target.value = '';
                     }
                   }
                 }}

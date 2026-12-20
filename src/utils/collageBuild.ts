@@ -320,6 +320,11 @@ export function buildCollageElements(input: CollageBuildInput): CollageBuildResu
       imageScale: slotState.zoom,
       imageRotation: slotState.imageRotation,
       flipH: slotState.flipH,
+      brightness: slotState.brightness,
+      contrast: slotState.contrast,
+      saturate: slotState.saturate,
+      grayscale: slotState.grayscale,
+      sepia: slotState.sepia,
     };
     elements.push(imgEl);
   });

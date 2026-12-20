@@ -50,7 +50,25 @@ export function saveProjectToFile(project: DocumentProject): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export function loadProjectFromFile(file: File): Promise<DocumentProject> {
+/** OLE2 compound document header used by binary Microsoft Publisher (.pub) files. */
+const OLE2_MAGIC = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+
+export const MS_PUBLISHER_PUB_ERROR =
+  'That is a Microsoft Publisher (.pub) file, not a StudioPress save. Open it in LibreOffice Draw, export it as PDF, and use Import a file instead.';
+
+async function isBinaryOle2File(file: File): Promise<boolean> {
+  try {
+    const header = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+    return header.length === 8 && OLE2_MAGIC.every((byte, index) => header[index] === byte);
+  } catch {
+    return false;
+  }
+}
+
+export async function loadProjectFromFile(file: File): Promise<DocumentProject> {
+  if (/\.pub$/i.test(file.name) && (await isBinaryOle2File(file))) {
+    throw new Error(MS_PUBLISHER_PUB_ERROR);
+  }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {

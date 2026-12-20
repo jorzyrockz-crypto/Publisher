@@ -81,9 +81,8 @@ export const StoryKitsSection: React.FC = () => {
   };
 
   const useKit = () => {
-    // The kit used to dock a column beside the canvas; now it is the Tools drawer, opened as the
-    // editor mounts so the pack is already in front of you.
-    requestStudioPanel('tools');
+    // Kits & Clipart now live inside the unified Stock drawer.
+    requestStudioPanel('stock');
     openEditor();
   };
 

@@ -126,8 +126,8 @@ export const kitOriginLabel = (source: 'builtin' | 'installed'): string =>
 export const ART_SOURCE_DOORS: { family: ArtSourceFamily; door: string; note: string }[] = [
   {
     family: 'kit',
-    door: 'Tools ▸ Story Kit (rail ▸ Tools, and Home ▸ Story Kits)',
-    note: 'Opens in place inside the drawer; the page stays visible while you pick. Individual pieces are also findable from Stock’s search, and land by layer there.',
+    door: 'Rail ▸ Stock (Kits & Clipart tab, and Home ▸ Story Kits)',
+    note: 'Opens in place inside the Stock drawer; individual pieces are also findable from Online Stock search.',
   },
   {
     family: 'stock',
@@ -136,7 +136,7 @@ export const ART_SOURCE_DOORS: { family: ArtSourceFamily; door: string; note: st
   },
   {
     family: 'studio',
-    door: 'Rail ▸ Visuals (shapes, decoration, stickers) · Tools ▸ School Clipart',
-    note: 'Offered where it is used rather than as one list, because it is small enough to show in context.',
+    door: 'Rail ▸ Visuals (shapes, stickers) · Rail ▸ Stock (Kits & Clipart)',
+    note: 'Building blocks live in Visuals; School Clipart sits beside Story Kits inside Stock.',
   },
 ];

@@ -3,7 +3,7 @@ import { usePublisher } from '../../context/PublisherContext';
 import { saveProjectToFile } from '../../utils/imageExport';
 import { openShortcutsModal } from '../../utils/uiEvents';
 import { exportToPdf } from '../../utils/pdfExport';
-import { IMPORT_LABEL } from '../../utils/pubConverter';
+import { IMPORT_ACCEPT, IMPORT_LABEL } from '../../utils/pubConverter';
 import { StudioPressLogo } from '../common/StudioPressLogo';
 import {
   Save, Undo2, Redo2, FileDown, Search, FileText, Command,
@@ -80,7 +80,7 @@ export const TopBar: React.FC = () => {
       // where a teacher who has never used the File menu will look for it.
       // The label follows the build's capability: a palette that offers `.pub` in a build with no converter is the
       // same broken promise the picker used to make, one screen earlier.
-      ['import-file', IMPORT_LABEL, 'Insert', 'svg pdf pub publisher import file drawing vector convert'],
+      ['import-file', IMPORT_LABEL, 'Insert', IMPORT_ACCEPT.includes('.pub') ? 'svg pdf pub publisher import file drawing vector convert' : 'svg pdf import file drawing vector'],
       ['page-number', 'Insert Page Number', 'Insert', 'pagination'],
       ['brand', 'Brand Studio', 'Design', 'palette color colour fonts identity'],
       ['edit', 'Page Setup & Margins', 'Design', 'size orientation margin ruler guide grid'],

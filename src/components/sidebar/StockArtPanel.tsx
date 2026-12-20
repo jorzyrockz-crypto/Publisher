@@ -3,6 +3,8 @@ import { usePublisher } from '../../context/PublisherContext';
 import { SAMPLE_GRAPHICS } from '../../constants/sampleGraphics';
 import { useResizablePanel, useWindowWidth } from '../../hooks/useResizablePanel';
 import { ART_SOURCES } from '../../constants/artSources';
+import { KitsAndClipartPanel } from './KitsAndClipartPanel';
+import { ModernSelect, type SelectOption } from '../common/ModernSelect';
 import {
   getAssetDataUrl,
   getAssetUrl,
@@ -77,7 +79,6 @@ import {
   X,
   KeyRound,
   Loader2,
-  Sparkles,
   AlertCircle,
   Sticker,
 } from 'lucide-react';
@@ -275,17 +276,6 @@ const UNSPLASH_ORDER_OPTIONS = [
   { id: 'latest', label: 'Latest' },
 ] as const;
 
-const QUICK_SEARCH_CHIPS = [
-  'graduation',
-  'trophy',
-  'cat',
-  'floral',
-  'star',
-  'certificate',
-  'ribbon',
-  'book',
-];
-
 export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { addImage, activePage } = usePublisher();
   // Always live: the panel only exists inside a drawer now (Designer ▸ Stock Art).
@@ -294,6 +284,7 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   // Opens neutral. A hardcoded starter query greeted every design with the same results
   // (and fired a nine-source search) no matter what the page was about.
   const [query, setQuery] = useState('');
+  const [stockMode, setStockMode] = useState<'online' | 'kits'>('online');
   const [sourceFilter, setSourceFilter] = useState<StockSourceFilter>('all');
   const [svgOnly, setSvgOnly] = useState(false);
 
@@ -1404,6 +1395,15 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
   const visibleSourceTabs = sourceTabs.filter(
     (tab) => tab.id === 'all' || tab.id === sourceFilter || tab.count > 0
   );
+  const sourceSelectOptions: SelectOption[] = visibleSourceTabs.map((tab) => ({
+    value: tab.id,
+    label: tab.label,
+    count: tab.count > 0 ? tab.count : undefined,
+  }));
+  const formatSelectOptions: SelectOption[] = [
+    { value: 'all', label: 'All formats' },
+    { value: 'svg', label: 'SVG only' },
+  ];
 
   const Wrapper = embedded ? 'div' : 'aside';
 
@@ -1469,8 +1469,70 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
         </div>
       </div>
 
-      {/* Search & Filters */}
-      <div className="p-3 border-b border-line space-y-2.5 bg-white">
+      {/* Unified mode switch: Online Stock vs Local Kits & Clipart */}
+      <div className="px-3 py-2 border-b border-line-soft bg-surface flex-shrink-0">
+        <div
+          role="tablist"
+          aria-label="Artwork source"
+          className="grid grid-cols-2 gap-0.5 rounded-[9px] border border-line-soft bg-surface-sunken p-0.5"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={stockMode === 'online'}
+            onClick={() => setStockMode('online')}
+            className={`cursor-pointer rounded-[7px] px-2 py-1 text-[11px] font-semibold transition ${
+              stockMode === 'online'
+                ? 'bg-surface text-ink shadow-xs'
+                : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            Online Stock
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={stockMode === 'kits'}
+            onClick={() => setStockMode('kits')}
+            className={`cursor-pointer rounded-[7px] px-2 py-1 text-[11px] font-semibold transition ${
+              stockMode === 'kits'
+                ? 'bg-surface text-ink shadow-xs'
+                : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            Kits &amp; Clipart
+          </button>
+        </div>
+      </div>
+
+      {stockMode === 'kits' ? (
+        <KitsAndClipartPanel />
+      ) : (
+      <>
+      {/* Search & Filters — mirrors the compact Story Kit & Clipart header */}
+      <div className="flex-shrink-0 space-y-1.5 border-b border-line-soft bg-surface px-2.5 pb-2 pt-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-[11.5px] font-semibold text-ink">Online Stock</span>
+          <div className="flex flex-shrink-0 items-center gap-1">
+            {(query.trim() !== '' || sourceFilter !== 'all' || svgOnly) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setSourceFilter('all');
+                  setSvgOnly(false);
+                }}
+                className="cursor-pointer rounded px-1 py-0.5 text-[9.5px] font-semibold text-accent-ink hover:bg-accent-soft"
+                title="Reset search and filters"
+              >
+                Reset
+              </button>
+            )}
+            <span className="text-[9.5px] tabular-nums text-ink-muted">
+              {combinedResults.length} / {totalAllCount}
+            </span>
+          </div>
+        </div>
         {showKeyBar && (
           <div className="p-2 rounded-tile bg-surface-sunken border border-line space-y-1.5">
             <label className="block text-2xs font-bold uppercase tracking-[0.09em] text-ink-placeholder">
@@ -1551,100 +1613,51 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
             e.preventDefault();
             runUnifiedSearch();
           }}
-          className="flex items-center gap-1.5"
         >
-          <div className="relative flex-1">
+          <label className="relative block">
             <Search
-              size={13}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-placeholder pointer-events-none"
+              size={12}
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint"
             />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search cliparts, icons, photos..."
-              className="w-full pl-8 pr-3 py-2 rounded-tile border border-line bg-surface-sunken focus:bg-surface text-body text-ink placeholder-ink-placeholder outline-none focus:border-accent-focus transition"
+              placeholder="Search cliparts, icons, photos…"
+              className="h-7 w-full rounded-[9px] border border-line-soft bg-surface-sunken/70 pl-7 pr-7 text-[11px] text-ink placeholder:text-ink-placeholder transition focus:border-accent focus:bg-surface focus:outline-none focus:ring-2 focus:ring-accent/15"
             />
-          </div>
-          <button
-            type="submit"
-            disabled={isAnyLoading}
-            className="px-3 py-1.5 rounded-tile bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-body font-semibold flex items-center gap-1 transition cursor-pointer"
-          >
-            {isAnyLoading ? <Loader2 size={13} className="animate-spin" /> : 'Search'}
-          </button>
+            {isAnyLoading ? (
+              <Loader2
+                size={12}
+                className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 animate-spin text-accent"
+              />
+            ) : query ? (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Clear search"
+                className="absolute right-1.5 top-1/2 flex h-4 w-4 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-muted hover:bg-surface-sunken hover:text-ink"
+              >
+                <X size={10} />
+              </button>
+            ) : null}
+          </label>
         </form>
 
-        {/* Quick Keyword Chips — only while the field is empty; otherwise they are two
-            rows of permanent chrome in a 296px drawer. */}
-        <div className={`flex items-center gap-1 flex-wrap ${query.trim() ? 'hidden' : ''}`}>
-          {QUICK_SEARCH_CHIPS.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              onClick={() => {
-                setQuery(chip);
-                runUnifiedSearch(chip);
-              }}
-              className={`px-2 py-0.5 rounded-chip text-2xs font-medium transition cursor-pointer ${
-                query.toLowerCase() === chip
-                  ? 'bg-accent-soft text-accent-ink font-semibold'
-                  : 'bg-surface-sunken text-ink-secondary hover:bg-accent-soft-hover hover:text-accent-ink'
-              }`}
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-
-        {/* Source filters as a grid, not a horizontal scroller: a mouse cannot pan a
-            scroller whose scrollbar is hidden, so anything past the right edge was
-            unreachable. Cells are uniform, wrap into rows, and the SVG toggle is the
-            last cell so nothing floats loose. Zero-result sources are already hidden,
-            so this is usually one row. */}
-        <div className="grid gap-1 [grid-template-columns:repeat(auto-fit,minmax(88px,1fr))]">
-          {visibleSourceTabs.map((tab) => {
-            const active = sourceFilter === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSourceFilter(tab.id)}
-                aria-pressed={active}
-                title={tab.title}
-                className={`flex h-[22px] min-w-0 items-center justify-between gap-1 rounded-chip px-2 text-2xs font-semibold transition cursor-pointer ${
-                  active
-                    ? 'bg-accent-soft text-accent-ink'
-                    : 'bg-surface-sunken text-ink-secondary hover:bg-accent-soft-hover hover:text-accent-ink'
-                }`}
-              >
-                <span className="min-w-0 flex-1 truncate text-left">{tab.label}</span>
-                {tab.count > 0 && (
-                  <span
-                    className={`flex-shrink-0 tabular-nums font-medium ${
-                      active ? 'text-accent-ink/60' : 'text-ink-muted'
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setSvgOnly(!svgOnly)}
-            aria-pressed={svgOnly}
-            title="Show only recolorable vector SVGs"
-            className={`flex h-[22px] items-center justify-center gap-1 rounded-chip border text-2xs font-semibold transition cursor-pointer ${
-              svgOnly
-                ? 'bg-accent-soft border-accent-line text-accent-ink'
-                : 'bg-surface-sunken border-line text-ink-secondary hover:text-accent-ink hover:bg-accent-soft-hover'
-            }`}
-          >
-            <Sparkles size={10} />
-            <span>SVG</span>
-          </button>
+        {/* Two modern side-by-side dropdowns: Source + Format (matches Kits & Clipart panel) */}
+        <div className="grid grid-cols-2 gap-1.5">
+          <ModernSelect
+            ariaLabel="Filter by source"
+            value={sourceFilter}
+            options={sourceSelectOptions}
+            onChange={(val) => setSourceFilter(val as StockSourceFilter)}
+          />
+          <ModernSelect
+            ariaLabel="Filter by format"
+            value={svgOnly ? 'svg' : 'all'}
+            options={formatSelectOptions}
+            onChange={(val) => setSvgOnly(val === 'svg')}
+          />
         </div>
 
         {/* Pixabay's own filters — the rest of the sources have none. */}
@@ -1746,7 +1759,7 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           flex column; without it the list grew past the drawer and was clipped, which
           is exactly why the mouse wheel felt dead. overscroll-contain stops the wheel
           from chaining out to the canvas zoom handler at the end of the list. */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-2.5 bg-surface-sunken">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-2.5 py-2 space-y-2 bg-surface-sunken">
         {sourceErrors.length > 0 && (
           <div className="space-y-1">
             {Array.from(new Set(sourceErrors)).map((err) => {
@@ -1928,15 +1941,35 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
           </div>
         ) : (
           <>
-          {/* auto-fill keys off the actual space: 2 columns in the 296px drawer,
-              3-4 in the Publisher panel, and no state to fall out of sync. */}
-          <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(94px,1fr))]">
+          {/* Google Keep–style 3-column masonry matching Kits & Clipart */}
+          <div className="columns-3 gap-1.5">
             {combinedResults.map((item) => {
               const isInserting = insertingUid === item.uid;
+              const ratio = item.width > 0 && item.height > 0 ? `${item.width} / ${item.height}` : undefined;
+              const badge =
+                item.source === 'builtin'
+                  ? 'Studio'
+                  : item.source === 'kits'
+                  ? 'Kit'
+                  : item.source === 'clipartfree'
+                  ? 'CF'
+                  : item.source === 'wikimedia'
+                  ? 'Wiki'
+                  : item.source === 'pixabay'
+                  ? 'Pix'
+                  : item.source === 'unsplash'
+                  ? 'Uns'
+                  : item.source === 'openart'
+                  ? 'Art'
+                  : item.source === 'pexels'
+                  ? 'Pex'
+                  : item.source === 'oclipart'
+                  ? 'Vec'
+                  : item.sourceLabel;
               return (
                 <div
                   key={item.uid}
-                  className="group relative flex flex-col rounded-tile bg-white border border-line hover:border-accent-line hover:shadow-sm transition overflow-hidden [content-visibility:auto] [contain-intrinsic-size:auto_150px]"
+                  className="group relative mb-1.5 inline-flex w-full break-inside-avoid flex-col overflow-hidden rounded-[8px] border border-line-soft bg-surface align-top transition hover:border-accent"
                 >
                   {/* Clickable Card Body */}
                   <button
@@ -1944,50 +1977,44 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                     disabled={isInserting}
                     onClick={() => handleInsertItem(item, false)}
                     title={`Click to insert "${item.title}" (${item.sourceLabel})`}
-                    className="flex flex-col items-center p-2.5 text-left w-full cursor-pointer disabled:opacity-60"
+                    className="flex w-full cursor-pointer flex-col text-left disabled:opacity-60"
                   >
-                    <div className="w-full h-20 rounded-chip bg-surface-sunken border border-line-soft flex items-center justify-center overflow-hidden p-2 relative">
+                    <div
+                      className="relative flex w-full items-center justify-center overflow-hidden bg-[repeating-conic-gradient(#e9edf2_0%_25%,#f6f8fa_0%_50%)] bg-[length:12px_12px]"
+                      style={{ aspectRatio: ratio, maxHeight: '180px' }}
+                    >
                       <img
                         src={item.thumbUrl}
                         alt={item.title}
                         loading="lazy"
                         decoding="async"
-                        className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform"
+                        className="block h-full w-full object-contain transition-transform group-hover:scale-[1.03]"
                       />
                       {/* Source Badge */}
-                      <span
-                        className="absolute top-1 left-1 max-w-[72%] truncate px-1.5 py-0.5 rounded-[4px] bg-white/90 text-ink-secondary text-2xs font-bold uppercase tracking-tight border border-line"
-                      >
-                        {item.source === 'clipartfree'
-                          ? 'CF'
-                          : item.source === 'wikimedia'
-                          ? 'Wiki'
-                          : item.source === 'pixabay'
-                          ? 'Pix'
-                          : item.source === 'unsplash'
-                          ? 'Uns'
-                          : item.source === 'openart'
-                          ? 'Art'
-                          : item.source === 'pexels'
-                          ? 'Pex'
-                          : item.source === 'oclipart'
-                          ? 'Vec'
-                          : item.sourceLabel}
+                      <span className="absolute left-1 top-1 max-w-[70%] truncate rounded bg-black/55 px-1 py-0.25 text-[8px] font-semibold uppercase tracking-wide text-white">
+                        {badge}
                       </span>
                       {item.isSvg && (
-                        <span className="absolute top-1 right-1 px-1 py-0.2 rounded bg-accent text-white text-2xs font-bold">
+                        <span className="absolute right-1 top-1 rounded bg-accent px-1 py-0.25 text-[8px] font-bold uppercase text-white">
                           SVG
                         </span>
                       )}
+                      {isInserting && (
+                        <span className="absolute inset-0 z-10 flex items-center justify-center bg-white/70 backdrop-blur-[1px]">
+                          <Loader2 size={13} className="animate-spin text-accent" />
+                        </span>
+                      )}
                     </div>
-                    <span className="mt-1.5 text-2xs font-semibold text-ink-secondary truncate w-full text-center">
-                      {isInserting ? 'Inserting...' : item.title}
-                    </span>
-                    {item.credit && (
-                      <span className="text-2xs text-ink-faint truncate w-full text-center leading-tight">
-                        {item.credit}
+                    <div className="w-full px-1 py-0.5">
+                      <span className="block w-full truncate text-[9.5px] font-medium text-ink group-hover:text-accent">
+                        {isInserting ? 'Inserting...' : item.title}
                       </span>
-                    )}
+                      {item.credit && (
+                        <span className="block w-full truncate text-[8.5px] leading-tight text-ink-faint">
+                          {item.credit}
+                        </span>
+                      )}
+                    </div>
                   </button>
 
                   {/* Hover Quick Sticker Action — never for a kit piece, whose layer decides how it lands. */}
@@ -1999,9 +2026,9 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                         handleInsertItem(item, true);
                       }}
                       title="Insert as Die-Cut Sticker"
-                      className="opacity-0 group-hover:opacity-100 absolute bottom-7 right-2 px-1.5 py-0.5 rounded-chip bg-ink/85 hover:bg-accent-hover text-white text-2xs font-bold flex items-center gap-0.5 transition cursor-pointer shadow-xs"
+                      className="absolute bottom-6 right-1 flex cursor-pointer items-center gap-0.5 rounded-chip bg-ink/85 px-1 py-0.5 text-[8.5px] font-bold text-white opacity-0 shadow-xs transition hover:bg-accent-hover group-hover:opacity-100"
                     >
-                      <Sticker size={9} />
+                      <Sticker size={8} />
                       <span>Sticker</span>
                     </button>
                   )}
@@ -2147,6 +2174,8 @@ export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = fal
       <div className="px-3 py-2 border-t border-slate-200 bg-surface-sunken text-2xs text-slate-500 flex items-center justify-between">
         <span>Click to insert • SVG items can be recolored</span>
       </div>
+      </>
+      )}
     </Wrapper>
   );
 };

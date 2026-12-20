@@ -61,8 +61,14 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
   const run = async (file: File | undefined) => {
     if (!file) return;
     const kind = importKindOf(file);
+    const acceptsPub = IMPORT_ACCEPT.includes('.pub');
     if (!kind) {
-      setStatus({ kind: 'error', label: `${file.name} is not an SVG, a PDF or a .pub file.` });
+      setStatus({
+        kind: 'error',
+        label: acceptsPub
+          ? `${file.name} is not an SVG, a PDF or a .pub file.`
+          : `${file.name} is not an SVG or a PDF file.`,
+      });
       return;
     }
 
@@ -142,7 +148,11 @@ export const ImportFileButton: React.FC<{ variant?: 'row' | 'compact' }> = ({ va
           type="button"
           disabled={busy}
           onClick={() => inputRef.current?.click()}
-          title="Import an SVG drawing, a PDF, or a Publisher .pub file as editable layers"
+          title={
+            IMPORT_ACCEPT.includes('.pub')
+              ? 'Import an SVG drawing, a PDF, or a Publisher .pub file as editable layers'
+              : 'Import an SVG drawing or a PDF file as editable layers'
+          }
           className={
             variant === 'row'
               ? 'flex items-center gap-2 px-3.5 py-2 rounded-xl border border-accent-line bg-surface text-xs font-semibold text-ink-secondary hover:border-accent hover:text-accent-ink transition-colors cursor-pointer disabled:opacity-60'

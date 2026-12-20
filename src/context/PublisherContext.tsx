@@ -88,7 +88,7 @@ import {
 } from '../utils/workspaceStorage';
 import { reflowElementsForSize } from '../utils/smartResize';
 import type { CompositionStyle } from '../utils/designBlueprints';
-import { DEFAULT_BRAND_KITS, rebrandPageWithKit } from '../utils/brandRebrand';
+import { DEFAULT_BRAND_KITS, mergeDefaultBrandKits, rebrandPageWithKit } from '../utils/brandRebrand';
 import { PAGE_SIZES } from '../constants/pageSizes';
 import { COLOR_SCHEMES } from '../constants/colorSchemes';
 import { buildMasterPresetElements } from '../constants/masterPresets';
@@ -1153,7 +1153,9 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const saved = localStorage.getItem(BRAND_KITS_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return mergeDefaultBrandKits(parsed as BrandKit[]);
+        }
       }
     } catch {
       // ignore storage errors
@@ -2238,11 +2240,13 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (scope === 'page' && idx !== project.activePageIndex) return pg;
         return rebrandPageWithKit(pg, kit, options);
       });
-      commitProject({
+      const nextProject = {
         ...project,
         activeBrandKitId: kit.id,
         pages: nextPages,
-      });
+      };
+      void preloadProjectFonts(nextProject);
+      commitProject(nextProject);
     },
     [project, commitProject]
   );

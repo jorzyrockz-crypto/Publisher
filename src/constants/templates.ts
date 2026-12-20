@@ -21,6 +21,7 @@ import { SCHOOL_TARPAPEL_TEMPLATES } from './schoolTarpapelTemplates';
 import { SLIDESHOW_TEMPLATES } from './slideshowTemplates';
 import { GAD_PAMPHLET_TEMPLATES } from './gadPamphletTemplates';
 import { THEME_STARTER_TEMPLATES } from './themeStarterTemplates';
+import { AUTHORED_DEPED_TEMPLATE_IDS, DEPED_TEMPLATES } from './depedTemplates';
 
 /**
  * The six theme-linked starter templates.
@@ -93,6 +94,7 @@ export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   })),
   ...WORDART_POSTER_TEMPLATES,
   ...GAD_PAMPHLET_TEMPLATES,
+  ...DEPED_TEMPLATES,
   ...COLLAGE_AND_WEB_TEMPLATES,
   ...SLIDESHOW_TEMPLATES,
   ...THEME_STARTER_TEMPLATES,
@@ -5090,7 +5092,7 @@ export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) =>
         ),
       })),
     };
-  } else if (AUTHORED_COVER_TEMPLATE_IDS.has(tpl.id)) {
+  } else if (AUTHORED_COVER_TEMPLATE_IDS.has(tpl.id) || AUTHORED_DEPED_TEMPLATE_IDS.has(tpl.id)) {
     /*
      * These school-cover designs are authored as exact print geometry, with inline SVG artwork and
      * deliberate typography. Keep that composition intact; skip sketch-oriented polish and only tag

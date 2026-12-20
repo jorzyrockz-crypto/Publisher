@@ -4,11 +4,12 @@ import { usePublisher } from '../../context/PublisherContext';
 import { useWindowWidth } from '../../hooks/useResizablePanel';
 import type { HomeSection } from '../../types/publisher';
 import { HomeNavRail } from './HomeNavRail';
-import { HomeHero } from './HomeHero';
+import { HomeHero, type HomeViewMode } from './HomeHero';
+import { HomeDesignsPanel } from './HomeDesignsPanel';
 import { TemplateGallery, GalleryFilterState } from './TemplateGallery';
-import { RecentDesignsStrip } from './RecentDesignsStrip';
 import { MyProjectsSection } from './MyProjectsSection';
 import { StoryKitsSection } from './StoryKitsSection';
+import { useRecentDesigns } from './useRecentDesigns';
 import { filterTemplates } from './homeCatalog';
 
 const SECTION_TITLES: Record<HomeSection, { label: string; hint: string }> = {
@@ -31,8 +32,13 @@ const SECTION_TITLES: Record<HomeSection, { label: string; hint: string }> = {
  * and why nothing has to be saved to switch back and forth.
  */
 export const HomeScreen: React.FC = () => {
-  const { homeSection, setHomeSection, hasActiveDocument, project, openEditor } = usePublisher();
+  const { homeSection, setHomeSection, hasActiveDocument, project, openEditor, workspaceTabs } =
+    usePublisher();
+  const { items: recentDesigns } = useRecentDesigns();
   const windowWidth = useWindowWidth();
+
+  // Canva-style default: show the user's own designs first, switchable to Templates in the hero.
+  const [homeMode, setHomeMode] = useState<HomeViewMode>('designs');
 
   // Tablets get the icon rail: 14rem of navigation is a quarter of a landscape iPad, and the grid
   // loses a column to it.
@@ -55,7 +61,20 @@ export const HomeScreen: React.FC = () => {
     setFilters((current) => ({ ...current, ...next }));
   }, []);
 
-  const resultCount = useMemo(() => filterTemplates(filters).length, [filters]);
+  const resultCount = useMemo(() => {
+    if (homeMode === 'designs') {
+      const needle = filters.query.trim().toLowerCase();
+      if (!needle) return workspaceTabs.length + recentDesigns.length;
+      const openMatches = workspaceTabs.filter((tab) =>
+        `${tab.project.name} ${tab.project.pageSizeName}`.toLowerCase().includes(needle)
+      ).length;
+      const savedMatches = recentDesigns.filter((design) =>
+        `${design.name} ${design.pageSizeName ?? ''}`.toLowerCase().includes(needle)
+      ).length;
+      return openMatches + savedMatches;
+    }
+    return filterTemplates(filters).length;
+  }, [homeMode, filters, workspaceTabs, recentDesigns]);
 
   const section = SECTION_TITLES[homeSection];
 
@@ -113,18 +132,28 @@ export const HomeScreen: React.FC = () => {
             {homeSection === 'home' && (
               <>
                 <HomeHero
+                  mode={homeMode}
+                  onModeChange={setHomeMode}
                   query={filters.query}
                   onQueryChange={(query) => updateFilters({ query })}
                   resultCount={resultCount}
                 />
-                <RecentDesignsStrip />
-                <TemplateGallery
-                  title="Start from a template"
-                  filters={filters}
-                  onFiltersChange={updateFilters}
-                  limit={12}
-                  onSeeAll={() => setHomeSection('templates')}
-                />
+                {homeMode === 'designs' ? (
+                  <HomeDesignsPanel
+                    query={filters.query}
+                    onBrowseTemplates={() => setHomeMode('templates')}
+                  />
+                ) : (
+                  <div id="home-content-panel" role="tabpanel" aria-labelledby="home-tab-templates">
+                    <TemplateGallery
+                      title="Start from a template"
+                      filters={filters}
+                      onFiltersChange={updateFilters}
+                      limit={12}
+                      onSeeAll={() => setHomeSection('templates')}
+                    />
+                  </div>
+                )}
               </>
             )}
 

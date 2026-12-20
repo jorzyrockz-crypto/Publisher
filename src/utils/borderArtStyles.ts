@@ -112,6 +112,11 @@ export interface CollageSlotState {
   imageRotation: 0 | 90 | 180 | 270;
   flipH: boolean;
   caption?: string;
+  brightness?: number; // 0 to 200 (default 100)
+  contrast?: number; // 0 to 200 (default 100)
+  saturate?: number; // 0 to 200 (default 100)
+  grayscale?: number; // 0 to 100 (default 0)
+  sepia?: number; // 0 to 100 (default 0)
   zIndexOverride?: number;
   styleOverride?: Partial<
     Pick<

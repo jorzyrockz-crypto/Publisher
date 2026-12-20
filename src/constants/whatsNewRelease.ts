@@ -606,28 +606,28 @@ const RELEASE_2026_12_6: WhatsNewRelease = {
  */
 const GROUPS_2026_12_7_PUB: WhatsNewGroup = {
   id: 'pub-import',
-  title: 'Publisher files open',
+  title: 'SVG & PDF import (no direct .pub)',
   image: './whats-new/pub-import.webp',
   imageAlt:
     'A clay folder releasing a sheet that travels along a mint arrow to a stack of three finished pages, with a mint tick above them',
   items: [
     {
       icon: 'print',
-      title: 'A Publisher .pub imports like any other file',
+      title: 'SVG and PDF import straight into pages',
       detail:
-        'Import SVG, PDF or .pub now takes a Microsoft Publisher file. It arrives as pages, the way a PDF does: a crisp picture of each sheet with its text as text boxes over it, on a page the paper’s own size, and one Undo takes it all back.',
+        'Import SVG or PDF brings drawings and documents in as pages: a crisp picture of each sheet with its text as text boxes over it, on a page the paper’s own size, and one Undo takes it all back.',
     },
     {
       icon: 'type',
       title: 'The words stay yours to change',
       detail:
-        'The same Editable text tick that governs a PDF governs a .pub, so a headline to fix is a text box you can type into. Turn it off and the page arrives as one picture.',
+        'Use the Editable text checkbox on import so a headline to fix is a text box you can type into. Turn it off and the page arrives as one flat picture.',
     },
     {
       icon: 'fit',
-      title: 'An install without the converter does not offer it',
+      title: 'Microsoft Publisher (.pub) is not opened directly',
       detail:
-        'Publisher’s format is closed, so the file becomes a PDF first, through a converter your install can switch on. Where there is none, the picker offers SVG and PDF only — no format is listed that cannot be taken, and a .pub typed in by hand still gets one straight sentence plus the answer that always works: save it as PDF from Publisher and import that.',
+        'Publisher’s binary format is closed and undocumented, so StudioPress does not read .pub files natively. Open them in LibreOffice Draw, export as PDF, and import that instead — unless your install explicitly enables an external converter service.',
     },
   ],
 };
@@ -647,9 +647,9 @@ const GROUPS_2026_12_7_FALLBACK: WhatsNewGroup = {
   items: [
     {
       icon: 'layers',
-      title: 'One file, and the same pages as the PDF it became',
+      title: 'One file, and the same pages as the PDF you import',
       detail:
-        'A .pub holds a whole publication, so it never merges onto the page you have open: it arrives as pages of its own, like a multi-sheet PDF. A four-page newsletter is four pages you can reorder and print.',
+        'A multi-page PDF never merges onto the page you have open: it arrives as pages of its own. A four-page newsletter is four pages you can reorder and print.',
     },
     {
       icon: 'screen',

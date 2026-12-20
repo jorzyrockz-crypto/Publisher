@@ -376,6 +376,16 @@ const ok = (cond, msg, extra = '') => {
     'the banner has to sit above the question — news below the fold is not news'
   );
 
+  const homeScreen = readFileSync('src/components/home/HomeScreen.tsx', 'utf8');
+  ok(
+    /useState<HomeViewMode>\('designs'\)/.test(homeScreen) &&
+      /role="tablist"/.test(hero) &&
+      /Your designs/.test(hero) &&
+      /Templates/.test(hero) &&
+      /<HomeDesignsPanel/.test(homeScreen),
+    'Home must default to Your designs and provide an accessible Your designs / Templates toggle'
+  );
+
   /*
    * The art is the release's own group banner. A second hand-made illustration is exactly the thing that goes stale
    * the first time the notes are rewritten, and it would be new bytes on the wire for no new meaning.

@@ -1,23 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import React from 'react';
 import { usePublisher } from '../../context/PublisherContext';
-import { AssetPackPanel } from './AssetPackPanel';
-import { SchoolClipartPanel } from './SchoolClipartPanel';
-import { SCHOOL_CLIPART } from '../../constants/schoolClipart';
 import { ART_SOURCES } from '../../constants/artSources';
 
 /**
- * Tools — the jobs that begin with material, not with a blank page.
- *
- * Collage Maker and Tarpapel Printer open as modals: they are self-contained jobs with their own
- * preview and their own exit. Story Kit is different — it is a library you pick from while the page
- * stays visible — so it opens *in place*, as a panel inside this sidebar with a way back to Tools.
- * One list, two destinations, chosen by what the job needs rather than by taste.
- *
- * Seven cards now, and the split is five modal jobs (AI Image Generator, Backdrop Studio, Collage Maker, Tarpapel
- * Printer, Merge & Print) to two in-place libraries (Story Kit, School Clipart). The generator joined the modal half rather than the library
- * half because it is a job with its own preview and its own exit — and because it already *was* a modal, reached from
- * a tile strip in Visuals. Nothing about the dialog changed to put it here; it only gained a door.
+ * Tools — the five action and generator jobs that begin with material or a prompt:
+ * AI Image Generator, Backdrop Studio, Collage Maker, Tarpapel Printer, and Merge & Print.
+ * All placed artwork (Story Kits, School Clipart, and online stock) lives in the Stock drawer.
  */
 
 type Tone = 'violet' | 'amber' | 'teal' | 'rose';
@@ -134,7 +122,6 @@ interface SidebarToolsProps {
 export const SidebarTools: React.FC<SidebarToolsProps> = ({
   compact = false,
   showLabel = true,
-  onImmersiveChange,
 }) => {
   const {
     setIsCollageModalOpen,
@@ -143,31 +130,6 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
     setIsBackdropStudioOpen,
     theme,
   } = usePublisher();
-  const [view, setView] = useState<'tools' | 'storykit' | 'clipart'>('tools');
-
-  useEffect(() => {
-    onImmersiveChange?.(view !== 'tools');
-  }, [view, onImmersiveChange]);
-
-  if (view === 'clipart') {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <button
-          type="button"
-          onClick={() => setView('tools')}
-          className="group flex h-8 shrink-0 cursor-pointer items-center gap-1.5 border-b border-[#eef1f5] px-3 text-[11px] font-bold text-[#5c4bb8] transition hover:bg-[#f8f6ff]"
-        >
-          <ArrowLeft size={13} className="transition-transform group-hover:-translate-x-0.5" />
-          Tools
-        </button>
-        <SchoolClipartPanel embedded />
-      </div>
-    );
-  }
-
-  if (view === 'storykit') {
-    return <AssetPackPanel embedded onBack={() => setView('tools')} />;
-  }
 
   return (
     <div className={`px-3 pt-2.5 pb-2.5 min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:var(--sp-accent-line)_transparent] ${showLabel ? 'border-b border-[#eef1f5]' : ''}`}>
@@ -181,9 +143,9 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
       */}
       {!compact && (
         <p className="mb-2 text-[10px] leading-snug text-[#8a94a0]">
-          <span className="font-bold text-[#6a7682]">{ART_SOURCES.kit.label}</span> means a set that matches:
-          backdrops, frames and the stickers cut for them. For one piece at a time,{' '}
-          <span className="font-bold text-[#6a7682]">{ART_SOURCES.stock.label}</span> searches the libraries.
+          Generators and print jobs. Looking for{' '}
+          <span className="font-bold text-[#6a7682]">{ART_SOURCES.kit.label}</span>, clipart or photos? Open{' '}
+          <span className="font-bold text-[#6a7682]">{ART_SOURCES.stock.label}</span>.
         </p>
       )}
       {showLabel && (
@@ -252,15 +214,6 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
           "asset packs" are the same thing.
         */}
         <ToolBanner
-          title={ART_SOURCES.kit.label}
-          hint={compact ? 'Sets' : ART_SOURCES.kit.hint}
-          art="storykit"
-          theme={theme}
-          tone="teal"
-          compact={compact}
-          onClick={() => setView('storykit')}
-        />
-        <ToolBanner
           title="Merge & Print"
           hint="Lists, ticket numbers, 1–10 per sheet"
           art="bulk-certificates"
@@ -268,15 +221,6 @@ export const SidebarTools: React.FC<SidebarToolsProps> = ({
           tone="rose"
           compact={compact}
           onClick={() => window.dispatchEvent(new CustomEvent('publisher:open-bulk-certificates'))}
-        />
-        <ToolBanner
-          title="School Clipart"
-          hint={compact ? `${SCHOOL_CLIPART.length} pieces` : 'Part of Studio graphics, not a kit'}
-          art="storykit"
-          theme={theme}
-          tone="violet"
-          compact={compact}
-          onClick={() => setView('clipart')}
         />
       </div>
     </div>

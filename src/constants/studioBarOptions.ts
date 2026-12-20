@@ -40,6 +40,7 @@ export const ENGINE_DESCRIPTIONS: Record<AIEngineMode, string> = {
 
 export const CLOUD_MODEL_LABELS: Record<AICloudModel, string> = {
   puter: 'Puter Free AI',
+  aihorde: 'AI Horde (Free)',
   gemini: 'Gemini (key)',
 };
 

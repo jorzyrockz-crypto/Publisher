@@ -29,6 +29,10 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
   Dices,
   Download,
   HelpCircle,
@@ -39,6 +43,7 @@ import {
   Palette as PaletteIcon,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Wand2,
   X,
 } from 'lucide-react';
@@ -68,6 +73,42 @@ const SAFE_ZONES: { id: SafeZoneMode; label: string; hint: string }[] = [
   { id: 'soft-light', label: 'Light centre', hint: 'Lifts the middle for dark ink' },
   { id: 'soft-dark', label: 'Dark centre', hint: 'Deepens the middle for white ink' },
 ];
+
+const FAVORITES_STORAGE_KEY = 'sp-backdrop-favorites-v1';
+
+interface SavedBackdropFavorite {
+  id: string;
+  label: string;
+  config: Omit<BackdropConfig, 'width' | 'height'>;
+}
+
+function loadSavedFavorites(): SavedBackdropFavorite[] {
+  try {
+    const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, 12) : [];
+  } catch {
+    return [];
+  }
+}
+
+function hexLuminance(hex: string): number | null {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec((hex || '').trim());
+  if (!m) return null;
+  const raw = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+  const r = parseInt(raw.slice(0, 2), 16) / 255;
+  const g = parseInt(raw.slice(2, 4), 16) / 255;
+  const b = parseInt(raw.slice(4, 6), 16) / 255;
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrastRatio(l1: number, l2: number): number {
+  const hi = Math.max(l1, l2);
+  const lo = Math.min(l1, l2);
+  return (hi + 0.05) / (lo + 0.05);
+}
 
 /** Which swatch a custom edit is for. Named so the four inputs read as one row rather than four anonymous squares. */
 const SWATCHES = [
@@ -130,6 +171,7 @@ export const BackdropStudioModal: React.FC = () => {
     setIsBackdropStudioOpen,
     setIsAIImageModalOpen,
     activePage,
+    activeBrandKit,
     project,
     applyImageBackdrop,
     insertBackdropAsImage,
@@ -162,6 +204,9 @@ export const BackdropStudioModal: React.FC = () => {
   const [notice, setNotice] = useState<string | null>(null);
   const [presetId, setPresetId] = useState(BACKDROP_PALETTES[0].id);
   const [customPalette, setCustomPalette] = useState<BackdropPalette>(BACKDROP_PALETTES[0].palette);
+  const [favorites, setFavorites] = useState<SavedBackdropFavorite[]>(loadSavedFavorites);
+  const [seedHistory, setSeedHistory] = useState<number[]>(() => [defaultBackdropConfig(activePage.width, activePage.height).seed]);
+  const [seedIndex, setSeedIndex] = useState(0);
   /** Bumped by the header's "?", which reopens the guide past its "don't show this again". Same as its siblings. */
   const [guideRequest, setGuideRequest] = useState(0);
 
@@ -359,10 +404,110 @@ export const BackdropStudioModal: React.FC = () => {
     setPresetId('');
     patch({ palette: next });
   };
+  const matchBrandKit = () => {
+    const next: BackdropPalette = {
+      bg1: activeBrandKit.colors.background || '#ffffff',
+      bg2: activeBrandKit.colors.light || '#eef2ff',
+      accent1: activeBrandKit.colors.primary || '#4f46e5',
+      accent2: activeBrandKit.colors.accent || activeBrandKit.colors.secondary || '#f59e0b',
+    };
+    setPresetId('');
+    setCustomPalette(next);
+    patch({ palette: next });
+  };
 
   const shuffle = () => {
-    patch({ seed: Math.floor(Math.random() * 999999) });
+    const nextSeed = Math.floor(Math.random() * 999999);
+    const trimmed = seedHistory.slice(0, seedIndex + 1);
+    const updated = [...trimmed.slice(-19), nextSeed];
+    setSeedHistory(updated);
+    setSeedIndex(updated.length - 1);
+    patch({ seed: nextSeed });
   };
+
+  const stepSeed = (dir: -1 | 1) => {
+    const nextIdx = seedIndex + dir;
+    if (nextIdx < 0 || nextIdx >= seedHistory.length) return;
+    setSeedIndex(nextIdx);
+    patch({ seed: seedHistory[nextIdx] });
+  };
+
+  const saveFavorite = () => {
+    const motifLabel = BACKDROP_MOTIFS.find((m) => m.id === config.motif)?.label ?? config.motif;
+    const savedCfg: Omit<BackdropConfig, 'width' | 'height'> = {
+      motif: config.motif,
+      palette: { ...config.palette },
+      seed: config.seed,
+      complexity: config.complexity,
+      grain: config.grain,
+      safeZone: config.safeZone,
+      safeZoneStrength: config.safeZoneStrength,
+      hdPrint: config.hdPrint,
+      trimMarks: config.trimMarks,
+    };
+    const next: SavedBackdropFavorite[] = [
+      { id: `fav-${Date.now()}`, label: `${motifLabel} #${config.seed % 1000}`, config: savedCfg },
+      ...favorites,
+    ].slice(0, 12);
+    setFavorites(next);
+    try {
+      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+    notify.toast('Saved backdrop preset', { message: 'Find it under Saved Presets.' });
+  };
+
+  const applyFavorite = (fav: SavedBackdropFavorite) => {
+    setPresetId('');
+    setCustomPalette(fav.config.palette);
+    setConfig((prev) => ({ ...prev, ...fav.config }));
+    setSeedHistory((prev) => [...prev.slice(-19), fav.config.seed]);
+    setSeedIndex((prev) => Math.min(19, prev + 1));
+    setNotice(null);
+  };
+
+  const removeFavorite = (id: string) => {
+    const next = favorites.filter((f) => f.id !== id);
+    setFavorites(next);
+    try {
+      localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  /** Quick contrast audit between text elements on the active page and the draft backdrop ground. */
+  const contrastWarning = useMemo<{ suggested: SafeZoneMode; ratio: number; count: number } | null>(() => {
+    const l1 = hexLuminance(config.palette.bg1);
+    const l2 = hexLuminance(config.palette.bg2);
+    if (l1 === null || l2 === null) return null;
+    let bgLum = (l1 + l2) / 2;
+    const strength = (config.safeZoneStrength ?? 55) / 100;
+    if (config.safeZone === 'soft-light') bgLum = bgLum + (1 - bgLum) * (0.42 * strength);
+    else if (config.safeZone === 'soft-dark') bgLum = bgLum * (1 - 0.42 * strength);
+
+    let lowCount = 0;
+    let worstRatio = 21;
+    let darkInkCount = 0;
+    for (const el of activePage.elements) {
+      if (el.type !== 'text') continue;
+      const fgLum = hexLuminance(el.color);
+      if (fgLum === null) continue;
+      const r = contrastRatio(bgLum, fgLum);
+      if (r < 3.5) {
+        lowCount += 1;
+        if (r < worstRatio) worstRatio = r;
+        if (fgLum < 0.45) darkInkCount += 1;
+      }
+    }
+    if (lowCount === 0) return null;
+    return {
+      suggested: darkInkCount >= lowCount / 2 ? 'soft-light' : 'soft-dark',
+      ratio: Number(worstRatio.toFixed(1)),
+      count: lowCount,
+    };
+  }, [activePage.elements, config.palette.bg1, config.palette.bg2, config.safeZone, config.safeZoneStrength]);
 
   const exportSize = useMemo(() => resolveBackdropSize(sized), [sized]);
 
@@ -580,9 +725,11 @@ export const BackdropStudioModal: React.FC = () => {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[11.5px] font-bold leading-tight text-ink" data-chosen-motif>
                   {activeMotif.label}
-                  <span className="ml-1.5 font-medium text-ink-muted">{activeMotif.useFor}</span>
                 </p>
-                <p className="mt-0.5 truncate text-[10px] leading-tight text-ink-faint">
+                <p className="mt-0.5 truncate text-[10px] leading-tight text-ink-muted">
+                  {activeMotif.useFor}
+                </p>
+                <p className="mt-0.5 truncate text-[9.5px] leading-tight text-ink-faint">
                   {activePaletteLabel} · {pageWidth} × {pageHeight} px
                   {config.hdPrint ? ` · HD ${exportSize.width} × ${exportSize.height}` : ''}
                 </p>
@@ -618,34 +765,63 @@ export const BackdropStudioModal: React.FC = () => {
                   />
                 ))}
               </div>
-              <div className="ml-auto flex items-center gap-1">
+              <div className="ml-auto flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => stepSeed(-1)}
+                  disabled={seedIndex <= 0}
+                  title="Previous seed"
+                  aria-label="Previous seed"
+                  className="flex h-7 w-6 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-surface-sunken disabled:opacity-35"
+                >
+                  <ChevronLeft size={12} />
+                </button>
                 <button
                   type="button"
                   onClick={shuffle}
-                  title="Try another variation of this motif"
-                  className="flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-2 text-[10px] font-bold text-ink transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus"
+                  title="Shuffle — try another variation of this motif"
+                  aria-label="Shuffle"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus"
                 >
                   <Dices size={12} />
-                  Shuffle
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepSeed(1)}
+                  disabled={seedIndex >= seedHistory.length - 1}
+                  title="Next seed"
+                  aria-label="Next seed"
+                  className="flex h-7 w-6 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-surface-sunken disabled:opacity-35"
+                >
+                  <ChevronRight size={12} />
+                </button>
+                <button
+                  type="button"
+                  onClick={saveFavorite}
+                  title="Save current motif, palette & seed as a preset"
+                  aria-label="Save preset"
+                  className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:border-accent-line hover:bg-accent-soft hover:text-accent-ink"
+                >
+                  <Bookmark size={12} />
                 </button>
                 <button
                   type="button"
                   onClick={() => patch({ hdPrint: !config.hdPrint })}
                   aria-pressed={config.hdPrint}
                   title="Render the applied backdrop at twice the resolution, for print"
-                  className={`flex h-7 cursor-pointer items-center gap-1 rounded-lg border px-2 text-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus ${
+                  className={`flex h-7 cursor-pointer items-center gap-1 rounded-lg border px-1.5 text-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus ${
                     config.hdPrint
                       ? 'border-accent-line bg-accent-soft text-accent-ink'
                       : 'border-line bg-surface text-ink hover:bg-surface-sunken'
                   }`}
                 >
-                  <Maximize2 size={11} />
+                  <Maximize2 size={10} />
                   HD
                 </button>
                 <button
                   type="button"
                   onClick={handleDownload}
-                  title="Save the ground on its own, as a PNG"
+                  title="Save the ground on its own, as a PNG/WebP"
                   aria-label="Download the ground"
                   className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus"
                 >
@@ -656,12 +832,62 @@ export const BackdropStudioModal: React.FC = () => {
           </div>
 
           {/* ── the controls ──────────────────────────────────────────────────────── */}
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
-              <section className="space-y-2">
-                <div className="flex items-baseline justify-between">
-                  <SectionTitle>Motif</SectionTitle>
-                  <span className="text-[10px] text-ink-faint">{activeMotif.useFor}</span>
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3.5 py-2.5">
+              {contrastWarning && (
+                <div className="flex items-center justify-between gap-2 rounded-[9px] border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[9.5px] text-amber-900">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <AlertTriangle size={12} className="shrink-0 text-amber-600" />
+                    <span className="truncate">
+                      Low contrast on {contrastWarning.count} text box{contrastWarning.count > 1 ? 'es' : ''} ({contrastWarning.ratio}:1)
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => patch({ safeZone: contrastWarning.suggested, safeZoneStrength: 70 })}
+                    className="shrink-0 cursor-pointer rounded-md bg-white px-1.5 py-0.5 font-bold text-amber-900 border border-amber-300 hover:bg-amber-100"
+                  >
+                    Fix
+                  </button>
                 </div>
+              )}
+
+              {favorites.length > 0 && (
+                <section className="space-y-1.5">
+                  <SectionTitle icon={<Bookmark size={10} />}>Saved Presets</SectionTitle>
+                  <div className="flex flex-wrap gap-1">
+                    {favorites.map((fav) => (
+                      <div
+                        key={fav.id}
+                        className="group flex items-center gap-1 rounded-[7px] border border-line bg-surface pl-1.5 pr-1 py-0.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => applyFavorite(fav)}
+                          className="flex cursor-pointer items-center gap-1 text-[9.5px] font-semibold text-ink-body hover:text-accent-ink"
+                          title={`Load ${fav.label}`}
+                        >
+                          <span
+                            className="h-2.5 w-2.5 rounded-full border border-line"
+                            style={{ backgroundColor: fav.config.palette.accent1 }}
+                          />
+                          <span className="max-w-[110px] truncate">{fav.label}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeFavorite(fav.id)}
+                          aria-label={`Remove ${fav.label}`}
+                          className="cursor-pointer rounded p-0.5 text-ink-faint hover:bg-surface-sunken hover:text-rose-600"
+                        >
+                          <Trash2 size={9} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <section className="space-y-1.5">
+                <SectionTitle>Motif</SectionTitle>
                 {BACKDROP_MOTIF_GROUPS.map((group) => (
                   <div key={group} className="space-y-1">
                     <h4 className="text-[9.5px] font-semibold text-ink-muted">{group}</h4>
@@ -688,7 +914,17 @@ export const BackdropStudioModal: React.FC = () => {
               </section>
 
               <section className="space-y-2">
-                <SectionTitle icon={<PaletteIcon size={10} />}>Palette</SectionTitle>
+                <div className="flex items-center justify-between gap-2">
+                  <SectionTitle icon={<PaletteIcon size={10} />}>Palette</SectionTitle>
+                  <button
+                    type="button"
+                    onClick={matchBrandKit}
+                    title={`Match active Brand Kit (${activeBrandKit.name})`}
+                    className="cursor-pointer rounded-md border border-accent-line/70 bg-accent-soft px-1.5 py-0.5 text-[9.5px] font-semibold text-accent-ink transition-colors hover:bg-accent-soft-hover"
+                  >
+                    Match Brand
+                  </button>
+                </div>
                 <div className="grid grid-cols-2 gap-1">
                   {BACKDROP_PALETTES.map((preset) => (
                     <button
@@ -697,7 +933,7 @@ export const BackdropStudioModal: React.FC = () => {
                       onClick={() => choosePreset(preset.id)}
                       aria-pressed={presetId === preset.id}
                       title={preset.useFor}
-                      className={`flex cursor-pointer items-center gap-1.5 rounded-[7px] border px-1.5 py-1 text-left transition-colors ${
+                      className={`flex min-w-0 cursor-pointer items-center gap-1.5 rounded-[7px] border px-1.5 py-1 text-left transition-colors ${
                         presetId === preset.id
                           ? 'border-accent-line bg-accent-soft'
                           : 'border-line bg-surface hover:bg-surface-sunken'
@@ -714,7 +950,7 @@ export const BackdropStudioModal: React.FC = () => {
                           )
                         )}
                       </span>
-                      <span className="truncate text-[10px] font-semibold text-ink-body">{preset.label}</span>
+                      <span className="truncate text-[9.5px] font-semibold text-ink-body">{preset.label}</span>
                     </button>
                   ))}
                 </div>
@@ -784,6 +1020,35 @@ export const BackdropStudioModal: React.FC = () => {
                   max={100}
                   onChange={(value) => patch({ grain: value })}
                 />
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <label className="flex items-center gap-1.5 text-[10px] font-semibold text-ink-muted">
+                    <span>Seed</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={999999}
+                      value={config.seed}
+                      onChange={(e) => {
+                        const n = Math.max(0, Math.min(999999, Math.round(Number(e.target.value) || 0)));
+                        patch({ seed: n });
+                      }}
+                      aria-label="Backdrop seed"
+                      className="h-6 w-[74px] rounded-[7px] border border-line bg-surface-sunken px-1.5 text-[10px] font-mono text-ink outline-none focus:border-accent"
+                    />
+                  </label>
+                  <label
+                    title="Draw subtle corner trim marks for print cutting"
+                    className="flex cursor-pointer items-center gap-1.5 text-[10px] font-semibold text-ink-body"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(config.trimMarks)}
+                      onChange={(e) => patch({ trimMarks: e.target.checked })}
+                      className="h-3 w-3 accent-accent"
+                    />
+                    <span>Print trim marks</span>
+                  </label>
+                </div>
               </section>
 
               {/*
@@ -813,14 +1078,14 @@ export const BackdropStudioModal: React.FC = () => {
             </div>
           </div>
 
-        {/* ── footer: scope, lock, and the two ways to place it ──────────────────── */}
-        <footer className="shrink-0 border-t border-line-soft bg-surface px-5 py-2.5">
+        {/* ── footer: clean 2-row layout (scope + lock / actions — never overflows 340 px) ── */}
+        <footer className="shrink-0 space-y-2 border-t border-line-soft bg-surface px-3.5 py-2.5">
           {notice && (
-            <p role="status" className="mb-2 text-[10px] leading-snug text-ink-muted">
+            <p role="status" className="text-[10px] leading-snug text-ink-muted">
               {notice}
             </p>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-0.5 rounded-[9px] bg-line-soft p-0.5" role="group" aria-label="Scope">
               {(
                 [
@@ -833,7 +1098,7 @@ export const BackdropStudioModal: React.FC = () => {
                   type="button"
                   onClick={() => setScope(option.id)}
                   aria-pressed={scope === option.id}
-                  className={`cursor-pointer rounded-[7px] px-2 py-1 text-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus ${
+                  className={`cursor-pointer whitespace-nowrap rounded-[7px] px-2 py-1 text-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus ${
                     scope === option.id ? 'bg-surface text-accent-ink shadow-xs' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
@@ -844,7 +1109,7 @@ export const BackdropStudioModal: React.FC = () => {
 
             <label
               title="A locked backdrop cannot be moved by accident while you lay things over it"
-              className="flex cursor-pointer items-center gap-1.5 text-[10px] font-semibold text-ink-body"
+              className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap text-[10px] font-semibold text-ink-body"
             >
               <input
                 type="checkbox"
@@ -853,40 +1118,31 @@ export const BackdropStudioModal: React.FC = () => {
                 className="h-3 w-3 accent-accent"
               />
               <Lock size={10} className="shrink-0 text-ink-faint" />
-              <span className="truncate">Lock</span>
+              <span>Lock</span>
             </label>
+          </div>
 
-            <div className="ml-auto flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => void handleInsertAsImage()}
-                disabled={busy !== null}
-                title="Drop the ground on the page as a picture you can move, instead of using it as the page's own ground"
-                className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[10px] font-bold text-ink transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus disabled:opacity-50"
-              >
-                {busy === 'Adding…' ? <Loader2 size={13} className="animate-spin" /> : <ImagePlus size={13} />}
-                <span aria-hidden="true">As image</span>
-                <span className="sr-only">Insert as image</span>
-              </button>
-              {/*
-                The label states the *promise*, because the panel is beside the page and the page is what the reader
-                is looking at: what they see now is a draft, and Apply is what keeps it. `Apply backdrop` described
-                the button; this describes the deal.
-
-                No spinner swap here. Apply now closes the panel in the same tick as the commit, so the busy label
-                would be committed and then never seen — a state written to satisfy the eye that has already gone.
-                `Insert as image` stays open, so it keeps its spinner.
-              */}
-              <button
-                type="button"
-                onClick={() => void handleApply()}
-                disabled={busy !== null}
-                className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-accent px-3.5 text-[10px] font-bold text-white transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-focus disabled:opacity-60"
-              >
-                <Sparkles size={13} />
-                {busy === 'Applying…' ? 'Applying…' : 'Apply backdrop'}
-              </button>
-            </div>
+          <div className="grid grid-cols-[auto_1fr] items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handleInsertAsImage()}
+              disabled={busy !== null}
+              title="Drop the ground on the page as a picture you can move, instead of using it as the page's own ground"
+              className="flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-3 text-[10.5px] font-bold text-ink transition-colors hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent-focus disabled:opacity-50"
+            >
+              {busy === 'Adding…' ? <Loader2 size={13} className="animate-spin" /> : <ImagePlus size={13} />}
+              <span aria-hidden="true">As image</span>
+              <span className="sr-only">Insert as image</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleApply()}
+              disabled={busy !== null}
+              className="flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-3.5 text-[10.5px] font-bold text-white transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-focus disabled:opacity-60"
+            >
+              <Sparkles size={13} />
+              {busy === 'Applying…' ? 'Applying…' : 'Apply backdrop'}
+            </button>
           </div>
         </footer>
       </div>

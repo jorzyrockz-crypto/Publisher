@@ -69,26 +69,38 @@ function readMultipartFile(buffer, boundary) {
   const parts = [];
   let cursor = buffer.indexOf(delimiter);
   while (cursor !== -1) {
-    const start = cursor + delimiter.length;
-    if (buffer.slice(start, start + 2).toString() === '--') break; // the closing delimiter
+    let start = cursor + delimiter.length;
+    if (buffer.subarray(start, start + 2).toString() === '--') break; // the closing delimiter
+    if (buffer[start] === 0x0d && buffer[start + 1] === 0x0a) start += 2;
+    else if (buffer[start] === 0x0a) start += 1;
     const next = buffer.indexOf(delimiter, start);
     if (next === -1) break;
-    parts.push(buffer.slice(start + 2, next - 2)); // strip the CRLF after the delimiter and before the next one
+    let end = next;
+    if (end >= 2 && buffer[end - 2] === 0x0d && buffer[end - 1] === 0x0a) end -= 2;
+    else if (end >= 1 && buffer[end - 1] === 0x0a) end -= 1;
+    parts.push(buffer.subarray(start, end));
     cursor = next;
   }
+  const matches = [];
   for (const part of parts) {
-    const headerEnd = part.indexOf('\r\n\r\n');
+    let headerEnd = part.indexOf('\r\n\r\n');
+    let sepLen = 4;
+    if (headerEnd === -1) {
+      headerEnd = part.indexOf('\n\n');
+      sepLen = 2;
+    }
     if (headerEnd === -1) continue;
-    const headers = part.slice(0, headerEnd).toString('utf8');
+    const headers = part.subarray(0, headerEnd).toString('utf8');
     const nameMatch = /name="([^"]+)"/i.exec(headers);
     if (!nameMatch || nameMatch[1] !== 'file') continue;
     const filenameMatch = /filename="([^"]*)"/i.exec(headers);
-    return {
+    matches.push({
       filename: basename(filenameMatch?.[1] || 'upload.pub').replace(/[^\w.\- ]+/g, '_'),
-      data: part.slice(headerEnd + 4),
-    };
+      data: part.subarray(headerEnd + sepLen),
+    });
   }
-  return null;
+  // Refuse zero or multiple `file` parts rather than guessing which one to convert.
+  return matches.length === 1 ? matches[0] : null;
 }
 
 /** Runs `libreoffice --convert-to pdf` and resolves when the process exits. */
@@ -102,8 +114,9 @@ function convertWithLibreOffice(inputPath, outDir) {
         '--invisible',
         // A private profile per run: two conversions sharing one user profile deadlock on its lock file.
         `-env:UserInstallation=file://${join(outDir, 'profile')}`,
+        // Publisher (.pub) files open in LibreOffice Draw via libmspub, not Writer.
         '--convert-to',
-        'pdf:writer_pdf_Export',
+        'pdf:draw_pdf_Export',
         '--outdir',
         outDir,
         inputPath,
@@ -175,7 +188,8 @@ const server = createServer(async (req, res) => {
       received += chunk.length;
       if (received > MAX_BYTES) {
         json(res, 413, { error: `That file is larger than the ${Math.round(MAX_BYTES / 1024 / 1024)} MB limit.` });
-        req.destroy();
+        // Let the 413 JSON response flush before closing the incoming upload stream.
+        res.once('finish', () => req.destroy());
         return;
       }
       chunks.push(chunk);
@@ -198,7 +212,7 @@ const server = createServer(async (req, res) => {
   }
 
   const dir = await mkdtemp(join(tmpdir(), `pub-${randomUUID()}-`));
-  const inputPath = join(dir, part.filename.endsWith('.pub') ? part.filename : `${part.filename}.pub`);
+  const inputPath = join(dir, part.filename.toLowerCase().endsWith('.pub') ? part.filename : `${part.filename}.pub`);
   try {
     await new Promise((resolve, reject) => {
       const out = createWriteStream(inputPath);
@@ -225,14 +239,19 @@ const server = createServer(async (req, res) => {
       'Content-Length': size,
       'Cache-Control': 'no-store',
     });
-    createReadStream(pdfPath).pipe(res);
+    const stream = createReadStream(pdfPath);
+    stream.on('error', () => {
+      if (!res.headersSent) json(res, 500, { error: 'Could not read the converted PDF.' });
+      else res.destroy();
+    });
+    stream.pipe(res);
     // `rm` in the `finally` below waits for the stream, because `pipe` resolves the response, not the file.
   } catch (error) {
     json(res, 500, { error: error instanceof Error ? error.message : 'Conversion failed.' });
   } finally {
-    // The stream may still be reading when this runs; `rm` is retried on the next line instead.
+    // The stream may still be reading when this runs; `rm` is retried on close and errors are ignored.
     res.on('close', () => {
-      void rm(dir, { recursive: true, force: true });
+      void rm(dir, { recursive: true, force: true }).catch(() => {});
     });
   }
 });
