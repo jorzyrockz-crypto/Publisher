@@ -193,6 +193,31 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.8',
+    topics: [
+      {
+        topic: 'the four-page programs and new occasions',
+        pattern: /\bfour-page\b[\s\S]{0,180}\bprograms?\b[\s\S]{0,220}\b(?:concert|wedding|cultural)\b/i,
+        why: 'the release adds event-specific programs, not just a general layout refresh',
+      },
+      {
+        topic: 'conference agenda and editable QR',
+        pattern: /\bconference\b[\s\S]{0,180}\bagenda\b[\s\S]{0,240}\bQR\b/i,
+        why: 'the QR and agenda are tangible details in the new conference booklet',
+      },
+      {
+        topic: 'honors roster categories',
+        pattern: /\broster\b[\s\S]{0,220}\bHighest Honors\b/i,
+        why: 'the Recognition & Honors program includes an editable award roster',
+      },
+      {
+        topic: 'theme-linked handout and contrast',
+        pattern: /\bworkshop handout\b[\s\S]{0,220}\btheme-linked\b[\s\S]{0,180}\bcontrast\b/i,
+        why: 'the workshop handout preserves theme links and palette contrast',
+      },
+    ],
+  },
+  {
     release: '2026.11',
     topics: [
       {

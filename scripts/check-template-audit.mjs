@@ -46,6 +46,36 @@ try {
     ['narrative-buwan-ng-wika-4p', 'Narrative Report'],
     ['narrative-nutrition-month-4p', 'Narrative Report'],
   ]);
+  const programIds = [
+    'prog-school-graduation', 'prog-office-conference', 'prog-recognition-honors',
+    'prog-music-concert', 'prog-wedding-celebration', 'prog-cultural-fiesta', 'theme-workshop-handout',
+  ];
+  check(
+    TEMPLATE_DEFINITIONS.filter((template) => template.category === 'Program').length === 7,
+    `Programs category must contain exactly 7 templates, found ${TEMPLATE_DEFINITIONS.filter((template) => template.category === 'Program').length}`,
+  );
+  for (const id of programIds) {
+    check(TEMPLATE_DEFINITIONS.filter((template) => template.id === id).length === 1, `${id}: expected exactly one Program catalogue definition`);
+    const template = byId.get(id);
+    check(!!template, `${id}: expected in the live template catalogue`);
+    if (template) check(template.project.pages.length === (id === 'theme-workshop-handout' ? 1 : 4), `${id}: unexpected page count ${template.project.pages.length}`);
+  }
+  const graduationProgram = byId.get('prog-school-graduation');
+  if (graduationProgram) {
+    check(graduationProgram.project.pages[2]?.elements.some((element) => element.type === 'table'), 'prog-school-graduation: order of ceremony must be a structured table');
+    check(graduationProgram.project.pages[1]?.elements.some((element) => element.type === 'image' && element.src.includes('grad-sticker-torch-of-wisdom.webp')), 'prog-school-graduation: welcome page includes the verified graduation torch artwork');
+  }
+  const conferenceProgram = byId.get('prog-office-conference');
+  if (conferenceProgram) {
+    check(conferenceProgram.project.pages[1]?.elements.some((element) => element.type === 'table'), 'prog-office-conference: morning agenda must be a structured table');
+    check(conferenceProgram.project.pages[3]?.elements.some((element) => element.type === 'qr'), 'prog-office-conference: check-in page includes an editable QR element');
+    check(!conferenceProgram.project.pages.flatMap((page) => page.elements).some((element) => element.type === 'image' && element.src.includes('stk-sparkle')), 'prog-office-conference: no fallback sparkle artwork');
+  }
+  const honorsProgram = byId.get('prog-recognition-honors');
+  if (honorsProgram) {
+    const roster = honorsProgram.project.pages[2]?.elements.find((element) => element.type === 'table');
+    check(roster?.type === 'table' && roster.data.some((row) => row[0]?.includes('Highest Honors')) && roster.data.some((row) => row[0]?.includes('With Honors')), 'prog-recognition-honors: honors roster table includes award categories');
+  }
   for (const [id, category] of requiredCoverNarrative) {
     const template = byId.get(id);
     check(!!template, `${id}: required school cover/report template is not registered`);

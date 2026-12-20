@@ -22,6 +22,11 @@ import { SLIDESHOW_TEMPLATES } from './slideshowTemplates';
 import { GAD_PAMPHLET_TEMPLATES } from './gadPamphletTemplates';
 import { THEME_STARTER_TEMPLATES } from './themeStarterTemplates';
 import { AUTHORED_DEPED_TEMPLATE_IDS, DEPED_TEMPLATES } from './depedTemplates';
+import {
+  AUTHORED_PROGRAM_TEMPLATE_IDS,
+  PROGRAM_SUITE_TEMPLATES,
+  REFRESHED_PROGRAM_TEMPLATE_BY_ID,
+} from './programSuiteTemplates';
 
 /**
  * The six theme-linked starter templates.
@@ -75,7 +80,8 @@ export interface TemplateDefinition {
 export const TEMPLATE_DEFINITIONS: TemplateDefinition[] = [
   /* School work leads: the head of this list is Home's front page. See `docs/home-screen.md`. */
   ...CERTIFICATE_TEMPLATES,
-  ...PROGRAM_AND_TARPAPEL_TEMPLATES,
+  ...PROGRAM_AND_TARPAPEL_TEMPLATES.map((template) => REFRESHED_PROGRAM_TEMPLATE_BY_ID.get(template.id) ?? template),
+  ...PROGRAM_SUITE_TEMPLATES,
   ...COVER_AND_NARRATIVE_TEMPLATES,
   ...FOLDER_COVER_TEMPLATES,
   ...ADDITIONAL_COVER_TEMPLATES,
@@ -5050,6 +5056,7 @@ const AUTHORED_COVER_TEMPLATE_IDS = new Set([
   'cover-gad-advocacy',
   'cover-child-protection-guidance',
   'cover-student-org-selg',
+  'cover-program-documentation',
 ]);
 
 /**
@@ -5057,7 +5064,10 @@ const AUTHORED_COVER_TEMPLATE_IDS = new Set([
  * the gallery thumbnail and the document you get are the same artwork — and
  * new templates pick the pass up automatically.
  */
-export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) => {
+export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((originalTpl) => {
+  // The two legacy programmes retain their public ids and are replaced by their fully authored
+  // four-page redesigns here, before any catalogue or design pipeline sees them.
+  const tpl = REFRESHED_PROGRAM_TEMPLATE_BY_ID.get(originalTpl.id) ?? originalTpl;
   // Precision layouts keep their authored geometry; image-frame metadata can
   // still be normalized safely because it does not move or resize any element.
   let project: DocumentProject;
@@ -5092,7 +5102,11 @@ export const TEMPLATES: TemplateDefinition[] = TEMPLATE_DEFINITIONS.map((tpl) =>
         ),
       })),
     };
-  } else if (AUTHORED_COVER_TEMPLATE_IDS.has(tpl.id) || AUTHORED_DEPED_TEMPLATE_IDS.has(tpl.id)) {
+  } else if (
+    AUTHORED_COVER_TEMPLATE_IDS.has(tpl.id) ||
+    AUTHORED_DEPED_TEMPLATE_IDS.has(tpl.id) ||
+    AUTHORED_PROGRAM_TEMPLATE_IDS.has(tpl.id)
+  ) {
     /*
      * These school-cover designs are authored as exact print geometry, with inline SVG artwork and
      * deliberate typography. Keep that composition intact; skip sketch-oriented polish and only tag
