@@ -23,6 +23,8 @@ export interface WordArtPass {
   offsetY: number;
   /** Blur radius in CSS units (σ = blur / 2). */
   blur: number;
+  /** Optional pass opacity (0..1), used by hollow ghost offset layers. */
+  opacity?: number;
   /**
    * Present on the face pass when the fill is a gradient: a glyph-wise painter
    * has to rebuild it inside each glyph's transform, or the ramp restarts
@@ -218,6 +220,10 @@ export function renderWordArtCanvas(
       // `filter: blur`), and the *export multiplier* has to be applied or a 3x PNG gets a bloom and a
       // cast shadow sized for the 1x one — the letters sharpen and the soft parts stay soft.
       if (pass.blur > 0 && 'filter' in ctx) ctx.filter = `blur(${(pass.blur * scale) / 2}px)`;
+      if (pass.opacity !== undefined) ctx.globalAlpha *= pass.opacity;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.miterLimit = 2;
       ctx.translate(pass.offsetX, pass.offsetY);
       if (pass.mode === 'stroke') {
         // `strokeText` reads `strokeStyle`, and nothing was setting it: every rim, keyline and
@@ -240,6 +246,7 @@ export function renderWordArtCanvas(
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
+  ctx.miterLimit = 2;
 
   // 0. The painted highlight goes down first — under every shadow, because it is ink on the page,
   // not part of the lettering.
@@ -293,11 +300,26 @@ export function renderWordArtCanvas(
     }
   }
 
+  // 2.5 Hollow offset copy (Knockout Offset / Ghost), behind rim and fill.
+  if (spec.ghostOffset) {
+    const g = spec.ghostOffset;
+    const fontSize = options.fontSize ?? RIM_REFERENCE_SIZE;
+    paint({
+      mode: 'stroke',
+      style: g.color,
+      lineWidth: g.width * scale * typeRatio,
+      offsetX: g.dxEm * fontSize * scale,
+      offsetY: g.dyEm * fontSize * scale,
+      blur: 0,
+      opacity: g.opacity,
+    });
+  }
+
   // 3. The keyline, under the rim: a silhouette in the dark ink, wide enough that the rim's own
   // edge leaves exactly `outline.width` of it showing — the same arithmetic the DOM does with a
   // stroked copy of the glyphs.
   if (spec.outline) {
-    const keyline = rimWidth + spec.outline.width * 2 * scale;
+    const keyline = rimWidth + spec.outline.width * 2 * scale * typeRatio;
     paint({ mode: 'fill', style: spec.outline.color, offsetX: 0, offsetY: 0, blur: 0 });
     paint({ mode: 'stroke', style: spec.outline.color, lineWidth: keyline, offsetX: 0, offsetY: 0, blur: 0 });
   }

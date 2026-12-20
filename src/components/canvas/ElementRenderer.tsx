@@ -538,7 +538,28 @@ const TextRenderer: React.FC<{
    * and this is the DOM catching up with the exporter. Only the silhouettes move to SVG — the
    * gradient face stays DOM text, which is what `wordArtCss` is written for.
    */
-  const strokeLayers: { key: string; color: string; stroke: string }[] = [];
+  const strokeLayers: {
+    key: string;
+    color: string;
+    stroke: string;
+    dxEm?: number;
+    dyEm?: number;
+    opacity?: number;
+    hollow?: boolean;
+  }[] = [];
+  if (waCss.ghostOffset) {
+    const g = waCss.ghostOffset;
+    const strokeEm = `${Math.round((g.width / 72) * 1000) / 1000}em`;
+    strokeLayers.push({
+      key: 'ghost',
+      color: g.color,
+      stroke: `${strokeEm} ${g.color}`,
+      dxEm: g.dxEm,
+      dyEm: g.dyEm,
+      opacity: g.opacity,
+      hollow: true,
+    });
+  }
   if (waCss.outline && outlineKeyline) {
     strokeLayers.push({ key: 'outline', color: waCss.outline.color, stroke: outlineKeyline });
   }
@@ -557,7 +578,7 @@ const TextRenderer: React.FC<{
     : waCss.webkitTextStroke
       ? { WebkitTextStroke: waCss.webkitTextStroke, paintOrder: waCss.paintOrder }
       : paint.strokeWidth
-        ? { WebkitTextStroke: `${paint.strokeWidth}px ${paint.strokeColor}` }
+        ? { WebkitTextStroke: `${paint.strokeWidth}px ${paint.strokeColor}`, paintOrder: 'stroke fill' }
         : {};
 
   // First entry in a text-shadow list sits on top — effects were painted above
@@ -702,15 +723,25 @@ const TextRenderer: React.FC<{
    * box out with — otherwise the silhouette would sit a few pixels off its own letters and the rim
    * would be fat on one side and thin on the other.
    */
-  const renderStrokedLayer = (layer: { key: string; color: string; stroke: string }) => {
+  const renderStrokedLayer = (layer: {
+    key: string;
+    color: string;
+    stroke: string;
+    dxEm?: number;
+    dyEm?: number;
+    opacity?: number;
+    hollow?: boolean;
+  }) => {
     const [widthPart, ...colorParts] = layer.stroke.trim().split(' ');
     const widthEm = Number.parseFloat(widthPart) || 0;
     const strokeColor = colorParts.join(' ') || layer.color;
     const common = {
-      fill: layer.color,
+      fill: layer.hollow ? 'none' : layer.color,
       stroke: strokeColor,
       strokeLinejoin: 'round' as const,
       strokeLinecap: 'round' as const,
+      strokeMiterlimit: 2,
+      paintOrder: 'stroke fill' as const,
     };
     // Exactly the properties the face's run spans carry, so the silhouette is the same shape: font
     // family, weight, slant, kerning and ligatures are inherited from `viewRef`, and `wordSpacing`
@@ -774,7 +805,17 @@ const TextRenderer: React.FC<{
         viewBox={`0 0 ${element.width} ${element.height}`}
         width={element.width}
         height={element.height}
-        style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          overflow: 'visible',
+          pointerEvents: 'none',
+          opacity: layer.opacity,
+          transform:
+            layer.dxEm || layer.dyEm
+              ? `translate(${(layer.dxEm ?? 0) * layout.fontSize}px, ${(layer.dyEm ?? 0) * layout.fontSize}px)`
+              : undefined,
+        }}
       >
         {glyphs}
       </svg>

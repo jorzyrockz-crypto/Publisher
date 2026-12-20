@@ -68,6 +68,19 @@ export const GOOGLE_FONTS_CATALOG: FontDefinition[] = [
   { family: 'Bangers', category: 'Display', source: 'google' },
   { family: 'Plus Jakarta Sans', category: 'Sans-Serif', source: 'google' },
   { family: 'Fira Code', category: 'Monospace', source: 'google' },
+  // Premium WordArt pairings: display headlines + supporting kickers.
+  { family: 'Fraunces', category: 'Serif', source: 'google' },
+  { family: 'DM Sans', category: 'Sans-Serif', source: 'google' },
+  { family: 'Bodoni Moda', category: 'Serif', source: 'google' },
+  { family: 'Sniglet', category: 'Display', source: 'google' },
+  { family: 'Archivo Black', category: 'Display', source: 'google' },
+  { family: 'Bricolage Grotesque', category: 'Display', source: 'google' },
+  { family: 'Space Mono', category: 'Monospace', source: 'google' },
+  { family: 'Work Sans', category: 'Sans-Serif', source: 'google' },
+  { family: 'Libre Caslon Text', category: 'Serif', source: 'google' },
+  { family: 'IBM Plex Sans', category: 'Sans-Serif', source: 'google' },
+  { family: 'Berkshire Swash', category: 'Script', source: 'google' },
+  { family: 'Caveat', category: 'Script', source: 'google' },
   // The Republic's own letterhead face. DepEd certificates set "Republic of the Philippines" and
   // "Department of Education" in a blackletter, and a browser that has not been told the family is
   // loaded prints a substitution in the one block every Philippine school reads first.
@@ -147,6 +160,9 @@ export function loadGoogleFontStylesheet(family: string): Promise<void> {
   if (SELF_HOSTED_FONTS.has(family)) {
     return Promise.resolve();
   }
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function' || !document.head) {
+    return Promise.resolve();
+  }
   const safeId = stylesheetId(family);
   if (document.getElementById(safeId)) {
     return Promise.resolve();
@@ -157,7 +173,7 @@ export function loadGoogleFontStylesheet(family: string): Promise<void> {
     link.id = safeId;
     link.rel = 'stylesheet';
     const encoded = encodeURIComponent(family).replace(/%20/g, '+');
-    link.href = `https://fonts.googleapis.com/css2?family=${encoded}:ital,wght@0,400;0,600;0,700;0,800;1,400;1,700&display=swap`;
+    link.href = `https://fonts.googleapis.com/css2?family=${encoded}:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&display=swap`;
     link.onload = () => resolve();
     link.onerror = () => resolve();
     document.head.appendChild(link);
@@ -211,4 +227,36 @@ export async function preloadProjectFonts(
   })();
 
   await Promise.race([load, new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))]);
+}
+
+/**
+ * Wait for `document.fonts.ready` and explicitly load the requested families and weights
+ * before Canvas/SVG rendering or PNG/PDF export, so WordArt never falls back to system fonts.
+ * Always resolves after `timeoutMs` so offline environments never stall export.
+ */
+export async function ensureFontsReady(
+  families: readonly string[],
+  weights: readonly string[] = ['400', '700', '800', '900'],
+  timeoutMs = 2000
+): Promise<void> {
+  if (typeof document === 'undefined') return;
+  const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+  const canLoadStylesheet = typeof document.getElementById === 'function' && Boolean(document.head);
+  if (!fonts && !canLoadStylesheet) return;
+  const unique = Array.from(new Set(families.filter(Boolean)));
+  const work = (async () => {
+    if (canLoadStylesheet) {
+      await Promise.all(unique.map((family) => loadGoogleFontStylesheet(family)));
+    }
+    if (!fonts) return;
+    await Promise.all(
+      unique.flatMap((family) =>
+        weights.map((weight) =>
+          fonts.load(`${weight} 48px "${family}"`).catch(() => undefined)
+        )
+      )
+    );
+    await fonts.ready.catch(() => undefined);
+  })();
+  await Promise.race([work, new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))]);
 }
