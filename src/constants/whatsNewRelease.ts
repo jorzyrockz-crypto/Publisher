@@ -663,25 +663,68 @@ const GROUPS_2026_12_7_FALLBACK: WhatsNewGroup = {
 const GROUPS_2026_12_7 = [GROUPS_2026_12_7_PUB, GROUPS_2026_12_7_FALLBACK];
 
 /* ------------------------------------------------------------------ *
- * December 2026 · patch 7 is the current one
+ * December 2026 · patch 7 — document import, kept in the release history
  * ------------------------------------------------------------------ */
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_7: WhatsNewRelease = {
+  id: '2026.12.7',
+  label: 'December 2026 · Document Import',
   groups: GROUPS_2026_12_7,
   items: GROUPS_2026_12_7.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 8 — programmes for the occasion
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_8: WhatsNewGroup[] = [
+  {
+    id: 'event-programs',
+    title: 'Programs for the occasion',
+    image: './whats-new/event-programs.webp',
+    imageAlt: 'An open navy ceremony program booklet with a gold laurel emblem and an editable schedule beside it',
+    items: [
+      {
+        icon: 'print',
+        title: 'Four-page programs for the moments that matter',
+        detail:
+          'Graduation and conference programs have been redesigned as four-page booklets, joined by new Recognition & Honors, concert, wedding and cultural-festival programs. Each has editable schedules and details to make your own before printing.',
+      },
+      {
+        icon: 'type',
+        title: 'A roster for every kind of recognition',
+        detail:
+          'The honors program has an editable roster for Highest Honors, High Honors, Honors and special awards, with space for learner names and grade levels, alongside committee acknowledgements.',
+      },
+    ],
+  },
+  {
+    id: 'program-details',
+    title: 'Details that are ready to make your own',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two identical clay layout cards showing the same design in indigo and emerald palettes',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A conference agenda with check-in details',
+        detail:
+          'The conference booklet separates its morning agenda from afternoon workshops and adds a networking-break callout, venue and Wi-Fi details, plus an editable QR code. Replace the sample QR destination with your event link before printing.',
+      },
+      {
+        icon: 'palette',
+        title: 'The workshop handout follows your theme',
+        detail:
+          'The workshop handout carries theme-linked colour through its header accents and takeaway panel, while keeping the readable contrast chosen for each palette. Its agenda and text remain editable.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_8,
+  items: GROUPS_2026_12_8.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-/*
- * Three deep, newest first. November's notes stay in this file as a written record — the constant above is
- * still what a reader of this file checks a sentence against — but the panel's history window is three, and
- * the gate holds every release that is *in* the window to its vocabulary.
- */
-/*
- * Twenty-four twelve-four keeps its place in the file above as a written record, but the window is three — and the
- * release that was current before this one is now the second entry, so somebody who has read the import notes is
- * shown these.
- */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_6, RELEASE_2026_12_5];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_7, RELEASE_2026_12_6];
