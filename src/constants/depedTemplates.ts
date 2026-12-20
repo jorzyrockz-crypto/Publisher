@@ -812,7 +812,7 @@ const rpmsMovPackTemplate: TemplateDefinition = {
         txt('rp1-kicker', [144, 62, 594, 20], 'DEPARTMENT OF EDUCATION · RPMS-PPST CYCLE 2026–2027', {
           color: '#fde68a', size: 11, weight: 'bold', spacing: 1.4,
         }),
-        txt('rp1-title', [144, 88, 594, 68], 'PORTFOLIO MOV\nDIVIDER PACK', {
+        txt('rp1-title', [144, 88, 594, 76], 'PORTFOLIO MOV\nDIVIDER PACK', {
           color: '#ffffff', size: 32, weight: 'bold', font: 'Montserrat', line: 1.12,
         }),
         txt('rp1-sub', [144, 174, 594, 28], 'Means of Verification (MOV) · Annotations · Rater Sign-Off', {

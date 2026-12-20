@@ -852,6 +852,12 @@ const handout = (): TemplateDefinition => ({
         'portrait',
         [
           fill('twh-header', { x: 0, y: 0, width: 816, height: 200 }, 'primary', { zIndex: 1, locked: true }),
+          ...[0, 1, 2, 3, 4, 5].map((index) => fill(
+            `twh-header-dot-${index}`,
+            { x: 694 + (index % 3) * 18, y: 42 + Math.floor(index / 3) * 18, width: 8, height: 8 },
+            'accent',
+            { shapeType: 'circle', zIndex: 2, opacity: index % 2 ? 0.55 : 0.9 },
+          )),
           text('twh-kicker', { x: 56, y: 40, width: 704, height: 20 }, 'INSET  ·  DAY 2 OF 3', {
             fontFamily: BODY,
             fontSize: 12,
@@ -920,6 +926,24 @@ const handout = (): TemplateDefinition => ({
             }
           ),
 
+          fill('twh-takeaways-panel', { x: 56, y: 836, width: 704, height: 88 }, 'light', { zIndex: 2 }),
+          fill('twh-takeaways-accent', { x: 56, y: 836, width: 6, height: 88 }, 'accent', { zIndex: 3 }),
+          text('twh-takeaways-heading', { x: 80, y: 846, width: 656, height: 20 }, 'QUICK KEY TAKEAWAYS', {
+            fontFamily: BODY,
+            fontSize: 10,
+            fontWeight: 'bold',
+            color: INK_ON.light,
+            letterSpacing: 1.5,
+            textAlign: 'left',
+          }),
+          text('twh-takeaways-copy', { x: 80, y: 870, width: 656, height: 42 }, 'Make feedback specific  ·  Name one next step  ·  Give learners time to use it', {
+            fontFamily: BODY,
+            fontSize: 13,
+            fontWeight: '600',
+            color: INK_ON.light,
+            textAlign: 'left',
+            verticalAlign: 'middle',
+          }),
           rule('twh-foot-rule', { x: 56, y: 944, width: 704, height: 1 }, 'primary', 1),
           text('twh-foot', { x: 56, y: 960, width: 704, height: 20 }, 'SAN ROQUE NATIONAL HIGH SCHOOL  ·  PROFESSIONAL DEVELOPMENT  ·  MARCH 2027', {
             fontFamily: BODY,
