@@ -87,6 +87,7 @@
     "pack:school-clubs-digital": "node scripts/build-asset-pack.mjs school-clubs-digital-v1",
     "pack:classroom-human-actions": "node scripts/build-asset-pack.mjs classroom-human-actions-v1",
     "pack:sports-actions": "node scripts/build-asset-pack.mjs school-sports-actions-v1",
+    "pack:arts-actions": "node scripts/build-asset-pack.mjs school-arts-actions-v1",
     "pack:school-stem-additions": "node scripts/build-asset-pack.mjs school-stem-v1",
     "pack:drrm-clinic-additions": "node scripts/build-asset-pack.mjs drrm-clinic-v1",
     "pack:reading-corner": "node scripts/build-asset-pack.mjs reading-corner-v2",

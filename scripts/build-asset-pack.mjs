@@ -28,6 +28,7 @@
  *   npm run pack:school-clubs-digital # journalism, clubs and ICT → public/asset-packs/school-clubs-digital-v1/
  *   npm run pack:classroom-human-actions # student and teacher actions → public/asset-packs/classroom-human-actions-v1/
  *   npm run pack:sports-actions # school sports and intramurals → public/asset-packs/school-sports-actions-v1/
+ *   npm run pack:arts-actions # MAPEH, performance and visual arts → public/asset-packs/school-arts-actions-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
@@ -2409,6 +2410,49 @@ const SCHOOL_SPORTS_ACTIONS = [
   },
 ];
 
+const SCHOOL_ARTS_ACTIONS = [
+  {
+    id: 'arts-action-painting-canvas', label: 'Student Painting an Abstract Canvas', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'painting', 'visual-arts', 'canvas', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-clay-sculpture', label: 'Student Shaping a Clay Sculpture', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'sculpture', 'clay', 'visual-arts', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-guitar-performance', label: 'Student Guitar Performance', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'mapeh', 'music', 'guitar', 'performance', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-hand-drum', label: 'Student Hand-Drum Performance', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'mapeh', 'music', 'hand-drum', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-student-choir', label: 'Students Singing in Choir', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'music', 'choir', 'students', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-theater-curtain-call', label: 'Student Performers Taking a Curtain Call', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'theater', 'performance', 'drama', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-folk-dance-pair', label: 'Filipino Student Folk Dancers', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'mapeh', 'folk-dance', 'filipino-culture', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-student-photography', label: 'Student Photographer at an Arts Event', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'photography', 'creative', 'student', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-paper-craft', label: 'Student Making Paper Crafts & Origami', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'crafts', 'origami', 'creative', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-dance-movement', label: 'Student Contemporary Dance Movement', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'mapeh', 'dance', 'performance', 'sticker'], cutout: true, fuzz: 6,
+  },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2616,6 +2660,15 @@ const PACKS = [
     out: 'public/asset-packs/school-sports-actions-v1',
     zip: null,
     assets: SCHOOL_SPORTS_ACTIONS,
+  },
+  {
+    packId: 'school-arts-actions-v1',
+    name: 'School Arts & MAPEH Actions',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-arts-actions-v1',
+    zip: null,
+    assets: SCHOOL_ARTS_ACTIONS,
   },
   {
     packId: 'deped-classroom-v1',

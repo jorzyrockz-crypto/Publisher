@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.21',
+    topics: [
+      {
+        topic: 'ten School Arts and MAPEH sticker actions',
+        pattern: /\bTen School Arts & MAPEH action stickers\b[\s\S]{0,130}\bpainting, clay sculpture, guitar, hand drum, choir, theater, Filipino folk dance, photography, paper crafts and contemporary dance\b/i,
+        why: 'the creative set covers visual arts, music, performance, dance, craft and photography actions',
+      },
+      {
+        topic: 'text-free editable arts-event typography',
+        pattern: /\bText-free art\b[\s\S]{0,140}\bseparate cut-out sticker\b[\s\S]{0,120}\bexhibit titles\b[\s\S]{0,110}\bschool details as editable text\b/i,
+        why: 'school-specific exhibit and performance details should remain editable above the art',
+      },
+    ],
+  },
+  {
     release: '2026.12.20',
     topics: [
       {

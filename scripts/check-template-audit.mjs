@@ -219,6 +219,7 @@ try {
   const schoolClubsDigitalPack = JSON.parse(readFileSync('public/asset-packs/school-clubs-digital-v1/manifest.json', 'utf8'));
   const classroomHumanActionsPack = JSON.parse(readFileSync('public/asset-packs/classroom-human-actions-v1/manifest.json', 'utf8'));
   const schoolSportsActionsPack = JSON.parse(readFileSync('public/asset-packs/school-sports-actions-v1/manifest.json', 'utf8'));
+  const schoolArtsActionsPack = JSON.parse(readFileSync('public/asset-packs/school-arts-actions-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
@@ -256,6 +257,10 @@ try {
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-sports-actions-v1' && pack.baseUrl === './asset-packs/school-sports-actions-v1/'),
     'school-sports-actions-v1 must be registered as a built-in asset pack',
+  );
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'school-arts-actions-v1' && pack.baseUrl === './asset-packs/school-arts-actions-v1/'),
+    'school-arts-actions-v1 must be registered as a built-in asset pack',
   );
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-stem-v1' && pack.baseUrl === './asset-packs/school-stem-v1/'),
@@ -416,6 +421,13 @@ try {
     'School Sports Actions pack contains ten sport-action stickers',
   );
   check(parseManifest(schoolSportsActionsPack).packId === 'school-sports-actions-v1', 'School Sports Actions manifest passes runtime parsing');
+  check(schoolArtsActionsPack.packId === 'school-arts-actions-v1' && schoolArtsActionsPack.version === '1.0.0', 'School Arts Actions pack identity and version are current');
+  check(schoolArtsActionsPack.assets.length === 10, `School Arts Actions pack has ${schoolArtsActionsPack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(schoolArtsActionsPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ sticker: 10 }),
+    'School Arts Actions pack contains ten creative-action stickers',
+  );
+  check(parseManifest(schoolArtsActionsPack).packId === 'school-arts-actions-v1', 'School Arts Actions manifest passes runtime parsing');
   check(schoolStemPack.packId === 'school-stem-v1' && schoolStemPack.version === '1.1.0', 'School STEM pack identity and version are current');
   check(schoolStemPack.assets.length === 20, `School STEM pack has ${schoolStemPack.assets.length} assets, expected 20`);
   check(
@@ -530,6 +542,16 @@ try {
     }
   }
   const newPackAssets = [
+    { packId: 'school-arts-actions-v1', pack: schoolArtsActionsPack, id: 'arts-action-painting-canvas', layer: 'sticker', tags: ['school-arts-actions-v1', 'painting', 'visual-arts'] },
+    { packId: 'school-arts-actions-v1', pack: schoolArtsActionsPack, id: 'arts-action-clay-sculpture', layer: 'sticker', tags: ['school-arts-actions-v1', 'sculpture', 'clay'] },
+    { packId: 'school-arts-actions-v1', pack: schoolArtsActionsPack, id: 'arts-action-guitar-performance', layer: 'sticker', tags: ['school-arts-actions-v1', 'music', 'guitar'] },
+    { packId: 'school-arts-actions-v1', pack: schoolArtsActionsPack, id: 'arts-action-hand-drum', layer: 'sticker', tags: ['school-arts-actions-v1', 'music', 'hand-drum'] },
+    { packId: 'school-arts-actions-v1', pack: schoolArtsActionsPack, id: 'arts-action-student-choir', layer: 'sticker', tags: ['school-arts-actions-v1', 'music', 'choir'] },
+    { packId: 'school-arts-actions-v1', pack: schoolArtsActionsPack, id: 'arts-action-theater-curtain-call', layer: 'sticker', tags: ['school-arts-actions-v1', 'theater', 'drama'] },
+    { packId: 'school-arts-actions-v1', pack: schoolArtsActionsPack, id: 'arts-action-folk-dance-pair', layer: 'sticker', tags: ['school-arts-actions-v1', 'folk-dance', 'filipino-culture'] },
+    { packId: 'school-arts-actions-v1', pack: schoolArtsActionsPack, id: 'arts-action-student-photography', layer: 'sticker', tags: ['school-arts-actions-v1', 'photography', 'creative'] },
+    { packId: 'school-arts-actions-v1', pack: schoolArtsActionsPack, id: 'arts-action-paper-craft', layer: 'sticker', tags: ['school-arts-actions-v1', 'crafts', 'origami'] },
+    { packId: 'school-arts-actions-v1', pack: schoolArtsActionsPack, id: 'arts-action-dance-movement', layer: 'sticker', tags: ['school-arts-actions-v1', 'dance', 'performance'] },
     { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-relay-baton', layer: 'sticker', tags: ['school-sports-actions-v1', 'track-and-field', 'relay'] },
     { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-volleyball-spike', layer: 'sticker', tags: ['school-sports-actions-v1', 'intramurals', 'volleyball'] },
     { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-basketball-dribble', layer: 'sticker', tags: ['school-sports-actions-v1', 'intramurals', 'basketball'] },

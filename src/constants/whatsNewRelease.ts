@@ -1289,12 +1289,59 @@ const GROUPS_2026_12_20: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_20: WhatsNewRelease = {
+  id: '2026.12.20',
+  label: 'December 2026 · School Sports & Intramurals',
   groups: GROUPS_2026_12_20,
   items: GROUPS_2026_12_20.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 21 — school arts and MAPEH actions
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_21: WhatsNewGroup[] = [
+  {
+    id: 'school-arts-mapeh-actions',
+    title: 'Make room for arts and MAPEH moments',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in colorful stage and studio tones representing student arts actions',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten School Arts & MAPEH action stickers',
+        detail:
+          'The new built-in set includes student actions for painting, clay sculpture, guitar, hand drum, choir, theater, Filipino folk dance, photography, paper crafts and contemporary dance.',
+      },
+      {
+        icon: 'brand',
+        title: 'Illustrations for visual arts, music and performance',
+        detail:
+          'Layer creative students into school exhibits, MAPEH programs, music showcases, theater announcements and cultural dance celebrations as separate die-cut stickers.',
+      },
+    ],
+  },
+  {
+    id: 'editable-arts-event-designs',
+    title: 'Keep show details and school messages editable',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel with colorful shapes representing editable student arts and performance designs',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free art keeps event typography clear',
+        detail:
+          'Each arts illustration is a separate cut-out sticker without baked-in lettering. Add exhibit titles, performer names, event schedules and school details as editable text.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_21,
+  items: GROUPS_2026_12_21.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_19, RELEASE_2026_12_18];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_20, RELEASE_2026_12_19];
