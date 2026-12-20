@@ -88,7 +88,16 @@ export type WordArtStyle =
   | 'underwater-bubble'
   | 'cultural-hablon'
   | 'portfolio-editorial'
-  | 'portfolio-indigo';
+  | 'portfolio-indigo'
+  // 8 premium editorial & display WordArt styles with paired Google Fonts.
+  | 'retro-3d-extrude'
+  | 'editorial-metallic-foil'
+  | 'die-cut-sticker'
+  | 'knockout-offset'
+  | 'brutalist-block'
+  | 'dual-neon-glow'
+  | 'classic-letterpress'
+  | 'warm-editorial-script';
 
 /** The opening shapes, from the one list the renderers read. */
 export type ImageMaskShape = (typeof IMAGE_MASK_SHAPES)[number];

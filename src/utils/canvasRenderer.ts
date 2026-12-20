@@ -38,6 +38,7 @@ import { placeholderFrameInk, placeholderOpening } from './placeholderCatalog';
 import { resolveWordArtPaint, wordArtShadowChain, wordArtSpec } from './wordArt';
 import { renderWordArtCanvas } from './wordArtCanvas';
 import type { WordArtPass } from './wordArtCanvas';
+import { ensureFontsReady } from '../constants/fonts';
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -243,6 +244,7 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
     offsetY?: number;
     blur?: number;
     fill?: boolean;
+    opacity?: number;
   }) => {
     const {
       units: scope,
@@ -254,10 +256,15 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
       offsetY = 0,
       blur = 0,
       fill = true,
+      opacity,
     } = options;
 
     for (const unit of scope ?? units) {
       ctx.save();
+      if (opacity !== undefined) ctx.globalAlpha *= opacity;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.miterLimit = 2;
       if (blur > 0 && 'filter' in ctx) {
         // Canvas `blur(r)` means σ = r; every CSS shadow (drop-shadow and
         // text-shadow) means σ = r/2. Halve it so the DOM and the export are
@@ -270,6 +277,12 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
       ctx.textBaseline = unit.centred ? 'middle' : 'top';
       ctx.textAlign = unit.centred ? 'center' : 'left';
 
+      // Always stroke BEFORE fill so outlines never eat into glyphs.
+      if (strokeWidth > 0 && strokeColor) {
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = strokeWidth;
+        strokeRun(ctx, unit.text, 0, 0, unit.font, letterSpacing, wordSpacing);
+      }
       if (fill && (gradient || color !== undefined)) {
         ctx.fillStyle = gradient
           ? gradientFromStops(ctx, gradient.width, gradient.height, gradient.angle, gradient.stops, {
@@ -278,11 +291,6 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
             })
           : (color as string | CanvasGradient);
         paintRun(ctx, unit.text, 0, 0, unit.font, letterSpacing, wordSpacing);
-      }
-      if (strokeWidth > 0 && strokeColor) {
-        ctx.strokeStyle = strokeColor;
-        ctx.lineWidth = strokeWidth;
-        strokeRun(ctx, unit.text, 0, 0, unit.font, letterSpacing, wordSpacing);
       }
       ctx.restore();
     }
@@ -343,6 +351,7 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
               offsetX: pass.offsetX,
               offsetY: pass.offsetY,
               blur: pass.blur,
+              opacity: pass.opacity,
             }),
         }
       );
@@ -1403,6 +1412,17 @@ export async function renderPageModelToCanvas(
   canvas.height = Math.round(page.height * scale);
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
+
+  // Ensure all fonts (including WordArt display weights) are ready before measuring or painting.
+  const pageFontFamilies = new Set<string>();
+  for (const el of [...masterElements, ...page.elements]) {
+    if (el.type === 'text' && el.fontFamily) {
+      pageFontFamilies.add(el.fontFamily);
+    }
+  }
+  if (pageFontFamilies.size > 0) {
+    await ensureFontsReady([...pageFontFamilies]);
+  }
 
   // Apply document-wide colour mode at the final paint stage so gradients, WordArt,
   // SVG/data-URI artwork, images, patterns and ordinary shapes all share one conversion.

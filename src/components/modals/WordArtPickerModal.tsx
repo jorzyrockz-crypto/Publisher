@@ -87,10 +87,10 @@ export const WordArtPickerModal: React.FC = () => {
       fontWeight: 'bold',
       // The same preset write the other two doors use. It used to assemble its own, which meant the modal
       // could insert a style that disagreed with the one the rail would have produced.
+      fontFamily: 'Montserrat',
       ...wordArtPresetPatch(selectedStyle),
       width: 440,
       height: 90,
-      fontFamily: 'Impact',
     });
     setIsWordArtModalOpen(false);
   };

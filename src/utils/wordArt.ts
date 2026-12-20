@@ -5,12 +5,21 @@ import type { TextElement, WordArtCustomConfig, WordArtCurveType, WordArtStyle }
  * renderer, so a style can never be offered without a class to paint it (the
  * bug that left "Emerald 3D Block" and "Deep Blue" as plain text).
  */
+export type WordArtCategory = 'editorial' | 'bold' | 'playful';
+
 export interface WordArtOption {
   id: WordArtStyle;
   label: string;
   className: string;
   /** Preview needs a dark tile to read (glow styles). */
   dark?: boolean;
+  /** Picker category pill (`editorial`, `bold`, or `playful`). */
+  category?: WordArtCategory;
+  /**
+   * Retained in the renderer for backward compatibility with saved documents,
+   * but hidden from the curated picker gallery to prevent bloat.
+   */
+  deprecated?: boolean;
 }
 
 export const WORD_ART_STYLES: WordArtOption[] = [
@@ -169,31 +178,69 @@ export const WORD_ART_STYLES: WordArtOption[] = [
     className: 'wordart-portfolio-editorial',
   },
   { id: 'portfolio-indigo', label: 'Modern Indigo Ink', className: 'wordart-portfolio-indigo' },
+  // 8 premium editorial & display WordArt styles with paired Google Fonts.
+  { id: 'retro-3d-extrude', label: 'Retro 3D Extrude', className: 'wordart-retro-3d-extrude' },
+  {
+    id: 'editorial-metallic-foil',
+    label: 'Editorial Metallic Foil',
+    className: 'wordart-editorial-metallic-foil',
+  },
+  { id: 'die-cut-sticker', label: 'Die-Cut Sticker', className: 'wordart-die-cut-sticker' },
+  { id: 'knockout-offset', label: 'Knockout Offset (Ghost)', className: 'wordart-knockout-offset' },
+  { id: 'brutalist-block', label: 'Brutalist Block Shadow', className: 'wordart-brutalist-block' },
+  {
+    id: 'dual-neon-glow',
+    label: 'Dual-Layer Neon Glow',
+    className: 'wordart-dual-neon-glow',
+    dark: true,
+  },
+  {
+    id: 'classic-letterpress',
+    label: 'Classic Letterpress',
+    className: 'wordart-classic-letterpress',
+  },
+  {
+    id: 'warm-editorial-script',
+    label: 'Warm Editorial Script',
+    className: 'wordart-warm-editorial-script',
+  },
 ];
 
-// These presets share the exact same lettering, die-cut rim and keyline. Keep their IDs and paint
-// specs registered so existing documents still render, but offer one representative in the gallery.
-// Users can recolour that representative in the Fill controls instead of choosing a near-duplicate.
-const GALLERY_COLORWAY_DUPLICATES = new Set<WordArtStyle>([
-  'cartoon-bubble-pink',
-  'cartoon-bubble-magenta',
-  'cartoon-bubble-cyan',
-  'cartoon-bubble-purple',
-  'cartoon-body-black',
-  'champs-level-emergent',
-  'champs-level-beginning',
-  'champs-level-transitional',
-  // Audited near-duplicates / flat legacy styles (0 built-in template uses; kept registered for legacy saves).
-  'eco-leaf',
-  'underwater-bubble',
-  'chrome',
-  'gradient-blue',
-  'brush-blush',
-]);
+/**
+ * Curated set of visible presets kept in the picker gallery (12 total):
+ * 3 Editorial + 4 Bold + 5 Playful (Die-Cut Sticker + 4 distinct retained classics).
+ * All other legacy presets remain registered and fully renderable for saved documents.
+ */
+const CURATED_GALLERY_CATEGORIES: Partial<Record<WordArtStyle, WordArtCategory>> = {
+  // Editorial (3)
+  'editorial-metallic-foil': 'editorial',
+  'classic-letterpress': 'editorial',
+  'warm-editorial-script': 'editorial',
+  // Bold (4)
+  'retro-3d-extrude': 'bold',
+  'knockout-offset': 'bold',
+  'brutalist-block': 'bold',
+  'dual-neon-glow': 'bold',
+  // Playful (5: Die-Cut Sticker + 4 retained classics)
+  'die-cut-sticker': 'playful',
+  rainbow: 'playful',
+  'comic-pop': 'playful',
+  'brush-sunshine': 'playful',
+  'cartoon-bubble-blue': 'playful',
+};
 
-/** Curated presets shown to users; legacy colourways remain renderable for existing documents. */
+for (const style of WORD_ART_STYLES) {
+  const category = CURATED_GALLERY_CATEGORIES[style.id];
+  if (category) {
+    style.category = category;
+  } else {
+    style.deprecated = true;
+  }
+}
+
+/** Curated presets shown to users; deprecated legacy presets remain renderable for existing documents. */
 export const WORD_ART_GALLERY_STYLES: WordArtOption[] = WORD_ART_STYLES.filter(
-  (style) => !GALLERY_COLORWAY_DUPLICATES.has(style.id)
+  (style) => !style.deprecated
 );
 
 const BY_ID = new Map<string, WordArtOption>(WORD_ART_STYLES.map((s) => [s.id, s]));
@@ -252,11 +299,45 @@ export interface WordArtBackdrop {
   paddingY?: number;
 }
 
+export interface WordArtGhostOffset {
+  /** Offset in em relative to fontSize (e.g. 0.06 = +0.06em). */
+  dxEm: number;
+  dyEm: number;
+  /** Stroke width in px at the 72px reference size. */
+  width: number;
+  color: string;
+  opacity: number;
+}
+
+export interface WordArtLockup {
+  /** Supporting kicker/subtitle font family. */
+  kickerFamily: string;
+  /** Font weight for the supporting line. */
+  kickerWeight: '500' | '600' | '700';
+  /** Wide tracking in em (+0.14em to +0.22em). */
+  kickerTrackingEm: number;
+  /** Render kicker in uppercase. */
+  kickerUppercase?: boolean;
+  /** Optional accent pill behind the kicker (e.g. Brutalist Block Shadow). */
+  kickerPillColor?: string;
+  kickerPillTextColor?: string;
+  /** Display-to-kicker scale ratio (3.5 to 4.5). */
+  scaleRatio: number;
+  /** Default sample kicker text for previews. */
+  sampleKicker: string;
+}
+
 export interface WordArtPaint {
   /** The style forces a heavier weight than the document's. */
   weight: '800' | '900';
   /** Some styles are only right in italic (synthwave, liquid metal). */
   italic?: boolean;
+  /** Display-appropriate letter-spacing in em (e.g. -0.03 for tight headlines). */
+  letterSpacingEm?: number;
+  /** Display-appropriate line-height (e.g. 0.98 for tight stacked headlines). */
+  lineHeight?: number;
+  /** Optional uppercase treatment for display lettering. */
+  textTransform?: 'none' | 'uppercase';
   fill?: string;
   gradient?: WordArtGradient;
   stroke?: { width: number; color: string };
@@ -273,6 +354,14 @@ export interface WordArtPaint {
    * the declared width — the rim covers the inner half, exactly like `heavyStroke`.
    */
   outline?: { width: number; color: string };
+  /**
+   * Optional hollow stroked outline copy offset behind the main fill (Knockout Offset / Ghost).
+   */
+  ghostOffset?: WordArtGhostOffset;
+  /**
+   * Optional 2-line typographic lockup metadata (headline + small wide-tracked kicker/subtitle).
+   */
+  lockup?: WordArtLockup;
   /**
    * The typeface this style was drawn for. A style paints letters; it does not choose them, and a
    * gradient in the wrong font is half a look. Picking a style applies this (see `wordArtFacePatch`)
@@ -711,7 +800,7 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
       { dx: 1, dy: 1, blur: 0, color: '#065f46' },
       { dx: 2, dy: 2, blur: 0, color: '#064e3b' },
       { dx: 3, dy: 3, blur: 0, color: '#022c22' },
-      { dx: 4, dy: 5, blur: 8, color: 'rgba(0,0,0,0.35)' },
+      { dx: 4, dy: 5, blur: 8, color: 'rgba(6, 78, 59, 0.35)' },
     ],
   },
   'sunset-gradient': {
@@ -757,7 +846,7 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     stroke: { width: 3, color: '#1b1206' },
     shadows: [
       { dx: 0, dy: 3, blur: 10, color: 'rgba(255,176,74,0.45)' },
-      { dx: 0, dy: 10, blur: 26, color: 'rgba(0,0,0,0.55)' },
+      { dx: 0, dy: 10, blur: 22, color: 'rgba(41, 23, 6, 0.48)' },
     ],
   },
   // Iridescent foil — the "AI render" look: violet to cyan to pink, lifted by
@@ -813,7 +902,7 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     stroke: { width: 2, color: '#fef08a' },
     extrusion: { steps: 6, dx: 0.8, dy: 1.3, startColor: '#ff7b00', endColor: '#9a1c00' },
     bloom: [{ blur: 14, color: 'rgba(168, 85, 247, 0.55)' }],
-    castShadow: { dx: 0, dy: 10, blur: 16, color: 'rgba(0, 0, 0, 0.65)' },
+    castShadow: { dx: 0, dy: 9, blur: 15, color: 'rgba(46, 16, 101, 0.58)' },
     shadows: [],
   },
   'liquid-glass': {
@@ -857,7 +946,7 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     stroke: { width: 2, color: '#ffedd5' },
     extrusion: { steps: 5, dx: 0.6, dy: 1.2, startColor: '#be185d', endColor: '#4c0519' },
     bloom: [{ blur: 12, color: 'rgba(251, 113, 133, 0.4)' }],
-    castShadow: { dx: 0, dy: 8, blur: 14, color: 'rgba(0, 0, 0, 0.45)' },
+    castShadow: { dx: 0, dy: 8, blur: 14, color: 'rgba(76, 5, 25, 0.42)' },
     shadows: [],
   },
   'cyber-acid': {
@@ -876,7 +965,7 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     stroke: { width: 3, color: '#09090b' },
     extrusion: { steps: 5, dx: 1.2, dy: 1.2, startColor: '#ec4899', endColor: '#831843' },
     bloom: [{ blur: 14, color: 'rgba(163, 230, 53, 0.5)' }],
-    castShadow: { dx: 0, dy: 8, blur: 12, color: 'rgba(0, 0, 0, 0.6)' },
+    castShadow: { dx: 0, dy: 8, blur: 12, color: 'rgba(22, 78, 99, 0.55)' },
     shadows: [],
   },
   // Self-contained on light or dark: a glossy charcoal face with a hard
@@ -897,7 +986,7 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     },
     stroke: { width: 3, color: '#f59e0b' },
     extrusion: { steps: 4, dx: 0.5, dy: 1.1, startColor: '#b45309', endColor: '#451a03' },
-    castShadow: { dx: 0, dy: 6, blur: 12, color: 'rgba(0, 0, 0, 0.5)' },
+    castShadow: { dx: 0, dy: 6, blur: 12, color: 'rgba(69, 26, 3, 0.46)' },
     shadows: [],
   },
   'candy-gloss': {
@@ -1128,7 +1217,8 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     gradient: {
       angle: 180,
       stops: [
-        { offset: 0, color: '#1e3a8a' },
+        { offset: 0, color: '#2563eb' },
+        { offset: 0.5, color: '#1e3a8a' },
         { offset: 1, color: '#0f172a' },
       ],
     },
@@ -1142,7 +1232,8 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     gradient: {
       angle: 180,
       stops: [
-        { offset: 0, color: '#be123c' },
+        { offset: 0, color: '#e11d48' },
+        { offset: 0.5, color: '#be123c' },
         { offset: 1, color: '#881337' },
       ],
     },
@@ -1220,7 +1311,8 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
       angle: 180,
       stops: [
         { offset: 0, color: '#ffffff' },
-        { offset: 1, color: '#f0fdf4' },
+        { offset: 0.55, color: '#f0fdf4' },
+        { offset: 1, color: '#dcfce7' },
       ],
     },
     backdrop: { type: 'ribbon-banner', color: '#14532d', paddingX: 36, paddingY: 10 },
@@ -1232,13 +1324,14 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     gradient: {
       angle: 180,
       stops: [
-        { offset: 0, color: '#166534' },
+        { offset: 0, color: '#15803d' },
+        { offset: 0.5, color: '#166534' },
         { offset: 1, color: '#052e16' },
       ],
     },
     stroke: { width: 6, color: '#ffffff' },
     heavyStroke: true,
-    castShadow: { dx: 0, dy: 3, blur: 8, color: 'rgba(0, 0, 0, 0.28)' },
+    castShadow: { dx: 0, dy: 3, blur: 8, color: 'rgba(20, 83, 45, 0.28)' },
     shadows: [],
   },
   // ---- fiesta & award -------------------------------------------------------------------
@@ -1263,7 +1356,7 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     stroke: { width: 2.5, color: '#fef9c3' },
     extrusion: { steps: 5, dx: 0.5, dy: 1.3, startColor: '#b45309', endColor: '#451a03' },
     bloom: [{ blur: 16, color: 'rgba(250, 204, 21, 0.48)' }],
-    castShadow: { dx: 0, dy: 8, blur: 14, color: 'rgba(0, 0, 0, 0.65)' },
+    castShadow: { dx: 0, dy: 8, blur: 14, color: 'rgba(120, 53, 15, 0.56)' },
     shadows: [],
   },
   // A horizontal sweep, not a vertical one: every letter gets its own fiesta hue, which is the
@@ -1284,7 +1377,7 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     },
     stroke: { width: 7, color: '#ffffff' },
     heavyStroke: true,
-    castShadow: { dx: 0, dy: 5, blur: 12, color: 'rgba(0, 0, 0, 0.4)' },
+    castShadow: { dx: 0, dy: 5, blur: 12, color: 'rgba(124, 45, 18, 0.36)' },
     shadows: [],
   },
   'parchment-script': {
@@ -1293,7 +1386,8 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     gradient: {
       angle: 180,
       stops: [
-        { offset: 0, color: '#18181b' },
+        { offset: 0, color: '#27272a' },
+        { offset: 0.55, color: '#18181b' },
         { offset: 1, color: '#09090b' },
       ],
     },
@@ -1312,7 +1406,7 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
       ],
     },
     stroke: { width: 3.5, color: '#291002' },
-    castShadow: { dx: 0, dy: 4, blur: 6, color: 'rgba(0, 0, 0, 0.7)' },
+    castShadow: { dx: 0, dy: 4, blur: 6, color: 'rgba(69, 26, 3, 0.65)' },
     backdrop: { type: 'wood-plank', color: '#78350f', paddingX: 44, paddingY: 14 },
     shadows: [],
   },
@@ -1380,7 +1474,8 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     gradient: {
       angle: 180,
       stops: [
-        { offset: 0, color: '#fffbeb' },
+        { offset: 0, color: '#ffffff' },
+        { offset: 0.5, color: '#fffbeb' },
         { offset: 1, color: '#fef3c7' },
       ],
     },
@@ -1445,19 +1540,40 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
   'champs-level-emergent': {
     fontFamily: 'Baloo 2',
     weight: '900',
-    gradient: { angle: 180, stops: [{ offset: 0, color: '#ffffff' }, { offset: 1, color: '#dcfce7' }] },
+    gradient: {
+      angle: 180,
+      stops: [
+        { offset: 0, color: '#ffffff' },
+        { offset: 0.55, color: '#f0fdf4' },
+        { offset: 1, color: '#dcfce7' },
+      ],
+    },
     shadows: [],
   },
   'champs-level-beginning': {
     fontFamily: 'Baloo 2',
     weight: '900',
-    gradient: { angle: 180, stops: [{ offset: 0, color: '#ffffff' }, { offset: 1, color: '#dbeafe' }] },
+    gradient: {
+      angle: 180,
+      stops: [
+        { offset: 0, color: '#ffffff' },
+        { offset: 0.55, color: '#eff6ff' },
+        { offset: 1, color: '#dbeafe' },
+      ],
+    },
     shadows: [],
   },
   'champs-level-transitional': {
     fontFamily: 'Baloo 2',
     weight: '900',
-    gradient: { angle: 180, stops: [{ offset: 0, color: '#ffffff' }, { offset: 1, color: '#fef3c7' }] },
+    gradient: {
+      angle: 180,
+      stops: [
+        { offset: 0, color: '#ffffff' },
+        { offset: 0.55, color: '#fffbeb' },
+        { offset: 1, color: '#fef3c7' },
+      ],
+    },
     shadows: [],
   },
 
@@ -1528,6 +1644,185 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     castShadow: { dx: 0, dy: 6, blur: 16, color: 'rgba(37, 99, 235, 0.22)' },
     shadows: [],
   },
+  // ---- 8 new premium WordArt styles with paired Google Fonts ---------------------------
+  'retro-3d-extrude': {
+    fontFamily: 'Fraunces',
+    weight: '800',
+    letterSpacingEm: -0.025,
+    lineHeight: 0.98,
+    gradient: {
+      angle: 180,
+      stops: [
+        { offset: 0, color: '#fff7ed' },
+        { offset: 0.48, color: '#f5d0a9' },
+        { offset: 1, color: '#e07a5f' },
+      ],
+    },
+    stroke: { width: 2.2, color: '#2f1b14' },
+    extrusion: { steps: 5, dx: 1, dy: 1, startColor: '#4a2511', endColor: '#26120a' },
+    shadows: [],
+    lockup: {
+      kickerFamily: 'DM Sans',
+      kickerWeight: '700',
+      kickerTrackingEm: 0.16,
+      kickerUppercase: true,
+      scaleRatio: 3.8,
+      sampleKicker: 'VINTAGE EDITION',
+    },
+  },
+  'editorial-metallic-foil': {
+    fontFamily: 'Bodoni Moda',
+    weight: '800',
+    letterSpacingEm: -0.02,
+    lineHeight: 1.0,
+    gradient: {
+      angle: 135,
+      stops: [
+        { offset: 0, color: '#8c6239' },
+        { offset: 0.25, color: '#f5e1a4' },
+        { offset: 0.5, color: '#d4af37' },
+        { offset: 0.78, color: '#fff3c4' },
+        { offset: 1, color: '#7a5226' },
+      ],
+    },
+    shadows: [
+      { dx: 0, dy: -1, blur: 0, color: 'rgba(255, 248, 220, 0.65)' },
+      { dx: 0, dy: 4, blur: 10, color: 'rgba(122, 82, 38, 0.24)' },
+    ],
+    lockup: {
+      kickerFamily: 'Montserrat',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.18,
+      kickerUppercase: true,
+      scaleRatio: 4.2,
+      sampleKicker: 'AUTUMN COLLECTION',
+    },
+  },
+  'die-cut-sticker': {
+    fontFamily: 'Fredoka',
+    weight: '900',
+    letterSpacingEm: -0.02,
+    lineHeight: 1.02,
+    fill: '#f43f5e',
+    stroke: { width: 7.2, color: '#ffffff' },
+    heavyStroke: true,
+    castShadow: { dx: 0, dy: 8, blur: 18, color: 'rgba(15, 23, 42, 0.18)' },
+    shadows: [],
+    lockup: {
+      kickerFamily: 'Nunito',
+      kickerWeight: '700',
+      kickerTrackingEm: 0.14,
+      kickerUppercase: true,
+      scaleRatio: 3.6,
+      sampleKicker: 'LIMITED DROP',
+    },
+  },
+  'knockout-offset': {
+    fontFamily: 'Bebas Neue',
+    weight: '900',
+    letterSpacingEm: 0.02,
+    lineHeight: 0.95,
+    textTransform: 'uppercase',
+    fill: '#0f172a',
+    ghostOffset: { dxEm: 0.06, dyEm: 0.06, width: 2, color: '#0f172a', opacity: 0.55 },
+    shadows: [],
+    lockup: {
+      kickerFamily: 'Inter',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.2,
+      kickerUppercase: true,
+      scaleRatio: 4.0,
+      sampleKicker: 'HEADLINE SERIES',
+    },
+  },
+  'brutalist-block': {
+    fontFamily: 'Bricolage Grotesque',
+    weight: '800',
+    letterSpacingEm: -0.04,
+    lineHeight: 0.96,
+    fill: '#facc15',
+    stroke: { width: 1.5, color: '#111827' },
+    shadows: [
+      { dx: 1, dy: 1, blur: 0, color: '#111827' },
+      { dx: 2, dy: 2, blur: 0, color: '#111827' },
+      { dx: 3, dy: 3, blur: 0, color: '#111827' },
+      { dx: 4, dy: 4, blur: 0, color: '#111827' },
+      { dx: 5, dy: 5, blur: 0, color: '#111827' },
+      { dx: 6, dy: 6, blur: 0, color: '#111827' },
+    ],
+    lockup: {
+      kickerFamily: 'Space Mono',
+      kickerWeight: '700',
+      kickerTrackingEm: 0.16,
+      kickerUppercase: true,
+      kickerPillColor: '#111827',
+      kickerPillTextColor: '#facc15',
+      scaleRatio: 3.8,
+      sampleKicker: 'ISSUE 04',
+    },
+  },
+  'dual-neon-glow': {
+    fontFamily: 'Space Grotesk',
+    weight: '800',
+    letterSpacingEm: -0.03,
+    lineHeight: 1.0,
+    fill: '#f8fafc',
+    bloom: [
+      { blur: 6, color: '#38bdf8' },
+      { blur: 24, color: 'rgba(56, 189, 248, 0.45)' },
+    ],
+    shadows: [],
+    lockup: {
+      kickerFamily: 'Work Sans',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.2,
+      kickerUppercase: true,
+      scaleRatio: 4.0,
+      sampleKicker: 'AFTER HOURS',
+    },
+  },
+  'classic-letterpress': {
+    fontFamily: 'Cinzel',
+    weight: '800',
+    letterSpacingEm: 0.04,
+    lineHeight: 1.08,
+    fill: '#334155',
+    shadows: [
+      { dx: 1, dy: 1, blur: 0, color: 'rgba(255, 255, 255, 0.6)' },
+      { dx: -1, dy: -1, blur: 1, color: 'rgba(15, 23, 42, 0.22)' },
+    ],
+    lockup: {
+      kickerFamily: 'IBM Plex Sans',
+      kickerWeight: '500',
+      kickerTrackingEm: 0.2,
+      kickerUppercase: true,
+      scaleRatio: 4.4,
+      sampleKicker: 'CERTIFICATE OF MERIT',
+    },
+  },
+  'warm-editorial-script': {
+    fontFamily: 'Berkshire Swash',
+    weight: '800',
+    letterSpacingEm: -0.01,
+    lineHeight: 1.06,
+    gradient: {
+      angle: 170,
+      stops: [
+        { offset: 0, color: '#9a3412' },
+        { offset: 0.5, color: '#c2410c' },
+        { offset: 1, color: '#7c2d12' },
+      ],
+    },
+    shadows: [{ dx: 0, dy: 4, blur: 10, color: 'rgba(124, 45, 18, 0.22)' }],
+    lockup: {
+      kickerFamily: 'Lato',
+      kickerWeight: '700',
+      kickerTrackingEm: 0.2,
+      kickerUppercase: true,
+      scaleRatio: 4.2,
+      sampleKicker: 'HANDCRAFTED STORIES',
+    },
+  },
 };
 
 /** Paint instructions for a style, or undefined for plain text. */
@@ -1558,6 +1853,16 @@ export interface WordArtSpec {
   shadows: WordArtShadow[];
   /** The second keyline outside the rim, if the style has one. */
   outline?: { width: number; color: string };
+  /** Hollow stroked offset copy behind the fill (Knockout Offset / Ghost). */
+  ghostOffset?: WordArtGhostOffset;
+  /** Optional 2-line typographic lockup metadata. */
+  lockup?: WordArtLockup;
+  /** Display-appropriate letter-spacing in em. */
+  letterSpacingEm?: number;
+  /** Display-appropriate line-height. */
+  lineHeight?: number;
+  /** Optional text transform. */
+  textTransform?: 'none' | 'uppercase';
   /** A painted highlight behind the letters, if the style asks for one. */
   backdrop?: WordArtBackdrop;
   /**
@@ -1597,6 +1902,11 @@ export function wordArtSpec(
     castShadow: paint.castShadow,
     shadows: paint.shadows,
     outline: paint.outline,
+    ghostOffset: paint.ghostOffset,
+    lockup: paint.lockup,
+    letterSpacingEm: paint.letterSpacingEm,
+    lineHeight: paint.lineHeight,
+    textTransform: paint.textTransform,
     backdrop: paint.backdrop,
     arc: paint.arc,
     fontFamily: paint.fontFamily,
@@ -1615,6 +1925,9 @@ export function buildWordArtCssRule(style: WordArtStyle, className = `wordart-${
   const lines: string[] = [`  font-weight: ${paint.weight};`];
   if (paint.fontFamily) lines.push(`  font-family: ${fontStack(paint.fontFamily)};`);
   if (paint.italic) lines.push('  font-style: italic;');
+  if (paint.letterSpacingEm !== undefined) lines.push(`  letter-spacing: ${paint.letterSpacingEm}em;`);
+  if (paint.lineHeight !== undefined) lines.push(`  line-height: ${paint.lineHeight};`);
+  if (paint.textTransform && paint.textTransform !== 'none') lines.push(`  text-transform: ${paint.textTransform};`);
 
   /*
    * A fat rim cannot be a stroke on gradient text.
@@ -1689,6 +2002,25 @@ export function buildWordArtCssRule(style: WordArtStyle, className = `wordart-${
   if (filters.length) lines.push(`  filter:\n${filters.map((f) => `    ${f}`).join('\n')};`);
 
   const rule = `.${className} {\n${lines.join('\n')}\n}`;
+  if (paint.ghostOffset) {
+    const g = paint.ghostOffset;
+    const strokeEm = wordArtEmSize(g.width);
+    return `${rule.replace(/\n\}$/, '\n  position: relative;\n  z-index: 0;\n}')}
+
+.${className}::before {
+  content: attr(data-text);
+  position: absolute;
+  left: ${g.dxEm}em;
+  top: ${g.dyEm}em;
+  z-index: -1;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: ${strokeEm} ${g.color};
+  paint-order: stroke fill;
+  opacity: ${g.opacity};
+  pointer-events: none;
+}`;
+  }
   if (!rimLayer || !paint.gradient) return rule;
 
   const stops = [...paint.gradient.stops]
@@ -1718,14 +2050,34 @@ export function buildWordArtCssRule(style: WordArtStyle, className = `wordart-${
 }
 
 /** Families that need a cursive fallback rather than a sans one when they fail to load. */
-const SCRIPT_FAMILIES: ReadonlySet<string> = new Set(['Kaushan Script', 'Pacifico', 'Chewy', 'Patrick Hand']);
+const SCRIPT_FAMILIES: ReadonlySet<string> = new Set([
+  'Kaushan Script',
+  'Pacifico',
+  'Chewy',
+  'Patrick Hand',
+  'Berkshire Swash',
+  'Caveat',
+]);
+
+/** Families that need a serif fallback rather than a sans one when they fail to load. */
+const SERIF_FAMILIES: ReadonlySet<string> = new Set([
+  'Playfair Display',
+  'Fraunces',
+  'Bodoni Moda',
+  'Cinzel',
+  'Libre Caslon Text',
+]);
 
 /**
  * A CSS `font-family` value for one of the style faces, with a fallback that does not turn a brush
- * script into Helvetica the moment the webfont is slow.
+ * script or editorial serif into Helvetica the moment the webfont is slow.
  */
 export function fontStack(family: string): string {
-  const generic = SCRIPT_FAMILIES.has(family) ? 'cursive' : 'sans-serif';
+  const generic = SCRIPT_FAMILIES.has(family)
+    ? 'cursive'
+    : SERIF_FAMILIES.has(family)
+      ? 'serif'
+      : 'sans-serif';
   return `'${family}', ${generic}`;
 }
 
@@ -2042,6 +2394,14 @@ export interface WordArtCss {
   filter?: string;
   /** 'italic' when the style slant is part of the look. */
   fontStyle?: 'italic';
+  /** Display-appropriate letter-spacing in em. */
+  letterSpacing?: string;
+  /** Display-appropriate line-height. */
+  lineHeight?: number;
+  /** Optional text transform. */
+  textTransform?: 'none' | 'uppercase';
+  /** Hollow stroked offset copy behind the fill. */
+  ghostOffset?: WordArtGhostOffset;
   /** Canvas paints the outline behind the fill; so must the DOM. */
   paintOrder?: 'stroke fill';
 }
@@ -2068,6 +2428,10 @@ export function wordArtCss(style?: WordArtStyle, resolved?: WordArtPaint): WordA
   if (!paint) return {};
   const css: WordArtCss = { fontWeight: paint.weight };
   if (paint.italic) css.fontStyle = 'italic';
+  if (paint.letterSpacingEm !== undefined) css.letterSpacing = `${paint.letterSpacingEm}em`;
+  if (paint.lineHeight !== undefined) css.lineHeight = paint.lineHeight;
+  if (paint.textTransform && paint.textTransform !== 'none') css.textTransform = paint.textTransform;
+  if (paint.ghostOffset) css.ghostOffset = paint.ghostOffset;
   if (paint.fill) css.color = paint.fill;
   if (paint.gradient) {
     const stops = [...paint.gradient.stops]
@@ -2329,8 +2693,8 @@ export function resolveWordArtPaint(el: TextElement): WordArtPaint | undefined {
         // override is one colour, so its near end is that colour in shadow — still a block, not a slab.
         startColor:
           cfg.extrusionColor !== undefined
-            ? lerpHex(end, '#000000', 0.35)
-            : (base.extrusion?.startColor ?? lerpHex(end, '#000000', 0.35)),
+            ? lerpHex(end, '#0f172a', 0.35)
+            : (base.extrusion?.startColor ?? lerpHex(end, '#0f172a', 0.35)),
         endColor: end,
       };
     }
