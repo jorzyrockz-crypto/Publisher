@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.22',
+    topics: [
+      {
+        topic: 'ten Teacher Life and School Events action stickers',
+        pattern: /\bTen Teacher Life & School Events action stickers\b[\s\S]{0,180}\bworkshop presenting, LAC collaboration, lesson planning, school-office work, PTA partnership, recognition, event welcome, student care, ribbon openings and Teachers’ Day appreciation\b/i,
+        why: 'the ten separate educator and school-event actions should be reflected in What’s New',
+      },
+      {
+        topic: 'editable text-free educator and event art',
+        pattern: /\bEvery action remains a text-free cut-out sticker\b[\s\S]{0,180}\bseminar titles, meeting details, school names and appreciation messages crisp and editable\b/i,
+        why: 'teacher and school event wording must remain editable rather than baked into art',
+      },
+    ],
+  },
+  {
     release: '2026.12.21',
     topics: [
       {

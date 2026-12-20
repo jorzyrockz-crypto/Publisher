@@ -31,6 +31,7 @@
  *   npm run pack:arts-actions # MAPEH, performance and visual arts → public/asset-packs/school-arts-actions-v1/
  *   npm run pack:community-actions # school service and safety → public/asset-packs/school-community-actions-v1/
  *   npm run pack:campus-actions # campus routines and student participation → public/asset-packs/school-campus-actions-v1/
+ *   npm run pack:teacher-life-actions # educator, office and event service → public/asset-packs/school-teacher-life-actions-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
@@ -2541,6 +2542,49 @@ const SCHOOL_CAMPUS_ACTIONS = [
   },
 ];
 
+const SCHOOL_TEACHER_LIFE_ACTIONS = [
+  {
+    id: 'teacher-life-action-workshop-presenter', label: 'Teacher Presenting at a Workshop', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'workshop', 'presenter', 'professional-learning', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-lac-collaboration', label: 'Educators Collaborating in a LAC Session', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'lac-session', 'collaboration', 'professional-learning', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-educator-folders', label: 'Teacher Carrying Lesson Folders and Planner', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'lesson-planning', 'folders', 'daily-work', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-school-office-laptop', label: 'School Administrator Working at a Laptop', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'school-office', 'administrator', 'laptop', 'paperwork', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-pta-partnership', label: 'Teacher Partnering with Parents', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'pta', 'parent-partnership', 'family-engagement', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-recognition', label: 'Educator Receiving Recognition and Flowers', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'recognition', 'certificate', 'appreciation', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-school-event-welcome', label: 'Teacher Welcoming Families to a School Event', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'school-event', 'welcome', 'megaphone', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-clinic-temperature', label: 'School Nurse Checking a Student’s Temperature', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'school-health', 'nurse', 'temperature-check', 'student-care', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-ribbon-opening', label: 'School Leaders Opening a Ribbon Archway', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'school-event', 'ribbon-cutting', 'school-leaders', 'opening-ceremony', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-teachers-day-gift', label: 'Teacher Holding a Gift, Flower and Coffee', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'teachers-day', 'gift', 'appreciation', 'sticker'], cutout: true, fuzz: 6,
+  },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2775,6 +2819,15 @@ const PACKS = [
     out: 'public/asset-packs/school-campus-actions-v1',
     zip: null,
     assets: SCHOOL_CAMPUS_ACTIONS,
+  },
+  {
+    packId: 'school-teacher-life-actions-v1',
+    name: 'Teacher Life & School Events Actions',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-teacher-life-actions-v1',
+    zip: null,
+    assets: SCHOOL_TEACHER_LIFE_ACTIONS,
   },
   {
     packId: 'deped-classroom-v1',

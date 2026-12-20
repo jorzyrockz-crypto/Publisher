@@ -1376,12 +1376,65 @@ const GROUPS_2026_12_21: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_21: WhatsNewRelease = {
+  id: '2026.12.21',
+  label: 'December 2026 · School Action Stickers',
   groups: GROUPS_2026_12_21,
   items: GROUPS_2026_12_21.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 22 — teacher life and school events
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_22: WhatsNewGroup[] = [
+  {
+    id: 'teacher-life-and-school-events',
+    title: 'Celebrate the work and people behind every school day',
+    image: './asset-packs/school-teacher-life-actions-v1/full/teacher-life-action-lac-collaboration.webp',
+    imageAlt: 'Three educators collaborating around a laptop and lesson binders',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten Teacher Life & School Events action stickers',
+        detail:
+          'The text-free set spans workshop presenting, LAC collaboration, lesson planning, school-office work, PTA partnership, recognition, event welcome, student care, ribbon openings and Teachers’ Day appreciation.',
+      },
+      {
+        icon: 'brand',
+        title: 'Educator moments for seminars, memos and appreciation',
+        detail:
+          'Layer separate illustrations into INSET, LAC, PTA, faculty, office and school-event designs, from an administrator at a laptop to a teacher receiving flowers.',
+      },
+      {
+        icon: 'type',
+        title: 'Keep all school-specific wording editable',
+        detail:
+          'Every action remains a text-free cut-out sticker, leaving seminar titles, meeting details, school names and appreciation messages crisp and editable above the art.',
+      },
+    ],
+  },
+  {
+    id: 'editable-teacher-event-copy',
+    title: 'Make each staff gathering feel like your school',
+    image: './asset-packs/school-teacher-life-actions-v1/full/teacher-life-action-ribbon-opening.webp',
+    imageAlt: 'Two school leaders holding a blank ribbon archway',
+    items: [
+      {
+        icon: 'type',
+        title: 'Keep LAC and INSET details easy to update',
+        detail:
+          'Add your own facilitator names, school calendar, session topic, venue and PTA details as editable typography instead of flattening them into an illustration.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_22,
+  items: GROUPS_2026_12_22.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_20, RELEASE_2026_12_19];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_21, RELEASE_2026_12_20];
