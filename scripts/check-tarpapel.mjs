@@ -36,6 +36,7 @@ const EXPECTED_SCHOOL_IDS = [
   'tarpapel-sulok-ng-pagbasa',
   'tarpapel-woodland-reading-nook',
   'tarpapel-space-reading-zone',
+  'tarpapel-stem-fair',
 ];
 const REMOVED_CHAMPS_IDS = [
   'champs-tarpapel-3x2',

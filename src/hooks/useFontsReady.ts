@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { clearTextMeasureCache } from '../utils/textLayout';
 
 /**
  * A counter that ticks when the document's fonts settle.
@@ -28,7 +29,11 @@ export function useFontsReady(): number {
 
     let alive = true;
     const bump = () => {
-      if (alive) setTick((count) => count + 1);
+      if (!alive) return;
+      // The tick re-runs `layoutText`, so the widths it reads must come from the faces that just
+      // arrived, not from the fallback widths cached while they were loading.
+      clearTextMeasureCache();
+      setTick((count) => count + 1);
     };
 
     // A rejected `ready` (a font that failed to load) still means "nothing more is coming".

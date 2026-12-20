@@ -72,6 +72,19 @@ export interface TextLayoutResult {
 let measureCtx: CanvasRenderingContext2D | null = null;
 const widthCache = new Map<string, number>();
 
+/**
+ * Drop every cached glyph width.
+ *
+ * `widthCache` is keyed by the font string alone, so a width measured while a webfont was still
+ * loading is stored under that face's name and then served for ever — `useFontsReady` re-runs the
+ * layout when the face arrives, but the stale fallback width came back out of the cache and a title
+ * that fits its box in the real face stayed wrapped in the fallback's wider measure. Clear it when
+ * the document's fonts settle, before the layout is asked to measure again.
+ */
+export function clearTextMeasureCache() {
+  widthCache.clear();
+}
+
 function getMeasureCtx(): CanvasRenderingContext2D | null {
   if (measureCtx) return measureCtx;
   if (typeof document === 'undefined') return null;

@@ -13,6 +13,7 @@ const SB = './asset-packs/storybook-reading-v1/full/';
 const CL = './asset-packs/champs-cultural-v1/full/';
 const XM = './asset-packs/champs-christmas-v1/full/';
 const UW = './asset-packs/champs-underwater-v1/full/';
+const STEM = './asset-packs/school-stem-v1/full/';
 
 const TROPHY = `${SB}sticker-bamboo-trophy-cup.webp`;
 
@@ -857,6 +858,55 @@ const SPACE_READING_ZONE: TarpapelTemplate = {
 };
 
 /* ------------------------------------------------------------------ *
+ * STEM Fair — 3 × 2 A4 landscape (871 × 410 mm)
+ * ------------------------------------------------------------------ */
+
+const STEM_FAIR: TarpapelTemplate = {
+  id: 'tarpapel-stem-fair',
+  name: 'STEM Fair Tarpapel (3×2)',
+  description:
+    'An 871 × 410 mm science, math and robotics fair banner on one page, printed as six A4 landscape sheets and glued: a bright school science-fair hall under daylight, a teal kicker pill, open-sky STEM FAIR lettering, a teal discover ribbon, the STEM innovator rosette and a solar-system mobile in the upper corners, student scientists, chemistry flasks and a robotics rover grounded on the hall floor, and an editable school footer.',
+  category: 'Tarpapel',
+  packId: 'school-stem-v1',
+  thumbnailColor: '#0f766e',
+  thumbnailGradient: 'linear-gradient(135deg, #0f766e 0%, #0891b2 50%, #fbbf24 100%)',
+  tiling: { paper: 'A4', orientation: 'landscape', cols: 3, rows: 2, overlapMm: 10, cropMarks: true },
+  canvas: { widthMm: 871, heightMm: 410 },
+  background: '#f4f8f2',
+  layers: [
+    wash('#fff3d4', '#dcf5f0', 115),
+    ground('fair-hall', `${STEM}stem-bg-fair-exhibit-wide.webp`, 0.96),
+    band('daylight-wash', '#fffaf0', 0, 1, { opacity: 0.34, locked: true }),
+
+    /* Rosette and solar mobile frame the open-sky headline in the upper corners. */
+    art('stem-rosette', `${STEM}stem-badge-stem-innovator.webp`, { x: 0.0380, y: 0.0580, w: 0.0880, h: 0.2507 }, 'sticker'),
+    art('solar-mobile', `${STEM}stem-sticker-solar-system.webp`, { x: 0.8300, y: 0.0450, w: 0.1370, h: 0.2911 }, 'sticker'),
+
+    band('kicker-pill', '#0b5f5a', 0.024, 0.062, { x: 0.300, w: 0.400, radius: 16 }),
+    text('kicker', 'SCIENCE  •  MATH  •  ROBOTICS', { x: 0.320, y: 0.0395, w: 0.360, h: 0.031 }, { fontSizePt: 12, color: '#ecfdf5', spacing: 2.0 }),
+
+    /* Wide handle: the painted line is ~59 % of the banner, and the box still holds one line in a fallback face. */
+    seamGuard('title-guard', { x: 0.1150, y: 0.0850, w: 0.7700, h: 0.3700 }),
+    wordart('title-stem-fair', 'STEM FAIR', { x: 0.1200, y: 0.1200, w: 0.7600, h: 0.3000 }, 'cartoon-bubble-cyan', 308, 'Lilita One'),
+
+    band('discover-band', '#0f766e', 0.530, 0.078, { x: 0.275, w: 0.450, radius: 16 }),
+    text('discover', 'ASK  •  BUILD  •  DISCOVER', { x: 0.290, y: 0.547, w: 0.420, h: 0.044 }, { fontSizePt: 15.5, color: '#ecfdf5', spacing: 1.5 }),
+
+    /* Grounded on the hall floor, clear of the glue strip and the footer. */
+    art('student-scientists', `${STEM}stem-sticker-student-scientists.webp`, { x: 0.0450, y: 0.5220, w: 0.1800, h: 0.3825 }, 'sticker'),
+    art('chemistry-flasks', `${STEM}stem-sticker-chemistry-flasks.webp`, { x: 0.4340, y: 0.6220, w: 0.1320, h: 0.2805 }, 'sticker'),
+    art('robotics-rover', `${STEM}stem-sticker-robotics-rover.webp`, { x: 0.8050, y: 0.5580, w: 0.1600, h: 0.3400 }, 'sticker'),
+
+    ...bannerFooterLine(
+      '#0b4f4a',
+      '#ecfdf5',
+      '[School Name]  •  [Date]  •  [Venue]  •  School Year 2026–2027',
+      { size: 14 }
+    ),
+  ],
+};
+
+/* ------------------------------------------------------------------ *
  * Exported catalogue
  * ------------------------------------------------------------------ */
 
@@ -875,6 +925,7 @@ export const SCHOOL_TARPAPEL_TEMPLATES: TarpapelTemplate[] = [
   SULOK_NG_PAGBASA,
   WOODLAND_READING_NOOK,
   SPACE_READING_ZONE,
+  STEM_FAIR,
 ];
 
 export const TARPAPEL_GRIDS = G;
