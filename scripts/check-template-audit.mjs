@@ -212,6 +212,7 @@ try {
   const valentinesPack = JSON.parse(readFileSync('public/asset-packs/school-valentines-v1/manifest.json', 'utf8'));
   const depedClassroomPack = JSON.parse(readFileSync('public/asset-packs/deped-classroom-v1/manifest.json', 'utf8'));
   const schoolWelcomePack = JSON.parse(readFileSync('public/asset-packs/school-welcome-pta-v1/manifest.json', 'utf8'));
+  const ecoEarthPack = JSON.parse(readFileSync('public/asset-packs/eco-earth-day-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
@@ -221,6 +222,10 @@ try {
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-welcome-pta-v1' && pack.baseUrl === './asset-packs/school-welcome-pta-v1/'),
     'school-welcome-pta-v1 must be registered as a built-in asset pack',
+  );
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'eco-earth-day-v1' && pack.baseUrl === './asset-packs/eco-earth-day-v1/'),
+    'eco-earth-day-v1 must be registered as a built-in asset pack',
   );
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-stem-v1' && pack.baseUrl === './asset-packs/school-stem-v1/'),
@@ -254,6 +259,27 @@ try {
     if (!asset) continue;
     const full = `public/asset-packs/school-welcome-pta-v1/${asset.full}`;
     const thumb = `public/asset-packs/school-welcome-pta-v1/${asset.thumb}`;
+    check(asset.layer === 'backdrop' && existsSync(full) && existsSync(thumb), `${id}: backdrop and thumbnail files exist`);
+    if (existsSync(full) && existsSync(thumb)) {
+      const image = await loadImage(full);
+      const thumbImage = await loadImage(thumb);
+      check((await alphaStats(image)).opaque === 1, `${id}: backdrop stays full-bleed and opaque`);
+      check(Math.max(thumbImage.width, thumbImage.height) === 400, `${id}: thumbnail long edge is 400px`);
+    }
+  }
+  check(ecoEarthPack.packId === 'eco-earth-day-v1' && ecoEarthPack.version === '1.0.0', 'Earth Day Eco pack identity and version are current');
+  check(ecoEarthPack.assets.length === 10, `Earth Day Eco pack has ${ecoEarthPack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(ecoEarthPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ backdrop: 2, frame: 1, sticker: 6, badge: 1 }),
+    'Earth Day Eco pack contains two backdrops, one frame, six stickers and one badge',
+  );
+  check(parseManifest(ecoEarthPack).packId === 'eco-earth-day-v1', 'Earth Day Eco manifest passes runtime parsing');
+  for (const id of ['eco-green-bg-sage-botanical-portrait', 'eco-green-bg-sunny-meadow-wide']) {
+    const asset = ecoEarthPack.assets.find((candidate) => candidate.id === id);
+    check(!!asset, `${id}: required Earth Day backdrop is present`);
+    if (!asset) continue;
+    const full = `public/asset-packs/eco-earth-day-v1/${asset.full}`;
+    const thumb = `public/asset-packs/eco-earth-day-v1/${asset.thumb}`;
     check(asset.layer === 'backdrop' && existsSync(full) && existsSync(thumb), `${id}: backdrop and thumbnail files exist`);
     if (existsSync(full) && existsSync(thumb)) {
       const image = await loadImage(full);
@@ -376,6 +402,14 @@ try {
     }
   }
   const newPackAssets = [
+    { packId: 'eco-earth-day-v1', pack: ecoEarthPack, id: 'eco-green-frame-botanical-border', layer: 'frame', tags: ['eco-earth-day-v1', 'earth-day', 'botanical'] },
+    { packId: 'eco-earth-day-v1', pack: ecoEarthPack, id: 'eco-green-sticker-earth-hands', layer: 'sticker', tags: ['eco-earth-day-v1', 'earth-day', 'globe'] },
+    { packId: 'eco-earth-day-v1', pack: ecoEarthPack, id: 'eco-green-sticker-recycling-bins', layer: 'sticker', tags: ['eco-earth-day-v1', 'earth-day', 'recycling'] },
+    { packId: 'eco-earth-day-v1', pack: ecoEarthPack, id: 'eco-green-sticker-seedling-garden-kit', layer: 'sticker', tags: ['eco-earth-day-v1', 'earth-day', 'seedling'] },
+    { packId: 'eco-earth-day-v1', pack: ecoEarthPack, id: 'eco-green-sticker-zero-waste-tote', layer: 'sticker', tags: ['eco-earth-day-v1', 'earth-day', 'zero-waste'] },
+    { packId: 'eco-earth-day-v1', pack: ecoEarthPack, id: 'eco-green-sticker-renewable-energy', layer: 'sticker', tags: ['eco-earth-day-v1', 'earth-day', 'renewable-energy'] },
+    { packId: 'eco-earth-day-v1', pack: ecoEarthPack, id: 'eco-green-sticker-birdhouse', layer: 'sticker', tags: ['eco-earth-day-v1', 'earth-day', 'birdhouse'] },
+    { packId: 'eco-earth-day-v1', pack: ecoEarthPack, id: 'eco-green-badge-champion-leaf-wreath', layer: 'badge', tags: ['eco-earth-day-v1', 'earth-day', 'eco-champion'] },
     { packId: 'school-welcome-pta-v1', pack: schoolWelcomePack, id: 'welcome-frame-supplies-border', layer: 'frame', tags: ['school-welcome-pta-v1', 'school-supplies', 'notebook'] },
     { packId: 'school-welcome-pta-v1', pack: schoolWelcomePack, id: 'welcome-sticker-backpack', layer: 'sticker', tags: ['school-welcome-pta-v1', 'back-to-school', 'backpack'] },
     { packId: 'school-welcome-pta-v1', pack: schoolWelcomePack, id: 'welcome-sticker-books-apple', layer: 'sticker', tags: ['school-welcome-pta-v1', 'school-books', 'apple'] },

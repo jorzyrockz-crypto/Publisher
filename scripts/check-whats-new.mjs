@@ -202,6 +202,26 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.14',
+    topics: [
+      {
+        topic: 'built-in Earth Day pack and its layer mix',
+        pattern: /\bten-piece Earth Day pack, built in\b[\s\S]{0,180}\btwo backdrops\b[\s\S]{0,130}\bsix earth-care stickers\b[\s\S]{0,120}\bZIP import\b/i,
+        why: 'the new eco-themed set must be immediately available in the built-in pack picker',
+      },
+      {
+        topic: 'earth-care sticker range',
+        pattern: /\bEarth in caring hands\b[\s\S]{0,200}\breusable produce tote\b[\s\S]{0,100}\bbirdhouse garden\b/i,
+        why: 'the six movable sticker concepts cover multiple clean-and-green actions',
+      },
+      {
+        topic: 'editable campaign wording',
+        pattern: /\bText-free art\b[\s\S]{0,140}\bschool names\b[\s\S]{0,100}\bzero-waste pledges remain editable\b/i,
+        why: 'Earth Day artwork should not flatten school-specific campaign typography',
+      },
+    ],
+  },
+  {
     release: '2026.12.13',
     topics: [
       {

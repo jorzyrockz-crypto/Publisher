@@ -130,6 +130,8 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 
 `public/asset-packs/school-welcome-pta-v1/` — **Back-to-School, PTA & Enrollment, v1.0.0, 10 pieces, about 0.83 MB**, built by **`npm run pack:school-welcome-pta`**. The pack includes two backdrops, a transparent school-supplies frame, six school/family stickers, and a blank enrollment seal badge. The classroom, PTA, family-partnership and school-supply artwork is text-free for editable enrollment and meeting details.
 
+`public/asset-packs/eco-earth-day-v1/` — **Earth Day, Clean & Green & Zero-Waste, v1.0.0, 10 pieces, about 1.00 MB**, built by **`npm run pack:eco-earth-day`**. This new built-in pack brings the eco art directly into the picker: two backdrops, a transparent botanical frame, six earth-care stickers, and a blank champion badge. Its text-free artwork is the built-in counterpart to the legacy eco-fiesta ZIP sample, which remains available for download.
+
 `public/asset-packs/school-stem-v1/` — **Science, Math & Robotics, v1.1.0, 20 pieces, about 2.94 MB**, built by
 **`npm run pack:school-stem-additions`**. Ten new pieces merge into the existing pack: one science-classroom backdrop, two transparent blueprint/circuit frames, five science and engineering stickers, and two blank award badges. The pack now has **3 backdrops, 3 frames, 11 stickers and 3 badges**; existing pieces and metadata are preserved.
 

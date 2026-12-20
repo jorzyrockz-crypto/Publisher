@@ -21,6 +21,7 @@
  *
  *   npm run pack:deped-classroom # school posters → public/asset-packs/deped-classroom-v1/
  *   npm run pack:school-welcome-pta # back-to-school, PTA and enrollment → public/asset-packs/school-welcome-pta-v1/
+ *   npm run pack:eco-earth-day # clean & green school kit → public/asset-packs/eco-earth-day-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
@@ -2051,6 +2052,57 @@ const SCHOOL_WELCOME_PTA_ASSETS = [
   },
 ];
 
+const ECO_EARTH_DAY_ASSETS = [
+  {
+    id: 'eco-green-bg-sage-botanical-portrait', label: 'Sage Botanical Earth Day Backdrop', layer: 'backdrop',
+    tags: ['eco-earth-day-v1', 'earth-day', 'botanical', 'eucalyptus', 'monstera', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'eco-green-bg-sunny-meadow-wide', label: 'Sunny Green Hillside Meadow', layer: 'backdrop',
+    tags: ['eco-earth-day-v1', 'earth-day', 'meadow', 'hillside', 'trees', 'landscape', 'backdrop'],
+  },
+  {
+    id: 'eco-green-frame-botanical-border', label: 'Vines, Ferns & Wildflowers Page Border', layer: 'frame',
+    tags: ['eco-earth-day-v1', 'earth-day', 'botanical', 'vines', 'ferns', 'wildflowers', 'border', 'frame'],
+    fit: 'page', cutout: true, fuzz: 6, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'eco-green-sticker-earth-hands', label: 'Earth in Caring Hands', layer: 'sticker',
+    tags: ['eco-earth-day-v1', 'earth-day', 'globe', 'hands', 'sprout', 'leaves', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'eco-green-sticker-recycling-bins', label: 'Three-Color Recycling Bins', layer: 'sticker',
+    tags: ['eco-earth-day-v1', 'earth-day', 'recycling', 'bins', 'reuse', 'clean-and-green', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'eco-green-sticker-seedling-garden-kit', label: 'Seedling, Trowel & Watering Can', layer: 'sticker',
+    tags: ['eco-earth-day-v1', 'earth-day', 'seedling', 'gardening', 'trowel', 'watering-can', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'eco-green-sticker-zero-waste-tote', label: 'Reusable Produce Tote & Bamboo Utensils', layer: 'sticker',
+    tags: ['eco-earth-day-v1', 'earth-day', 'zero-waste', 'reusable', 'produce', 'tumbler', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'eco-green-sticker-renewable-energy', label: 'Wind Turbine & Solar Power', layer: 'sticker',
+    tags: ['eco-earth-day-v1', 'earth-day', 'renewable-energy', 'wind', 'solar', 'sun', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'eco-green-sticker-birdhouse', label: 'Garden Birdhouse & Wildflowers', layer: 'sticker',
+    tags: ['eco-earth-day-v1', 'earth-day', 'birdhouse', 'wildflowers', 'butterfly', 'habitat', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'eco-green-badge-champion-leaf-wreath', label: 'Blank Eco-Champion Leaf Wreath', layer: 'badge',
+    tags: ['eco-earth-day-v1', 'earth-day', 'eco-champion', 'leaf-wreath', 'seedling', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2195,6 +2247,15 @@ const PACKS = [
     out: 'public/asset-packs/school-welcome-pta-v1',
     zip: null,
     assets: SCHOOL_WELCOME_PTA_ASSETS,
+  },
+  {
+    packId: 'eco-earth-day-v1',
+    name: 'Earth Day, Clean & Green & Zero-Waste',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/eco-earth-day-v1',
+    zip: null,
+    assets: ECO_EARTH_DAY_ASSETS,
   },
   {
     packId: 'deped-classroom-v1',

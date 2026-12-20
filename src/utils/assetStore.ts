@@ -87,6 +87,7 @@ const BLOBS = 'blobs';
 export const BUILTIN_PACKS: { packId: string; baseUrl: string }[] = [
   { packId: 'deped-classroom-v1', baseUrl: './asset-packs/deped-classroom-v1/' },
   { packId: 'school-welcome-pta-v1', baseUrl: './asset-packs/school-welcome-pta-v1/' },
+  { packId: 'eco-earth-day-v1', baseUrl: './asset-packs/eco-earth-day-v1/' },
   { packId: 'storybook-reading-v1', baseUrl: './asset-packs/storybook-reading-v1/' },
   { packId: 'reading-corner-v2', baseUrl: './asset-packs/reading-corner-v2/' },
   { packId: 'school-reading-literacy-v1', baseUrl: './asset-packs/school-reading-literacy-v1/' },
@@ -111,10 +112,10 @@ export const BUILTIN_PACKS: { packId: string; baseUrl: string }[] = [
 export const BUILTIN_PACK_BASE = './asset-packs/storybook-reading-v1/';
 
 /**
- * The kit we hand out as a `.zip`, built by `npm run pack:eco`. Its ten pieces are *also* in the Story
- * Kit, so nobody has to install it to use them — it exists to be a file: the sample you open to see
- * what a pack is, and the thing the import route is tested against. The panel offers it as a download
- * link, not as an install button, precisely because installing what is already on the shelf is busywork.
+ * The legacy kit we hand out as a `.zip`, built by `npm run pack:eco`. Its twenty-six pieces are also
+ * in the Story Kit; it remains a downloadable sample pack, not an install button. Earth Day and
+ * zero-waste campaign art now ships separately as a built-in pack, so school users need not import
+ * the legacy archive just to find clean-and-green artwork.
  */
 export const FEATURED_PACK_ZIP = './asset-packs/eco-fiesta-v1.zip';
 export const FEATURED_PACK_ID = 'eco-fiesta-v1';

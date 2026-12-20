@@ -960,12 +960,59 @@ const GROUPS_2026_12_13: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_13: WhatsNewRelease = {
+  id: '2026.12.13',
+  label: 'December 2026 · Back-to-School & PTA',
   groups: GROUPS_2026_12_13,
   items: GROUPS_2026_12_13.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 14 — Earth Day, Clean & Green & Zero-Waste
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_14: WhatsNewGroup[] = [
+  {
+    id: 'earth-day-green-pack',
+    title: 'Earth Day art, ready in the kit picker',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in green and amber representing a new Earth Day asset pack',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A ten-piece Earth Day pack, built in',
+        detail:
+          'Earth Day, Clean & Green & Zero-Waste adds two backdrops, a botanical page frame, six earth-care stickers and a blank champion badge. The new pack is available directly in the picker instead of requiring a ZIP import.',
+      },
+      {
+        icon: 'brand',
+        title: 'Six small ways to picture greener habits',
+        detail:
+          'Use Earth in caring hands, recycling bins, a seedling kit, a reusable produce tote, renewable energy and a birdhouse garden as separate stickers for campaign pages.',
+      },
+    ],
+  },
+  {
+    id: 'editable-earth-day-campaigns',
+    title: 'Keep campaign wording yours',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel and pastel shapes representing a clean green page with editable school campaign wording',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free art leaves Earth Day details editable',
+        detail:
+          'The backdrops, botanical border, stickers and badge have no embedded wording, so school names, clean-up dates and zero-waste pledges remain editable.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_14,
+  items: GROUPS_2026_12_14.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_12, RELEASE_2026_12_11];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_13, RELEASE_2026_12_12];
