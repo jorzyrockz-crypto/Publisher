@@ -20,6 +20,7 @@
  * Requires ImageMagick (`convert`) on PATH.
  *
  *   npm run pack:deped-classroom # school posters → public/asset-packs/deped-classroom-v1/
+ *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
  *   npm run pack:valentines-additions # romantic badges → public/asset-packs/school-valentines-v1/
  *   npm run pack:storybook      # built-in kit → public/asset-packs/storybook-reading-v1/
@@ -1997,6 +1998,58 @@ const DEPED_CLASSROOM_ASSETS = [
   { id: 'badge-merit-seal', label: 'Navy & Gold Merit Seal', layer: 'badge', tags: ['merit', 'award', 'laurel', 'badge', 'classroom', 'blank'], cutout: true, fuzz: 4 },
 ];
 
+const SCHOOL_STEM_ADDITIONS = [
+  {
+    id: 'stem-bg-discovery-classroom-portrait', label: 'School Science Discovery Classroom', layer: 'backdrop',
+    tags: ['school-stem-v1', 'stem', 'science', 'laboratory', 'classroom', 'school', 'backdrop', 'portrait'],
+  },
+  {
+    id: 'stem-frame-blueprint-portrait', label: 'Blueprint Atom & Circuit Page Border', layer: 'frame',
+    tags: ['school-stem-v1', 'stem', 'science', 'math', 'robotics', 'blueprint', 'atom', 'circuit', 'border', 'frame'],
+    fit: 'page', cutout: true, fuzz: 6, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'stem-frame-circuit-header', label: 'Copper Circuit & Atom Header', layer: 'frame',
+    tags: ['school-stem-v1', 'stem', 'science', 'robotics', 'circuit', 'atom', 'header', 'frame'],
+    slot: 'top', cutout: true, fuzz: 6, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'stem-sticker-engineering-bridge', label: 'Student Bridge-Building Challenge', layer: 'sticker',
+    tags: ['school-stem-v1', 'stem', 'engineering', 'bridge', 'students', 'science-fair', 'school'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'stem-sticker-weather-station', label: 'Schoolyard Weather Station', layer: 'sticker',
+    tags: ['school-stem-v1', 'stem', 'science', 'weather', 'anemometer', 'rain-gauge', 'solar', 'school'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'stem-sticker-water-filter', label: 'Water Filtration Experiment', layer: 'sticker',
+    tags: ['school-stem-v1', 'stem', 'science', 'water', 'filtration', 'experiment', 'school'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'stem-sticker-pulley-lab', label: 'Lever & Pulley Physics Model', layer: 'sticker',
+    tags: ['school-stem-v1', 'stem', 'science', 'physics', 'lever', 'pulley', 'simple-machines'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'stem-sticker-codebot', label: 'Classroom Coding Robot', layer: 'sticker',
+    tags: ['school-stem-v1', 'stem', 'robotics', 'coding', 'robot', 'engineering', 'school'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'stem-badge-science-explorer', label: 'Science Explorer Award Medallion', layer: 'badge',
+    tags: ['school-stem-v1', 'stem', 'science', 'explorer', 'award', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'stem-badge-math-innovator', label: 'Math Innovator Rosette', layer: 'badge',
+    tags: ['school-stem-v1', 'stem', 'math', 'geometry', 'innovator', 'award', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
 const READING_CORNER_ADDITIONS = [
   {
     id: 'rc-frame-wooden-nook-portrait', label: 'Storybooks & Pothos Reading Border', layer: 'frame',
@@ -2037,6 +2090,16 @@ const PACKS = [
     out: 'public/asset-packs/deped-classroom-v1',
     zip: null,
     assets: DEPED_CLASSROOM_ASSETS,
+  },
+  {
+    packId: 'school-stem-v1',
+    name: 'Science, Math & Robotics',
+    version: '1.1.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-stem-v1',
+    zip: null,
+    mergeManifest: true,
+    assets: SCHOOL_STEM_ADDITIONS,
   },
   {
     packId: 'reading-corner-v2',

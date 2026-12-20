@@ -211,9 +211,14 @@ try {
   const culturalPack = JSON.parse(readFileSync('public/asset-packs/champs-cultural-v1/manifest.json', 'utf8'));
   const valentinesPack = JSON.parse(readFileSync('public/asset-packs/school-valentines-v1/manifest.json', 'utf8'));
   const depedClassroomPack = JSON.parse(readFileSync('public/asset-packs/deped-classroom-v1/manifest.json', 'utf8'));
+  const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'deped-classroom-v1' && pack.baseUrl === './asset-packs/deped-classroom-v1/'),
     'deped-classroom-v1 must be registered as a built-in asset pack',
+  );
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'school-stem-v1' && pack.baseUrl === './asset-packs/school-stem-v1/'),
+    'school-stem-v1 must remain registered as a built-in asset pack',
   );
   const parsedDepedClassroomPack = parseManifest(depedClassroomPack);
   check(parsedDepedClassroomPack.packId === 'deped-classroom-v1', 'DepEd Classroom manifest passes runtime parsing');
@@ -226,6 +231,29 @@ try {
     JSON.stringify(depedClassroomPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ backdrop: 1, frame: 1, sticker: 7, badge: 1 }),
     'DepEd Classroom pack contains one backdrop, one frame, seven stickers and one badge',
   );
+  check(schoolStemPack.packId === 'school-stem-v1' && schoolStemPack.version === '1.1.0', 'School STEM pack identity and version are current');
+  check(schoolStemPack.assets.length === 20, `School STEM pack has ${schoolStemPack.assets.length} assets, expected 20`);
+  check(
+    JSON.stringify(schoolStemPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ backdrop: 3, frame: 3, sticker: 11, badge: 3 }),
+    'School STEM pack contains three backdrops, three frames, eleven stickers and three badges',
+  );
+  const parsedSchoolStemPack = parseManifest(schoolStemPack);
+  check(parsedSchoolStemPack.packId === 'school-stem-v1', 'School STEM manifest passes runtime parsing');
+  const stemBackdrop = schoolStemPack.assets.find((asset) => asset.id === 'stem-bg-discovery-classroom-portrait');
+  check(!!stemBackdrop, 'School STEM discovery-classroom backdrop is present');
+  if (stemBackdrop) {
+    const full = `public/asset-packs/school-stem-v1/${stemBackdrop.full}`;
+    const thumb = `public/asset-packs/school-stem-v1/${stemBackdrop.thumb}`;
+    check(stemBackdrop.layer === 'backdrop', 'School STEM discovery-classroom art uses the backdrop layer');
+    check(existsSync(full) && existsSync(thumb), 'School STEM discovery-classroom full image and thumbnail exist');
+    if (existsSync(full) && existsSync(thumb)) {
+      const image = await loadImage(full);
+      const thumbImage = await loadImage(thumb);
+      const alpha = await alphaStats(image);
+      check(alpha.opaque === 1, 'School STEM discovery-classroom backdrop remains opaque and full bleed');
+      check(Math.max(thumbImage.width, thumbImage.height) === 400, 'School STEM discovery-classroom thumbnail long edge is 400px');
+    }
+  }
   const parsedReadingCornerPack = parseManifest(readingCornerPack);
   check(parsedReadingCornerPack.packId === 'reading-corner-v2', 'Reading Corner v2 manifest passes runtime parsing');
   check(readingCornerPack.packId === 'reading-corner-v2', 'Reading Corner v2 manifest has the expected pack id');
@@ -249,7 +277,7 @@ try {
   ];
   const readingCornerById = new Map(readingCornerPack.assets.map((asset) => [asset.id, asset]));
   const readingCornerSharedTags = ['reading-corner', 'champs-reading', 'literacy', 'nrp'];
-  const alphaStats = async (image) => {
+  async function alphaStats(image) {
     const canvas = createCanvas(image.width, image.height);
     const context = canvas.getContext('2d');
     context.drawImage(image, 0, 0);
@@ -262,7 +290,7 @@ try {
     }
     const total = image.width * image.height;
     return { transparent: transparent / total, opaque: opaque / total, corners: [[0, 0], [image.width - 1, 0], [0, image.height - 1], [image.width - 1, image.height - 1]].map(([x, y]) => pixels[(y * image.width + x) * 4 + 3]) };
-  };
+  }
   for (const expected of readingCornerAssets) {
     const asset = readingCornerById.get(expected.id);
     check(!!asset, `${expected.id}: missing from the Reading Corner v2 manifest`);
@@ -295,6 +323,15 @@ try {
     }
   }
   const newPackAssets = [
+    { packId: 'school-stem-v1', pack: schoolStemPack, id: 'stem-frame-blueprint-portrait', layer: 'frame', tags: ['school-stem-v1', 'stem', 'blueprint'] },
+    { packId: 'school-stem-v1', pack: schoolStemPack, id: 'stem-frame-circuit-header', layer: 'frame', tags: ['school-stem-v1', 'stem', 'circuit'] },
+    { packId: 'school-stem-v1', pack: schoolStemPack, id: 'stem-sticker-engineering-bridge', layer: 'sticker', tags: ['school-stem-v1', 'stem', 'engineering'] },
+    { packId: 'school-stem-v1', pack: schoolStemPack, id: 'stem-sticker-weather-station', layer: 'sticker', tags: ['school-stem-v1', 'stem', 'weather'] },
+    { packId: 'school-stem-v1', pack: schoolStemPack, id: 'stem-sticker-water-filter', layer: 'sticker', tags: ['school-stem-v1', 'stem', 'water'] },
+    { packId: 'school-stem-v1', pack: schoolStemPack, id: 'stem-sticker-pulley-lab', layer: 'sticker', tags: ['school-stem-v1', 'stem', 'physics'] },
+    { packId: 'school-stem-v1', pack: schoolStemPack, id: 'stem-sticker-codebot', layer: 'sticker', tags: ['school-stem-v1', 'stem', 'robotics'] },
+    { packId: 'school-stem-v1', pack: schoolStemPack, id: 'stem-badge-science-explorer', layer: 'badge', tags: ['school-stem-v1', 'stem', 'science'] },
+    { packId: 'school-stem-v1', pack: schoolStemPack, id: 'stem-badge-math-innovator', layer: 'badge', tags: ['school-stem-v1', 'stem', 'math'] },
     { packId: 'champs-cultural-v1', pack: culturalPack, id: 'badge-hablon-sampaguita-medallion', layer: 'badge', tags: ['cultural', 'hablon', 'sampaguita'] },
     { packId: 'champs-cultural-v1', pack: culturalPack, id: 'badge-heritage-ribbon-rosette', layer: 'badge', tags: ['cultural', 'heritage', 'rosette'] },
     { packId: 'champs-cultural-v1', pack: culturalPack, id: 'sticker-parol-capiz-miniature', layer: 'sticker', tags: ['cultural', 'parol', 'capiz'] },

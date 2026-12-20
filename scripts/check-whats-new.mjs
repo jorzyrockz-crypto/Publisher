@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.11',
+    topics: [
+      {
+        topic: 'ten assets expand Science, Math & Robotics',
+        pattern: /\bTen new pieces\b[\s\S]{0,160}\bdiscovery-classroom backdrop\b[\s\S]{0,150}\bfive science-and-engineering stickers\b/i,
+        why: 'the next batch expands the existing built-in STEM kit to twenty pieces with clear layer types',
+      },
+      {
+        topic: 'blank editable badges and frames',
+        pattern: /\btext-free\b[\s\S]{0,140}\bopen centers\b[\s\S]{0,100}\bAdd them separately\b/i,
+        why: 'the STEM art must leave editable award wording and titles open',
+      },
+    ],
+  },
+  {
     release: '2026.12.10',
     topics: [
       {

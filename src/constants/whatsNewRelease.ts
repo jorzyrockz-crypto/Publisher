@@ -819,12 +819,59 @@ const GROUPS_2026_12_10: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_10: WhatsNewRelease = {
+  id: '2026.12.10',
+  label: 'December 2026 · Pack Frames & Badges',
   groups: GROUPS_2026_12_10,
   items: GROUPS_2026_12_10.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 11 — science, math and robotics kit expansion
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_11: WhatsNewGroup[] = [
+  {
+    id: 'school-stem-kit',
+    title: 'More room to explore STEM',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in indigo and emerald representing new STEM classroom kit artwork',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten new pieces expand the STEM kit to twenty',
+        detail:
+          'The Science, Math & Robotics pack adds a discovery-classroom backdrop, two blueprint and circuit frames, five science-and-engineering stickers, and two blank award badges. Existing pack art and metadata stay in place.',
+      },
+      {
+        icon: 'brand',
+        title: 'New experiments for engineering and physics',
+        detail:
+          'Students can illustrate a bridge-building challenge, a schoolyard weather station, a water-filter experiment, a lever-and-pulley model or a cheerful coding robot with separate movable stickers.',
+      },
+    ],
+  },
+  {
+    id: 'stem-award-badges',
+    title: 'Space for student names and awards',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel beside pastel clay shapes, representing blank STEM award badges ready for school wording',
+    items: [
+      {
+        icon: 'type',
+        title: 'Blank centers keep award wording editable',
+        detail:
+          'The new award medallions and page frames are text-free, with open centers for learner names, levels and school-specific wording. Add them separately from the Story Kit panel.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_11,
+  items: GROUPS_2026_12_11.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_9, RELEASE_2026_12_8];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_10, RELEASE_2026_12_9];
