@@ -1,7 +1,7 @@
 {
   "packId": "champs-cultural-v1",
   "name": "Local Cultural Motifs",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "assets": [
     {
       "id": "bg-cultural-nook",
@@ -441,6 +441,63 @@
       "full": "full/frame-cultural-cards.webp",
       "width": 1024,
       "height": 394
+    },
+    {
+      "id": "sticker-parol-capiz-miniature",
+      "label": "Capiz & Crimson Parol Lantern",
+      "layer": "sticker",
+      "tags": [
+        "cultural",
+        "parol",
+        "capiz",
+        "lantern",
+        "filipino",
+        "christmas",
+        "heritage"
+      ],
+      "thumb": "thumbs/sticker-parol-capiz-miniature.webp",
+      "full": "full/sticker-parol-capiz-miniature.webp",
+      "width": 580,
+      "height": 718
+    },
+    {
+      "id": "badge-hablon-sampaguita-medallion",
+      "label": "Hablon & Sampaguita Heritage Medallion",
+      "layer": "badge",
+      "tags": [
+        "cultural",
+        "hablon",
+        "woven",
+        "sampaguita",
+        "heritage",
+        "medallion",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/badge-hablon-sampaguita-medallion.webp",
+      "full": "full/badge-hablon-sampaguita-medallion.webp",
+      "width": 724,
+      "height": 737
+    },
+    {
+      "id": "badge-heritage-ribbon-rosette",
+      "label": "Philippine Heritage Ribbon Rosette",
+      "layer": "badge",
+      "tags": [
+        "cultural",
+        "heritage",
+        "ribbon",
+        "rosette",
+        "red",
+        "blue",
+        "gold",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/badge-heritage-ribbon-rosette.webp",
+      "full": "full/badge-heritage-ribbon-rosette.webp",
+      "width": 1024,
+      "height": 513
     }
   ]
 }

@@ -1,0 +1,184 @@
+{
+  "packId": "school-welcome-pta-v1",
+  "name": "Back-to-School, PTA & Enrollment",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "welcome-bg-classroom-portrait",
+      "label": "Sunlit Classroom Welcome",
+      "layer": "backdrop",
+      "tags": [
+        "school-welcome-pta-v1",
+        "back-to-school",
+        "classroom",
+        "welcome",
+        "enrollment",
+        "portrait",
+        "backdrop"
+      ],
+      "thumb": "thumbs/welcome-bg-classroom-portrait.webp",
+      "full": "full/welcome-bg-classroom-portrait.webp",
+      "width": 896,
+      "height": 1200
+    },
+    {
+      "id": "welcome-bg-pta-banner-landscape",
+      "label": "Chalkboard & Wood-Rail PTA Banner",
+      "layer": "backdrop",
+      "tags": [
+        "school-welcome-pta-v1",
+        "pta",
+        "family-engagement",
+        "meeting",
+        "chalkboard",
+        "landscape",
+        "backdrop"
+      ],
+      "thumb": "thumbs/welcome-bg-pta-banner-landscape.webp",
+      "full": "full/welcome-bg-pta-banner-landscape.webp",
+      "width": 1376,
+      "height": 768
+    },
+    {
+      "id": "welcome-frame-supplies-border",
+      "label": "Crayons, Rulers & Notebook Border",
+      "layer": "frame",
+      "tags": [
+        "school-welcome-pta-v1",
+        "back-to-school",
+        "school-supplies",
+        "crayons",
+        "notebook",
+        "border",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/welcome-frame-supplies-border.webp",
+      "full": "full/welcome-frame-supplies-border.webp",
+      "width": 767,
+      "height": 1024
+    },
+    {
+      "id": "welcome-sticker-backpack",
+      "label": "Packed Canvas School Backpack",
+      "layer": "sticker",
+      "tags": [
+        "school-welcome-pta-v1",
+        "back-to-school",
+        "backpack",
+        "notebooks",
+        "water-bottle",
+        "sticker"
+      ],
+      "thumb": "thumbs/welcome-sticker-backpack.webp",
+      "full": "full/welcome-sticker-backpack.webp",
+      "width": 499,
+      "height": 638
+    },
+    {
+      "id": "welcome-sticker-books-apple",
+      "label": "Text-Free Textbooks, Apple & Bell",
+      "layer": "sticker",
+      "tags": [
+        "school-welcome-pta-v1",
+        "school-books",
+        "apple",
+        "bell",
+        "ruler",
+        "supplies",
+        "sticker"
+      ],
+      "thumb": "thumbs/welcome-sticker-books-apple.webp",
+      "full": "full/welcome-sticker-books-apple.webp",
+      "width": 630,
+      "height": 617
+    },
+    {
+      "id": "welcome-sticker-study-notebook",
+      "label": "Open Study Notebook & Supplies",
+      "layer": "sticker",
+      "tags": [
+        "school-welcome-pta-v1",
+        "notebook",
+        "pencil",
+        "scissors",
+        "study",
+        "school-supplies",
+        "sticker"
+      ],
+      "thumb": "thumbs/welcome-sticker-study-notebook.webp",
+      "full": "full/welcome-sticker-study-notebook.webp",
+      "width": 1024,
+      "height": 595
+    },
+    {
+      "id": "welcome-sticker-school-bus",
+      "label": "Friendly Yellow School Bus",
+      "layer": "sticker",
+      "tags": [
+        "school-welcome-pta-v1",
+        "school-bus",
+        "transportation",
+        "back-to-school",
+        "sticker"
+      ],
+      "thumb": "thumbs/welcome-sticker-school-bus.webp",
+      "full": "full/welcome-sticker-school-bus.webp",
+      "width": 1024,
+      "height": 582
+    },
+    {
+      "id": "welcome-sticker-schoolhouse-arch",
+      "label": "Welcoming Schoolhouse & Pennants",
+      "layer": "sticker",
+      "tags": [
+        "school-welcome-pta-v1",
+        "schoolhouse",
+        "welcome",
+        "potted-plants",
+        "bunting",
+        "sticker"
+      ],
+      "thumb": "thumbs/welcome-sticker-schoolhouse-arch.webp",
+      "full": "full/welcome-sticker-schoolhouse-arch.webp",
+      "width": 686,
+      "height": 654
+    },
+    {
+      "id": "welcome-sticker-family-partnership",
+      "label": "Family & Teacher Partnership",
+      "layer": "sticker",
+      "tags": [
+        "school-welcome-pta-v1",
+        "pta",
+        "family",
+        "teacher",
+        "partnership",
+        "open-book",
+        "sticker"
+      ],
+      "thumb": "thumbs/welcome-sticker-family-partnership.webp",
+      "full": "full/welcome-sticker-family-partnership.webp",
+      "width": 613,
+      "height": 626
+    },
+    {
+      "id": "welcome-badge-enrollment-seal",
+      "label": "Blank Enrollment Ribbon Seal",
+      "layer": "badge",
+      "tags": [
+        "school-welcome-pta-v1",
+        "enrollment",
+        "laurel",
+        "ribbon",
+        "school",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/welcome-badge-enrollment-seal.webp",
+      "full": "full/welcome-badge-enrollment-seal.webp",
+      "width": 520,
+      "height": 661
+    }
+  ]
+}

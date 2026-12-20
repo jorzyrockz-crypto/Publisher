@@ -1,8 +1,8 @@
 # Asset packs
 
 A pack is a kit of pieces drawn to be used together — a backdrop, the frames that sit on it, the
-stickers that go over both — plus one `manifest.json` that lists them. Two exist: the **Story Kit**
-that ships inside the app, and whatever the user imports.
+stickers that go over both — plus one `manifest.json` that lists them. The app ships a broad **Story Kit**
+and dedicated school and theme packs; readers can also import their own.
 
 The Story Kit holds both of the registers we drew — storybook reading corners and the eco / fiesta
 campaign pieces — because a teacher choosing a frame should not have to know which drawing session it
@@ -125,6 +125,47 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 
 ## The shipped kit
 
+`public/asset-packs/deped-classroom-v1/` — **DepEd Classroom Corners & Charts, v1.0.0, 10 pieces**, built by
+**`npm run pack:deped-classroom`** from generated source art in `.pack-src-deped-classroom/` (gitignored). The pack contains a cream classroom-board backdrop, a transparent nameplate frame, seven classroom stickers, and a navy-and-gold merit badge. Its artwork is used by the birthday chart, student nameplates, classroom-rules poster, and four DepEd classroom-corner posters.
+
+`public/asset-packs/school-welcome-pta-v1/` — **Back-to-School, PTA & Enrollment, v1.0.0, 10 pieces, about 0.83 MB**, built by **`npm run pack:school-welcome-pta`**. The pack includes two backdrops, a transparent school-supplies frame, six school/family stickers, and a blank enrollment seal badge. The classroom, PTA, family-partnership and school-supply artwork is text-free for editable enrollment and meeting details.
+
+`public/asset-packs/eco-earth-day-v1/` — **Earth Day, Clean & Green & Zero-Waste, v1.0.0, 10 pieces, about 1.00 MB**, built by **`npm run pack:eco-earth-day`**. This new built-in pack brings the eco art directly into the picker: two backdrops, a transparent botanical frame, six earth-care stickers, and a blank champion badge. Its text-free artwork is the built-in counterpart to the legacy eco-fiesta ZIP sample, which remains available for download.
+
+`public/asset-packs/school-filipino-heritage-v1/` — **Buwan ng Wika, Independence Day & Heritage, v1.0.0, 10 pieces, about 1.39 MB**, built by **`npm run pack:filipino-heritage`**. This dedicated civic/heritage pack is distinct from `champs-cultural-v1`: it contains two civic backdrops, a transparent landscape certificate frame, six Filipino heritage stickers, and a blank medallion badge. All wording stays editable.
+
+`public/asset-packs/school-nutrition-v1/` — **Nutrition Month & Healthy Habits, v1.0.0, 10 pieces, about 1.69 MB**, built by **`npm run pack:nutrition-month`**. The built-in kit contains two school-garden and healthy-meal backdrops, a transparent leafy frame, six Filipino food and healthy-habit stickers, and a blank champion medallion. Text-free artwork keeps school-specific themes, schedules and award details editable.
+
+`public/asset-packs/school-early-grades-v1/` — **Kindergarten, Early Grades & Moving Up, v1.0.0, 10 pieces, about 0.62 MB**, built by **`npm run pack:early-grades`**. The pack includes two sunny storybook backdrops, a scalloped toy-block frame, six playful learning and celebration stickers, and a blank kindergarten rosette badge. Its text-free designs leave ceremony headings, school names and moving-up details editable.
+
+`public/asset-packs/school-clubs-digital-v1/` — **School Clubs, Journalism, Tech & Digital Citizenship, v1.0.0, 10 pieces, about 0.66 MB**, built by **`npm run pack:school-clubs-digital`**. The kit includes two modern editorial backdrops, a transparent telemetry-accented frame, six campus-press, broadcasting, robotics, ICT and esports stickers, and a blank hexagonal club crest. Abstract screens and blank pages keep editable club titles and event copy clear.
+
+`public/asset-packs/classroom-human-actions-v1/` — **Student & Teacher Classroom Actions, v1.0.0, 10 stickers, about 0.96 MB**, built by **`npm run pack:classroom-human-actions`**. This text-free character set adds reusable classroom moments for reading together, presenting, mentoring, science, project collaboration, painting, graduation, participation, inclusive friendship and teacher encouragement.
+
+`public/asset-packs/school-sports-actions-v1/` — **School Sports & Intramurals Actions, v1.0.0, 10 stickers, about 0.96 MB**, built by **`npm run pack:sports-actions`**. Dynamic text-free artwork spans relay, volleyball, basketball, soccer, badminton, sepak takraw, table tennis, safe arnis practice, hurdles and swimming.
+
+`public/asset-packs/school-arts-actions-v1/` — **School Arts & MAPEH Actions, v1.0.0, 10 stickers, about 1.10 MB**, built by **`npm run pack:arts-actions`**. The die-cut illustrations cover painting, sculpture, guitar, hand drum, choir, theater, folk dance, photography, paper crafts and contemporary dance.
+
+`public/asset-packs/school-community-actions-v1/` — **School Community & Service Actions, v1.0.0, 10 stickers, about 1.10 MB**, built by **`npm run pack:community-actions`**. Text-free community art covers Gulayan planting, Brigada Eskwela painting and clean-up, recycling, DRRM preparedness, school-supply sharing, peer first aid, water service and inclusive access.
+
+`public/asset-packs/school-campus-actions-v1/` — **School Campus Actions, v1.0.0, 10 stickers, about 1.23 MB**, built by **`npm run pack:campus-actions`**. Text-free student cut-outs show school-gate welcome, flag ceremony, campus tours, library checkout, assembly setup, student forums, office and canteen service, bulletin-board help and school arrival.
+
+`public/asset-packs/school-teacher-life-actions-v1/` — **Teacher Life & School Events Actions, v1.0.0, 10 stickers, about 0.82 MB**, built by **`npm run pack:teacher-life-actions`**. Text-free educator art covers workshop and LAC sessions, planning, office work, PTA partnership, recognition, family welcome, clinic care, ribbon openings and Teachers’ Day appreciation.
+
+`public/asset-packs/school-elementary-boys-v1/` — **Elementary Pupils — Boys, v1.0.0, 10 stickers, about 0.51 MB**, built by **`npm run pack:elementary-boys`**. Text-free boy character cut-outs cover greeting, reading, star-sticker celebration, jumping, writing, nature exploration, class participation, basketball, library books and Barong-inspired culture.
+
+`public/asset-packs/school-elementary-girls-v1/` — **Elementary Pupils — Girls, v1.0.0, 10 stickers, about 0.52 MB**, built by **`npm run pack:elementary-girls`**. Text-free girl character cut-outs cover greeting, reading, achievement, painting, hijab and notebooks, jump rope, globe exploration, plant care, speaking and Filipiniana culture.
+
+`public/asset-packs/school-teacher-characters-v1/` — **Teacher Characters — Male & Female, v1.0.0, 10 stickers, about 0.42 MB**, built by **`npm run pack:teacher-characters`**. Text-free educator cut-outs feature five male and five female teacher poses for classroom welcome, books, faculty work, PE, awards, an idea bubble and ceremonies.
+
+`public/asset-packs/school-community-characters-v1/` — **Parents & Community Characters, v1.0.0, 10 stickers, about 0.48 MB**, built by **`npm run pack:community-characters`**. Text-free cut-outs cover parents, grandparents, school volunteers, a local farmer, a health worker, a safety officer and a four-person community partnership group.
+
+`public/asset-packs/school-stem-v1/` — **Science, Math & Robotics, v1.1.0, 20 pieces, about 2.94 MB**, built by
+**`npm run pack:school-stem-additions`**. Ten new pieces merge into the existing pack: one science-classroom backdrop, two transparent blueprint/circuit frames, five science and engineering stickers, and two blank award badges. The pack now has **3 backdrops, 3 frames, 11 stickers and 3 badges**; existing pieces and metadata are preserved.
+
+`public/asset-packs/drrm-clinic-v1/` — **DRRM & School Health, v1.1.0, 20 pieces, about 2.70 MB**, built by
+**`npm run pack:drrm-clinic-additions`**. Ten new pieces add a wellness-and-response backdrop, two transparent clinic/safety frames, five health and preparedness stickers, and two blank award badges. The expanded pack now has **3 backdrops, 3 frames, 11 stickers and 3 badges**; existing emergency-drill and clinic pieces remain intact.
+
 `public/asset-packs/storybook-reading-v1/` — **Story Kit, v1.8.0, 71 pieces, 13.94 MB**, built by
 **`npm run pack:storybook`** from art in `.pack-src/` and `.pack-src-eco/` (generated, gitignored):
 
@@ -233,9 +274,13 @@ generate" line. The script prints anything missing rather than writing a manifes
 rewrites the whole manifest from what is already on disk — worth knowing, because a scanned piece
 takes a few seconds and a full rebuild of every cutout is closer to half a minute.
 
+### Reading Corner frames and Valentine badges
+
+The existing `reading-corner-v2` kit now has two transparent frames — a portrait storybook-and-pothos border and a moonlit banner frame — plus an open storybook sticker on a knitted cushion (**15 pieces total, v1.1.0**). The existing `school-valentines-v1` kit now includes a heart-shaped wax seal and a blush satin rosette (**52 pieces total, v1.1.0**). Both are merged into their existing manifests by `npm run pack:reading-corner` and `npm run pack:valentines-additions`, so existing pack pieces and metadata stay intact.
+
 ### The second built-in kit: Underwater Reading Reef
 
-`public/asset-packs/champs-underwater-v1/` — **Underwater Reading Reef, v1.4.0, 25 pieces, 4.95 MB**,
+`public/asset-packs/champs-underwater-v1/` — **Underwater Reading Reef, v1.5.0, 27 pieces, about 5.25 MB**,
 built by **`npm run pack:underwater`** from the `CHAMPS_UNDERWATER_ASSETS` table:
 
 | piece | layer | slot | size |
@@ -265,11 +310,13 @@ built by **`npm run pack:underwater`** from the `CHAMPS_UNDERWATER_ASSETS` table
 | Sand & Coral Sandcastle | sticker | — | 959×1024 |
 | Curious Pufferfish Explorer | sticker | — | 1024×846 |
 | Bubble & Shell Word Cards | sticker | — | 1024×348 |
+| Pearl & Coral Seashell Award Seal | badge | — | 721×724 |
+| Sailor’s Compass Rose Medallion | badge | — | 690×687 |
 
 It is a **second built-in pack, not a bigger first one** — `BUILTIN_PACKS` in `assetStore.ts` is a
 table of folders, and the picker lists them as chips, so each kit's manifest and thumbnails are only
-touched when it is selected. That is what keeps adding art cheap: 37 pieces and 9 pieces cost the
-picker one manifest each, where a single 46-piece kit would make every "All" tab pay for both.
+touched when it is selected. That is what keeps adding art cheap: each pack costs the picker only
+its own manifest, rather than making every "All" tab decode every image from every kit.
 
 Two deliberate cuts in that table:
 
@@ -281,7 +328,7 @@ Two deliberate cuts in that table:
 
 ### The third built-in kit: Local Cultural Motifs
 
-`public/asset-packs/champs-cultural-v1/` — **Local Cultural Motifs, v1.4.0, 25 pieces, 5.32 MB**, built by
+`public/asset-packs/champs-cultural-v1/` — **Local Cultural Motifs, v1.5.0, 28 pieces, about 5.75 MB**, built by
 **`npm run pack:cultural`**:
 
 | piece | layer | slot | size |
@@ -311,6 +358,9 @@ Two deliberate cuts in that table:
 | Narra & Capiz Heritage Lantern | sticker | — | 654×1024 |
 | Colorful Dirty-Ice-Cream Cart | sticker | — | 799×1024 |
 | Abaca Fan & Leaf Word Cards | sticker | — | 1024×394 |
+| Hablon & Sampaguita Heritage Medallion | badge | — | 724×737 |
+| Philippine Heritage Ribbon Rosette | badge | — | 1024×513 |
+| Capiz & Crimson Parol Lantern | sticker | — | 580×718 |
 
 The materials are the point: hablon and piña weave, abaca and banana leaf, banig, salakot, narra —
 Western Visayas rather than generic tropical clip art, because a reading corner in Region VI should
@@ -433,8 +483,8 @@ it — thumb and full are separate files so the picker never decodes a 1024px im
 Store, zip and picker logic are exercised in Node with `fake-indexeddb`:
 
 - every included kit is fetched and parsed through `listAssetPacks` as the app does it: **Story Kit 71
-  pieces, layers 13 / 17 / 38 / 3**, Underwater Reading Reef 25, Local Cultural Motifs 25, Christmas
-  Motifs 26 — and each kit's `baseUrl` and `manifest.json` must exist on disk, which is the check that
+  pieces, layers 13 / 17 / 38 / 3**, Underwater Reading Reef 27, Local Cultural Motifs 28, Reading
+  Corner 15, Valentine's Day & Love 52, Christmas Motifs 26 — and each kit's `baseUrl` and `manifest.json` must exist on disk, which is the check that
   catches a manifest which has outrun the files;
 - every piece is then found by a word from its own art (`sea`, `parol`, `corner`, `border`), so a
   sticker's label and tags are really indexed rather than only written down;

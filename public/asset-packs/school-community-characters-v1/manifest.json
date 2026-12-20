@@ -1,0 +1,177 @@
+{
+  "packId": "school-community-characters-v1",
+  "name": "Parents & Community Characters",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "character-community-mother-tote",
+      "label": "Mother Carrying a Woven Tote for School",
+      "layer": "sticker",
+      "tags": [
+        "school-community-characters-v1",
+        "parent",
+        "mother",
+        "family-engagement",
+        "school-community",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-community-mother-tote.webp",
+      "full": "full/character-community-mother-tote.webp",
+      "width": 241,
+      "height": 661
+    },
+    {
+      "id": "character-community-father-child",
+      "label": "Father Helping a Child with a Backpack",
+      "layer": "sticker",
+      "tags": [
+        "school-community-characters-v1",
+        "parent",
+        "father",
+        "family-engagement",
+        "school-welcome",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-community-father-child.webp",
+      "full": "full/character-community-father-child.webp",
+      "width": 636,
+      "height": 686
+    },
+    {
+      "id": "character-community-parents-couple",
+      "label": "Parents Welcoming Families Together",
+      "layer": "sticker",
+      "tags": [
+        "school-community-characters-v1",
+        "parent",
+        "family",
+        "pta",
+        "family-day",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-community-parents-couple.webp",
+      "full": "full/character-community-parents-couple.webp",
+      "width": 398,
+      "height": 682
+    },
+    {
+      "id": "character-community-grandmother-fruit",
+      "label": "Grandmother Sharing a Basket of Fresh Fruit",
+      "layer": "sticker",
+      "tags": [
+        "school-community-characters-v1",
+        "grandparent",
+        "grandmother",
+        "nutrition",
+        "family",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-community-grandmother-fruit.webp",
+      "full": "full/character-community-grandmother-fruit.webp",
+      "width": 259,
+      "height": 674
+    },
+    {
+      "id": "character-community-grandfather-storybook",
+      "label": "Grandfather Reading a Storybook",
+      "layer": "sticker",
+      "tags": [
+        "school-community-characters-v1",
+        "grandparent",
+        "grandfather",
+        "reading",
+        "family",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-community-grandfather-storybook.webp",
+      "full": "full/character-community-grandfather-storybook.webp",
+      "width": 347,
+      "height": 670
+    },
+    {
+      "id": "character-community-brigada-volunteer",
+      "label": "Community Volunteer Ready for a School Paint Day",
+      "layer": "sticker",
+      "tags": [
+        "school-community-characters-v1",
+        "community",
+        "volunteer",
+        "brigada-eskwela",
+        "school-service",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-community-brigada-volunteer.webp",
+      "full": "full/character-community-brigada-volunteer.webp",
+      "width": 351,
+      "height": 705
+    },
+    {
+      "id": "character-community-farmer-vegetables",
+      "label": "Local Farmer Sharing Fresh Vegetables",
+      "layer": "sticker",
+      "tags": [
+        "school-community-characters-v1",
+        "community",
+        "farmer",
+        "gulayan",
+        "nutrition-month",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-community-farmer-vegetables.webp",
+      "full": "full/character-community-farmer-vegetables.webp",
+      "width": 315,
+      "height": 706
+    },
+    {
+      "id": "character-community-health-worker",
+      "label": "Community Health Worker with a First-Aid Kit",
+      "layer": "sticker",
+      "tags": [
+        "school-community-characters-v1",
+        "community",
+        "health-worker",
+        "first-aid",
+        "student-care",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-community-health-worker.webp",
+      "full": "full/character-community-health-worker.webp",
+      "width": 304,
+      "height": 699
+    },
+    {
+      "id": "character-community-safety-officer",
+      "label": "Community Safety Officer Giving a Thumbs-Up",
+      "layer": "sticker",
+      "tags": [
+        "school-community-characters-v1",
+        "community",
+        "safety-officer",
+        "drrm",
+        "preparedness",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-community-safety-officer.webp",
+      "full": "full/character-community-safety-officer.webp",
+      "width": 290,
+      "height": 685
+    },
+    {
+      "id": "character-community-stakeholders-group",
+      "label": "School and Community Stakeholders Standing Together",
+      "layer": "sticker",
+      "tags": [
+        "school-community-characters-v1",
+        "community",
+        "stakeholders",
+        "partnership",
+        "family-engagement",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-community-stakeholders-group.webp",
+      "full": "full/character-community-stakeholders-group.webp",
+      "width": 570,
+      "height": 682
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "packId": "school-arts-actions-v1",
+  "name": "School Arts & MAPEH Actions",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "arts-action-painting-canvas",
+      "label": "Student Painting an Abstract Canvas",
+      "layer": "sticker",
+      "tags": [
+        "school-arts-actions-v1",
+        "arts",
+        "painting",
+        "visual-arts",
+        "canvas",
+        "sticker"
+      ],
+      "thumb": "thumbs/arts-action-painting-canvas.webp",
+      "full": "full/arts-action-painting-canvas.webp",
+      "width": 587,
+      "height": 707
+    },
+    {
+      "id": "arts-action-clay-sculpture",
+      "label": "Student Shaping a Clay Sculpture",
+      "layer": "sticker",
+      "tags": [
+        "school-arts-actions-v1",
+        "arts",
+        "sculpture",
+        "clay",
+        "visual-arts",
+        "sticker"
+      ],
+      "thumb": "thumbs/arts-action-clay-sculpture.webp",
+      "full": "full/arts-action-clay-sculpture.webp",
+      "width": 541,
+      "height": 623
+    },
+    {
+      "id": "arts-action-guitar-performance",
+      "label": "Student Guitar Performance",
+      "layer": "sticker",
+      "tags": [
+        "school-arts-actions-v1",
+        "arts",
+        "mapeh",
+        "music",
+        "guitar",
+        "performance",
+        "sticker"
+      ],
+      "thumb": "thumbs/arts-action-guitar-performance.webp",
+      "full": "full/arts-action-guitar-performance.webp",
+      "width": 824,
+      "height": 774
+    },
+    {
+      "id": "arts-action-hand-drum",
+      "label": "Student Hand-Drum Performance",
+      "layer": "sticker",
+      "tags": [
+        "school-arts-actions-v1",
+        "arts",
+        "mapeh",
+        "music",
+        "hand-drum",
+        "sticker"
+      ],
+      "thumb": "thumbs/arts-action-hand-drum.webp",
+      "full": "full/arts-action-hand-drum.webp",
+      "width": 619,
+      "height": 696
+    },
+    {
+      "id": "arts-action-student-choir",
+      "label": "Students Singing in Choir",
+      "layer": "sticker",
+      "tags": [
+        "school-arts-actions-v1",
+        "arts",
+        "music",
+        "choir",
+        "students",
+        "sticker"
+      ],
+      "thumb": "thumbs/arts-action-student-choir.webp",
+      "full": "full/arts-action-student-choir.webp",
+      "width": 910,
+      "height": 647
+    },
+    {
+      "id": "arts-action-theater-curtain-call",
+      "label": "Student Performers Taking a Curtain Call",
+      "layer": "sticker",
+      "tags": [
+        "school-arts-actions-v1",
+        "arts",
+        "theater",
+        "performance",
+        "drama",
+        "sticker"
+      ],
+      "thumb": "thumbs/arts-action-theater-curtain-call.webp",
+      "full": "full/arts-action-theater-curtain-call.webp",
+      "width": 1024,
+      "height": 516
+    },
+    {
+      "id": "arts-action-folk-dance-pair",
+      "label": "Filipino Student Folk Dancers",
+      "layer": "sticker",
+      "tags": [
+        "school-arts-actions-v1",
+        "arts",
+        "mapeh",
+        "folk-dance",
+        "filipino-culture",
+        "sticker"
+      ],
+      "thumb": "thumbs/arts-action-folk-dance-pair.webp",
+      "full": "full/arts-action-folk-dance-pair.webp",
+      "width": 834,
+      "height": 651
+    },
+    {
+      "id": "arts-action-student-photography",
+      "label": "Student Photographer at an Arts Event",
+      "layer": "sticker",
+      "tags": [
+        "school-arts-actions-v1",
+        "arts",
+        "photography",
+        "creative",
+        "student",
+        "sticker"
+      ],
+      "thumb": "thumbs/arts-action-student-photography.webp",
+      "full": "full/arts-action-student-photography.webp",
+      "width": 689,
+      "height": 697
+    },
+    {
+      "id": "arts-action-paper-craft",
+      "label": "Student Making Paper Crafts & Origami",
+      "layer": "sticker",
+      "tags": [
+        "school-arts-actions-v1",
+        "arts",
+        "crafts",
+        "origami",
+        "creative",
+        "sticker"
+      ],
+      "thumb": "thumbs/arts-action-paper-craft.webp",
+      "full": "full/arts-action-paper-craft.webp",
+      "width": 795,
+      "height": 725
+    },
+    {
+      "id": "arts-action-dance-movement",
+      "label": "Student Contemporary Dance Movement",
+      "layer": "sticker",
+      "tags": [
+        "school-arts-actions-v1",
+        "arts",
+        "mapeh",
+        "dance",
+        "performance",
+        "sticker"
+      ],
+      "thumb": "thumbs/arts-action-dance-movement.webp",
+      "full": "full/arts-action-dance-movement.webp",
+      "width": 658,
+      "height": 680
+    }
+  ]
+}

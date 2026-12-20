@@ -1,0 +1,176 @@
+{
+  "packId": "deped-classroom-v1",
+  "name": "DepEd Classroom Corners & Charts",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "backdrop-classroom-board",
+      "label": "Cream Classroom Bulletin Board",
+      "layer": "backdrop",
+      "tags": [
+        "classroom",
+        "bulletin-board",
+        "cream",
+        "sage",
+        "poster",
+        "chart"
+      ],
+      "thumb": "thumbs/backdrop-classroom-board.webp",
+      "full": "full/backdrop-classroom-board.webp",
+      "width": 896,
+      "height": 1200
+    },
+    {
+      "id": "frame-desk-nameplate",
+      "label": "Pencil & Star Nameplate Frame",
+      "layer": "frame",
+      "tags": [
+        "nameplate",
+        "desk",
+        "pencil",
+        "stars",
+        "border",
+        "frame",
+        "classroom"
+      ],
+      "slot": "top",
+      "thumb": "thumbs/frame-desk-nameplate.webp",
+      "full": "full/frame-desk-nameplate.webp",
+      "width": 1024,
+      "height": 307
+    },
+    {
+      "id": "sticker-birthday-cake",
+      "label": "Pastel Birthday Cake & Candles",
+      "layer": "sticker",
+      "tags": [
+        "birthday",
+        "cake",
+        "candles",
+        "celebration",
+        "classroom"
+      ],
+      "thumb": "thumbs/sticker-birthday-cake.webp",
+      "full": "full/sticker-birthday-cake.webp",
+      "width": 446,
+      "height": 606
+    },
+    {
+      "id": "sticker-party-balloons",
+      "label": "Pastel Party Balloons",
+      "layer": "sticker",
+      "tags": [
+        "birthday",
+        "balloons",
+        "party",
+        "celebration"
+      ],
+      "thumb": "thumbs/sticker-party-balloons.webp",
+      "full": "full/sticker-party-balloons.webp",
+      "width": 537,
+      "height": 640
+    },
+    {
+      "id": "sticker-classroom-values",
+      "label": "Classroom Values Icons",
+      "layer": "sticker",
+      "tags": [
+        "classroom",
+        "values",
+        "respect",
+        "kindness",
+        "safety",
+        "rules"
+      ],
+      "thumb": "thumbs/sticker-classroom-values.webp",
+      "full": "full/sticker-classroom-values.webp",
+      "width": 628,
+      "height": 618
+    },
+    {
+      "id": "sticker-child-protection",
+      "label": "Helping Hands & Safety Shield",
+      "layer": "sticker",
+      "tags": [
+        "child-protection",
+        "safety",
+        "care",
+        "shield",
+        "hands",
+        "school"
+      ],
+      "thumb": "thumbs/sticker-child-protection.webp",
+      "full": "full/sticker-child-protection.webp",
+      "width": 596,
+      "height": 580
+    },
+    {
+      "id": "sticker-vegetable-crate",
+      "label": "Gulayan Harvest Crate",
+      "layer": "sticker",
+      "tags": [
+        "gulayan",
+        "garden",
+        "vegetables",
+        "nutrition",
+        "harvest",
+        "school"
+      ],
+      "thumb": "thumbs/sticker-vegetable-crate.webp",
+      "full": "full/sticker-vegetable-crate.webp",
+      "width": 1000,
+      "height": 644
+    },
+    {
+      "id": "sticker-emergency-go-bag",
+      "label": "Emergency Go-Bag",
+      "layer": "sticker",
+      "tags": [
+        "drrm",
+        "safety",
+        "emergency",
+        "go-bag",
+        "preparedness",
+        "school"
+      ],
+      "thumb": "thumbs/sticker-emergency-go-bag.webp",
+      "full": "full/sticker-emergency-go-bag.webp",
+      "width": 642,
+      "height": 683
+    },
+    {
+      "id": "sticker-stem-tools",
+      "label": "STEM Discovery Tools",
+      "layer": "sticker",
+      "tags": [
+        "stem",
+        "science",
+        "math",
+        "microscope",
+        "gear",
+        "learning"
+      ],
+      "thumb": "thumbs/sticker-stem-tools.webp",
+      "full": "full/sticker-stem-tools.webp",
+      "width": 554,
+      "height": 585
+    },
+    {
+      "id": "badge-merit-seal",
+      "label": "Navy & Gold Merit Seal",
+      "layer": "badge",
+      "tags": [
+        "merit",
+        "award",
+        "laurel",
+        "badge",
+        "classroom",
+        "blank"
+      ],
+      "thumb": "thumbs/badge-merit-seal.webp",
+      "full": "full/badge-merit-seal.webp",
+      "width": 869,
+      "height": 917
+    }
+  ]
+}

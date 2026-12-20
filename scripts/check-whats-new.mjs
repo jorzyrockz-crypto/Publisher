@@ -163,9 +163,18 @@ check('history starts with the current release', RELEASE_HISTORY[0].id === CURRE
 check('history is at most three deep', RELEASE_HISTORY.length <= 3, `${RELEASE_HISTORY.length}`);
 const historyIds = await releaseIds();
 check('history ids are unique', new Set(historyIds).size === RELEASE_HISTORY.length, historyIds.join(', '));
+const compareReleaseIds = (left, right) => {
+  const a = left.split('.').map(Number);
+  const b = right.split('.').map(Number);
+  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference) return difference;
+  }
+  return 0;
+};
 check(
   'history runs newest first',
-  RELEASE_HISTORY.every((release, i) => i === 0 || release.id < RELEASE_HISTORY[i - 1].id),
+  RELEASE_HISTORY.every((release, i) => i === 0 || compareReleaseIds(release.id, RELEASE_HISTORY[i - 1].id) < 0),
   historyIds.join(' > ')
 );
 
@@ -192,6 +201,301 @@ check(
 // a missing sentence. Each entry is the release it describes, and the checks below run it against that release
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
+  {
+    release: '2026.12.26',
+    topics: [
+      {
+        topic: 'ten parents and community character stickers',
+        pattern: /\bTen Parents & Community character stickers\b[\s\S]{0,280}\bThe text-free set includes a mother with a tote, a father helping a child, a welcoming parent couple, lola with fruit, lolo reading, a Brigada volunteer, a local farmer, a health worker, a safety officer and four partners standing together\b/i,
+        why: 'the ten parent, elder and community-helper scenes should be described in What’s New',
+      },
+      {
+        topic: 'text-free community art with editable local details',
+        pattern: /\bEvery community figure is a separate transparent cut-out without baked-in captions\b[\s\S]{0,170}\bschool names, event dates, partner credits and local calls to action ready to add as editable text\b/i,
+        why: 'community artwork must leave local school and event wording editable',
+      },
+    ],
+  },
+  {
+    release: '2026.12.25',
+    topics: [
+      {
+        topic: 'ten male and female teacher character stickers',
+        pattern: /\bTen Teacher Characters action stickers\b[\s\S]{0,240}\bfive male and five female educators: textbook welcome, laptop and mug, Barong, pointer with blank idea bubble, PE coach, female welcome, storybook reading, presenter at a blank easel, star award ribbon, and a hijab-wearing teacher with tablet and folder\b/i,
+        why: 'the educator set balances five male and five female teacher poses',
+      },
+      {
+        topic: 'text-free educator art with editable school wording',
+        pattern: /\bEvery educator is a separate transparent cut-out without baked-in lettering\b[\s\S]{0,180}\bblank bubbles, notebooks, book pages, easel, ribbon and clipboard leave school-specific wording ready to edit\b/i,
+        why: 'school typography must remain editable rather than baked into teacher illustrations',
+      },
+    ],
+  },
+  {
+    release: '2026.12.24',
+    topics: [
+      {
+        topic: 'ten elementary girls character stickers',
+        pattern: /\bTen Elementary Girls character stickers\b[\s\S]{0,260}\bbackpack greeting, picture-book reading, blank certificate, painting, hijab and notebooks, jump rope, globe exploration, plant care, class-program speaking and modern Filipiniana outfit\b/i,
+        why: 'the ten elementary girl poses should be described in What’s New',
+      },
+      {
+        topic: 'editable, text-free girl characters',
+        pattern: /\bEvery girl is a separate transparent cut-out without baked-in captions\b[\s\S]{0,180}\bcrisp editable names, labels and school messages\b/i,
+        why: 'school wording should remain editable and the character art text-free',
+      },
+    ],
+  },
+  {
+    release: '2026.12.23',
+    topics: [
+      {
+        topic: 'ten elementary boys character stickers',
+        pattern: /\bTen Elementary Boys character stickers\b[\s\S]{0,260}\bbackpack greeting, storybook reading, star-sticker celebration, joyful jump, notebook writing, nature exploration, raised hand, basketball, library books and Barong-inspired cultural outfit\b/i,
+        why: 'the ten elementary boy poses should be described in What’s New',
+      },
+      {
+        topic: 'editable text-free pupil art',
+        pattern: /\bEvery boy is a separate transparent cut-out without baked-in captions\b[\s\S]{0,180}\badd crisp editable names, labels and school messages\b/i,
+        why: 'school-specific pupil labels must stay editable instead of being baked into art',
+      },
+    ],
+  },
+  {
+    release: '2026.12.22',
+    topics: [
+      {
+        topic: 'ten Teacher Life and School Events action stickers',
+        pattern: /\bTen Teacher Life & School Events action stickers\b[\s\S]{0,180}\bworkshop presenting, LAC collaboration, lesson planning, school-office work, PTA partnership, recognition, event welcome, student care, ribbon openings and Teachers’ Day appreciation\b/i,
+        why: 'the ten separate educator and school-event actions should be reflected in What’s New',
+      },
+      {
+        topic: 'editable text-free educator and event art',
+        pattern: /\bEvery action remains a text-free cut-out sticker\b[\s\S]{0,180}\bseminar titles, meeting details, school names and appreciation messages crisp and editable\b/i,
+        why: 'teacher and school event wording must remain editable rather than baked into art',
+      },
+    ],
+  },
+  {
+    release: '2026.12.21',
+    topics: [
+      {
+        topic: 'ten School Arts and MAPEH sticker actions',
+        pattern: /\bTen School Arts & MAPEH action stickers\b[\s\S]{0,130}\bpainting, clay sculpture, guitar, hand drum, choir, theater, Filipino folk dance, photography, paper crafts and contemporary dance\b/i,
+        why: 'the creative set covers visual arts, music, performance, dance, craft and photography actions',
+      },
+      {
+        topic: 'text-free editable arts-event typography',
+        pattern: /\bText-free art\b[\s\S]{0,140}\bseparate cut-out sticker\b[\s\S]{0,120}\bexhibit titles\b[\s\S]{0,110}\bschool details as editable text\b/i,
+        why: 'school-specific exhibit and performance details should remain editable above the art',
+      },
+    ],
+  },
+  {
+    release: '2026.12.20',
+    topics: [
+      {
+        topic: 'ten text-free sports and intramurals actions',
+        pattern: /\bTen School Sports & Intramurals action stickers\b[\s\S]{0,120}\bstudent actions for relay, volleyball, basketball, soccer, badminton, sepak takraw, table tennis, safe arnis practice, hurdles and swimming\b/i,
+        why: 'the pack offers a broad range of recognizable student sports actions, including Filipino sports',
+      },
+      {
+        topic: 'editable sports-day typography',
+        pattern: /\bText-free action art\b[\s\S]{0,140}\bseparate cut-out sticker\b[\s\S]{0,120}\bteam names\b[\s\S]{0,100}\bschool identifiers as editable text\b/i,
+        why: 'team identities and event details should remain customizable above the sports art',
+      },
+    ],
+  },
+  {
+    release: '2026.12.19',
+    topics: [
+      {
+        topic: 'ten human-action stickers and their classroom scenes',
+        pattern: /\bTen reusable Student & Teacher action stickers\b[\s\S]{0,180}\bstudents reading, presenting, experimenting, painting, collaborating\b[\s\S]{0,150}\bteacher mentoring and encouragement scenes\b/i,
+        why: 'the new built-in pack fills the identified gap in reusable student and teacher activity art',
+      },
+      {
+        topic: 'separate text-free cut-out character illustrations',
+        pattern: /\bText-free illustrations\b[\s\S]{0,140}\bseparate cut-out sticker\b[\s\S]{0,140}\beditable lesson titles\b/i,
+        why: 'reusable human illustrations stay separate from school-specific editable copy',
+      },
+    ],
+  },
+  {
+    release: '2026.12.18',
+    topics: [
+      {
+        topic: 'built-in School Clubs & Digital kit and layers',
+        pattern: /\bten-piece School Clubs & Digital kit\b[\s\S]{0,180}\btwo modern editorial backdrops\b[\s\S]{0,180}\bsix campus-press, broadcasting, robotics, ICT and esports stickers\b[\s\S]{0,120}\bblank hexagonal club crest\b/i,
+        why: 'the built-in pack covers student organizations, campus journalism and modern digital events',
+      },
+      {
+        topic: 'editable club and event typography',
+        pattern: /\bText-free assets\b[\s\S]{0,160}\bclub names\b[\s\S]{0,140}\bdigital-citizenship messages as editable text\b/i,
+        why: 'club identity and school-specific event copy should remain editable above the artwork',
+      },
+    ],
+  },
+  {
+    release: '2026.12.17',
+    topics: [
+      {
+        topic: 'built-in early-grades and Moving Up kit',
+        pattern: /\bten-piece Kindergarten & Moving Up kit\b[\s\S]{0,180}\btwo sunny storybook backdrops\b[\s\S]{0,180}\bblank kindergarten rosette\b[\s\S]{0,180}\bready in the picker\b/i,
+        why: 'the new early-grades set should be discoverable as a built-in kit for learning and ceremony designs',
+      },
+      {
+        topic: 'editable early-grades ceremony wording',
+        pattern: /\bText-free art\b[\s\S]{0,160}\bclass names\b[\s\S]{0,120}\bMoving Up headlines as editable typography\b/i,
+        why: 'school identity and ceremony headlines should not be flattened into the illustrations',
+      },
+    ],
+  },
+  {
+    release: '2026.12.16',
+    topics: [
+      {
+        topic: 'built-in Nutrition Month pack and its layers',
+        pattern: /\bten-piece Nutrition Month kit, built in\b[\s\S]{0,180}\btwo school-garden and healthy-meal backdrops\b[\s\S]{0,150}\bsix Filipino food and wellness stickers\b[\s\S]{0,120}\bavailable directly in the picker\b/i,
+        why: 'the complete Nutrition Month set should be discoverable in the built-in picker',
+      },
+      {
+        topic: 'editable Nutrition Month campaign details',
+        pattern: /\bText-free artwork\b[\s\S]{0,160}\bNutrition Month theme\b[\s\S]{0,130}\baward text\b/i,
+        why: 'school-specific themes, schedules, pledges and award lettering remain editable',
+      },
+    ],
+  },
+  {
+    release: '2026.12.15',
+    topics: [
+      {
+        topic: 'distinct Filipino civic and heritage pack',
+        pattern: /\bten-piece Buwan ng Wika & Heritage pack\b[\s\S]{0,220}\btwo civic backdrops\b[\s\S]{0,150}\bsix Filipino heritage stickers\b[\s\S]{0,120}\bseparate from the Champs Cultural Motifs pack\b/i,
+        why: 'the new civic pack has its own built-in identity and does not replace the existing cultural kit',
+      },
+      {
+        topic: 'editable civic and language celebration wording',
+        pattern: /\bText-free art\b[\s\S]{0,150}\bBuwan ng Wika theme\b[\s\S]{0,120}\baward wording\b/i,
+        why: 'the artwork should leave local program and certificate typography editable',
+      },
+    ],
+  },
+  {
+    release: '2026.12.14',
+    topics: [
+      {
+        topic: 'built-in Earth Day pack and its layer mix',
+        pattern: /\bten-piece Earth Day pack, built in\b[\s\S]{0,180}\btwo backdrops\b[\s\S]{0,130}\bsix earth-care stickers\b[\s\S]{0,120}\bZIP import\b/i,
+        why: 'the new eco-themed set must be immediately available in the built-in pack picker',
+      },
+      {
+        topic: 'earth-care sticker range',
+        pattern: /\bEarth in caring hands\b[\s\S]{0,200}\breusable produce tote\b[\s\S]{0,100}\bbirdhouse garden\b/i,
+        why: 'the six movable sticker concepts cover multiple clean-and-green actions',
+      },
+      {
+        topic: 'editable campaign wording',
+        pattern: /\bText-free art\b[\s\S]{0,140}\bschool names\b[\s\S]{0,100}\bzero-waste pledges remain editable\b/i,
+        why: 'Earth Day artwork should not flatten school-specific campaign typography',
+      },
+    ],
+  },
+  {
+    release: '2026.12.13',
+    topics: [
+      {
+        topic: 'ten-piece Back-to-School, PTA & Enrollment kit',
+        pattern: /\bten-piece Back-to-School, PTA & Enrollment kit\b[\s\S]{0,220}\btwo welcome and PTA backdrops\b[\s\S]{0,120}\bsix school and family stickers\b/i,
+        why: 'the pack layout and school/community scope must be clear in the release notes',
+      },
+      {
+        topic: 'editable school names and enrollment details',
+        pattern: /\bText-free artwork\b[\s\S]{0,170}\bschool names\b[\s\S]{0,120}\benrollment instructions\b/i,
+        why: 'all generated art leaves typography editable for school-specific use',
+      },
+    ],
+  },
+  {
+    release: '2026.12.12',
+    topics: [
+      {
+        topic: 'ten new DRRM and school-health pieces',
+        pattern: /\bTen new pieces expand DRRM & School Health to twenty\b[\s\S]{0,210}\bwellness-and-response room backdrop\b[\s\S]{0,150}\bfive health and preparedness stickers\b/i,
+        why: 'Batch 4 adds assets without replacing the existing DRRM & School Health pack',
+      },
+      {
+        topic: 'flood preparedness and student response volunteers',
+        pattern: /\bflood-ready supply bundle\b[\s\S]{0,160}\bstudent emergency volunteers\b[\s\S]{0,100}\bsolar radio\b/i,
+        why: 'the new DRRM stickers make concrete safety concepts available as movable art',
+      },
+      {
+        topic: 'editable wellbeing instructions and badge centers',
+        pattern: /\bText-free health art\b[\s\S]{0,160}\bBlank badge centers\b[\s\S]{0,100}\beditable\b/i,
+        why: 'the health illustrations and badges must not flatten school-specific writing',
+      },
+    ],
+  },
+  {
+    release: '2026.12.11',
+    topics: [
+      {
+        topic: 'ten assets expand Science, Math & Robotics',
+        pattern: /\bTen new pieces\b[\s\S]{0,160}\bdiscovery-classroom backdrop\b[\s\S]{0,150}\bfive science-and-engineering stickers\b/i,
+        why: 'the next batch expands the existing built-in STEM kit to twenty pieces with clear layer types',
+      },
+      {
+        topic: 'blank editable badges and frames',
+        pattern: /\btext-free\b[\s\S]{0,140}\bopen centers\b[\s\S]{0,100}\bAdd them separately\b/i,
+        why: 'the STEM art must leave editable award wording and titles open',
+      },
+    ],
+  },
+  {
+    release: '2026.12.10',
+    topics: [
+      {
+        topic: 'Reading Corner frames with transparent centers',
+        pattern: /\bportrait page border\b[\s\S]{0,180}\bbanner frame\b[\s\S]{0,80}\btransparent centers\b/i,
+        why: 'the two requested frame formats must be discoverable and usable over editable text',
+      },
+      {
+        topic: 'the open-book reading sticker',
+        pattern: /\bopen book\b[\s\S]{0,180}\bReading Corner sticker\b/i,
+        why: 'the cozy storybook illustration is a separate movable pack asset',
+      },
+      {
+        topic: 'six blank badges across three themed kits',
+        pattern: /\bSix blank badges\b[\s\S]{0,260}\bseashell\b[\s\S]{0,140}\brosette\b/i,
+        why: 'two badges were added to each of the cultural, underwater and Valentine kits',
+      },
+      {
+        topic: 'the capiz parol sticker',
+        pattern: /\bparol\b[\s\S]{0,180}\bCultural Motifs\b/i,
+        why: 'the cultural pack also gets its requested Filipino lantern sticker',
+      },
+    ],
+  },
+  {
+    release: '2026.12.9',
+    topics: [
+      {
+        topic: 'seven DepEd pages receiving subject-matched artwork',
+        pattern: /\bSeven DepEd\b[\s\S]{0,140}\bartwork\b/i,
+        why: 'the seven poster and corner templates are the user-visible scope of the pack',
+      },
+      {
+        topic: 'the pack layers and piece count',
+        pattern: /\bten-piece\b[\s\S]{0,180}\bbackdrop\b[\s\S]{0,180}\bframe\b[\s\S]{0,180}\bstickers\b[\s\S]{0,120}\bbadge\b/i,
+        why: 'the new built-in pack has four layer types, not one flattened illustration',
+      },
+      {
+        topic: 'editable text and the transparent frame center',
+        pattern: /\beditable text\b[\s\S]{0,160}\btransparent\b/i,
+        why: 'the artwork must not compromise editable words or the nameplate frame opening',
+      },
+    ],
+  },
   {
     release: '2026.12.8',
     topics: [

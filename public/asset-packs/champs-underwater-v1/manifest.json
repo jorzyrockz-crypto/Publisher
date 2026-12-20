@@ -1,7 +1,7 @@
 {
   "packId": "champs-underwater-v1",
   "name": "Underwater Reading Reef",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "assets": [
     {
       "id": "bg-underwater-cove",
@@ -433,6 +433,44 @@
       "full": "full/sticker-pufferfish-magnifying.webp",
       "width": 1024,
       "height": 846
+    },
+    {
+      "id": "badge-seashell-pearl-award",
+      "label": "Pearl & Coral Seashell Award Seal",
+      "layer": "badge",
+      "tags": [
+        "underwater",
+        "ocean",
+        "seashell",
+        "pearls",
+        "coral",
+        "award",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/badge-seashell-pearl-award.webp",
+      "full": "full/badge-seashell-pearl-award.webp",
+      "width": 721,
+      "height": 724
+    },
+    {
+      "id": "badge-sailor-compass",
+      "label": "Sailor’s Compass Rose Medallion",
+      "layer": "badge",
+      "tags": [
+        "underwater",
+        "ocean",
+        "compass",
+        "starfish",
+        "waves",
+        "reading-level",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/badge-sailor-compass.webp",
+      "full": "full/badge-sailor-compass.webp",
+      "width": 690,
+      "height": 687
     }
   ]
 }

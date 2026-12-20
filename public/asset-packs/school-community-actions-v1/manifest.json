@@ -1,0 +1,178 @@
+{
+  "packId": "school-community-actions-v1",
+  "name": "School Community & Service Actions",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "community-action-school-garden-planting",
+      "label": "Students Planting Together in the School Garden",
+      "layer": "sticker",
+      "tags": [
+        "school-community-actions-v1",
+        "community",
+        "gulayan",
+        "gardening",
+        "seedling",
+        "students",
+        "sticker"
+      ],
+      "thumb": "thumbs/community-action-school-garden-planting.webp",
+      "full": "full/community-action-school-garden-planting.webp",
+      "width": 1024,
+      "height": 544
+    },
+    {
+      "id": "community-action-brigada-painting",
+      "label": "Parent & Student Painting a School Fence",
+      "layer": "sticker",
+      "tags": [
+        "school-community-actions-v1",
+        "community",
+        "brigada-eskwela",
+        "volunteer",
+        "school-repair",
+        "sticker"
+      ],
+      "thumb": "thumbs/community-action-brigada-painting.webp",
+      "full": "full/community-action-brigada-painting.webp",
+      "width": 1007,
+      "height": 660
+    },
+    {
+      "id": "community-action-brigada-sweeping",
+      "label": "Student Sweeping the School Courtyard",
+      "layer": "sticker",
+      "tags": [
+        "school-community-actions-v1",
+        "community",
+        "brigada-eskwela",
+        "clean-up",
+        "native-broom",
+        "sticker"
+      ],
+      "thumb": "thumbs/community-action-brigada-sweeping.webp",
+      "full": "full/community-action-brigada-sweeping.webp",
+      "width": 563,
+      "height": 619
+    },
+    {
+      "id": "community-action-recycling-cleanup",
+      "label": "Student Volunteer Collecting Recyclables",
+      "layer": "sticker",
+      "tags": [
+        "school-community-actions-v1",
+        "community",
+        "recycling",
+        "clean-up",
+        "eco-volunteer",
+        "sticker"
+      ],
+      "thumb": "thumbs/community-action-recycling-cleanup.webp",
+      "full": "full/community-action-recycling-cleanup.webp",
+      "width": 618,
+      "height": 748
+    },
+    {
+      "id": "community-action-duck-cover-hold",
+      "label": "Student Demonstrating Duck, Cover & Hold",
+      "layer": "sticker",
+      "tags": [
+        "school-community-actions-v1",
+        "community",
+        "drrm",
+        "earthquake-drill",
+        "safety",
+        "sticker"
+      ],
+      "thumb": "thumbs/community-action-duck-cover-hold.webp",
+      "full": "full/community-action-duck-cover-hold.webp",
+      "width": 810,
+      "height": 645
+    },
+    {
+      "id": "community-action-emergency-go-bag",
+      "label": "Students Preparing an Emergency Go-Bag",
+      "layer": "sticker",
+      "tags": [
+        "school-community-actions-v1",
+        "community",
+        "drrm",
+        "preparedness",
+        "go-bag",
+        "sticker"
+      ],
+      "thumb": "thumbs/community-action-emergency-go-bag.webp",
+      "full": "full/community-action-emergency-go-bag.webp",
+      "width": 701,
+      "height": 685
+    },
+    {
+      "id": "community-action-school-supply-donation",
+      "label": "Student Sharing School Supplies",
+      "layer": "sticker",
+      "tags": [
+        "school-community-actions-v1",
+        "community",
+        "outreach",
+        "school-supplies",
+        "kindness",
+        "sticker"
+      ],
+      "thumb": "thumbs/community-action-school-supply-donation.webp",
+      "full": "full/community-action-school-supply-donation.webp",
+      "width": 920,
+      "height": 704
+    },
+    {
+      "id": "community-action-first-aid-support",
+      "label": "Student Peer Support with First Aid",
+      "layer": "sticker",
+      "tags": [
+        "school-community-actions-v1",
+        "community",
+        "first-aid",
+        "peer-support",
+        "wellness",
+        "sticker"
+      ],
+      "thumb": "thumbs/community-action-first-aid-support.webp",
+      "full": "full/community-action-first-aid-support.webp",
+      "width": 684,
+      "height": 634
+    },
+    {
+      "id": "community-action-water-station",
+      "label": "Students Helping at a School Water Station",
+      "layer": "sticker",
+      "tags": [
+        "school-community-actions-v1",
+        "community",
+        "hydration",
+        "service",
+        "school-water-station",
+        "sticker"
+      ],
+      "thumb": "thumbs/community-action-water-station.webp",
+      "full": "full/community-action-water-station.webp",
+      "width": 1024,
+      "height": 631
+    },
+    {
+      "id": "community-action-accessibility-help",
+      "label": "Inclusive Student Support on an Accessible Path",
+      "layer": "sticker",
+      "tags": [
+        "school-community-actions-v1",
+        "community",
+        "inclusive-education",
+        "accessibility",
+        "wheelchair",
+        "sticker"
+      ],
+      "thumb": "thumbs/community-action-accessibility-help.webp",
+      "full": "full/community-action-accessibility-help.webp",
+      "width": 561,
+      "height": 668
+    }
+  ]
+}

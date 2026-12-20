@@ -1,0 +1,183 @@
+{
+  "packId": "school-clubs-digital-v1",
+  "name": "School Clubs, Journalism, Tech & Digital Citizenship",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "clubs-bg-indigo-grid-portrait",
+      "label": "Indigo Isometric Tech Grid (Portrait)",
+      "layer": "backdrop",
+      "tags": [
+        "school-clubs-digital-v1",
+        "technology",
+        "ict",
+        "journalism",
+        "clubs",
+        "indigo",
+        "portrait",
+        "backdrop"
+      ],
+      "thumb": "thumbs/clubs-bg-indigo-grid-portrait.webp",
+      "full": "full/clubs-bg-indigo-grid-portrait.webp",
+      "width": 896,
+      "height": 1200
+    },
+    {
+      "id": "clubs-bg-editorial-glass-wide",
+      "label": "Editorial Glass Ribbons (Wide)",
+      "layer": "backdrop",
+      "tags": [
+        "school-clubs-digital-v1",
+        "technology",
+        "editorial",
+        "clubs",
+        "glass-ribbons",
+        "wide",
+        "backdrop"
+      ],
+      "thumb": "thumbs/clubs-bg-editorial-glass-wide.webp",
+      "full": "full/clubs-bg-editorial-glass-wide.webp",
+      "width": 1376,
+      "height": 768
+    },
+    {
+      "id": "clubs-frame-tech-editorial",
+      "label": "Cyan Corner-Bracket Tech Frame",
+      "layer": "frame",
+      "tags": [
+        "school-clubs-digital-v1",
+        "technology",
+        "ict",
+        "editorial",
+        "telemetry",
+        "portrait",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/clubs-frame-tech-editorial.webp",
+      "full": "full/clubs-frame-tech-editorial.webp",
+      "width": 764,
+      "height": 1024
+    },
+    {
+      "id": "clubs-sticker-press-camera",
+      "label": "Campus Press Camera & Blank Lanyard",
+      "layer": "sticker",
+      "tags": [
+        "school-clubs-digital-v1",
+        "journalism",
+        "campus-press",
+        "camera",
+        "press-pass",
+        "sticker"
+      ],
+      "thumb": "thumbs/clubs-sticker-press-camera.webp",
+      "full": "full/clubs-sticker-press-camera.webp",
+      "width": 1024,
+      "height": 520
+    },
+    {
+      "id": "clubs-sticker-microphone",
+      "label": "Studio Microphone & Sound Waves",
+      "layer": "sticker",
+      "tags": [
+        "school-clubs-digital-v1",
+        "debate",
+        "broadcasting",
+        "podcast",
+        "microphone",
+        "sticker"
+      ],
+      "thumb": "thumbs/clubs-sticker-microphone.webp",
+      "full": "full/clubs-sticker-microphone.webp",
+      "width": 579,
+      "height": 673
+    },
+    {
+      "id": "clubs-sticker-robot-mascot",
+      "label": "Friendly ICT Club Robot",
+      "layer": "sticker",
+      "tags": [
+        "school-clubs-digital-v1",
+        "ict",
+        "robotics",
+        "digital-citizenship",
+        "robot",
+        "sticker"
+      ],
+      "thumb": "thumbs/clubs-sticker-robot-mascot.webp",
+      "full": "full/clubs-sticker-robot-mascot.webp",
+      "width": 563,
+      "height": 628
+    },
+    {
+      "id": "clubs-sticker-laptop-creation",
+      "label": "Laptop, Abstract Code & Lightbulb",
+      "layer": "sticker",
+      "tags": [
+        "school-clubs-digital-v1",
+        "ict",
+        "digital-creation",
+        "laptop",
+        "technology",
+        "sticker"
+      ],
+      "thumb": "thumbs/clubs-sticker-laptop-creation.webp",
+      "full": "full/clubs-sticker-laptop-creation.webp",
+      "width": 817,
+      "height": 530
+    },
+    {
+      "id": "clubs-sticker-press-pen-broadsheet",
+      "label": "Fountain Pen & Blank Campus Broadsheet",
+      "layer": "sticker",
+      "tags": [
+        "school-clubs-digital-v1",
+        "journalism",
+        "campus-paper",
+        "fountain-pen",
+        "broadsheet",
+        "sticker"
+      ],
+      "thumb": "thumbs/clubs-sticker-press-pen-broadsheet.webp",
+      "full": "full/clubs-sticker-press-pen-broadsheet.webp",
+      "width": 621,
+      "height": 593
+    },
+    {
+      "id": "clubs-sticker-esports-controller",
+      "label": "Esports Controller & Neon Sparks",
+      "layer": "sticker",
+      "tags": [
+        "school-clubs-digital-v1",
+        "esports",
+        "gaming",
+        "technology-fair",
+        "controller",
+        "sticker"
+      ],
+      "thumb": "thumbs/clubs-sticker-esports-controller.webp",
+      "full": "full/clubs-sticker-esports-controller.webp",
+      "width": 849,
+      "height": 602
+    },
+    {
+      "id": "clubs-badge-tech-crest",
+      "label": "Blank Hexagonal Tech Club Crest",
+      "layer": "badge",
+      "tags": [
+        "school-clubs-digital-v1",
+        "technology",
+        "ict",
+        "club-crest",
+        "hexagonal",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/clubs-badge-tech-crest.webp",
+      "full": "full/clubs-badge-tech-crest.webp",
+      "width": 622,
+      "height": 717
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Builds the asset packs this repo authors: the Storybook & Reading Corner kit (shipped unpacked as
- * the built-in pack) and the Eco-Campaign & Fiesta Awards kit (shipped as a `.zip` you import).
+ * Builds the asset packs this repo authors: the DepEd Classroom Corners & Charts pack and the
+ * Storybook & Reading Corner kit (shipped unpacked as built-in packs), plus the Eco-Campaign & Fiesta
+ * Awards kit (shipped as a `.zip` you import).
  *
  * Source art lives in `.pack-src/<id>.png` (generated, not committed). This turns each piece into
  * the two sizes anyone needs — a 400px gallery thumb and a full-size WebP — and writes the pack's
@@ -18,12 +19,29 @@
  *
  * Requires ImageMagick (`convert`) on PATH.
  *
+ *   npm run pack:deped-classroom # school posters → public/asset-packs/deped-classroom-v1/
+ *   npm run pack:school-welcome-pta # back-to-school, PTA and enrollment → public/asset-packs/school-welcome-pta-v1/
+ *   npm run pack:eco-earth-day # clean & green school kit → public/asset-packs/eco-earth-day-v1/
+ *   npm run pack:filipino-heritage # civic and heritage kit → public/asset-packs/school-filipino-heritage-v1/
+ *   npm run pack:nutrition-month # healthy habits kit → public/asset-packs/school-nutrition-v1/
+ *   npm run pack:early-grades # kindergarten and moving up → public/asset-packs/school-early-grades-v1/
+ *   npm run pack:school-clubs-digital # journalism, clubs and ICT → public/asset-packs/school-clubs-digital-v1/
+ *   npm run pack:classroom-human-actions # student and teacher actions → public/asset-packs/classroom-human-actions-v1/
+ *   npm run pack:sports-actions # school sports and intramurals → public/asset-packs/school-sports-actions-v1/
+ *   npm run pack:arts-actions # MAPEH, performance and visual arts → public/asset-packs/school-arts-actions-v1/
+ *   npm run pack:community-actions # school service and safety → public/asset-packs/school-community-actions-v1/
+ *   npm run pack:campus-actions # campus routines and student participation → public/asset-packs/school-campus-actions-v1/
+ *   npm run pack:teacher-life-actions # educator, office and event service → public/asset-packs/school-teacher-life-actions-v1/
+ *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
+ *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
+ *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
+ *   npm run pack:valentines-additions # romantic badges → public/asset-packs/school-valentines-v1/
  *   npm run pack:storybook      # built-in kit → public/asset-packs/storybook-reading-v1/
  *   npm run pack:underwater     # reef kit → public/asset-packs/champs-underwater-v1/
  *   npm run pack:cultural       # cultural kit → public/asset-packs/champs-cultural-v1/
  *   npm run pack:christmas      # christmas kit → public/asset-packs/champs-christmas-v1/
  *   npm run pack:eco            # eco kit → .pack-dist/ + public/asset-packs/eco-fiesta-v1.zip
- *   npm run pack:all            # all five
+ *   npm run pack:all            # all authored packs
  */
 import { execFileSync } from 'node:child_process';
 import zlib from 'node:zlib';
@@ -1210,6 +1228,22 @@ const CHAMPS_UNDERWATER_ASSETS = [
       [0.698, 0.576],
     ],
   },
+  {
+    id: 'badge-seashell-pearl-award',
+    label: 'Pearl & Coral Seashell Award Seal',
+    layer: 'badge',
+    tags: ['underwater', 'ocean', 'seashell', 'pearls', 'coral', 'award', 'badge', 'blank'],
+    cutout: true,
+    fuzz: 5,
+  },
+  {
+    id: 'badge-sailor-compass',
+    label: 'Sailor’s Compass Rose Medallion',
+    layer: 'badge',
+    tags: ['underwater', 'ocean', 'compass', 'starfish', 'waves', 'reading-level', 'badge', 'blank'],
+    cutout: true,
+    fuzz: 5,
+  },
 ];
 
 /**
@@ -1542,6 +1576,30 @@ const CHAMPS_CULTURAL_ASSETS = [
     layer: 'sticker',
     tags: ['word card', 'abaca', 'banana leaf', 'vocabulary', 'blank'],
     cutout: true,
+  },
+  {
+    id: 'badge-hablon-sampaguita-medallion',
+    label: 'Hablon & Sampaguita Heritage Medallion',
+    layer: 'badge',
+    tags: ['cultural', 'hablon', 'woven', 'sampaguita', 'heritage', 'medallion', 'badge', 'blank'],
+    cutout: true,
+    fuzz: 36,
+  },
+  {
+    id: 'badge-heritage-ribbon-rosette',
+    label: 'Philippine Heritage Ribbon Rosette',
+    layer: 'badge',
+    tags: ['cultural', 'heritage', 'ribbon', 'rosette', 'red', 'blue', 'gold', 'badge', 'blank'],
+    cutout: true,
+    fuzz: 5,
+  },
+  {
+    id: 'sticker-parol-capiz-miniature',
+    label: 'Capiz & Crimson Parol Lantern',
+    layer: 'sticker',
+    tags: ['cultural', 'parol', 'capiz', 'lantern', 'filipino', 'christmas', 'heritage'],
+    cutout: true,
+    fuzz: 4,
   },
 ];
 
@@ -1940,7 +1998,974 @@ const CHAMPS_CHRISTMAS_ASSETS = [
   },
 ];
 
+const DEPED_CLASSROOM_ASSETS = [
+  { id: 'backdrop-classroom-board', label: 'Cream Classroom Bulletin Board', layer: 'backdrop', tags: ['classroom', 'bulletin-board', 'cream', 'sage', 'poster', 'chart'], cutout: false },
+  { id: 'frame-desk-nameplate', label: 'Pencil & Star Nameplate Frame', layer: 'frame', tags: ['nameplate', 'desk', 'pencil', 'stars', 'border', 'frame', 'classroom'], slot: 'top', cutout: true, clearSeeds: [[0.5, 0.5]], fuzz: 5 },
+  { id: 'sticker-birthday-cake', label: 'Pastel Birthday Cake & Candles', layer: 'sticker', tags: ['birthday', 'cake', 'candles', 'celebration', 'classroom'], cutout: true, fuzz: 6 },
+  { id: 'sticker-party-balloons', label: 'Pastel Party Balloons', layer: 'sticker', tags: ['birthday', 'balloons', 'party', 'celebration'], cutout: true, fuzz: 6 },
+  { id: 'sticker-classroom-values', label: 'Classroom Values Icons', layer: 'sticker', tags: ['classroom', 'values', 'respect', 'kindness', 'safety', 'rules'], cutout: true, fuzz: 6 },
+  { id: 'sticker-child-protection', label: 'Helping Hands & Safety Shield', layer: 'sticker', tags: ['child-protection', 'safety', 'care', 'shield', 'hands', 'school'], cutout: true, fuzz: 6 },
+  { id: 'sticker-vegetable-crate', label: 'Gulayan Harvest Crate', layer: 'sticker', tags: ['gulayan', 'garden', 'vegetables', 'nutrition', 'harvest', 'school'], cutout: true, fuzz: 6 },
+  { id: 'sticker-emergency-go-bag', label: 'Emergency Go-Bag', layer: 'sticker', tags: ['drrm', 'safety', 'emergency', 'go-bag', 'preparedness', 'school'], cutout: true, fuzz: 6 },
+  { id: 'sticker-stem-tools', label: 'STEM Discovery Tools', layer: 'sticker', tags: ['stem', 'science', 'math', 'microscope', 'gear', 'learning'], cutout: true, fuzz: 6 },
+  { id: 'badge-merit-seal', label: 'Navy & Gold Merit Seal', layer: 'badge', tags: ['merit', 'award', 'laurel', 'badge', 'classroom', 'blank'], cutout: true, fuzz: 4 },
+];
+
+const SCHOOL_WELCOME_PTA_ASSETS = [
+  {
+    id: 'welcome-bg-classroom-portrait', label: 'Sunlit Classroom Welcome', layer: 'backdrop',
+    tags: ['school-welcome-pta-v1', 'back-to-school', 'classroom', 'welcome', 'enrollment', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'welcome-bg-pta-banner-landscape', label: 'Chalkboard & Wood-Rail PTA Banner', layer: 'backdrop',
+    tags: ['school-welcome-pta-v1', 'pta', 'family-engagement', 'meeting', 'chalkboard', 'landscape', 'backdrop'],
+  },
+  {
+    id: 'welcome-frame-supplies-border', label: 'Crayons, Rulers & Notebook Border', layer: 'frame',
+    tags: ['school-welcome-pta-v1', 'back-to-school', 'school-supplies', 'crayons', 'notebook', 'border', 'frame'],
+    fit: 'page', cutout: true, fuzz: 6, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'welcome-sticker-backpack', label: 'Packed Canvas School Backpack', layer: 'sticker',
+    tags: ['school-welcome-pta-v1', 'back-to-school', 'backpack', 'notebooks', 'water-bottle', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'welcome-sticker-books-apple', label: 'Text-Free Textbooks, Apple & Bell', layer: 'sticker',
+    tags: ['school-welcome-pta-v1', 'school-books', 'apple', 'bell', 'ruler', 'supplies', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'welcome-sticker-study-notebook', label: 'Open Study Notebook & Supplies', layer: 'sticker',
+    tags: ['school-welcome-pta-v1', 'notebook', 'pencil', 'scissors', 'study', 'school-supplies', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'welcome-sticker-school-bus', label: 'Friendly Yellow School Bus', layer: 'sticker',
+    tags: ['school-welcome-pta-v1', 'school-bus', 'transportation', 'back-to-school', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'welcome-sticker-schoolhouse-arch', label: 'Welcoming Schoolhouse & Pennants', layer: 'sticker',
+    tags: ['school-welcome-pta-v1', 'schoolhouse', 'welcome', 'potted-plants', 'bunting', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'welcome-sticker-family-partnership', label: 'Family & Teacher Partnership', layer: 'sticker',
+    tags: ['school-welcome-pta-v1', 'pta', 'family', 'teacher', 'partnership', 'open-book', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'welcome-badge-enrollment-seal', label: 'Blank Enrollment Ribbon Seal', layer: 'badge',
+    tags: ['school-welcome-pta-v1', 'enrollment', 'laurel', 'ribbon', 'school', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
+const ECO_EARTH_DAY_ASSETS = [
+  {
+    id: 'eco-green-bg-sage-botanical-portrait', label: 'Sage Botanical Earth Day Backdrop', layer: 'backdrop',
+    tags: ['eco-earth-day-v1', 'earth-day', 'botanical', 'eucalyptus', 'monstera', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'eco-green-bg-sunny-meadow-wide', label: 'Sunny Green Hillside Meadow', layer: 'backdrop',
+    tags: ['eco-earth-day-v1', 'earth-day', 'meadow', 'hillside', 'trees', 'landscape', 'backdrop'],
+  },
+  {
+    id: 'eco-green-frame-botanical-border', label: 'Vines, Ferns & Wildflowers Page Border', layer: 'frame',
+    tags: ['eco-earth-day-v1', 'earth-day', 'botanical', 'vines', 'ferns', 'wildflowers', 'border', 'frame'],
+    fit: 'page', cutout: true, fuzz: 6, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'eco-green-sticker-earth-hands', label: 'Earth in Caring Hands', layer: 'sticker',
+    tags: ['eco-earth-day-v1', 'earth-day', 'globe', 'hands', 'sprout', 'leaves', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'eco-green-sticker-recycling-bins', label: 'Three-Color Recycling Bins', layer: 'sticker',
+    tags: ['eco-earth-day-v1', 'earth-day', 'recycling', 'bins', 'reuse', 'clean-and-green', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'eco-green-sticker-seedling-garden-kit', label: 'Seedling, Trowel & Watering Can', layer: 'sticker',
+    tags: ['eco-earth-day-v1', 'earth-day', 'seedling', 'gardening', 'trowel', 'watering-can', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'eco-green-sticker-zero-waste-tote', label: 'Reusable Produce Tote & Bamboo Utensils', layer: 'sticker',
+    tags: ['eco-earth-day-v1', 'earth-day', 'zero-waste', 'reusable', 'produce', 'tumbler', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'eco-green-sticker-renewable-energy', label: 'Wind Turbine & Solar Power', layer: 'sticker',
+    tags: ['eco-earth-day-v1', 'earth-day', 'renewable-energy', 'wind', 'solar', 'sun', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'eco-green-sticker-birdhouse', label: 'Garden Birdhouse & Wildflowers', layer: 'sticker',
+    tags: ['eco-earth-day-v1', 'earth-day', 'birdhouse', 'wildflowers', 'butterfly', 'habitat', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'eco-green-badge-champion-leaf-wreath', label: 'Blank Eco-Champion Leaf Wreath', layer: 'badge',
+    tags: ['eco-earth-day-v1', 'earth-day', 'eco-champion', 'leaf-wreath', 'seedling', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
+const FILIPINO_HERITAGE_ASSETS = [
+  {
+    id: 'heritage-bg-ivory-weave-portrait', label: 'Ivory Banig & Hablon Parchment', layer: 'backdrop',
+    tags: ['school-filipino-heritage-v1', 'buwan-ng-wika', 'heritage', 'banig', 'hablon', 'ivory', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'heritage-bg-navy-sunray-wide', label: 'Navy Heritage Stage & Golden Sun Rays', layer: 'backdrop',
+    tags: ['school-filipino-heritage-v1', 'independence-day', 'heritage', 'navy', 'golden-sun', 'sampaguita', 'landscape', 'backdrop'],
+  },
+  {
+    id: 'heritage-frame-gold-sampaguita-landscape', label: 'Gold Braided Rope & Sampaguita Certificate Frame', layer: 'frame',
+    tags: ['school-filipino-heritage-v1', 'heritage', 'certificate', 'gold-rope', 'sampaguita', 'landscape', 'frame'],
+    fit: 'page', cutout: true, fuzz: 5, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'heritage-sticker-philippine-sun', label: 'Eight-Ray Sun, Three Stars & Laurel', layer: 'sticker',
+    tags: ['school-filipino-heritage-v1', 'philippine-sun', 'eight-rays', 'three-stars', 'laurel', 'civic', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'heritage-sticker-flag-ribbon', label: 'Philippine Flag-Color Satin Ribbon', layer: 'sticker',
+    tags: ['school-filipino-heritage-v1', 'flag-colors', 'navy', 'crimson', 'ivory', 'gold', 'ribbon', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'heritage-sticker-sampaguita-garland', label: 'Sampaguita & Glossy Leaf Garland', layer: 'sticker',
+    tags: ['school-filipino-heritage-v1', 'sampaguita', 'garland', 'flowers', 'heritage', 'sticker'],
+    cutout: true, fuzz: 5,
+  },
+  {
+    id: 'heritage-sticker-bahay-kubo', label: 'Bahay Kubo & Tropical Palms', layer: 'sticker',
+    tags: ['school-filipino-heritage-v1', 'bahay-kubo', 'nipa', 'bamboo', 'palms', 'heritage', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'heritage-sticker-bamboo-abaca-fan', label: 'Bamboo Stalks & Woven Abaca Fan', layer: 'sticker',
+    tags: ['school-filipino-heritage-v1', 'bamboo', 'abaca', 'woven-fan', 'heritage', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'heritage-sticker-book-quill-scroll', label: 'Blank Book, Brass Quill & Parchment Scroll', layer: 'sticker',
+    tags: ['school-filipino-heritage-v1', 'literature', 'national-heroes', 'book', 'quill', 'scroll', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'heritage-badge-civic-medallion', label: 'Blank Filipino Civic Heritage Medallion', layer: 'badge',
+    tags: ['school-filipino-heritage-v1', 'buwan-ng-wika', 'independence-day', 'heritage', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
+const NUTRITION_MONTH_ASSETS = [
+  {
+    id: 'nutrition-bg-harvest-garden-portrait', label: 'School Harvest Garden (Portrait)', layer: 'backdrop',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'school-garden', 'harvest', 'vegetables', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'nutrition-bg-healthy-plate-wide', label: 'Healthy Filipino Meal Garden (Wide)', layer: 'backdrop',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'healthy-meal', 'filipino-food', 'vegetables', 'wide', 'backdrop'],
+  },
+  {
+    id: 'nutrition-frame-leaf-vine-landscape', label: 'Fresh Leaf & Calamansi Blossom Frame', layer: 'frame',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'healthy-habits', 'leafy-vine', 'landscape', 'frame'],
+    fit: 'page', cutout: true, fuzz: 5, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'nutrition-sticker-fruit-basket', label: 'Bayong of Filipino Fruits', layer: 'sticker',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'fruit', 'mango', 'banana', 'papaya', 'bayong', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'nutrition-sticker-vegetable-bunch', label: 'Fresh Pechay, Kangkong & Malunggay', layer: 'sticker',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'vegetables', 'pechay', 'kangkong', 'malunggay', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'nutrition-sticker-healthy-plate', label: 'Balanced Filipino Meal', layer: 'sticker',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'balanced-meal', 'rice', 'fish', 'vegetables', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'nutrition-sticker-water-glass', label: 'Calamansi Water & Mint', layer: 'sticker',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'water', 'hydration', 'calamansi', 'healthy-habits', 'sticker'],
+    cutout: true, fuzz: 5,
+  },
+  {
+    id: 'nutrition-sticker-school-garden', label: 'School Vegetable Garden Bed', layer: 'sticker',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'school-garden', 'vegetables', 'gardening', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'nutrition-sticker-family-cooking', label: 'Wholesome Home Cooking', layer: 'sticker',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'home-cooking', 'vegetables', 'healthy-food', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'nutrition-badge-healthy-hero', label: 'Blank Healthy Habits Champion Medallion', layer: 'badge',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'healthy-habits', 'champion', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
+const EARLY_GRADES_ASSETS = [
+  {
+    id: 'early-bg-sunny-sky-portrait', label: 'Sunny Sky & Storybook Clouds (Portrait)', layer: 'backdrop',
+    tags: ['school-early-grades-v1', 'kindergarten', 'early-grades', 'sunny-sky', 'clouds', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'early-bg-moving-up-meadow-wide', label: 'Moving Up Meadow Stage (Wide)', layer: 'backdrop',
+    tags: ['school-early-grades-v1', 'kindergarten', 'moving-up', 'meadow', 'daisies', 'wide', 'backdrop'],
+  },
+  {
+    id: 'early-frame-toy-block-scallop', label: 'Scalloped Toy Blocks & Balloons Frame', layer: 'frame',
+    tags: ['school-early-grades-v1', 'kindergarten', 'early-grades', 'toy-blocks', 'balloons', 'portrait', 'frame'],
+    fit: 'page', cutout: true, fuzz: 5, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'early-sticker-toy-blocks', label: 'Blank Pastel Blocks & Golden Star', layer: 'sticker',
+    tags: ['school-early-grades-v1', 'kindergarten', 'toy-blocks', 'blank', 'star', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'early-sticker-teddy-graduate', label: 'Teddy Bear Moving Up with Diploma', layer: 'sticker',
+    tags: ['school-early-grades-v1', 'kindergarten', 'moving-up', 'graduation', 'teddy-bear', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'early-sticker-toy-train', label: 'Pastel Toy Train with Star Carriages', layer: 'sticker',
+    tags: ['school-early-grades-v1', 'kindergarten', 'toy-train', 'early-learning', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'early-sticker-wax-crayons', label: 'Rainbow Wax Crayons & Cream Bow', layer: 'sticker',
+    tags: ['school-early-grades-v1', 'kindergarten', 'crayons', 'art', 'early-grades', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'early-sticker-owl-books', label: 'Friendly Owl with Storybooks', layer: 'sticker',
+    tags: ['school-early-grades-v1', 'kindergarten', 'owl', 'books', 'reading', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'early-sticker-puzzle-pinwheel', label: 'Puzzle Pieces & Paper Pinwheel', layer: 'sticker',
+    tags: ['school-early-grades-v1', 'kindergarten', 'puzzle', 'pinwheel', 'curiosity', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'early-badge-kindergarten-rosette', label: 'Blank Kindergarten Celebration Rosette', layer: 'badge',
+    tags: ['school-early-grades-v1', 'kindergarten', 'moving-up', 'rosette', 'award', 'blank', 'badge'],
+    cutout: true, fuzz: 6,
+  },
+];
+
+const SCHOOL_CLUBS_DIGITAL_ASSETS = [
+  {
+    id: 'clubs-bg-indigo-grid-portrait', label: 'Indigo Isometric Tech Grid (Portrait)', layer: 'backdrop',
+    tags: ['school-clubs-digital-v1', 'technology', 'ict', 'journalism', 'clubs', 'indigo', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'clubs-bg-editorial-glass-wide', label: 'Editorial Glass Ribbons (Wide)', layer: 'backdrop',
+    tags: ['school-clubs-digital-v1', 'technology', 'editorial', 'clubs', 'glass-ribbons', 'wide', 'backdrop'],
+  },
+  {
+    id: 'clubs-frame-tech-editorial', label: 'Cyan Corner-Bracket Tech Frame', layer: 'frame',
+    tags: ['school-clubs-digital-v1', 'technology', 'ict', 'editorial', 'telemetry', 'portrait', 'frame'],
+    fit: 'page', cutout: true, fuzz: 5, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'clubs-sticker-press-camera', label: 'Campus Press Camera & Blank Lanyard', layer: 'sticker',
+    tags: ['school-clubs-digital-v1', 'journalism', 'campus-press', 'camera', 'press-pass', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'clubs-sticker-microphone', label: 'Studio Microphone & Sound Waves', layer: 'sticker',
+    tags: ['school-clubs-digital-v1', 'debate', 'broadcasting', 'podcast', 'microphone', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'clubs-sticker-robot-mascot', label: 'Friendly ICT Club Robot', layer: 'sticker',
+    tags: ['school-clubs-digital-v1', 'ict', 'robotics', 'digital-citizenship', 'robot', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'clubs-sticker-laptop-creation', label: 'Laptop, Abstract Code & Lightbulb', layer: 'sticker',
+    tags: ['school-clubs-digital-v1', 'ict', 'digital-creation', 'laptop', 'technology', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'clubs-sticker-press-pen-broadsheet', label: 'Fountain Pen & Blank Campus Broadsheet', layer: 'sticker',
+    tags: ['school-clubs-digital-v1', 'journalism', 'campus-paper', 'fountain-pen', 'broadsheet', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'clubs-sticker-esports-controller', label: 'Esports Controller & Neon Sparks', layer: 'sticker',
+    tags: ['school-clubs-digital-v1', 'esports', 'gaming', 'technology-fair', 'controller', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'clubs-badge-tech-crest', label: 'Blank Hexagonal Tech Club Crest', layer: 'badge',
+    tags: ['school-clubs-digital-v1', 'technology', 'ict', 'club-crest', 'hexagonal', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
+const CLASSROOM_HUMAN_ACTIONS = [
+  {
+    id: 'human-classroom-students-reading-together', label: 'Students Reading a Picture Book Together', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'students', 'reading', 'picture-book', 'collaboration', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-student-presenting', label: 'Student Presenting a Blank Cue Card', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'student', 'presentation', 'leadership', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-teacher-mentoring', label: 'Teacher Mentoring a Student at Their Desk', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'teacher', 'mentoring', 'writing', 'student', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-student-science-experiment', label: 'Student Conducting a Safe Beaker Experiment', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'student', 'science', 'experiment', 'safety-goggles', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-students-project-team', label: 'Students Collaborating on a Classroom Project', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'students', 'collaboration', 'project', 'teamwork', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-student-painting', label: 'Student Painting at a Tabletop Easel', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'student', 'painting', 'art', 'creative', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-graduate-celebrating', label: 'Graduate Celebrating with Cap & Diploma', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'student', 'graduation', 'moving-up', 'celebration', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-student-raising-hand', label: 'Student Raising a Hand to Participate', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'student', 'participation', 'classroom', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-inclusive-friends', label: 'Inclusive Friends Moving Forward Together', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'inclusive-education', 'wheelchair', 'friendship', 'student', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'human-classroom-teacher-high-five', label: 'Teacher & Student High-Five', layer: 'sticker',
+    tags: ['classroom-human-actions-v1', 'teacher', 'student', 'encouragement', 'celebration', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+];
+
+const SCHOOL_SPORTS_ACTIONS = [
+  {
+    id: 'sport-action-relay-baton', label: 'Students Passing a Relay Baton', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'track-and-field', 'relay', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-volleyball-spike', label: 'Student Volleyball Spike', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'volleyball', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-basketball-dribble', label: 'Student Basketball Dribble', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'basketball', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-soccer-kick', label: 'Student Soccer Kick', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'soccer', 'football', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-badminton-smash', label: 'Student Badminton Overhead Smash', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'badminton', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-sepak-takraw', label: 'Student Sepak Takraw Kick', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'sepak-takraw', 'filipino-sports', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-table-tennis-serve', label: 'Student Table Tennis Serve', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'table-tennis', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-arnis-practice', label: 'Students Practicing Arnis Safely', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'arnis', 'filipino-sports', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-hurdle-jump', label: 'Student Hurdle Jump', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'track-and-field', 'hurdles', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-swim-finish', label: 'Student Swimmer Finishing a Race', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'swimming', 'sticker'], cutout: true, fuzz: 6,
+  },
+];
+
+const SCHOOL_ARTS_ACTIONS = [
+  {
+    id: 'arts-action-painting-canvas', label: 'Student Painting an Abstract Canvas', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'painting', 'visual-arts', 'canvas', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-clay-sculpture', label: 'Student Shaping a Clay Sculpture', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'sculpture', 'clay', 'visual-arts', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-guitar-performance', label: 'Student Guitar Performance', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'mapeh', 'music', 'guitar', 'performance', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-hand-drum', label: 'Student Hand-Drum Performance', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'mapeh', 'music', 'hand-drum', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-student-choir', label: 'Students Singing in Choir', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'music', 'choir', 'students', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-theater-curtain-call', label: 'Student Performers Taking a Curtain Call', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'theater', 'performance', 'drama', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-folk-dance-pair', label: 'Filipino Student Folk Dancers', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'mapeh', 'folk-dance', 'filipino-culture', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-student-photography', label: 'Student Photographer at an Arts Event', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'photography', 'creative', 'student', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-paper-craft', label: 'Student Making Paper Crafts & Origami', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'crafts', 'origami', 'creative', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'arts-action-dance-movement', label: 'Student Contemporary Dance Movement', layer: 'sticker',
+    tags: ['school-arts-actions-v1', 'arts', 'mapeh', 'dance', 'performance', 'sticker'], cutout: true, fuzz: 6,
+  },
+];
+
+const SCHOOL_COMMUNITY_ACTIONS = [
+  {
+    id: 'community-action-school-garden-planting', label: 'Students Planting Together in the School Garden', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'gulayan', 'gardening', 'seedling', 'students', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-brigada-painting', label: 'Parent & Student Painting a School Fence', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'brigada-eskwela', 'volunteer', 'school-repair', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-brigada-sweeping', label: 'Student Sweeping the School Courtyard', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'brigada-eskwela', 'clean-up', 'native-broom', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-recycling-cleanup', label: 'Student Volunteer Collecting Recyclables', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'recycling', 'clean-up', 'eco-volunteer', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-duck-cover-hold', label: 'Student Demonstrating Duck, Cover & Hold', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'drrm', 'earthquake-drill', 'safety', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-emergency-go-bag', label: 'Students Preparing an Emergency Go-Bag', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'drrm', 'preparedness', 'go-bag', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-school-supply-donation', label: 'Student Sharing School Supplies', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'outreach', 'school-supplies', 'kindness', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-first-aid-support', label: 'Student Peer Support with First Aid', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'first-aid', 'peer-support', 'wellness', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-water-station', label: 'Students Helping at a School Water Station', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'hydration', 'service', 'school-water-station', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'community-action-accessibility-help', label: 'Inclusive Student Support on an Accessible Path', layer: 'sticker',
+    tags: ['school-community-actions-v1', 'community', 'inclusive-education', 'accessibility', 'wheelchair', 'sticker'], cutout: true, fuzz: 6,
+  },
+];
+
+const SCHOOL_CAMPUS_ACTIONS = [
+  {
+    id: 'campus-action-school-gate-welcome', label: 'Student Welcomed at the School Gate', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'arrival', 'school-gate', 'welcome', 'sticker'], cutout: true, fuzz: 14,
+  },
+  {
+    id: 'campus-action-flag-ceremony', label: 'Students Raising the Philippine Flag', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'flag-ceremony', 'citizenship', 'school-pride', 'sticker'], cutout: true, fuzz: 16,
+  },
+  {
+    id: 'campus-action-campus-tour', label: 'Student Ambassador Giving a Campus Tour', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'orientation', 'student-ambassador', 'sticker'], cutout: true, fuzz: 14,
+  },
+  {
+    id: 'campus-action-library-checkout', label: 'Student Borrowing a Book from the School Librarian', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'library', 'book-checkout', 'librarian', 'sticker'], cutout: true, fuzz: 16,
+  },
+  {
+    id: 'campus-action-assembly-setup', label: 'Students Setting Up Chairs for a School Assembly', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'assembly', 'event-setup', 'teamwork', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'campus-action-student-forum', label: 'Student Speaking at a Campus Forum', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'student-voice', 'forum', 'leadership', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'campus-action-office-volunteer', label: 'Student Volunteer Helping in the School Office', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'school-office', 'volunteer', 'service', 'sticker'], cutout: true, fuzz: 16,
+  },
+  {
+    id: 'campus-action-cafeteria-service', label: 'Student Serving a Meal at the School Canteen', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'canteen', 'school-meals', 'service', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'campus-action-noticeboard-helper', label: 'Student Updating a Campus Bulletin Board', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'bulletin-board', 'announcements', 'student-service', 'sticker'], cutout: true, fuzz: 16,
+  },
+  {
+    id: 'campus-action-school-arrival', label: 'Students Walking to School Together', layer: 'sticker',
+    tags: ['school-campus-actions-v1', 'campus', 'arrival', 'students', 'school-routine', 'sticker'], cutout: true, fuzz: 16,
+  },
+];
+
+const SCHOOL_TEACHER_LIFE_ACTIONS = [
+  {
+    id: 'teacher-life-action-workshop-presenter', label: 'Teacher Presenting at a Workshop', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'workshop', 'presenter', 'professional-learning', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-lac-collaboration', label: 'Educators Collaborating in a LAC Session', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'lac-session', 'collaboration', 'professional-learning', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-educator-folders', label: 'Teacher Carrying Lesson Folders and Planner', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'lesson-planning', 'folders', 'daily-work', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-school-office-laptop', label: 'School Administrator Working at a Laptop', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'school-office', 'administrator', 'laptop', 'paperwork', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-pta-partnership', label: 'Teacher Partnering with Parents', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'pta', 'parent-partnership', 'family-engagement', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-recognition', label: 'Educator Receiving Recognition and Flowers', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'recognition', 'certificate', 'appreciation', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-school-event-welcome', label: 'Teacher Welcoming Families to a School Event', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'school-event', 'welcome', 'megaphone', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-clinic-temperature', label: 'School Nurse Checking a Student’s Temperature', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'school-health', 'nurse', 'temperature-check', 'student-care', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-ribbon-opening', label: 'School Leaders Opening a Ribbon Archway', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'school-event', 'ribbon-cutting', 'school-leaders', 'opening-ceremony', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'teacher-life-action-teachers-day-gift', label: 'Teacher Holding a Gift, Flower and Coffee', layer: 'sticker',
+    tags: ['school-teacher-life-actions-v1', 'teacher', 'teachers-day', 'gift', 'appreciation', 'sticker'], cutout: true, fuzz: 6,
+  },
+];
+
+const ELEMENTARY_BOY_CHARACTERS = [
+  { id: 'character-boy-backpack-wave', label: 'Elementary Boy Greeting with Backpack', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'backpack', 'school-welcome', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-reading', label: 'Elementary Boy Reading a Storybook', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'reading', 'storybook', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-star-sticker', label: 'Elementary Boy Celebrating with Star Stickers', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'achievement', 'stars', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-celebration-jump', label: 'Elementary Boy Jumping in Celebration', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'celebration', 'movement', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-writing', label: 'Elementary Boy Writing in a Notebook', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'writing', 'notebook', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-nature-explorer', label: 'Elementary Boy Exploring a Potted Plant', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'nature', 'magnifying-glass', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-raises-hand', label: 'Elementary Boy Raising His Hand', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'classroom', 'participation', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-basketball', label: 'Elementary Boy Holding a Basketball', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'basketball', 'sports', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-library-books', label: 'Elementary Boy Carrying Library Books', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'library', 'books', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-boy-barong', label: 'Elementary Boy in a Barong-Inspired Outfit', layer: 'sticker', tags: ['school-elementary-boys-v1', 'elementary', 'boy', 'barong', 'buwan-ng-wika', 'sticker'], cutout: true, fuzz: 6 },
+];
+
+const ELEMENTARY_GIRL_CHARACTERS = [
+  { id: 'character-girl-backpack-wave', label: 'Elementary Girl Greeting with Backpack', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'backpack', 'school-welcome', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-reading', label: 'Elementary Girl Reading a Picture Book', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'reading', 'picture-book', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-certificate', label: 'Elementary Girl Holding a Certificate', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'achievement', 'certificate', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-painter', label: 'Elementary Girl Painting with a Palette', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'painting', 'creative-arts', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-hijab-notebooks', label: 'Elementary Girl in a Hijab Carrying Notebooks', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'hijab', 'notebooks', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-jump-rope', label: 'Elementary Girl Skipping Rope', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'jump-rope', 'physical-education', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-globe', label: 'Elementary Girl Exploring a Globe', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'globe', 'geography', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-watering-plant', label: 'Elementary Girl Watering a Potted Plant', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'gardening', 'plant-care', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-mic-program', label: 'Elementary Girl Speaking at a Class Program', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'microphone', 'class-program', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-girl-filipiniana', label: 'Elementary Girl in a Modern Filipiniana Outfit', layer: 'sticker', tags: ['school-elementary-girls-v1', 'elementary', 'girl', 'filipiniana', 'buwan-ng-wika', 'sticker'], cutout: true, fuzz: 6 },
+];
+
+const SCHOOL_TEACHER_CHARACTERS = [
+  { id: 'character-teacher-male-welcome-textbook', label: 'Male Teacher Welcoming Students with a Textbook', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'male-teacher', 'textbook', 'welcome', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-male-laptop-mug', label: 'Male Teacher Carrying a Laptop and Coffee Mug', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'male-teacher', 'laptop', 'faculty', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-male-barong', label: 'Male Teacher in a Barong Tagalog', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'male-teacher', 'barong', 'ceremony', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-male-pointer', label: 'Male Teacher with Pointer and Blank Idea Bubble', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'male-teacher', 'pointer', 'blank-bubble', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-male-coach', label: 'Male PE Teacher with Clipboard and Whistle', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'male-teacher', 'coach', 'physical-education', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-female-welcome', label: 'Female Teacher Welcoming Students with Notebooks', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'female-teacher', 'notebooks', 'welcome', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-female-storybook', label: 'Female Teacher Reading a Storybook', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'female-teacher', 'storybook', 'reading', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-female-presenter', label: 'Female Teacher Presenting Beside a Blank Easel', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'female-teacher', 'presenter', 'classroom', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-female-award', label: 'Female Teacher Praising a Student with a Blank Star Ribbon', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'female-teacher', 'award', 'encouragement', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-teacher-female-hijab-tablet', label: 'Female Teacher in a Hijab Carrying a Tablet', layer: 'sticker', tags: ['school-teacher-characters-v1', 'teacher', 'female-teacher', 'hijab', 'tablet', 'sticker'], cutout: true, fuzz: 6 },
+];
+
+const COMMUNITY_MEMBER_CHARACTERS = [
+  { id: 'character-community-mother-tote', label: 'Mother Carrying a Woven Tote for School', layer: 'sticker', tags: ['school-community-characters-v1', 'parent', 'mother', 'family-engagement', 'school-community', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-father-child', label: 'Father Helping a Child with a Backpack', layer: 'sticker', tags: ['school-community-characters-v1', 'parent', 'father', 'family-engagement', 'school-welcome', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-parents-couple', label: 'Parents Welcoming Families Together', layer: 'sticker', tags: ['school-community-characters-v1', 'parent', 'family', 'pta', 'family-day', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-grandmother-fruit', label: 'Grandmother Sharing a Basket of Fresh Fruit', layer: 'sticker', tags: ['school-community-characters-v1', 'grandparent', 'grandmother', 'nutrition', 'family', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-grandfather-storybook', label: 'Grandfather Reading a Storybook', layer: 'sticker', tags: ['school-community-characters-v1', 'grandparent', 'grandfather', 'reading', 'family', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-brigada-volunteer', label: 'Community Volunteer Ready for a School Paint Day', layer: 'sticker', tags: ['school-community-characters-v1', 'community', 'volunteer', 'brigada-eskwela', 'school-service', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-farmer-vegetables', label: 'Local Farmer Sharing Fresh Vegetables', layer: 'sticker', tags: ['school-community-characters-v1', 'community', 'farmer', 'gulayan', 'nutrition-month', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-health-worker', label: 'Community Health Worker with a First-Aid Kit', layer: 'sticker', tags: ['school-community-characters-v1', 'community', 'health-worker', 'first-aid', 'student-care', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-safety-officer', label: 'Community Safety Officer Giving a Thumbs-Up', layer: 'sticker', tags: ['school-community-characters-v1', 'community', 'safety-officer', 'drrm', 'preparedness', 'sticker'], cutout: true, fuzz: 6 },
+  { id: 'character-community-stakeholders-group', label: 'School and Community Stakeholders Standing Together', layer: 'sticker', tags: ['school-community-characters-v1', 'community', 'stakeholders', 'partnership', 'family-engagement', 'sticker'], cutout: true, fuzz: 6 },
+];
+
+const DRRM_CLINIC_ADDITIONS = [
+  {
+    id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
+    tags: ['drrm-clinic-v1', 'drrm', 'school-health', 'clinic', 'wellness', 'preparedness', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'drrm-frame-clinic-cross-border', label: 'Medical Cross & Sampaguita Clinic Border', layer: 'frame',
+    tags: ['drrm-clinic-v1', 'drrm', 'school-health', 'medical-cross', 'sampaguita', 'clinic', 'border', 'frame'],
+    fit: 'page', cutout: true, fuzz: 6, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'drrm-frame-evacuation-header', label: 'Lifebuoy & Directional Safety Header', layer: 'frame',
+    tags: ['drrm-clinic-v1', 'drrm', 'preparedness', 'evacuation', 'lifebuoy', 'safety', 'header', 'frame'],
+    slot: 'top', cutout: true, fuzz: 6, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'drrm-sticker-response-volunteers', label: 'Student Emergency Response Volunteers', layer: 'sticker',
+    tags: ['drrm-clinic-v1', 'drrm', 'preparedness', 'student-volunteers', 'safety-vest', 'emergency', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'drrm-sticker-flood-ready-kit', label: 'Flood-Ready Emergency Supplies', layer: 'sticker',
+    tags: ['drrm-clinic-v1', 'drrm', 'flood', 'preparedness', 'solar-radio', 'water', 'emergency-kit', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'drrm-sticker-school-triage', label: 'Caring School Nurse Health Check', layer: 'sticker',
+    tags: ['drrm-clinic-v1', 'drrm', 'school-nurse', 'health-check', 'temperature', 'student', 'clinic', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'drrm-sticker-dental-health', label: 'Bright Smile Dental Health Set', layer: 'sticker',
+    tags: ['drrm-clinic-v1', 'drrm', 'dental-health', 'toothbrush', 'oral-care', 'wellness', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'drrm-sticker-calm-breathing', label: 'Calm Breathing & Student Wellness', layer: 'sticker',
+    tags: ['drrm-clinic-v1', 'drrm', 'mental-wellness', 'calm', 'breathing', 'student-health', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'drrm-badge-preparedness-shield', label: 'Preparedness Shield Award', layer: 'badge',
+    tags: ['drrm-clinic-v1', 'drrm', 'preparedness', 'school-safety', 'shield', 'award', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'drrm-badge-wellness-heart', label: 'School Wellness Heart Rosette', layer: 'badge',
+    tags: ['drrm-clinic-v1', 'drrm', 'school-health', 'wellness', 'heart', 'award', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
+const SCHOOL_STEM_ADDITIONS = [
+  {
+    id: 'stem-bg-discovery-classroom-portrait', label: 'School Science Discovery Classroom', layer: 'backdrop',
+    tags: ['school-stem-v1', 'stem', 'science', 'laboratory', 'classroom', 'school', 'backdrop', 'portrait'],
+  },
+  {
+    id: 'stem-frame-blueprint-portrait', label: 'Blueprint Atom & Circuit Page Border', layer: 'frame',
+    tags: ['school-stem-v1', 'stem', 'science', 'math', 'robotics', 'blueprint', 'atom', 'circuit', 'border', 'frame'],
+    fit: 'page', cutout: true, fuzz: 6, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'stem-frame-circuit-header', label: 'Copper Circuit & Atom Header', layer: 'frame',
+    tags: ['school-stem-v1', 'stem', 'science', 'robotics', 'circuit', 'atom', 'header', 'frame'],
+    slot: 'top', cutout: true, fuzz: 6, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'stem-sticker-engineering-bridge', label: 'Student Bridge-Building Challenge', layer: 'sticker',
+    tags: ['school-stem-v1', 'stem', 'engineering', 'bridge', 'students', 'science-fair', 'school'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'stem-sticker-weather-station', label: 'Schoolyard Weather Station', layer: 'sticker',
+    tags: ['school-stem-v1', 'stem', 'science', 'weather', 'anemometer', 'rain-gauge', 'solar', 'school'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'stem-sticker-water-filter', label: 'Water Filtration Experiment', layer: 'sticker',
+    tags: ['school-stem-v1', 'stem', 'science', 'water', 'filtration', 'experiment', 'school'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'stem-sticker-pulley-lab', label: 'Lever & Pulley Physics Model', layer: 'sticker',
+    tags: ['school-stem-v1', 'stem', 'science', 'physics', 'lever', 'pulley', 'simple-machines'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'stem-sticker-codebot', label: 'Classroom Coding Robot', layer: 'sticker',
+    tags: ['school-stem-v1', 'stem', 'robotics', 'coding', 'robot', 'engineering', 'school'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'stem-badge-science-explorer', label: 'Science Explorer Award Medallion', layer: 'badge',
+    tags: ['school-stem-v1', 'stem', 'science', 'explorer', 'award', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'stem-badge-math-innovator', label: 'Math Innovator Rosette', layer: 'badge',
+    tags: ['school-stem-v1', 'stem', 'math', 'geometry', 'innovator', 'award', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
+const READING_CORNER_ADDITIONS = [
+  {
+    id: 'rc-frame-wooden-nook-portrait', label: 'Storybooks & Pothos Reading Border', layer: 'frame',
+    tags: ['reading-corner', 'champs-reading', 'literacy', 'nrp', 'books', 'pothos', 'fairy lights', 'portrait', 'border', 'frame'],
+    slot: 'corner', fit: 'page', cutout: true, fuzz: 5, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'rc-frame-storybook-moon-banner', label: 'Moonlit Storybook Banner Frame', layer: 'frame',
+    tags: ['reading-corner', 'champs-reading', 'literacy', 'nrp', 'books', 'moon', 'stars', 'banner', 'frame'],
+    slot: 'top', cutout: true, fuzz: 5, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'rc-sticker-open-storybook-cushion', label: 'Open Storybook on a Knitted Cushion', layer: 'sticker',
+    tags: ['reading-corner', 'champs-reading', 'literacy', 'nrp', 'storybook', 'cushion', 'sparkles', 'reading'],
+    cutout: true, fuzz: 6,
+  },
+];
+
+const VALENTINES_ADDITIONS = [
+  {
+    id: 'val-badge-wax-seal-heart', label: 'Rose & Gold Heart Wax Seal', layer: 'badge',
+    tags: ['valentines', 'valentine', 'love', 'heart', 'wax seal', 'rose', 'gold', 'badge', 'blank'],
+    cutout: true, fuzz: 5,
+  },
+  {
+    id: 'val-badge-satin-rosette', label: 'Blush Satin Heart Rosette', layer: 'badge',
+    tags: ['valentines', 'valentine', 'love', 'heart', 'ribbon', 'rosette', 'satin', 'badge', 'blank'],
+    cutout: true, fuzz: 5,
+  },
+];
+
 const PACKS = [
+  {
+    packId: 'school-welcome-pta-v1',
+    name: 'Back-to-School, PTA & Enrollment',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-welcome-pta-v1',
+    zip: null,
+    assets: SCHOOL_WELCOME_PTA_ASSETS,
+  },
+  {
+    packId: 'eco-earth-day-v1',
+    name: 'Earth Day, Clean & Green & Zero-Waste',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/eco-earth-day-v1',
+    zip: null,
+    assets: ECO_EARTH_DAY_ASSETS,
+  },
+  {
+    packId: 'school-filipino-heritage-v1',
+    name: 'Buwan ng Wika, Independence Day & Heritage',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-filipino-heritage-v1',
+    zip: null,
+    assets: FILIPINO_HERITAGE_ASSETS,
+  },
+  {
+    packId: 'school-nutrition-v1',
+    name: 'Nutrition Month & Healthy Habits',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-nutrition-v1',
+    zip: null,
+    assets: NUTRITION_MONTH_ASSETS,
+  },
+  {
+    packId: 'school-early-grades-v1',
+    name: 'Kindergarten, Early Grades & Moving Up',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-early-grades-v1',
+    zip: null,
+    assets: EARLY_GRADES_ASSETS,
+  },
+  {
+    packId: 'school-clubs-digital-v1',
+    name: 'School Clubs, Journalism, Tech & Digital Citizenship',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-clubs-digital-v1',
+    zip: null,
+    assets: SCHOOL_CLUBS_DIGITAL_ASSETS,
+  },
+  {
+    packId: 'classroom-human-actions-v1',
+    name: 'Student & Teacher Classroom Actions',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/classroom-human-actions-v1',
+    zip: null,
+    assets: CLASSROOM_HUMAN_ACTIONS,
+  },
+  {
+    packId: 'school-sports-actions-v1',
+    name: 'School Sports & Intramurals Actions',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-sports-actions-v1',
+    zip: null,
+    assets: SCHOOL_SPORTS_ACTIONS,
+  },
+  {
+    packId: 'school-arts-actions-v1',
+    name: 'School Arts & MAPEH Actions',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-arts-actions-v1',
+    zip: null,
+    assets: SCHOOL_ARTS_ACTIONS,
+  },
+  {
+    packId: 'school-community-actions-v1',
+    name: 'School Community & Service Actions',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-community-actions-v1',
+    zip: null,
+    assets: SCHOOL_COMMUNITY_ACTIONS,
+  },
+  {
+    packId: 'school-campus-actions-v1',
+    name: 'School Campus Actions',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-campus-actions-v1',
+    zip: null,
+    assets: SCHOOL_CAMPUS_ACTIONS,
+  },
+  {
+    packId: 'school-teacher-life-actions-v1',
+    name: 'Teacher Life & School Events Actions',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-teacher-life-actions-v1',
+    zip: null,
+    assets: SCHOOL_TEACHER_LIFE_ACTIONS,
+  },
+  {
+    packId: 'school-elementary-boys-v1',
+    name: 'Elementary Pupils — Boys',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-elementary-boys-v1',
+    zip: null,
+    assets: ELEMENTARY_BOY_CHARACTERS,
+  },
+  {
+    packId: 'school-elementary-girls-v1',
+    name: 'Elementary Pupils — Girls',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-elementary-girls-v1',
+    zip: null,
+    assets: ELEMENTARY_GIRL_CHARACTERS,
+  },
+  {
+    packId: 'school-teacher-characters-v1',
+    name: 'Teacher Characters — Male & Female',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-teacher-characters-v1',
+    zip: null,
+    assets: SCHOOL_TEACHER_CHARACTERS,
+  },
+  {
+    packId: 'school-community-characters-v1',
+    name: 'Parents & Community Characters',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-community-characters-v1',
+    zip: null,
+    assets: COMMUNITY_MEMBER_CHARACTERS,
+  },
+  {
+    packId: 'deped-classroom-v1',
+    name: 'DepEd Classroom Corners & Charts',
+    version: '1.0.0',
+    src: '.pack-src-deped-classroom',
+    out: 'public/asset-packs/deped-classroom-v1',
+    zip: null,
+    assets: DEPED_CLASSROOM_ASSETS,
+  },
+  {
+    packId: 'drrm-clinic-v1',
+    name: 'DRRM & School Health',
+    version: '1.1.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/drrm-clinic-v1',
+    zip: null,
+    mergeManifest: true,
+    assets: DRRM_CLINIC_ADDITIONS,
+  },
+  {
+    packId: 'school-stem-v1',
+    name: 'Science, Math & Robotics',
+    version: '1.1.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-stem-v1',
+    zip: null,
+    mergeManifest: true,
+    assets: SCHOOL_STEM_ADDITIONS,
+  },
+  {
+    packId: 'reading-corner-v2',
+    name: 'Champs Reading Corner — Story, Space & Printables',
+    version: '1.1.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/reading-corner-v2',
+    zip: null,
+    mergeManifest: true,
+    assets: READING_CORNER_ADDITIONS,
+  },
+  {
+    packId: 'school-valentines-v1',
+    name: "Valentine's Day & Love",
+    version: '1.1.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-valentines-v1',
+    zip: null,
+    mergeManifest: true,
+    assets: VALENTINES_ADDITIONS,
+  },
   {
     packId: 'storybook-reading-v1',
     name: 'Story Kit',
@@ -1958,7 +2983,7 @@ const PACKS = [
   {
     packId: 'champs-underwater-v1',
     name: 'Underwater Reading Reef',
-    version: '1.4.0',
+    version: '1.5.0',
     src: '.pack-src',
     out: 'public/asset-packs/champs-underwater-v1',
     zip: null,
@@ -1967,7 +2992,7 @@ const PACKS = [
   {
     packId: 'champs-cultural-v1',
     name: 'Local Cultural Motifs',
-    version: '1.4.0',
+    version: '1.5.0',
     src: '.pack-src',
     out: 'public/asset-packs/champs-cultural-v1',
     zip: null,
@@ -2294,19 +3319,27 @@ function buildPack(pack, only) {
   const LAYER_RANK = { backdrop: 0, frame: 1, sticker: 2, badge: 3 };
   assets.sort((a, b) => LAYER_RANK[a.layer] - LAYER_RANK[b.layer]);
 
-  const manifest = { packId: pack.packId, name: pack.name, version: pack.version, assets };
+  const manifestPath = path.join(out, 'manifest.json');
+  const existingManifest = pack.mergeManifest && fs.existsSync(manifestPath)
+    ? JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+    : {};
+  const existingAssets = Array.isArray(existingManifest.assets) ? existingManifest.assets : [];
+  const newIds = new Set(assets.map((asset) => asset.id));
+  const manifestAssets = [...existingAssets.filter((asset) => !newIds.has(asset.id)), ...assets]
+    .sort((a, b) => LAYER_RANK[a.layer] - LAYER_RANK[b.layer]);
+  const manifest = { ...existingManifest, packId: pack.packId, name: pack.name, version: pack.version, assets: manifestAssets };
   const manifestText = `${JSON.stringify(manifest, null, 2)}\n`;
-  fs.writeFileSync(path.join(out, 'manifest.json'), manifestText);
+  fs.writeFileSync(manifestPath, manifestText);
 
-  const bytes = assets.reduce(
+  const bytes = manifestAssets.reduce(
     (sum, a) => sum + fs.statSync(path.join(out, a.full)).size + fs.statSync(path.join(out, a.thumb)).size,
     0
   );
-  console.log(`\n${pack.packId} ${pack.version}: ${assets.length} assets, ${(bytes / 1024 / 1024).toFixed(2)} MB`);
+  console.log(`\n${pack.packId} ${pack.version}: ${manifestAssets.length} assets, ${(bytes / 1024 / 1024).toFixed(2)} MB`);
 
   if (pack.zip) {
     const entries = ['manifest.json'];
-    for (const asset of assets) entries.push(asset.thumb, asset.full);
+    for (const asset of manifestAssets) entries.push(asset.thumb, asset.full);
     const zipBytes = writeZip(path.join(ROOT, pack.zip), out, entries);
     console.log(`packed ${pack.zip} — ${(zipBytes / 1024 / 1024).toFixed(2)} MB`);
   }

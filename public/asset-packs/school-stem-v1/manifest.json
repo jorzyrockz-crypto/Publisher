@@ -2,7 +2,7 @@
   "packId": "school-stem-v1",
   "title": "Science, Math & Robotics",
   "name": "Science, Math & Robotics",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "assets": [
     {
       "id": "stem-bg-science-lab-wide",
@@ -48,6 +48,25 @@
       "height": 788
     },
     {
+      "id": "stem-bg-discovery-classroom-portrait",
+      "label": "School Science Discovery Classroom",
+      "layer": "backdrop",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "laboratory",
+        "classroom",
+        "school",
+        "backdrop",
+        "portrait"
+      ],
+      "thumb": "thumbs/stem-bg-discovery-classroom-portrait.webp",
+      "full": "full/stem-bg-discovery-classroom-portrait.webp",
+      "width": 1200,
+      "height": 896
+    },
+    {
       "id": "stem-frame-circuit-atoms-border",
       "label": "Circuit, Atom and Drafting Border",
       "layer": "frame",
@@ -70,6 +89,48 @@
       "full": "full/stem-frame-circuit-atoms-border.webp",
       "width": 1408,
       "height": 768
+    },
+    {
+      "id": "stem-frame-blueprint-portrait",
+      "label": "Blueprint Atom & Circuit Page Border",
+      "layer": "frame",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "math",
+        "robotics",
+        "blueprint",
+        "atom",
+        "circuit",
+        "border",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/stem-frame-blueprint-portrait.webp",
+      "full": "full/stem-frame-blueprint-portrait.webp",
+      "width": 761,
+      "height": 1024
+    },
+    {
+      "id": "stem-frame-circuit-header",
+      "label": "Copper Circuit & Atom Header",
+      "layer": "frame",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "robotics",
+        "circuit",
+        "atom",
+        "header",
+        "frame"
+      ],
+      "slot": "top",
+      "thumb": "thumbs/stem-frame-circuit-header.webp",
+      "full": "full/stem-frame-circuit-header.webp",
+      "width": 1024,
+      "height": 244
     },
     {
       "id": "stem-sticker-student-scientists",
@@ -187,6 +248,97 @@
       "height": 1024
     },
     {
+      "id": "stem-sticker-engineering-bridge",
+      "label": "Student Bridge-Building Challenge",
+      "layer": "sticker",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "engineering",
+        "bridge",
+        "students",
+        "science-fair",
+        "school"
+      ],
+      "thumb": "thumbs/stem-sticker-engineering-bridge.webp",
+      "full": "full/stem-sticker-engineering-bridge.webp",
+      "width": 1024,
+      "height": 572
+    },
+    {
+      "id": "stem-sticker-weather-station",
+      "label": "Schoolyard Weather Station",
+      "layer": "sticker",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "weather",
+        "anemometer",
+        "rain-gauge",
+        "solar",
+        "school"
+      ],
+      "thumb": "thumbs/stem-sticker-weather-station.webp",
+      "full": "full/stem-sticker-weather-station.webp",
+      "width": 441,
+      "height": 711
+    },
+    {
+      "id": "stem-sticker-water-filter",
+      "label": "Water Filtration Experiment",
+      "layer": "sticker",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "water",
+        "filtration",
+        "experiment",
+        "school"
+      ],
+      "thumb": "thumbs/stem-sticker-water-filter.webp",
+      "full": "full/stem-sticker-water-filter.webp",
+      "width": 403,
+      "height": 689
+    },
+    {
+      "id": "stem-sticker-pulley-lab",
+      "label": "Lever & Pulley Physics Model",
+      "layer": "sticker",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "physics",
+        "lever",
+        "pulley",
+        "simple-machines"
+      ],
+      "thumb": "thumbs/stem-sticker-pulley-lab.webp",
+      "full": "full/stem-sticker-pulley-lab.webp",
+      "width": 615,
+      "height": 596
+    },
+    {
+      "id": "stem-sticker-codebot",
+      "label": "Classroom Coding Robot",
+      "layer": "sticker",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "robotics",
+        "coding",
+        "robot",
+        "engineering",
+        "school"
+      ],
+      "thumb": "thumbs/stem-sticker-codebot.webp",
+      "full": "full/stem-sticker-codebot.webp",
+      "width": 588,
+      "height": 625
+    },
+    {
       "id": "stem-badge-stem-innovator",
       "label": "STEM Innovator Rosette",
       "layer": "badge",
@@ -205,6 +357,43 @@
       "full": "full/stem-badge-stem-innovator.webp",
       "width": 895,
       "height": 1200
+    },
+    {
+      "id": "stem-badge-science-explorer",
+      "label": "Science Explorer Award Medallion",
+      "layer": "badge",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "science",
+        "explorer",
+        "award",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/stem-badge-science-explorer.webp",
+      "full": "full/stem-badge-science-explorer.webp",
+      "width": 462,
+      "height": 636
+    },
+    {
+      "id": "stem-badge-math-innovator",
+      "label": "Math Innovator Rosette",
+      "layer": "badge",
+      "tags": [
+        "school-stem-v1",
+        "stem",
+        "math",
+        "geometry",
+        "innovator",
+        "award",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/stem-badge-math-innovator.webp",
+      "full": "full/stem-badge-math-innovator.webp",
+      "width": 1024,
+      "height": 548
     }
   ]
 }

@@ -1,0 +1,172 @@
+{
+  "packId": "school-sports-actions-v1",
+  "name": "School Sports & Intramurals Actions",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "sport-action-relay-baton",
+      "label": "Students Passing a Relay Baton",
+      "layer": "sticker",
+      "tags": [
+        "school-sports-actions-v1",
+        "sports",
+        "intramurals",
+        "track-and-field",
+        "relay",
+        "sticker"
+      ],
+      "thumb": "thumbs/sport-action-relay-baton.webp",
+      "full": "full/sport-action-relay-baton.webp",
+      "width": 1024,
+      "height": 549
+    },
+    {
+      "id": "sport-action-volleyball-spike",
+      "label": "Student Volleyball Spike",
+      "layer": "sticker",
+      "tags": [
+        "school-sports-actions-v1",
+        "sports",
+        "intramurals",
+        "volleyball",
+        "sticker"
+      ],
+      "thumb": "thumbs/sport-action-volleyball-spike.webp",
+      "full": "full/sport-action-volleyball-spike.webp",
+      "width": 522,
+      "height": 669
+    },
+    {
+      "id": "sport-action-basketball-dribble",
+      "label": "Student Basketball Dribble",
+      "layer": "sticker",
+      "tags": [
+        "school-sports-actions-v1",
+        "sports",
+        "intramurals",
+        "basketball",
+        "sticker"
+      ],
+      "thumb": "thumbs/sport-action-basketball-dribble.webp",
+      "full": "full/sport-action-basketball-dribble.webp",
+      "width": 727,
+      "height": 704
+    },
+    {
+      "id": "sport-action-soccer-kick",
+      "label": "Student Soccer Kick",
+      "layer": "sticker",
+      "tags": [
+        "school-sports-actions-v1",
+        "sports",
+        "intramurals",
+        "soccer",
+        "football",
+        "sticker"
+      ],
+      "thumb": "thumbs/sport-action-soccer-kick.webp",
+      "full": "full/sport-action-soccer-kick.webp",
+      "width": 692,
+      "height": 701
+    },
+    {
+      "id": "sport-action-badminton-smash",
+      "label": "Student Badminton Overhead Smash",
+      "layer": "sticker",
+      "tags": [
+        "school-sports-actions-v1",
+        "sports",
+        "intramurals",
+        "badminton",
+        "sticker"
+      ],
+      "thumb": "thumbs/sport-action-badminton-smash.webp",
+      "full": "full/sport-action-badminton-smash.webp",
+      "width": 498,
+      "height": 684
+    },
+    {
+      "id": "sport-action-sepak-takraw",
+      "label": "Student Sepak Takraw Kick",
+      "layer": "sticker",
+      "tags": [
+        "school-sports-actions-v1",
+        "sports",
+        "intramurals",
+        "sepak-takraw",
+        "filipino-sports",
+        "sticker"
+      ],
+      "thumb": "thumbs/sport-action-sepak-takraw.webp",
+      "full": "full/sport-action-sepak-takraw.webp",
+      "width": 629,
+      "height": 657
+    },
+    {
+      "id": "sport-action-table-tennis-serve",
+      "label": "Student Table Tennis Serve",
+      "layer": "sticker",
+      "tags": [
+        "school-sports-actions-v1",
+        "sports",
+        "intramurals",
+        "table-tennis",
+        "sticker"
+      ],
+      "thumb": "thumbs/sport-action-table-tennis-serve.webp",
+      "full": "full/sport-action-table-tennis-serve.webp",
+      "width": 884,
+      "height": 696
+    },
+    {
+      "id": "sport-action-arnis-practice",
+      "label": "Students Practicing Arnis Safely",
+      "layer": "sticker",
+      "tags": [
+        "school-sports-actions-v1",
+        "sports",
+        "intramurals",
+        "arnis",
+        "filipino-sports",
+        "sticker"
+      ],
+      "thumb": "thumbs/sport-action-arnis-practice.webp",
+      "full": "full/sport-action-arnis-practice.webp",
+      "width": 1024,
+      "height": 508
+    },
+    {
+      "id": "sport-action-hurdle-jump",
+      "label": "Student Hurdle Jump",
+      "layer": "sticker",
+      "tags": [
+        "school-sports-actions-v1",
+        "sports",
+        "intramurals",
+        "track-and-field",
+        "hurdles",
+        "sticker"
+      ],
+      "thumb": "thumbs/sport-action-hurdle-jump.webp",
+      "full": "full/sport-action-hurdle-jump.webp",
+      "width": 664,
+      "height": 700
+    },
+    {
+      "id": "sport-action-swim-finish",
+      "label": "Student Swimmer Finishing a Race",
+      "layer": "sticker",
+      "tags": [
+        "school-sports-actions-v1",
+        "sports",
+        "intramurals",
+        "swimming",
+        "sticker"
+      ],
+      "thumb": "thumbs/sport-action-swim-finish.webp",
+      "full": "full/sport-action-swim-finish.webp",
+      "width": 1024,
+      "height": 617
+    }
+  ]
+}

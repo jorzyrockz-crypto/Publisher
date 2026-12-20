@@ -1,0 +1,177 @@
+{
+  "packId": "school-elementary-girls-v1",
+  "name": "Elementary Pupils — Girls",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "character-girl-backpack-wave",
+      "label": "Elementary Girl Greeting with Backpack",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-girls-v1",
+        "elementary",
+        "girl",
+        "backpack",
+        "school-welcome",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-girl-backpack-wave.webp",
+      "full": "full/character-girl-backpack-wave.webp",
+      "width": 356,
+      "height": 693
+    },
+    {
+      "id": "character-girl-reading",
+      "label": "Elementary Girl Reading a Picture Book",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-girls-v1",
+        "elementary",
+        "girl",
+        "reading",
+        "picture-book",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-girl-reading.webp",
+      "full": "full/character-girl-reading.webp",
+      "width": 350,
+      "height": 619
+    },
+    {
+      "id": "character-girl-certificate",
+      "label": "Elementary Girl Holding a Certificate",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-girls-v1",
+        "elementary",
+        "girl",
+        "achievement",
+        "certificate",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-girl-certificate.webp",
+      "full": "full/character-girl-certificate.webp",
+      "width": 277,
+      "height": 648
+    },
+    {
+      "id": "character-girl-painter",
+      "label": "Elementary Girl Painting with a Palette",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-girls-v1",
+        "elementary",
+        "girl",
+        "painting",
+        "creative-arts",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-girl-painter.webp",
+      "full": "full/character-girl-painter.webp",
+      "width": 404,
+      "height": 682
+    },
+    {
+      "id": "character-girl-hijab-notebooks",
+      "label": "Elementary Girl in a Hijab Carrying Notebooks",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-girls-v1",
+        "elementary",
+        "girl",
+        "hijab",
+        "notebooks",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-girl-hijab-notebooks.webp",
+      "full": "full/character-girl-hijab-notebooks.webp",
+      "width": 260,
+      "height": 676
+    },
+    {
+      "id": "character-girl-jump-rope",
+      "label": "Elementary Girl Skipping Rope",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-girls-v1",
+        "elementary",
+        "girl",
+        "jump-rope",
+        "physical-education",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-girl-jump-rope.webp",
+      "full": "full/character-girl-jump-rope.webp",
+      "width": 468,
+      "height": 704
+    },
+    {
+      "id": "character-girl-globe",
+      "label": "Elementary Girl Exploring a Globe",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-girls-v1",
+        "elementary",
+        "girl",
+        "globe",
+        "geography",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-girl-globe.webp",
+      "full": "full/character-girl-globe.webp",
+      "width": 334,
+      "height": 669
+    },
+    {
+      "id": "character-girl-watering-plant",
+      "label": "Elementary Girl Watering a Potted Plant",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-girls-v1",
+        "elementary",
+        "girl",
+        "gardening",
+        "plant-care",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-girl-watering-plant.webp",
+      "full": "full/character-girl-watering-plant.webp",
+      "width": 425,
+      "height": 682
+    },
+    {
+      "id": "character-girl-mic-program",
+      "label": "Elementary Girl Speaking at a Class Program",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-girls-v1",
+        "elementary",
+        "girl",
+        "microphone",
+        "class-program",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-girl-mic-program.webp",
+      "full": "full/character-girl-mic-program.webp",
+      "width": 342,
+      "height": 669
+    },
+    {
+      "id": "character-girl-filipiniana",
+      "label": "Elementary Girl in a Modern Filipiniana Outfit",
+      "layer": "sticker",
+      "tags": [
+        "school-elementary-girls-v1",
+        "elementary",
+        "girl",
+        "filipiniana",
+        "buwan-ng-wika",
+        "sticker"
+      ],
+      "thumb": "thumbs/character-girl-filipiniana.webp",
+      "full": "full/character-girl-filipiniana.webp",
+      "width": 248,
+      "height": 680
+    }
+  ]
+}

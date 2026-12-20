@@ -719,12 +719,910 @@ const GROUPS_2026_12_8: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_8: WhatsNewRelease = {
+  id: '2026.12.8',
+  label: 'December 2026 · Event Programs',
   groups: GROUPS_2026_12_8,
   items: GROUPS_2026_12_8.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 9 — classroom corners & charts
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_9: WhatsNewGroup[] = [
+  {
+    id: 'classroom-artwork',
+    title: 'Illustrations for classroom posters',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two matching clay layout cards in indigo and emerald, illustrating the new classroom template artwork',
+    items: [
+      {
+        icon: 'brand',
+        title: 'Seven DepEd classroom pages get matching artwork',
+        detail:
+          'The birthday chart, four-up nameplates, classroom rules poster and four mandatory classroom corners now have artwork chosen for their subject: celebrations, care, gardening, safety and STEM.',
+      },
+      {
+        icon: 'layers',
+        title: 'A ten-piece classroom kit, sorted by layer',
+        detail:
+          'The new pack has a cream classroom-board backdrop, a transparent pencil-and-star nameplate frame, seven classroom stickers and a navy-and-gold merit badge. Add each piece independently from the Story Kit panel.',
+      },
+    ],
+  },
+  {
+    id: 'editable-classroom-pages',
+    title: 'Artwork leaves the words editable',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel with a rainbow artwork beside neatly stacked pastel clay shapes',
+    items: [
+      {
+        icon: 'type',
+        title: 'Artwork stays behind your editable words',
+        detail:
+          'The illustrations contain no lettering, so school names, learner names, rules and schedules remain crisp editable text. The nameplate frame keeps its middle transparent for each student’s name.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_9: WhatsNewRelease = {
+  id: '2026.12.9',
+  label: 'December 2026 · Classroom Artwork',
+  groups: GROUPS_2026_12_9,
+  items: GROUPS_2026_12_9.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 10 — frames and badges for themed packs
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_10: WhatsNewGroup[] = [
+  {
+    id: 'reading-corner-frames',
+    title: 'Frames for storytime pages',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in indigo and emerald, illustrating the new reading-corner frame additions',
+    items: [
+      {
+        icon: 'corners',
+        title: 'Two new frames for a reading nook',
+        detail:
+          'Reading Corner now includes a portrait page border with storybooks, pothos and fairy lights, plus a moon-and-stars banner frame. Both have transparent centers so a classroom name or directions can sit above them.',
+      },
+      {
+        icon: 'layers',
+        title: 'A cozy storybook sticker joins the kit',
+        detail:
+          'An open book on a knitted cushion, with gentle sparkles above the pages, is a separate Reading Corner sticker. Move it independently of the new frames and other page elements.',
+      },
+    ],
+  },
+  {
+    id: 'themed-pack-badges',
+    title: 'Badges for three themed packs',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel with a rainbow poster beside neatly stacked pastel clay slabs',
+    items: [
+      {
+        icon: 'brand',
+        title: 'Six blank badges for awards and labels',
+        detail:
+          'Cultural, underwater and Valentine’s Day kits each gain two blank badges: woven hablon and ribbon rosettes, seashell and compass seals, and a rose wax heart and satin rosette. Add your own level or award wording.',
+      },
+      {
+        icon: 'palette',
+        title: 'A capiz parol completes the cultural set',
+        detail:
+          'A miniature five-point parol in capiz cream, crimson and gold joins the Cultural Motifs stickers. The updated pack keeps it alongside the existing woven frames, heritage backdrops and classroom pieces.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_10: WhatsNewRelease = {
+  id: '2026.12.10',
+  label: 'December 2026 · Pack Frames & Badges',
+  groups: GROUPS_2026_12_10,
+  items: GROUPS_2026_12_10.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 11 — science, math and robotics kit expansion
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_11: WhatsNewGroup[] = [
+  {
+    id: 'school-stem-kit',
+    title: 'More room to explore STEM',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in indigo and emerald representing new STEM classroom kit artwork',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten new pieces expand the STEM kit to twenty',
+        detail:
+          'The Science, Math & Robotics pack adds a discovery-classroom backdrop, two blueprint and circuit frames, five science-and-engineering stickers, and two blank award badges. Existing pack art and metadata stay in place.',
+      },
+      {
+        icon: 'brand',
+        title: 'New experiments for engineering and physics',
+        detail:
+          'Students can illustrate a bridge-building challenge, a schoolyard weather station, a water-filter experiment, a lever-and-pulley model or a cheerful coding robot with separate movable stickers.',
+      },
+    ],
+  },
+  {
+    id: 'stem-award-badges',
+    title: 'Space for student names and awards',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel beside pastel clay shapes, representing blank STEM award badges ready for school wording',
+    items: [
+      {
+        icon: 'type',
+        title: 'Blank centers keep award wording editable',
+        detail:
+          'The new award medallions and page frames are text-free, with open centers for learner names, levels and school-specific wording. Add them separately from the Story Kit panel.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_11: WhatsNewRelease = {
+  id: '2026.12.11',
+  label: 'December 2026 · STEM Kit Expansion',
+  groups: GROUPS_2026_12_11,
+  items: GROUPS_2026_12_11.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 12 — DRRM & school health kit expansion
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_12: WhatsNewGroup[] = [
+  {
+    id: 'school-preparedness',
+    title: 'More visuals for school preparedness',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in indigo and emerald representing new school-safety kit artwork',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten new pieces expand DRRM & School Health to twenty',
+        detail:
+          'The updated kit adds a wellness-and-response room backdrop, two clinic and evacuation frames, five health and preparedness stickers, and two blank safety and wellness badges. Existing emergency-drill and clinic artwork stays in place.',
+      },
+      {
+        icon: 'brand',
+        title: 'Flood readiness and response-team stickers',
+        detail:
+          'A flood-ready supply bundle and student emergency volunteers join the safety set, with solar radio, water, rope and protective gear shown without embedded wording.',
+      },
+    ],
+  },
+  {
+    id: 'school-health-wellness',
+    title: 'Health and wellbeing for every learner',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel and pastel clay shapes representing school wellness artwork with editable wording',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free health art keeps your instructions editable',
+        detail:
+          'A school nurse checkup, dental-care set and calm-breathing illustration can sit beside your own school guidance. Blank badge centers and frame openings leave names and award wording editable.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_12: WhatsNewRelease = {
+  id: '2026.12.12',
+  label: 'December 2026 · DRRM & School Health Kit',
+  groups: GROUPS_2026_12_12,
+  items: GROUPS_2026_12_12.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 13 — back-to-school, PTA and enrollment kit
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_13: WhatsNewGroup[] = [
+  {
+    id: 'welcome-and-pta-artwork',
+    title: 'A warm welcome for the new school year',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay school layout cards in indigo and emerald, representing welcome and PTA artwork',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A ten-piece Back-to-School, PTA & Enrollment kit',
+        detail:
+          'The new built-in pack brings two welcome and PTA backdrops, a school-supplies frame, six school and family stickers, and a blank enrollment seal. Pick a single piece and layer it with your own school details.',
+      },
+      {
+        icon: 'brand',
+        title: 'School supplies and family-partnership stickers',
+        detail:
+          'A packed backpack, books and apple, study notebook, yellow bus, welcoming schoolhouse and parent-teacher partnership icon add movable accents for enrollment and community notices.',
+      },
+    ],
+  },
+  {
+    id: 'editable-school-welcome',
+    title: 'Your school name and meeting details stay editable',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel beside pastel clay forms, illustrating a blank badge and editable school welcome art',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free artwork leaves room for your words',
+        detail:
+          'The backdrops, supplies border, stickers and enrollment badge contain no baked-in wording. Add school names, dates, PTA details and enrollment instructions as editable text.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_13: WhatsNewRelease = {
+  id: '2026.12.13',
+  label: 'December 2026 · Back-to-School & PTA',
+  groups: GROUPS_2026_12_13,
+  items: GROUPS_2026_12_13.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 14 — Earth Day, Clean & Green & Zero-Waste
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_14: WhatsNewGroup[] = [
+  {
+    id: 'earth-day-green-pack',
+    title: 'Earth Day art, ready in the kit picker',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in green and amber representing a new Earth Day asset pack',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A ten-piece Earth Day pack, built in',
+        detail:
+          'Earth Day, Clean & Green & Zero-Waste adds two backdrops, a botanical page frame, six earth-care stickers and a blank champion badge. The new pack is available directly in the picker instead of requiring a ZIP import.',
+      },
+      {
+        icon: 'brand',
+        title: 'Six small ways to picture greener habits',
+        detail:
+          'Use Earth in caring hands, recycling bins, a seedling kit, a reusable produce tote, renewable energy and a birdhouse garden as separate stickers for campaign pages.',
+      },
+    ],
+  },
+  {
+    id: 'editable-earth-day-campaigns',
+    title: 'Keep campaign wording yours',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel and pastel shapes representing a clean green page with editable school campaign wording',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free art leaves Earth Day details editable',
+        detail:
+          'The backdrops, botanical border, stickers and badge have no embedded wording, so school names, clean-up dates and zero-waste pledges remain editable.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_14: WhatsNewRelease = {
+  id: '2026.12.14',
+  label: 'December 2026 · Earth Day & Zero-Waste',
+  groups: GROUPS_2026_12_14,
+  items: GROUPS_2026_12_14.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 15 — Filipino civic and heritage pack
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_15: WhatsNewGroup[] = [
+  {
+    id: 'filipino-civic-heritage',
+    title: 'A new kit for Filipino civic celebrations',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in navy and crimson representing Filipino civic and heritage artwork',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A ten-piece Buwan ng Wika & Heritage pack',
+        detail:
+          'The new built-in kit contains two civic backdrops, a transparent landscape certificate frame, six Filipino heritage stickers, and a blank medallion badge. It is separate from the Champs Cultural Motifs pack.',
+      },
+      {
+        icon: 'brand',
+        title: 'Symbols for language, literature and Independence Day',
+        detail:
+          'Layer the eight-ray sun and three stars, flag-color ribbon, sampaguita garland, bahay kubo, bamboo and abaca fan, and blank-page quill book as individual stickers.',
+      },
+    ],
+  },
+  {
+    id: 'editable-heritage-pages',
+    title: 'Heritage designs keep event wording open',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel with crimson, navy and gold shapes representing editable heritage celebration pages',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free art for school-specific celebrations',
+        detail:
+          'The parchment, stage backdrop, certificate border and badge contain no baked-in lettering. Add your own Buwan ng Wika theme, school name, program details and award wording.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_15: WhatsNewRelease = {
+  id: '2026.12.15',
+  label: 'December 2026 · Filipino Heritage & Civic',
+  groups: GROUPS_2026_12_15,
+  items: GROUPS_2026_12_15.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 16 — Nutrition Month and healthy habits
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_16: WhatsNewGroup[] = [
+  {
+    id: 'nutrition-month-pack',
+    title: 'Nutrition Month art, ready in the kit picker',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in leafy green and mango gold representing Nutrition Month artwork',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A ten-piece Nutrition Month kit, built in',
+        detail:
+          'Nutrition Month & Healthy Habits adds two school-garden and healthy-meal backdrops, a leafy page frame, six Filipino food and wellness stickers, and a blank champion medallion. The complete kit is available directly in the picker.',
+      },
+      {
+        icon: 'brand',
+        title: 'Picture healthy choices with familiar Filipino food',
+        detail:
+          'Layer a bayong of fruit, local leafy vegetables, a balanced rice-and-fish plate, calamansi water, a school garden and wholesome home cooking as separate stickers.',
+      },
+    ],
+  },
+  {
+    id: 'editable-nutrition-campaigns',
+    title: 'Make every school’s nutrition message its own',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel beside leafy green and mango-colored forms representing editable nutrition campaign art',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free artwork leaves campaign details editable',
+        detail:
+          'The garden and meal backdrops, leaf frame, stickers and badge contain no baked-in wording. Add your school’s Nutrition Month theme, event schedule, healthy-habit pledge and award text.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_16: WhatsNewRelease = {
+  id: '2026.12.16',
+  label: 'December 2026 · Nutrition Month & Healthy Habits',
+  groups: GROUPS_2026_12_16,
+  items: GROUPS_2026_12_16.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 17 — kindergarten, early grades and moving up
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_17: WhatsNewGroup[] = [
+  {
+    id: 'early-grades-moving-up-kit',
+    title: 'A playful kit for Kinder through early grades',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in sky blue and butter yellow representing kindergarten and Moving Up art',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A ten-piece Kindergarten & Moving Up kit',
+        detail:
+          'The new built-in pack includes two sunny storybook backdrops, a scalloped toy-block frame, six playful learning and celebration stickers, and a blank kindergarten rosette. It is ready in the picker for Kinder, Grade 1–3, learning corners and Moving Up ceremonies.',
+      },
+      {
+        icon: 'brand',
+        title: 'Little details for early learning milestones',
+        detail:
+          'Add blank toy blocks, a teddy graduate, toy train, rainbow crayons, book-loving owl, or puzzle and pinwheel stickers to classroom and ceremony designs.',
+      },
+    ],
+  },
+  {
+    id: 'editable-moving-up-designs',
+    title: 'Keep each school’s celebration words editable',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel and pastel shapes representing editable early-grade ceremony typography',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free art leaves room for school details',
+        detail:
+          'The backdrops, toy-block border, stickers and rosette have no baked-in wording. Add class names, school identity, ceremony schedules and Moving Up headlines as editable typography.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_17: WhatsNewRelease = {
+  id: '2026.12.17',
+  label: 'December 2026 · Kindergarten & Moving Up',
+  groups: GROUPS_2026_12_17,
+  items: GROUPS_2026_12_17.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 18 — school clubs, journalism and digital citizenship
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_18: WhatsNewGroup[] = [
+  {
+    id: 'school-clubs-digital-kit',
+    title: 'A modern toolkit for student clubs and digital creation',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in indigo and cyan representing school clubs, journalism and technology artwork',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A ten-piece School Clubs & Digital kit',
+        detail:
+          'The built-in pack adds two modern editorial backdrops, a telemetry-accented page frame, six campus-press, broadcasting, robotics, ICT and esports stickers, and a blank hexagonal club crest.',
+      },
+      {
+        icon: 'brand',
+        title: 'Make room for journalism, broadcast and ICT clubs',
+        detail:
+          'Layer a press camera, studio microphone, friendly robot, laptop with abstract interface bars, fountain pen and blank broadsheet, or esports controller as individual accents.',
+      },
+    ],
+  },
+  {
+    id: 'editable-club-designs',
+    title: 'Keep club titles and event copy yours',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel and indigo, cyan, slate and amber shapes representing editable student club artwork',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free assets protect editable typography',
+        detail:
+          'The geometric backdrops, tech frame, press illustrations and crest have no baked-in event wording. Add club names, debate topics, school identifiers and digital-citizenship messages as editable text.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_18: WhatsNewRelease = {
+  id: '2026.12.18',
+  label: 'December 2026 · School Clubs & Digital Citizenship',
+  groups: GROUPS_2026_12_18,
+  items: GROUPS_2026_12_18.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 19 — student and teacher classroom actions
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_19: WhatsNewGroup[] = [
+  {
+    id: 'classroom-human-actions',
+    title: 'More human moments for classroom storytelling',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in warm classroom colors representing new student and teacher action illustrations',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten reusable Student & Teacher action stickers',
+        detail:
+          'The new built-in character pack adds students reading, presenting, experimenting, painting, collaborating, graduating, raising a hand and supporting one another, alongside teacher mentoring and encouragement scenes.',
+      },
+      {
+        icon: 'brand',
+        title: 'Show everyday learning and inclusive leadership',
+        detail:
+          'Use diverse Filipino and Asian school characters for science activities, teamwork, participation, classroom creativity, graduation, mentoring and inclusive friendship moments.',
+      },
+    ],
+  },
+  {
+    id: 'editable-human-action-scenes',
+    title: 'Character stickers leave the message to you',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel and warm pastel shapes representing reusable student and teacher action stickers',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free illustrations keep layouts flexible',
+        detail:
+          'Each character scene is a separate cut-out sticker with no baked-in wording. Combine actions with your own editable lesson titles, school messages, program copy and award details.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_19: WhatsNewRelease = {
+  id: '2026.12.19',
+  label: 'December 2026 · Classroom Human Actions',
+  groups: GROUPS_2026_12_19,
+  items: GROUPS_2026_12_19.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 20 — school sports and intramurals actions
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_20: WhatsNewGroup[] = [
+  {
+    id: 'sports-intramurals-actions',
+    title: 'Bring movement to sports-day layouts',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in cobalt and coral representing dynamic school-sports action stickers',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten School Sports & Intramurals action stickers',
+        detail:
+          'The new built-in pack adds dynamic student actions for relay, volleyball, basketball, soccer, badminton, sepak takraw, table tennis, safe arnis practice, hurdles and swimming.',
+      },
+      {
+        icon: 'brand',
+        title: 'From team sports to Filipino martial arts',
+        detail:
+          'Use expressive athlete illustrations in PE notices, intramurals pages and sports-festival designs, including sepak takraw and safely practiced arnis alongside familiar team sports.',
+      },
+    ],
+  },
+  {
+    id: 'editable-sports-day-art',
+    title: 'Keep team names and event details editable',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel and sporty color shapes representing editable school intramurals designs',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free action art leaves room for your details',
+        detail:
+          'Each sports illustration is a separate cut-out sticker with no baked-in wording. Add team names, event schedules, scores and school identifiers as editable text.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_20: WhatsNewRelease = {
+  id: '2026.12.20',
+  label: 'December 2026 · School Sports & Intramurals',
+  groups: GROUPS_2026_12_20,
+  items: GROUPS_2026_12_20.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 21 — school action sticker packs
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_21: WhatsNewGroup[] = [
+  {
+    id: 'school-campus-actions',
+    title: 'Bring the energy of everyday campus life into designs',
+    image: './asset-packs/school-campus-actions-v1/full/campus-action-school-arrival.webp',
+    imageAlt: 'Two students walking to school together with their backpacks',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten School Campus action stickers',
+        detail:
+          'The text-free built-in set spans school-gate welcome, flag ceremony, campus tours, library checkout, assembly setup, student forums, office and canteen service, bulletin-board help and school arrival.',
+      },
+      {
+        icon: 'brand',
+        title: 'Student moments for school-wide communication',
+        detail:
+          'Use the isolated student and staff illustrations in orientation, assembly, library, service and campus-life designs while keeping all school messaging editable.',
+      },
+    ],
+  },
+  {
+    id: 'school-community-service-actions',
+    title: 'Celebrate the people who make a school community',
+    image: './asset-packs/school-community-actions-v1/full/community-action-school-garden-planting.webp',
+    imageAlt: 'Two students planting seedlings together in a school garden',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten school community and service action stickers',
+        detail:
+          'The new built-in set includes garden planting, Brigada Eskwela painting and sweeping, recycling, disaster preparedness, supply sharing, peer first aid, water service and inclusive access.',
+      },
+      {
+        icon: 'brand',
+        title: 'Text-free cut-outs for real school actions',
+        detail:
+          'Use the separate illustrations in community, outreach, safety and service designs, then add event names and school details as editable text.',
+      },
+    ],
+  },
+  {
+    id: 'school-arts-mapeh-actions',
+    title: 'Make room for arts and MAPEH moments',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in colorful stage and studio tones representing student arts actions',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten School Arts & MAPEH action stickers',
+        detail:
+          'The new built-in set includes student actions for painting, clay sculpture, guitar, hand drum, choir, theater, Filipino folk dance, photography, paper crafts and contemporary dance.',
+      },
+      {
+        icon: 'brand',
+        title: 'Illustrations for visual arts, music and performance',
+        detail:
+          'Layer creative students into school exhibits, MAPEH programs, music showcases, theater announcements and cultural dance celebrations as separate die-cut stickers.',
+      },
+    ],
+  },
+  {
+    id: 'editable-arts-event-designs',
+    title: 'Keep show details and school messages editable',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel with colorful shapes representing editable student arts and performance designs',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free art keeps event typography clear',
+        detail:
+          'Each arts illustration is a separate cut-out sticker without baked-in lettering. Add exhibit titles, performer names, event schedules and school details as editable text.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_21: WhatsNewRelease = {
+  id: '2026.12.21',
+  label: 'December 2026 · School Action Stickers',
+  groups: GROUPS_2026_12_21,
+  items: GROUPS_2026_12_21.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 22 — teacher life and school events
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_22: WhatsNewGroup[] = [
+  {
+    id: 'teacher-life-and-school-events',
+    title: 'Celebrate the work and people behind every school day',
+    image: './asset-packs/school-teacher-life-actions-v1/full/teacher-life-action-lac-collaboration.webp',
+    imageAlt: 'Three educators collaborating around a laptop and lesson binders',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten Teacher Life & School Events action stickers',
+        detail:
+          'The text-free set spans workshop presenting, LAC collaboration, lesson planning, school-office work, PTA partnership, recognition, event welcome, student care, ribbon openings and Teachers’ Day appreciation.',
+      },
+      {
+        icon: 'brand',
+        title: 'Educator moments for seminars, memos and appreciation',
+        detail:
+          'Layer separate illustrations into INSET, LAC, PTA, faculty, office and school-event designs, from an administrator at a laptop to a teacher receiving flowers.',
+      },
+      {
+        icon: 'type',
+        title: 'Keep all school-specific wording editable',
+        detail:
+          'Every action remains a text-free cut-out sticker, leaving seminar titles, meeting details, school names and appreciation messages crisp and editable above the art.',
+      },
+    ],
+  },
+  {
+    id: 'editable-teacher-event-copy',
+    title: 'Make each staff gathering feel like your school',
+    image: './asset-packs/school-teacher-life-actions-v1/full/teacher-life-action-ribbon-opening.webp',
+    imageAlt: 'Two school leaders holding a blank ribbon archway',
+    items: [
+      {
+        icon: 'type',
+        title: 'Keep LAC and INSET details easy to update',
+        detail:
+          'Add your own facilitator names, school calendar, session topic, venue and PTA details as editable typography instead of flattening them into an illustration.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_22: WhatsNewRelease = {
+  id: '2026.12.22',
+  label: 'December 2026 · Teacher Life & School Events',
+  groups: GROUPS_2026_12_22,
+  items: GROUPS_2026_12_22.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 23 — elementary boys
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_23: WhatsNewGroup[] = [
+  {
+    id: 'elementary-boys-characters',
+    title: 'Bring everyday pupil moments into school designs',
+    image: './whats-new/elementary-boys-banner.webp',
+    imageAlt: 'An elementary boy waving with a backpack on a soft school-themed banner',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten Elementary Boys character stickers',
+        detail:
+          'Mix and match a backpack greeting, storybook reading, star-sticker celebration, joyful jump, notebook writing, nature exploration, raised hand, basketball, library books and Barong-inspired cultural outfit.',
+      },
+      {
+        icon: 'brand',
+        title: 'Flexible cut-outs for charts, flyers and classroom corners',
+        detail:
+          'Use the friendly pupil poses across elementary classroom charts, school flyers, tarpapels, certificates, reading corners, sports designs and cultural celebrations.',
+      },
+    ],
+  },
+  {
+    id: 'elementary-boys-editable-copy',
+    title: 'Keep pupil names and school messages editable',
+    image: './whats-new/elementary-boys-reading-banner.webp',
+    imageAlt: 'An elementary boy reading an open book on a soft school-themed banner',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free characters leave room for your wording',
+        detail:
+          'Every boy is a separate transparent cut-out without baked-in captions. The notebooks, storybook and library-book covers are blank, so add crisp editable names, labels and school messages in your design.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_23: WhatsNewRelease = {
+  id: '2026.12.23',
+  label: 'December 2026 · Elementary Boys',
+  groups: GROUPS_2026_12_23,
+  items: GROUPS_2026_12_23.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 24 — elementary girls
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_24: WhatsNewGroup[] = [
+  {
+    id: 'elementary-girls-characters',
+    title: 'Make room for every curious, creative pupil',
+    image: './whats-new/elementary-girls-banner.webp',
+    imageAlt: 'An elementary girl greeting her school community on a soft banner',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten Elementary Girls character stickers',
+        detail:
+          'Mix and match a backpack greeting, picture-book reading, blank certificate, painting, hijab and notebooks, jump rope, globe exploration, plant care, class-program speaking and modern Filipiniana outfit.',
+      },
+      {
+        icon: 'brand',
+        title: 'Flexible character art for classroom and community designs',
+        detail:
+          'Layer the friendly pupil cut-outs into school flyers, classroom corners, charts, certificates, art displays, reading activities, program materials and cultural celebrations.',
+      },
+    ],
+  },
+  {
+    id: 'elementary-girls-editable-copy',
+    title: 'Keep every pupil message ready to personalize',
+    image: './whats-new/elementary-girls-reading-banner.webp',
+    imageAlt: 'An elementary girl reading an open picture book on a soft banner',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free characters keep school wording editable',
+        detail:
+          'Every girl is a separate transparent cut-out without baked-in captions. Blank storybook pages, certificate and notebook covers leave space for crisp editable names, labels and school messages.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_24: WhatsNewRelease = {
+  id: '2026.12.24',
+  label: 'December 2026 · Elementary Girls',
+  groups: GROUPS_2026_12_24,
+  items: GROUPS_2026_12_24.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 25 — teacher characters
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_25: WhatsNewGroup[] = [
+  {
+    id: 'teacher-characters-male-female',
+    title: 'Put familiar educators at the heart of school designs',
+    image: './whats-new/teacher-characters-banner.webp',
+    imageAlt: 'A male teacher points toward a blank idea bubble on a soft school-themed banner',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten Teacher Characters action stickers',
+        detail:
+          'The 10-pose pack balances five male and five female educators: textbook welcome, laptop and mug, Barong, pointer with blank idea bubble, PE coach, female welcome, storybook reading, presenter at a blank easel, star award ribbon, and a hijab-wearing teacher with tablet and folder.',
+      },
+      {
+        icon: 'brand',
+        title: 'Teacher moments for lessons, recognition and ceremonies',
+        detail:
+          'Layer approachable educator cut-outs into classroom materials, faculty notices, sports events, reading programs, award designs, graduation and school ceremonies.',
+      },
+    ],
+  },
+  {
+    id: 'teacher-characters-editable-copy',
+    title: 'Keep classroom text and school details editable',
+    image: './whats-new/teacher-characters-female-banner.webp',
+    imageAlt: 'A female teacher reading an open storybook on a soft school-themed banner',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free cut-outs keep your typography crisp',
+        detail:
+          'Every educator is a separate transparent cut-out without baked-in lettering; blank bubbles, notebooks, book pages, easel, ribbon and clipboard leave school-specific wording ready to edit.',
+      },
+    ],
+  },
+];
+
+const RELEASE_2026_12_25: WhatsNewRelease = {
+  id: '2026.12.25',
+  label: 'December 2026 · Teacher Characters',
+  groups: GROUPS_2026_12_25,
+  items: GROUPS_2026_12_25.flatMap((group) => group.items),
+};
+
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 26 — parents and community members
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_26: WhatsNewGroup[] = [
+  {
+    id: 'parents-community-characters',
+    title: 'Bring families and local partners into school designs',
+    image: './whats-new/community-characters-banner.webp',
+    imageAlt: 'Four community stakeholders standing together on a soft school-themed banner',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten Parents & Community character stickers',
+        detail:
+          'The text-free set includes a mother with a tote, a father helping a child, a welcoming parent couple, lola with fruit, lolo reading, a Brigada volunteer, a local farmer, a health worker, a safety officer and four partners standing together.',
+      },
+      {
+        icon: 'brand',
+        title: 'Ready-made partners for PTA, Brigada and family day',
+        detail:
+          'Layer parents, elders, volunteers, growers, health workers and safety officers into enrollment flyers, PTA materials, Brigada Eskwela, Gulayan, Nutrition Month, DRRM and community partnership designs.',
+      },
+    ],
+  },
+  {
+    id: 'parents-community-editable-copy',
+    title: 'Keep community messages open for local details',
+    image: './whats-new/community-characters-family-banner.webp',
+    imageAlt: 'A father helping a child with a backpack on a soft family-school banner',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free people keep local wording editable',
+        detail:
+          'Every community figure is a separate transparent cut-out without baked-in captions, leaving school names, event dates, partner credits and local calls to action ready to add as editable text.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_26,
+  items: GROUPS_2026_12_26.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_7, RELEASE_2026_12_6];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_25, RELEASE_2026_12_24];

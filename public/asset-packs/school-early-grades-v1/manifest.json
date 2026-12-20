@@ -1,0 +1,181 @@
+{
+  "packId": "school-early-grades-v1",
+  "name": "Kindergarten, Early Grades & Moving Up",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "early-bg-sunny-sky-portrait",
+      "label": "Sunny Sky & Storybook Clouds (Portrait)",
+      "layer": "backdrop",
+      "tags": [
+        "school-early-grades-v1",
+        "kindergarten",
+        "early-grades",
+        "sunny-sky",
+        "clouds",
+        "portrait",
+        "backdrop"
+      ],
+      "thumb": "thumbs/early-bg-sunny-sky-portrait.webp",
+      "full": "full/early-bg-sunny-sky-portrait.webp",
+      "width": 896,
+      "height": 1200
+    },
+    {
+      "id": "early-bg-moving-up-meadow-wide",
+      "label": "Moving Up Meadow Stage (Wide)",
+      "layer": "backdrop",
+      "tags": [
+        "school-early-grades-v1",
+        "kindergarten",
+        "moving-up",
+        "meadow",
+        "daisies",
+        "wide",
+        "backdrop"
+      ],
+      "thumb": "thumbs/early-bg-moving-up-meadow-wide.webp",
+      "full": "full/early-bg-moving-up-meadow-wide.webp",
+      "width": 1376,
+      "height": 768
+    },
+    {
+      "id": "early-frame-toy-block-scallop",
+      "label": "Scalloped Toy Blocks & Balloons Frame",
+      "layer": "frame",
+      "tags": [
+        "school-early-grades-v1",
+        "kindergarten",
+        "early-grades",
+        "toy-blocks",
+        "balloons",
+        "portrait",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/early-frame-toy-block-scallop.webp",
+      "full": "full/early-frame-toy-block-scallop.webp",
+      "width": 750,
+      "height": 1024
+    },
+    {
+      "id": "early-sticker-toy-blocks",
+      "label": "Blank Pastel Blocks & Golden Star",
+      "layer": "sticker",
+      "tags": [
+        "school-early-grades-v1",
+        "kindergarten",
+        "toy-blocks",
+        "blank",
+        "star",
+        "sticker"
+      ],
+      "thumb": "thumbs/early-sticker-toy-blocks.webp",
+      "full": "full/early-sticker-toy-blocks.webp",
+      "width": 290,
+      "height": 659
+    },
+    {
+      "id": "early-sticker-teddy-graduate",
+      "label": "Teddy Bear Moving Up with Diploma",
+      "layer": "sticker",
+      "tags": [
+        "school-early-grades-v1",
+        "kindergarten",
+        "moving-up",
+        "graduation",
+        "teddy-bear",
+        "sticker"
+      ],
+      "thumb": "thumbs/early-sticker-teddy-graduate.webp",
+      "full": "full/early-sticker-teddy-graduate.webp",
+      "width": 409,
+      "height": 654
+    },
+    {
+      "id": "early-sticker-toy-train",
+      "label": "Pastel Toy Train with Star Carriages",
+      "layer": "sticker",
+      "tags": [
+        "school-early-grades-v1",
+        "kindergarten",
+        "toy-train",
+        "early-learning",
+        "sticker"
+      ],
+      "thumb": "thumbs/early-sticker-toy-train.webp",
+      "full": "full/early-sticker-toy-train.webp",
+      "width": 1024,
+      "height": 407
+    },
+    {
+      "id": "early-sticker-wax-crayons",
+      "label": "Rainbow Wax Crayons & Cream Bow",
+      "layer": "sticker",
+      "tags": [
+        "school-early-grades-v1",
+        "kindergarten",
+        "crayons",
+        "art",
+        "early-grades",
+        "sticker"
+      ],
+      "thumb": "thumbs/early-sticker-wax-crayons.webp",
+      "full": "full/early-sticker-wax-crayons.webp",
+      "width": 871,
+      "height": 639
+    },
+    {
+      "id": "early-sticker-owl-books",
+      "label": "Friendly Owl with Storybooks",
+      "layer": "sticker",
+      "tags": [
+        "school-early-grades-v1",
+        "kindergarten",
+        "owl",
+        "books",
+        "reading",
+        "sticker"
+      ],
+      "thumb": "thumbs/early-sticker-owl-books.webp",
+      "full": "full/early-sticker-owl-books.webp",
+      "width": 520,
+      "height": 662
+    },
+    {
+      "id": "early-sticker-puzzle-pinwheel",
+      "label": "Puzzle Pieces & Paper Pinwheel",
+      "layer": "sticker",
+      "tags": [
+        "school-early-grades-v1",
+        "kindergarten",
+        "puzzle",
+        "pinwheel",
+        "curiosity",
+        "sticker"
+      ],
+      "thumb": "thumbs/early-sticker-puzzle-pinwheel.webp",
+      "full": "full/early-sticker-puzzle-pinwheel.webp",
+      "width": 1024,
+      "height": 498
+    },
+    {
+      "id": "early-badge-kindergarten-rosette",
+      "label": "Blank Kindergarten Celebration Rosette",
+      "layer": "badge",
+      "tags": [
+        "school-early-grades-v1",
+        "kindergarten",
+        "moving-up",
+        "rosette",
+        "award",
+        "blank",
+        "badge"
+      ],
+      "thumb": "thumbs/early-badge-kindergarten-rosette.webp",
+      "full": "full/early-badge-kindergarten-rosette.webp",
+      "width": 552,
+      "height": 699
+    }
+  ]
+}

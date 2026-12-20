@@ -1,0 +1,189 @@
+{
+  "packId": "eco-earth-day-v1",
+  "name": "Earth Day, Clean & Green & Zero-Waste",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "eco-green-bg-sage-botanical-portrait",
+      "label": "Sage Botanical Earth Day Backdrop",
+      "layer": "backdrop",
+      "tags": [
+        "eco-earth-day-v1",
+        "earth-day",
+        "botanical",
+        "eucalyptus",
+        "monstera",
+        "portrait",
+        "backdrop"
+      ],
+      "thumb": "thumbs/eco-green-bg-sage-botanical-portrait.webp",
+      "full": "full/eco-green-bg-sage-botanical-portrait.webp",
+      "width": 896,
+      "height": 1200
+    },
+    {
+      "id": "eco-green-bg-sunny-meadow-wide",
+      "label": "Sunny Green Hillside Meadow",
+      "layer": "backdrop",
+      "tags": [
+        "eco-earth-day-v1",
+        "earth-day",
+        "meadow",
+        "hillside",
+        "trees",
+        "landscape",
+        "backdrop"
+      ],
+      "thumb": "thumbs/eco-green-bg-sunny-meadow-wide.webp",
+      "full": "full/eco-green-bg-sunny-meadow-wide.webp",
+      "width": 1376,
+      "height": 768
+    },
+    {
+      "id": "eco-green-frame-botanical-border",
+      "label": "Vines, Ferns & Wildflowers Page Border",
+      "layer": "frame",
+      "tags": [
+        "eco-earth-day-v1",
+        "earth-day",
+        "botanical",
+        "vines",
+        "ferns",
+        "wildflowers",
+        "border",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/eco-green-frame-botanical-border.webp",
+      "full": "full/eco-green-frame-botanical-border.webp",
+      "width": 766,
+      "height": 1024
+    },
+    {
+      "id": "eco-green-sticker-earth-hands",
+      "label": "Earth in Caring Hands",
+      "layer": "sticker",
+      "tags": [
+        "eco-earth-day-v1",
+        "earth-day",
+        "globe",
+        "hands",
+        "sprout",
+        "leaves",
+        "sticker"
+      ],
+      "thumb": "thumbs/eco-green-sticker-earth-hands.webp",
+      "full": "full/eco-green-sticker-earth-hands.webp",
+      "width": 499,
+      "height": 549
+    },
+    {
+      "id": "eco-green-sticker-recycling-bins",
+      "label": "Three-Color Recycling Bins",
+      "layer": "sticker",
+      "tags": [
+        "eco-earth-day-v1",
+        "earth-day",
+        "recycling",
+        "bins",
+        "reuse",
+        "clean-and-green",
+        "sticker"
+      ],
+      "thumb": "thumbs/eco-green-sticker-recycling-bins.webp",
+      "full": "full/eco-green-sticker-recycling-bins.webp",
+      "width": 943,
+      "height": 450
+    },
+    {
+      "id": "eco-green-sticker-seedling-garden-kit",
+      "label": "Seedling, Trowel & Watering Can",
+      "layer": "sticker",
+      "tags": [
+        "eco-earth-day-v1",
+        "earth-day",
+        "seedling",
+        "gardening",
+        "trowel",
+        "watering-can",
+        "sticker"
+      ],
+      "thumb": "thumbs/eco-green-sticker-seedling-garden-kit.webp",
+      "full": "full/eco-green-sticker-seedling-garden-kit.webp",
+      "width": 634,
+      "height": 560
+    },
+    {
+      "id": "eco-green-sticker-zero-waste-tote",
+      "label": "Reusable Produce Tote & Bamboo Utensils",
+      "layer": "sticker",
+      "tags": [
+        "eco-earth-day-v1",
+        "earth-day",
+        "zero-waste",
+        "reusable",
+        "produce",
+        "tumbler",
+        "sticker"
+      ],
+      "thumb": "thumbs/eco-green-sticker-zero-waste-tote.webp",
+      "full": "full/eco-green-sticker-zero-waste-tote.webp",
+      "width": 679,
+      "height": 561
+    },
+    {
+      "id": "eco-green-sticker-renewable-energy",
+      "label": "Wind Turbine & Solar Power",
+      "layer": "sticker",
+      "tags": [
+        "eco-earth-day-v1",
+        "earth-day",
+        "renewable-energy",
+        "wind",
+        "solar",
+        "sun",
+        "sticker"
+      ],
+      "thumb": "thumbs/eco-green-sticker-renewable-energy.webp",
+      "full": "full/eco-green-sticker-renewable-energy.webp",
+      "width": 551,
+      "height": 562
+    },
+    {
+      "id": "eco-green-sticker-birdhouse",
+      "label": "Garden Birdhouse & Wildflowers",
+      "layer": "sticker",
+      "tags": [
+        "eco-earth-day-v1",
+        "earth-day",
+        "birdhouse",
+        "wildflowers",
+        "butterfly",
+        "habitat",
+        "sticker"
+      ],
+      "thumb": "thumbs/eco-green-sticker-birdhouse.webp",
+      "full": "full/eco-green-sticker-birdhouse.webp",
+      "width": 560,
+      "height": 560
+    },
+    {
+      "id": "eco-green-badge-champion-leaf-wreath",
+      "label": "Blank Eco-Champion Leaf Wreath",
+      "layer": "badge",
+      "tags": [
+        "eco-earth-day-v1",
+        "earth-day",
+        "eco-champion",
+        "leaf-wreath",
+        "seedling",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/eco-green-badge-champion-leaf-wreath.webp",
+      "full": "full/eco-green-badge-champion-leaf-wreath.webp",
+      "width": 630,
+      "height": 662
+    }
+  ]
+}
