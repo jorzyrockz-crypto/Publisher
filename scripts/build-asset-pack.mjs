@@ -23,6 +23,7 @@
  *   npm run pack:school-welcome-pta # back-to-school, PTA and enrollment → public/asset-packs/school-welcome-pta-v1/
  *   npm run pack:eco-earth-day # clean & green school kit → public/asset-packs/eco-earth-day-v1/
  *   npm run pack:filipino-heritage # civic and heritage kit → public/asset-packs/school-filipino-heritage-v1/
+ *   npm run pack:nutrition-month # healthy habits kit → public/asset-packs/school-nutrition-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
@@ -2155,6 +2156,57 @@ const FILIPINO_HERITAGE_ASSETS = [
   },
 ];
 
+const NUTRITION_MONTH_ASSETS = [
+  {
+    id: 'nutrition-bg-harvest-garden-portrait', label: 'School Harvest Garden (Portrait)', layer: 'backdrop',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'school-garden', 'harvest', 'vegetables', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'nutrition-bg-healthy-plate-wide', label: 'Healthy Filipino Meal Garden (Wide)', layer: 'backdrop',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'healthy-meal', 'filipino-food', 'vegetables', 'wide', 'backdrop'],
+  },
+  {
+    id: 'nutrition-frame-leaf-vine-landscape', label: 'Fresh Leaf & Calamansi Blossom Frame', layer: 'frame',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'healthy-habits', 'leafy-vine', 'landscape', 'frame'],
+    fit: 'page', cutout: true, fuzz: 5, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'nutrition-sticker-fruit-basket', label: 'Bayong of Filipino Fruits', layer: 'sticker',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'fruit', 'mango', 'banana', 'papaya', 'bayong', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'nutrition-sticker-vegetable-bunch', label: 'Fresh Pechay, Kangkong & Malunggay', layer: 'sticker',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'vegetables', 'pechay', 'kangkong', 'malunggay', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'nutrition-sticker-healthy-plate', label: 'Balanced Filipino Meal', layer: 'sticker',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'balanced-meal', 'rice', 'fish', 'vegetables', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'nutrition-sticker-water-glass', label: 'Calamansi Water & Mint', layer: 'sticker',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'water', 'hydration', 'calamansi', 'healthy-habits', 'sticker'],
+    cutout: true, fuzz: 5,
+  },
+  {
+    id: 'nutrition-sticker-school-garden', label: 'School Vegetable Garden Bed', layer: 'sticker',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'school-garden', 'vegetables', 'gardening', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'nutrition-sticker-family-cooking', label: 'Wholesome Home Cooking', layer: 'sticker',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'home-cooking', 'vegetables', 'healthy-food', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'nutrition-badge-healthy-hero', label: 'Blank Healthy Habits Champion Medallion', layer: 'badge',
+    tags: ['school-nutrition-v1', 'nutrition-month', 'healthy-habits', 'champion', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2317,6 +2369,15 @@ const PACKS = [
     out: 'public/asset-packs/school-filipino-heritage-v1',
     zip: null,
     assets: FILIPINO_HERITAGE_ASSETS,
+  },
+  {
+    packId: 'school-nutrition-v1',
+    name: 'Nutrition Month & Healthy Habits',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-nutrition-v1',
+    zip: null,
+    assets: NUTRITION_MONTH_ASSETS,
   },
   {
     packId: 'deped-classroom-v1',

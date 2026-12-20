@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.16',
+    topics: [
+      {
+        topic: 'built-in Nutrition Month pack and its layers',
+        pattern: /\bten-piece Nutrition Month kit, built in\b[\s\S]{0,180}\btwo school-garden and healthy-meal backdrops\b[\s\S]{0,150}\bsix Filipino food and wellness stickers\b[\s\S]{0,120}\bavailable directly in the picker\b/i,
+        why: 'the complete Nutrition Month set should be discoverable in the built-in picker',
+      },
+      {
+        topic: 'editable Nutrition Month campaign details',
+        pattern: /\bText-free artwork\b[\s\S]{0,160}\bNutrition Month theme\b[\s\S]{0,130}\baward text\b/i,
+        why: 'school-specific themes, schedules, pledges and award lettering remain editable',
+      },
+    ],
+  },
+  {
     release: '2026.12.15',
     topics: [
       {

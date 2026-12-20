@@ -214,6 +214,7 @@ try {
   const schoolWelcomePack = JSON.parse(readFileSync('public/asset-packs/school-welcome-pta-v1/manifest.json', 'utf8'));
   const ecoEarthPack = JSON.parse(readFileSync('public/asset-packs/eco-earth-day-v1/manifest.json', 'utf8'));
   const filipinoHeritagePack = JSON.parse(readFileSync('public/asset-packs/school-filipino-heritage-v1/manifest.json', 'utf8'));
+  const nutritionMonthPack = JSON.parse(readFileSync('public/asset-packs/school-nutrition-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
@@ -231,6 +232,10 @@ try {
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-filipino-heritage-v1' && pack.baseUrl === './asset-packs/school-filipino-heritage-v1/'),
     'school-filipino-heritage-v1 must be registered as a built-in asset pack',
+  );
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'school-nutrition-v1' && pack.baseUrl === './asset-packs/school-nutrition-v1/'),
+    'school-nutrition-v1 must be registered as a built-in asset pack',
   );
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-stem-v1' && pack.baseUrl === './asset-packs/school-stem-v1/'),
@@ -306,6 +311,27 @@ try {
     if (!asset) continue;
     const full = `public/asset-packs/school-filipino-heritage-v1/${asset.full}`;
     const thumb = `public/asset-packs/school-filipino-heritage-v1/${asset.thumb}`;
+    check(asset.layer === 'backdrop' && existsSync(full) && existsSync(thumb), `${id}: backdrop and thumbnail files exist`);
+    if (existsSync(full) && existsSync(thumb)) {
+      const image = await loadImage(full);
+      const thumbImage = await loadImage(thumb);
+      check((await alphaStats(image)).opaque === 1, `${id}: backdrop stays full-bleed and opaque`);
+      check(Math.max(thumbImage.width, thumbImage.height) === 400, `${id}: thumbnail long edge is 400px`);
+    }
+  }
+  check(nutritionMonthPack.packId === 'school-nutrition-v1' && nutritionMonthPack.version === '1.0.0', 'Nutrition Month pack identity and version are current');
+  check(nutritionMonthPack.assets.length === 10, `Nutrition Month pack has ${nutritionMonthPack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(nutritionMonthPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ backdrop: 2, frame: 1, sticker: 6, badge: 1 }),
+    'Nutrition Month pack contains two backdrops, one frame, six stickers and one badge',
+  );
+  check(parseManifest(nutritionMonthPack).packId === 'school-nutrition-v1', 'Nutrition Month manifest passes runtime parsing');
+  for (const id of ['nutrition-bg-harvest-garden-portrait', 'nutrition-bg-healthy-plate-wide']) {
+    const asset = nutritionMonthPack.assets.find((candidate) => candidate.id === id);
+    check(!!asset, `${id}: required Nutrition Month backdrop is present`);
+    if (!asset) continue;
+    const full = `public/asset-packs/school-nutrition-v1/${asset.full}`;
+    const thumb = `public/asset-packs/school-nutrition-v1/${asset.thumb}`;
     check(asset.layer === 'backdrop' && existsSync(full) && existsSync(thumb), `${id}: backdrop and thumbnail files exist`);
     if (existsSync(full) && existsSync(thumb)) {
       const image = await loadImage(full);
@@ -428,6 +454,14 @@ try {
     }
   }
   const newPackAssets = [
+    { packId: 'school-nutrition-v1', pack: nutritionMonthPack, id: 'nutrition-frame-leaf-vine-landscape', layer: 'frame', tags: ['school-nutrition-v1', 'nutrition-month', 'leafy-vine'] },
+    { packId: 'school-nutrition-v1', pack: nutritionMonthPack, id: 'nutrition-sticker-fruit-basket', layer: 'sticker', tags: ['school-nutrition-v1', 'nutrition-month', 'fruit'] },
+    { packId: 'school-nutrition-v1', pack: nutritionMonthPack, id: 'nutrition-sticker-vegetable-bunch', layer: 'sticker', tags: ['school-nutrition-v1', 'vegetables', 'pechay'] },
+    { packId: 'school-nutrition-v1', pack: nutritionMonthPack, id: 'nutrition-sticker-healthy-plate', layer: 'sticker', tags: ['school-nutrition-v1', 'balanced-meal', 'fish'] },
+    { packId: 'school-nutrition-v1', pack: nutritionMonthPack, id: 'nutrition-sticker-water-glass', layer: 'sticker', tags: ['school-nutrition-v1', 'hydration', 'calamansi'] },
+    { packId: 'school-nutrition-v1', pack: nutritionMonthPack, id: 'nutrition-sticker-school-garden', layer: 'sticker', tags: ['school-nutrition-v1', 'school-garden', 'vegetables'] },
+    { packId: 'school-nutrition-v1', pack: nutritionMonthPack, id: 'nutrition-sticker-family-cooking', layer: 'sticker', tags: ['school-nutrition-v1', 'home-cooking', 'healthy-food'] },
+    { packId: 'school-nutrition-v1', pack: nutritionMonthPack, id: 'nutrition-badge-healthy-hero', layer: 'badge', tags: ['school-nutrition-v1', 'healthy-habits', 'champion'] },
     { packId: 'school-filipino-heritage-v1', pack: filipinoHeritagePack, id: 'heritage-frame-gold-sampaguita-landscape', layer: 'frame', tags: ['school-filipino-heritage-v1', 'heritage', 'sampaguita'] },
     { packId: 'school-filipino-heritage-v1', pack: filipinoHeritagePack, id: 'heritage-sticker-philippine-sun', layer: 'sticker', tags: ['school-filipino-heritage-v1', 'philippine-sun', 'eight-rays'] },
     { packId: 'school-filipino-heritage-v1', pack: filipinoHeritagePack, id: 'heritage-sticker-flag-ribbon', layer: 'sticker', tags: ['school-filipino-heritage-v1', 'flag-colors', 'crimson'] },

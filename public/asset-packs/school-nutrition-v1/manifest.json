@@ -1,0 +1,185 @@
+{
+  "packId": "school-nutrition-v1",
+  "name": "Nutrition Month & Healthy Habits",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "nutrition-bg-harvest-garden-portrait",
+      "label": "School Harvest Garden (Portrait)",
+      "layer": "backdrop",
+      "tags": [
+        "school-nutrition-v1",
+        "nutrition-month",
+        "school-garden",
+        "harvest",
+        "vegetables",
+        "portrait",
+        "backdrop"
+      ],
+      "thumb": "thumbs/nutrition-bg-harvest-garden-portrait.webp",
+      "full": "full/nutrition-bg-harvest-garden-portrait.webp",
+      "width": 896,
+      "height": 1200
+    },
+    {
+      "id": "nutrition-bg-healthy-plate-wide",
+      "label": "Healthy Filipino Meal Garden (Wide)",
+      "layer": "backdrop",
+      "tags": [
+        "school-nutrition-v1",
+        "nutrition-month",
+        "healthy-meal",
+        "filipino-food",
+        "vegetables",
+        "wide",
+        "backdrop"
+      ],
+      "thumb": "thumbs/nutrition-bg-healthy-plate-wide.webp",
+      "full": "full/nutrition-bg-healthy-plate-wide.webp",
+      "width": 1376,
+      "height": 768
+    },
+    {
+      "id": "nutrition-frame-leaf-vine-landscape",
+      "label": "Fresh Leaf & Calamansi Blossom Frame",
+      "layer": "frame",
+      "tags": [
+        "school-nutrition-v1",
+        "nutrition-month",
+        "healthy-habits",
+        "leafy-vine",
+        "landscape",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/nutrition-frame-leaf-vine-landscape.webp",
+      "full": "full/nutrition-frame-leaf-vine-landscape.webp",
+      "width": 1024,
+      "height": 750
+    },
+    {
+      "id": "nutrition-sticker-fruit-basket",
+      "label": "Bayong of Filipino Fruits",
+      "layer": "sticker",
+      "tags": [
+        "school-nutrition-v1",
+        "nutrition-month",
+        "fruit",
+        "mango",
+        "banana",
+        "papaya",
+        "bayong",
+        "sticker"
+      ],
+      "thumb": "thumbs/nutrition-sticker-fruit-basket.webp",
+      "full": "full/nutrition-sticker-fruit-basket.webp",
+      "width": 656,
+      "height": 622
+    },
+    {
+      "id": "nutrition-sticker-vegetable-bunch",
+      "label": "Fresh Pechay, Kangkong & Malunggay",
+      "layer": "sticker",
+      "tags": [
+        "school-nutrition-v1",
+        "nutrition-month",
+        "vegetables",
+        "pechay",
+        "kangkong",
+        "malunggay",
+        "sticker"
+      ],
+      "thumb": "thumbs/nutrition-sticker-vegetable-bunch.webp",
+      "full": "full/nutrition-sticker-vegetable-bunch.webp",
+      "width": 702,
+      "height": 631
+    },
+    {
+      "id": "nutrition-sticker-healthy-plate",
+      "label": "Balanced Filipino Meal",
+      "layer": "sticker",
+      "tags": [
+        "school-nutrition-v1",
+        "nutrition-month",
+        "balanced-meal",
+        "rice",
+        "fish",
+        "vegetables",
+        "sticker"
+      ],
+      "thumb": "thumbs/nutrition-sticker-healthy-plate.webp",
+      "full": "full/nutrition-sticker-healthy-plate.webp",
+      "width": 795,
+      "height": 541
+    },
+    {
+      "id": "nutrition-sticker-water-glass",
+      "label": "Calamansi Water & Mint",
+      "layer": "sticker",
+      "tags": [
+        "school-nutrition-v1",
+        "nutrition-month",
+        "water",
+        "hydration",
+        "calamansi",
+        "healthy-habits",
+        "sticker"
+      ],
+      "thumb": "thumbs/nutrition-sticker-water-glass.webp",
+      "full": "full/nutrition-sticker-water-glass.webp",
+      "width": 470,
+      "height": 611
+    },
+    {
+      "id": "nutrition-sticker-school-garden",
+      "label": "School Vegetable Garden Bed",
+      "layer": "sticker",
+      "tags": [
+        "school-nutrition-v1",
+        "nutrition-month",
+        "school-garden",
+        "vegetables",
+        "gardening",
+        "sticker"
+      ],
+      "thumb": "thumbs/nutrition-sticker-school-garden.webp",
+      "full": "full/nutrition-sticker-school-garden.webp",
+      "width": 1024,
+      "height": 631
+    },
+    {
+      "id": "nutrition-sticker-family-cooking",
+      "label": "Wholesome Home Cooking",
+      "layer": "sticker",
+      "tags": [
+        "school-nutrition-v1",
+        "nutrition-month",
+        "home-cooking",
+        "vegetables",
+        "healthy-food",
+        "sticker"
+      ],
+      "thumb": "thumbs/nutrition-sticker-family-cooking.webp",
+      "full": "full/nutrition-sticker-family-cooking.webp",
+      "width": 1024,
+      "height": 595
+    },
+    {
+      "id": "nutrition-badge-healthy-hero",
+      "label": "Blank Healthy Habits Champion Medallion",
+      "layer": "badge",
+      "tags": [
+        "school-nutrition-v1",
+        "nutrition-month",
+        "healthy-habits",
+        "champion",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/nutrition-badge-healthy-hero.webp",
+      "full": "full/nutrition-badge-healthy-hero.webp",
+      "width": 604,
+      "height": 604
+    }
+  ]
+}

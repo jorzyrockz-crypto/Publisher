@@ -1054,12 +1054,59 @@ const GROUPS_2026_12_15: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_15: WhatsNewRelease = {
+  id: '2026.12.15',
+  label: 'December 2026 · Filipino Heritage & Civic',
   groups: GROUPS_2026_12_15,
   items: GROUPS_2026_12_15.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 16 — Nutrition Month and healthy habits
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_16: WhatsNewGroup[] = [
+  {
+    id: 'nutrition-month-pack',
+    title: 'Nutrition Month art, ready in the kit picker',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in leafy green and mango gold representing Nutrition Month artwork',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A ten-piece Nutrition Month kit, built in',
+        detail:
+          'Nutrition Month & Healthy Habits adds two school-garden and healthy-meal backdrops, a leafy page frame, six Filipino food and wellness stickers, and a blank champion medallion. The complete kit is available directly in the picker.',
+      },
+      {
+        icon: 'brand',
+        title: 'Picture healthy choices with familiar Filipino food',
+        detail:
+          'Layer a bayong of fruit, local leafy vegetables, a balanced rice-and-fish plate, calamansi water, a school garden and wholesome home cooking as separate stickers.',
+      },
+    ],
+  },
+  {
+    id: 'editable-nutrition-campaigns',
+    title: 'Make every school’s nutrition message its own',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel beside leafy green and mango-colored forms representing editable nutrition campaign art',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free artwork leaves campaign details editable',
+        detail:
+          'The garden and meal backdrops, leaf frame, stickers and badge contain no baked-in wording. Add your school’s Nutrition Month theme, event schedule, healthy-habit pledge and award text.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_16,
+  items: GROUPS_2026_12_16.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_14, RELEASE_2026_12_13];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_15, RELEASE_2026_12_14];
