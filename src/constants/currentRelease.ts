@@ -11,5 +11,5 @@
  * the notes will never be shown. A same-month patch gets a numeric suffix (`2026.12.1`) rather than taking
  * December's original id and silently hiding its notes from people who read them.
  */
-export const CURRENT_RELEASE_ID = '2026.12.14';
-export const CURRENT_RELEASE_LABEL = 'December 2026 · Earth Day & Zero-Waste';
+export const CURRENT_RELEASE_ID = '2026.12.15';
+export const CURRENT_RELEASE_LABEL = 'December 2026 · Filipino Heritage & Civic';

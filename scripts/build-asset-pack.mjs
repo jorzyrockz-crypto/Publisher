@@ -22,6 +22,7 @@
  *   npm run pack:deped-classroom # school posters → public/asset-packs/deped-classroom-v1/
  *   npm run pack:school-welcome-pta # back-to-school, PTA and enrollment → public/asset-packs/school-welcome-pta-v1/
  *   npm run pack:eco-earth-day # clean & green school kit → public/asset-packs/eco-earth-day-v1/
+ *   npm run pack:filipino-heritage # civic and heritage kit → public/asset-packs/school-filipino-heritage-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
@@ -2103,6 +2104,57 @@ const ECO_EARTH_DAY_ASSETS = [
   },
 ];
 
+const FILIPINO_HERITAGE_ASSETS = [
+  {
+    id: 'heritage-bg-ivory-weave-portrait', label: 'Ivory Banig & Hablon Parchment', layer: 'backdrop',
+    tags: ['school-filipino-heritage-v1', 'buwan-ng-wika', 'heritage', 'banig', 'hablon', 'ivory', 'portrait', 'backdrop'],
+  },
+  {
+    id: 'heritage-bg-navy-sunray-wide', label: 'Navy Heritage Stage & Golden Sun Rays', layer: 'backdrop',
+    tags: ['school-filipino-heritage-v1', 'independence-day', 'heritage', 'navy', 'golden-sun', 'sampaguita', 'landscape', 'backdrop'],
+  },
+  {
+    id: 'heritage-frame-gold-sampaguita-landscape', label: 'Gold Braided Rope & Sampaguita Certificate Frame', layer: 'frame',
+    tags: ['school-filipino-heritage-v1', 'heritage', 'certificate', 'gold-rope', 'sampaguita', 'landscape', 'frame'],
+    fit: 'page', cutout: true, fuzz: 5, clearSeeds: [[0.5, 0.5]],
+  },
+  {
+    id: 'heritage-sticker-philippine-sun', label: 'Eight-Ray Sun, Three Stars & Laurel', layer: 'sticker',
+    tags: ['school-filipino-heritage-v1', 'philippine-sun', 'eight-rays', 'three-stars', 'laurel', 'civic', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'heritage-sticker-flag-ribbon', label: 'Philippine Flag-Color Satin Ribbon', layer: 'sticker',
+    tags: ['school-filipino-heritage-v1', 'flag-colors', 'navy', 'crimson', 'ivory', 'gold', 'ribbon', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'heritage-sticker-sampaguita-garland', label: 'Sampaguita & Glossy Leaf Garland', layer: 'sticker',
+    tags: ['school-filipino-heritage-v1', 'sampaguita', 'garland', 'flowers', 'heritage', 'sticker'],
+    cutout: true, fuzz: 5,
+  },
+  {
+    id: 'heritage-sticker-bahay-kubo', label: 'Bahay Kubo & Tropical Palms', layer: 'sticker',
+    tags: ['school-filipino-heritage-v1', 'bahay-kubo', 'nipa', 'bamboo', 'palms', 'heritage', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'heritage-sticker-bamboo-abaca-fan', label: 'Bamboo Stalks & Woven Abaca Fan', layer: 'sticker',
+    tags: ['school-filipino-heritage-v1', 'bamboo', 'abaca', 'woven-fan', 'heritage', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'heritage-sticker-book-quill-scroll', label: 'Blank Book, Brass Quill & Parchment Scroll', layer: 'sticker',
+    tags: ['school-filipino-heritage-v1', 'literature', 'national-heroes', 'book', 'quill', 'scroll', 'sticker'],
+    cutout: true, fuzz: 6,
+  },
+  {
+    id: 'heritage-badge-civic-medallion', label: 'Blank Filipino Civic Heritage Medallion', layer: 'badge',
+    tags: ['school-filipino-heritage-v1', 'buwan-ng-wika', 'independence-day', 'heritage', 'badge', 'blank'],
+    cutout: true, fuzz: 6,
+  },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2256,6 +2308,15 @@ const PACKS = [
     out: 'public/asset-packs/eco-earth-day-v1',
     zip: null,
     assets: ECO_EARTH_DAY_ASSETS,
+  },
+  {
+    packId: 'school-filipino-heritage-v1',
+    name: 'Buwan ng Wika, Independence Day & Heritage',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-filipino-heritage-v1',
+    zip: null,
+    assets: FILIPINO_HERITAGE_ASSETS,
   },
   {
     packId: 'deped-classroom-v1',

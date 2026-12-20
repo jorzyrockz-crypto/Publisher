@@ -132,6 +132,8 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 
 `public/asset-packs/eco-earth-day-v1/` — **Earth Day, Clean & Green & Zero-Waste, v1.0.0, 10 pieces, about 1.00 MB**, built by **`npm run pack:eco-earth-day`**. This new built-in pack brings the eco art directly into the picker: two backdrops, a transparent botanical frame, six earth-care stickers, and a blank champion badge. Its text-free artwork is the built-in counterpart to the legacy eco-fiesta ZIP sample, which remains available for download.
 
+`public/asset-packs/school-filipino-heritage-v1/` — **Buwan ng Wika, Independence Day & Heritage, v1.0.0, 10 pieces, about 1.39 MB**, built by **`npm run pack:filipino-heritage`**. This dedicated civic/heritage pack is distinct from `champs-cultural-v1`: it contains two civic backdrops, a transparent landscape certificate frame, six Filipino heritage stickers, and a blank medallion badge. All wording stays editable.
+
 `public/asset-packs/school-stem-v1/` — **Science, Math & Robotics, v1.1.0, 20 pieces, about 2.94 MB**, built by
 **`npm run pack:school-stem-additions`**. Ten new pieces merge into the existing pack: one science-classroom backdrop, two transparent blueprint/circuit frames, five science and engineering stickers, and two blank award badges. The pack now has **3 backdrops, 3 frames, 11 stickers and 3 badges**; existing pieces and metadata are preserved.
 

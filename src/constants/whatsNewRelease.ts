@@ -1007,12 +1007,59 @@ const GROUPS_2026_12_14: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_14: WhatsNewRelease = {
+  id: '2026.12.14',
+  label: 'December 2026 · Earth Day & Zero-Waste',
   groups: GROUPS_2026_12_14,
   items: GROUPS_2026_12_14.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 15 — Filipino civic and heritage pack
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_15: WhatsNewGroup[] = [
+  {
+    id: 'filipino-civic-heritage',
+    title: 'A new kit for Filipino civic celebrations',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in navy and crimson representing Filipino civic and heritage artwork',
+    items: [
+      {
+        icon: 'layers',
+        title: 'A ten-piece Buwan ng Wika & Heritage pack',
+        detail:
+          'The new built-in kit contains two civic backdrops, a transparent landscape certificate frame, six Filipino heritage stickers, and a blank medallion badge. It is separate from the Champs Cultural Motifs pack.',
+      },
+      {
+        icon: 'brand',
+        title: 'Symbols for language, literature and Independence Day',
+        detail:
+          'Layer the eight-ray sun and three stars, flag-color ribbon, sampaguita garland, bahay kubo, bamboo and abaca fan, and blank-page quill book as individual stickers.',
+      },
+    ],
+  },
+  {
+    id: 'editable-heritage-pages',
+    title: 'Heritage designs keep event wording open',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel with crimson, navy and gold shapes representing editable heritage celebration pages',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free art for school-specific celebrations',
+        detail:
+          'The parchment, stage backdrop, certificate border and badge contain no baked-in lettering. Add your own Buwan ng Wika theme, school name, program details and award wording.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_15,
+  items: GROUPS_2026_12_15.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_13, RELEASE_2026_12_12];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_14, RELEASE_2026_12_13];

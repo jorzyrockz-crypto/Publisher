@@ -213,6 +213,7 @@ try {
   const depedClassroomPack = JSON.parse(readFileSync('public/asset-packs/deped-classroom-v1/manifest.json', 'utf8'));
   const schoolWelcomePack = JSON.parse(readFileSync('public/asset-packs/school-welcome-pta-v1/manifest.json', 'utf8'));
   const ecoEarthPack = JSON.parse(readFileSync('public/asset-packs/eco-earth-day-v1/manifest.json', 'utf8'));
+  const filipinoHeritagePack = JSON.parse(readFileSync('public/asset-packs/school-filipino-heritage-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
@@ -226,6 +227,10 @@ try {
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'eco-earth-day-v1' && pack.baseUrl === './asset-packs/eco-earth-day-v1/'),
     'eco-earth-day-v1 must be registered as a built-in asset pack',
+  );
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'school-filipino-heritage-v1' && pack.baseUrl === './asset-packs/school-filipino-heritage-v1/'),
+    'school-filipino-heritage-v1 must be registered as a built-in asset pack',
   );
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-stem-v1' && pack.baseUrl === './asset-packs/school-stem-v1/'),
@@ -280,6 +285,27 @@ try {
     if (!asset) continue;
     const full = `public/asset-packs/eco-earth-day-v1/${asset.full}`;
     const thumb = `public/asset-packs/eco-earth-day-v1/${asset.thumb}`;
+    check(asset.layer === 'backdrop' && existsSync(full) && existsSync(thumb), `${id}: backdrop and thumbnail files exist`);
+    if (existsSync(full) && existsSync(thumb)) {
+      const image = await loadImage(full);
+      const thumbImage = await loadImage(thumb);
+      check((await alphaStats(image)).opaque === 1, `${id}: backdrop stays full-bleed and opaque`);
+      check(Math.max(thumbImage.width, thumbImage.height) === 400, `${id}: thumbnail long edge is 400px`);
+    }
+  }
+  check(filipinoHeritagePack.packId === 'school-filipino-heritage-v1' && filipinoHeritagePack.version === '1.0.0', 'Filipino Heritage pack identity and version are current');
+  check(filipinoHeritagePack.assets.length === 10, `Filipino Heritage pack has ${filipinoHeritagePack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(filipinoHeritagePack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ backdrop: 2, frame: 1, sticker: 6, badge: 1 }),
+    'Filipino Heritage pack contains two backdrops, one frame, six stickers and one badge',
+  );
+  check(parseManifest(filipinoHeritagePack).packId === 'school-filipino-heritage-v1', 'Filipino Heritage manifest passes runtime parsing');
+  for (const id of ['heritage-bg-ivory-weave-portrait', 'heritage-bg-navy-sunray-wide']) {
+    const asset = filipinoHeritagePack.assets.find((candidate) => candidate.id === id);
+    check(!!asset, `${id}: required Filipino Heritage backdrop is present`);
+    if (!asset) continue;
+    const full = `public/asset-packs/school-filipino-heritage-v1/${asset.full}`;
+    const thumb = `public/asset-packs/school-filipino-heritage-v1/${asset.thumb}`;
     check(asset.layer === 'backdrop' && existsSync(full) && existsSync(thumb), `${id}: backdrop and thumbnail files exist`);
     if (existsSync(full) && existsSync(thumb)) {
       const image = await loadImage(full);
@@ -402,6 +428,14 @@ try {
     }
   }
   const newPackAssets = [
+    { packId: 'school-filipino-heritage-v1', pack: filipinoHeritagePack, id: 'heritage-frame-gold-sampaguita-landscape', layer: 'frame', tags: ['school-filipino-heritage-v1', 'heritage', 'sampaguita'] },
+    { packId: 'school-filipino-heritage-v1', pack: filipinoHeritagePack, id: 'heritage-sticker-philippine-sun', layer: 'sticker', tags: ['school-filipino-heritage-v1', 'philippine-sun', 'eight-rays'] },
+    { packId: 'school-filipino-heritage-v1', pack: filipinoHeritagePack, id: 'heritage-sticker-flag-ribbon', layer: 'sticker', tags: ['school-filipino-heritage-v1', 'flag-colors', 'crimson'] },
+    { packId: 'school-filipino-heritage-v1', pack: filipinoHeritagePack, id: 'heritage-sticker-sampaguita-garland', layer: 'sticker', tags: ['school-filipino-heritage-v1', 'sampaguita', 'garland'] },
+    { packId: 'school-filipino-heritage-v1', pack: filipinoHeritagePack, id: 'heritage-sticker-bahay-kubo', layer: 'sticker', tags: ['school-filipino-heritage-v1', 'bahay-kubo', 'nipa'] },
+    { packId: 'school-filipino-heritage-v1', pack: filipinoHeritagePack, id: 'heritage-sticker-bamboo-abaca-fan', layer: 'sticker', tags: ['school-filipino-heritage-v1', 'bamboo', 'abaca'] },
+    { packId: 'school-filipino-heritage-v1', pack: filipinoHeritagePack, id: 'heritage-sticker-book-quill-scroll', layer: 'sticker', tags: ['school-filipino-heritage-v1', 'literature', 'quill'] },
+    { packId: 'school-filipino-heritage-v1', pack: filipinoHeritagePack, id: 'heritage-badge-civic-medallion', layer: 'badge', tags: ['school-filipino-heritage-v1', 'independence-day', 'badge'] },
     { packId: 'eco-earth-day-v1', pack: ecoEarthPack, id: 'eco-green-frame-botanical-border', layer: 'frame', tags: ['eco-earth-day-v1', 'earth-day', 'botanical'] },
     { packId: 'eco-earth-day-v1', pack: ecoEarthPack, id: 'eco-green-sticker-earth-hands', layer: 'sticker', tags: ['eco-earth-day-v1', 'earth-day', 'globe'] },
     { packId: 'eco-earth-day-v1', pack: ecoEarthPack, id: 'eco-green-sticker-recycling-bins', layer: 'sticker', tags: ['eco-earth-day-v1', 'earth-day', 'recycling'] },

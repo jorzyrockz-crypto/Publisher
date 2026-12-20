@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.15',
+    topics: [
+      {
+        topic: 'distinct Filipino civic and heritage pack',
+        pattern: /\bten-piece Buwan ng Wika & Heritage pack\b[\s\S]{0,220}\btwo civic backdrops\b[\s\S]{0,150}\bsix Filipino heritage stickers\b[\s\S]{0,120}\bseparate from the Champs Cultural Motifs pack\b/i,
+        why: 'the new civic pack has its own built-in identity and does not replace the existing cultural kit',
+      },
+      {
+        topic: 'editable civic and language celebration wording',
+        pattern: /\bText-free art\b[\s\S]{0,150}\bBuwan ng Wika theme\b[\s\S]{0,120}\baward wording\b/i,
+        why: 'the artwork should leave local program and certificate typography editable',
+      },
+    ],
+  },
+  {
     release: '2026.12.14',
     topics: [
       {

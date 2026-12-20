@@ -1,0 +1,188 @@
+{
+  "packId": "school-filipino-heritage-v1",
+  "name": "Buwan ng Wika, Independence Day & Heritage",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "id": "heritage-bg-ivory-weave-portrait",
+      "label": "Ivory Banig & Hablon Parchment",
+      "layer": "backdrop",
+      "tags": [
+        "school-filipino-heritage-v1",
+        "buwan-ng-wika",
+        "heritage",
+        "banig",
+        "hablon",
+        "ivory",
+        "portrait",
+        "backdrop"
+      ],
+      "thumb": "thumbs/heritage-bg-ivory-weave-portrait.webp",
+      "full": "full/heritage-bg-ivory-weave-portrait.webp",
+      "width": 896,
+      "height": 1200
+    },
+    {
+      "id": "heritage-bg-navy-sunray-wide",
+      "label": "Navy Heritage Stage & Golden Sun Rays",
+      "layer": "backdrop",
+      "tags": [
+        "school-filipino-heritage-v1",
+        "independence-day",
+        "heritage",
+        "navy",
+        "golden-sun",
+        "sampaguita",
+        "landscape",
+        "backdrop"
+      ],
+      "thumb": "thumbs/heritage-bg-navy-sunray-wide.webp",
+      "full": "full/heritage-bg-navy-sunray-wide.webp",
+      "width": 1376,
+      "height": 768
+    },
+    {
+      "id": "heritage-frame-gold-sampaguita-landscape",
+      "label": "Gold Braided Rope & Sampaguita Certificate Frame",
+      "layer": "frame",
+      "tags": [
+        "school-filipino-heritage-v1",
+        "heritage",
+        "certificate",
+        "gold-rope",
+        "sampaguita",
+        "landscape",
+        "frame"
+      ],
+      "fit": "page",
+      "thumb": "thumbs/heritage-frame-gold-sampaguita-landscape.webp",
+      "full": "full/heritage-frame-gold-sampaguita-landscape.webp",
+      "width": 1024,
+      "height": 749
+    },
+    {
+      "id": "heritage-sticker-philippine-sun",
+      "label": "Eight-Ray Sun, Three Stars & Laurel",
+      "layer": "sticker",
+      "tags": [
+        "school-filipino-heritage-v1",
+        "philippine-sun",
+        "eight-rays",
+        "three-stars",
+        "laurel",
+        "civic",
+        "sticker"
+      ],
+      "thumb": "thumbs/heritage-sticker-philippine-sun.webp",
+      "full": "full/heritage-sticker-philippine-sun.webp",
+      "width": 640,
+      "height": 624
+    },
+    {
+      "id": "heritage-sticker-flag-ribbon",
+      "label": "Philippine Flag-Color Satin Ribbon",
+      "layer": "sticker",
+      "tags": [
+        "school-filipino-heritage-v1",
+        "flag-colors",
+        "navy",
+        "crimson",
+        "ivory",
+        "gold",
+        "ribbon",
+        "sticker"
+      ],
+      "thumb": "thumbs/heritage-sticker-flag-ribbon.webp",
+      "full": "full/heritage-sticker-flag-ribbon.webp",
+      "width": 1024,
+      "height": 477
+    },
+    {
+      "id": "heritage-sticker-sampaguita-garland",
+      "label": "Sampaguita & Glossy Leaf Garland",
+      "layer": "sticker",
+      "tags": [
+        "school-filipino-heritage-v1",
+        "sampaguita",
+        "garland",
+        "flowers",
+        "heritage",
+        "sticker"
+      ],
+      "thumb": "thumbs/heritage-sticker-sampaguita-garland.webp",
+      "full": "full/heritage-sticker-sampaguita-garland.webp",
+      "width": 775,
+      "height": 719
+    },
+    {
+      "id": "heritage-sticker-bahay-kubo",
+      "label": "Bahay Kubo & Tropical Palms",
+      "layer": "sticker",
+      "tags": [
+        "school-filipino-heritage-v1",
+        "bahay-kubo",
+        "nipa",
+        "bamboo",
+        "palms",
+        "heritage",
+        "sticker"
+      ],
+      "thumb": "thumbs/heritage-sticker-bahay-kubo.webp",
+      "full": "full/heritage-sticker-bahay-kubo.webp",
+      "width": 1015,
+      "height": 677
+    },
+    {
+      "id": "heritage-sticker-bamboo-abaca-fan",
+      "label": "Bamboo Stalks & Woven Abaca Fan",
+      "layer": "sticker",
+      "tags": [
+        "school-filipino-heritage-v1",
+        "bamboo",
+        "abaca",
+        "woven-fan",
+        "heritage",
+        "sticker"
+      ],
+      "thumb": "thumbs/heritage-sticker-bamboo-abaca-fan.webp",
+      "full": "full/heritage-sticker-bamboo-abaca-fan.webp",
+      "width": 555,
+      "height": 556
+    },
+    {
+      "id": "heritage-sticker-book-quill-scroll",
+      "label": "Blank Book, Brass Quill & Parchment Scroll",
+      "layer": "sticker",
+      "tags": [
+        "school-filipino-heritage-v1",
+        "literature",
+        "national-heroes",
+        "book",
+        "quill",
+        "scroll",
+        "sticker"
+      ],
+      "thumb": "thumbs/heritage-sticker-book-quill-scroll.webp",
+      "full": "full/heritage-sticker-book-quill-scroll.webp",
+      "width": 851,
+      "height": 565
+    },
+    {
+      "id": "heritage-badge-civic-medallion",
+      "label": "Blank Filipino Civic Heritage Medallion",
+      "layer": "badge",
+      "tags": [
+        "school-filipino-heritage-v1",
+        "buwan-ng-wika",
+        "independence-day",
+        "heritage",
+        "badge",
+        "blank"
+      ],
+      "thumb": "thumbs/heritage-badge-civic-medallion.webp",
+      "full": "full/heritage-badge-civic-medallion.webp",
+      "width": 447,
+      "height": 697
+    }
+  ]
+}
