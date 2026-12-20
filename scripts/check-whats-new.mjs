@@ -202,6 +202,21 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.20',
+    topics: [
+      {
+        topic: 'ten text-free sports and intramurals actions',
+        pattern: /\bTen School Sports & Intramurals action stickers\b[\s\S]{0,120}\bstudent actions for relay, volleyball, basketball, soccer, badminton, sepak takraw, table tennis, safe arnis practice, hurdles and swimming\b/i,
+        why: 'the pack offers a broad range of recognizable student sports actions, including Filipino sports',
+      },
+      {
+        topic: 'editable sports-day typography',
+        pattern: /\bText-free action art\b[\s\S]{0,140}\bseparate cut-out sticker\b[\s\S]{0,120}\bteam names\b[\s\S]{0,100}\bschool identifiers as editable text\b/i,
+        why: 'team identities and event details should remain customizable above the sports art',
+      },
+    ],
+  },
+  {
     release: '2026.12.19',
     topics: [
       {

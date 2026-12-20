@@ -142,6 +142,8 @@ and the detached copy comes out clean: no inherited radius, no inherited crop, `
 
 `public/asset-packs/classroom-human-actions-v1/` — **Student & Teacher Classroom Actions, v1.0.0, 10 stickers, about 0.96 MB**, built by **`npm run pack:classroom-human-actions`**. This text-free character set adds reusable classroom moments for reading together, presenting, mentoring, science, project collaboration, painting, graduation, participation, inclusive friendship and teacher encouragement.
 
+`public/asset-packs/school-sports-actions-v1/` — **School Sports & Intramurals Actions, v1.0.0, 10 stickers, about 0.96 MB**, built by **`npm run pack:sports-actions`**. Dynamic text-free artwork spans relay, volleyball, basketball, soccer, badminton, sepak takraw, table tennis, safe arnis practice, hurdles and swimming.
+
 `public/asset-packs/school-stem-v1/` — **Science, Math & Robotics, v1.1.0, 20 pieces, about 2.94 MB**, built by
 **`npm run pack:school-stem-additions`**. Ten new pieces merge into the existing pack: one science-classroom backdrop, two transparent blueprint/circuit frames, five science and engineering stickers, and two blank award badges. The pack now has **3 backdrops, 3 frames, 11 stickers and 3 badges**; existing pieces and metadata are preserved.
 

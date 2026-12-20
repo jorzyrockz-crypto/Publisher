@@ -1242,12 +1242,59 @@ const GROUPS_2026_12_19: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_19: WhatsNewRelease = {
+  id: '2026.12.19',
+  label: 'December 2026 · Classroom Human Actions',
   groups: GROUPS_2026_12_19,
   items: GROUPS_2026_12_19.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 20 — school sports and intramurals actions
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_20: WhatsNewGroup[] = [
+  {
+    id: 'sports-intramurals-actions',
+    title: 'Bring movement to sports-day layouts',
+    image: './whats-new/theme-templates.webp',
+    imageAlt: 'Two clay layout cards in cobalt and coral representing dynamic school-sports action stickers',
+    items: [
+      {
+        icon: 'layers',
+        title: 'Ten School Sports & Intramurals action stickers',
+        detail:
+          'The new built-in pack adds dynamic student actions for relay, volleyball, basketball, soccer, badminton, sepak takraw, table tennis, safe arnis practice, hurdles and swimming.',
+      },
+      {
+        icon: 'brand',
+        title: 'From team sports to Filipino martial arts',
+        detail:
+          'Use expressive athlete illustrations in PE notices, intramurals pages and sports-festival designs, including sepak takraw and safely practiced arnis alongside familiar team sports.',
+      },
+    ],
+  },
+  {
+    id: 'editable-sports-day-art',
+    title: 'Keep team names and event details editable',
+    image: './whats-new/features-clay.webp',
+    imageAlt: 'A clay easel and sporty color shapes representing editable school intramurals designs',
+    items: [
+      {
+        icon: 'type',
+        title: 'Text-free action art leaves room for your details',
+        detail:
+          'Each sports illustration is a separate cut-out sticker with no baked-in wording. Add team names, event schedules, scores and school identifiers as editable text.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_20,
+  items: GROUPS_2026_12_20.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_18, RELEASE_2026_12_17];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_19, RELEASE_2026_12_18];

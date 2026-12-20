@@ -27,6 +27,7 @@
  *   npm run pack:early-grades # kindergarten and moving up → public/asset-packs/school-early-grades-v1/
  *   npm run pack:school-clubs-digital # journalism, clubs and ICT → public/asset-packs/school-clubs-digital-v1/
  *   npm run pack:classroom-human-actions # student and teacher actions → public/asset-packs/classroom-human-actions-v1/
+ *   npm run pack:sports-actions # school sports and intramurals → public/asset-packs/school-sports-actions-v1/
  *   npm run pack:school-stem-additions # science and robotics additions → public/asset-packs/school-stem-v1/
  *   npm run pack:drrm-clinic-additions # safety and health additions → public/asset-packs/drrm-clinic-v1/
  *   npm run pack:reading-corner # reading corner additions → public/asset-packs/reading-corner-v2/
@@ -2365,6 +2366,49 @@ const CLASSROOM_HUMAN_ACTIONS = [
   },
 ];
 
+const SCHOOL_SPORTS_ACTIONS = [
+  {
+    id: 'sport-action-relay-baton', label: 'Students Passing a Relay Baton', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'track-and-field', 'relay', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-volleyball-spike', label: 'Student Volleyball Spike', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'volleyball', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-basketball-dribble', label: 'Student Basketball Dribble', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'basketball', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-soccer-kick', label: 'Student Soccer Kick', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'soccer', 'football', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-badminton-smash', label: 'Student Badminton Overhead Smash', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'badminton', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-sepak-takraw', label: 'Student Sepak Takraw Kick', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'sepak-takraw', 'filipino-sports', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-table-tennis-serve', label: 'Student Table Tennis Serve', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'table-tennis', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-arnis-practice', label: 'Students Practicing Arnis Safely', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'arnis', 'filipino-sports', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-hurdle-jump', label: 'Student Hurdle Jump', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'track-and-field', 'hurdles', 'sticker'], cutout: true, fuzz: 6,
+  },
+  {
+    id: 'sport-action-swim-finish', label: 'Student Swimmer Finishing a Race', layer: 'sticker',
+    tags: ['school-sports-actions-v1', 'sports', 'intramurals', 'swimming', 'sticker'], cutout: true, fuzz: 6,
+  },
+];
+
 const DRRM_CLINIC_ADDITIONS = [
   {
     id: 'drrm-bg-wellness-response-portrait', label: 'School Wellness & Emergency Response Room', layer: 'backdrop',
@@ -2563,6 +2607,15 @@ const PACKS = [
     out: 'public/asset-packs/classroom-human-actions-v1',
     zip: null,
     assets: CLASSROOM_HUMAN_ACTIONS,
+  },
+  {
+    packId: 'school-sports-actions-v1',
+    name: 'School Sports & Intramurals Actions',
+    version: '1.0.0',
+    src: '.pack-src',
+    out: 'public/asset-packs/school-sports-actions-v1',
+    zip: null,
+    assets: SCHOOL_SPORTS_ACTIONS,
   },
   {
     packId: 'deped-classroom-v1',

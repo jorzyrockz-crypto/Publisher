@@ -218,6 +218,7 @@ try {
   const earlyGradesPack = JSON.parse(readFileSync('public/asset-packs/school-early-grades-v1/manifest.json', 'utf8'));
   const schoolClubsDigitalPack = JSON.parse(readFileSync('public/asset-packs/school-clubs-digital-v1/manifest.json', 'utf8'));
   const classroomHumanActionsPack = JSON.parse(readFileSync('public/asset-packs/classroom-human-actions-v1/manifest.json', 'utf8'));
+  const schoolSportsActionsPack = JSON.parse(readFileSync('public/asset-packs/school-sports-actions-v1/manifest.json', 'utf8'));
   const schoolStemPack = JSON.parse(readFileSync('public/asset-packs/school-stem-v1/manifest.json', 'utf8'));
   const drrmClinicPack = JSON.parse(readFileSync('public/asset-packs/drrm-clinic-v1/manifest.json', 'utf8'));
   check(
@@ -251,6 +252,10 @@ try {
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'classroom-human-actions-v1' && pack.baseUrl === './asset-packs/classroom-human-actions-v1/'),
     'classroom-human-actions-v1 must be registered as a built-in asset pack',
+  );
+  check(
+    BUILTIN_PACKS.some((pack) => pack.packId === 'school-sports-actions-v1' && pack.baseUrl === './asset-packs/school-sports-actions-v1/'),
+    'school-sports-actions-v1 must be registered as a built-in asset pack',
   );
   check(
     BUILTIN_PACKS.some((pack) => pack.packId === 'school-stem-v1' && pack.baseUrl === './asset-packs/school-stem-v1/'),
@@ -404,6 +409,13 @@ try {
     'Classroom Human Actions pack contains ten action stickers',
   );
   check(parseManifest(classroomHumanActionsPack).packId === 'classroom-human-actions-v1', 'Classroom Human Actions manifest passes runtime parsing');
+  check(schoolSportsActionsPack.packId === 'school-sports-actions-v1' && schoolSportsActionsPack.version === '1.0.0', 'School Sports Actions pack identity and version are current');
+  check(schoolSportsActionsPack.assets.length === 10, `School Sports Actions pack has ${schoolSportsActionsPack.assets.length} assets, expected 10`);
+  check(
+    JSON.stringify(schoolSportsActionsPack.assets.reduce((counts, asset) => (counts[asset.layer] = (counts[asset.layer] || 0) + 1, counts), {})) === JSON.stringify({ sticker: 10 }),
+    'School Sports Actions pack contains ten sport-action stickers',
+  );
+  check(parseManifest(schoolSportsActionsPack).packId === 'school-sports-actions-v1', 'School Sports Actions manifest passes runtime parsing');
   check(schoolStemPack.packId === 'school-stem-v1' && schoolStemPack.version === '1.1.0', 'School STEM pack identity and version are current');
   check(schoolStemPack.assets.length === 20, `School STEM pack has ${schoolStemPack.assets.length} assets, expected 20`);
   check(
@@ -518,6 +530,16 @@ try {
     }
   }
   const newPackAssets = [
+    { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-relay-baton', layer: 'sticker', tags: ['school-sports-actions-v1', 'track-and-field', 'relay'] },
+    { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-volleyball-spike', layer: 'sticker', tags: ['school-sports-actions-v1', 'intramurals', 'volleyball'] },
+    { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-basketball-dribble', layer: 'sticker', tags: ['school-sports-actions-v1', 'intramurals', 'basketball'] },
+    { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-soccer-kick', layer: 'sticker', tags: ['school-sports-actions-v1', 'intramurals', 'soccer'] },
+    { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-badminton-smash', layer: 'sticker', tags: ['school-sports-actions-v1', 'intramurals', 'badminton'] },
+    { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-sepak-takraw', layer: 'sticker', tags: ['school-sports-actions-v1', 'sepak-takraw', 'filipino-sports'] },
+    { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-table-tennis-serve', layer: 'sticker', tags: ['school-sports-actions-v1', 'intramurals', 'table-tennis'] },
+    { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-arnis-practice', layer: 'sticker', tags: ['school-sports-actions-v1', 'arnis', 'filipino-sports'] },
+    { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-hurdle-jump', layer: 'sticker', tags: ['school-sports-actions-v1', 'track-and-field', 'hurdles'] },
+    { packId: 'school-sports-actions-v1', pack: schoolSportsActionsPack, id: 'sport-action-swim-finish', layer: 'sticker', tags: ['school-sports-actions-v1', 'intramurals', 'swimming'] },
     { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-students-reading-together', layer: 'sticker', tags: ['classroom-human-actions-v1', 'students', 'reading'] },
     { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-student-presenting', layer: 'sticker', tags: ['classroom-human-actions-v1', 'presentation', 'leadership'] },
     { packId: 'classroom-human-actions-v1', pack: classroomHumanActionsPack, id: 'human-classroom-teacher-mentoring', layer: 'sticker', tags: ['classroom-human-actions-v1', 'teacher', 'mentoring'] },
