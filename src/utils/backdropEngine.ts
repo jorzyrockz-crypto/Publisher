@@ -47,6 +47,34 @@ export function createRng(seed: number): () => number {
   };
 }
 
+/* ── cached tileable noise pattern (fast grain, no getImageData readback) ────────────── */
+
+let cachedGrainCanvas: HTMLCanvasElement | null = null;
+function getGrainTileCanvas(): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  if (cachedGrainCanvas) return cachedGrainCanvas;
+  const size = 128;
+  const tile = document.createElement('canvas');
+  tile.width = size;
+  tile.height = size;
+  const tctx = tile.getContext('2d');
+  if (!tctx) return null;
+  const img = tctx.createImageData(size, size);
+  const d = img.data;
+  const tileRng = createRng(918273);
+  for (let i = 0; i < d.length; i += 4) {
+    const v = Math.round(128 + (tileRng() - 0.5) * 210);
+    const clamped = Math.max(0, Math.min(255, v));
+    d[i] = clamped;
+    d[i + 1] = clamped;
+    d[i + 2] = clamped;
+    d[i + 3] = 255;
+  }
+  tctx.putImageData(img, 0, 0);
+  cachedGrainCanvas = tile;
+  return tile;
+}
+
 /* ── motifs ──────────────────────────────────────────────────────────────────────────── */
 
 export type BackdropMotif =
@@ -63,7 +91,12 @@ export type BackdropMotif =
   | 'geometric-grid'
   | 'polka-confetti'
   | 'notebook-ruled'
-  | 'corner-ornament-wash';
+  | 'corner-ornament-wash'
+  | 'dot-grid'
+  | 'graph-paper'
+  | 'diploma-guilloche'
+  | 'craft-corkboard'
+  | 'bulletin-border';
 
 export type BackdropMotifGroup = 'Gradients' | 'Paper & Surfaces' | 'Patterns';
 
@@ -141,6 +174,36 @@ export const BACKDROP_MOTIFS: BackdropMotifSpec[] = [
     label: 'Corner Ornament',
     group: 'Patterns',
     useFor: 'Frames a page without touching the middle',
+  },
+  {
+    id: 'dot-grid',
+    label: 'Dot Grid',
+    group: 'Patterns',
+    useFor: 'Planners, checklists, and bullet sheets',
+  },
+  {
+    id: 'graph-paper',
+    label: 'Graph Paper',
+    group: 'Patterns',
+    useFor: 'Math, science, and engineering handouts',
+  },
+  {
+    id: 'diploma-guilloche',
+    label: 'Diploma Guilloché',
+    group: 'Patterns',
+    useFor: 'Formal certificates and citations',
+  },
+  {
+    id: 'craft-corkboard',
+    label: 'Craft Corkboard',
+    group: 'Paper & Surfaces',
+    useFor: 'Bulletin boards and pin-up collages',
+  },
+  {
+    id: 'bulletin-border',
+    label: 'Bulletin Border',
+    group: 'Patterns',
+    useFor: 'Classroom displays and posters',
   },
 ];
 
@@ -244,6 +307,8 @@ export interface BackdropConfig {
   safeZoneStrength?: number;
   /** Render at 2× for print. Capped at `BACKDROP_MAX_SIDE` so a tabloid sheet cannot allocate a 2 GB bitmap. */
   hdPrint?: boolean;
+  /** Draw subtle corner trim marks on export (helpful for cutting printed sheets). */
+  trimMarks?: boolean;
 }
 
 /** No generated backdrop may exceed this on either side — 2 × a tabloid's 1632 px, with headroom. */
@@ -596,20 +661,169 @@ export function paintBackdrop(ctx: CanvasRenderingContext2D, config: BackdropCon
       ctx.restore();
       break;
     }
+
+    case 'dot-grid': {
+      ctx.save();
+      const step = Math.max(14, unit / (18 + complexity * 1.4));
+      const r = Math.max(1.1, step * 0.085);
+      ctx.fillStyle = withAlpha(palette.accent1, 0.28);
+      for (let y = step * 0.5; y < h; y += step) {
+        for (let x = step * 0.5; x < w; x += step) {
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+      break;
+    }
+
+    case 'graph-paper': {
+      ctx.save();
+      const minor = Math.max(12, unit / (22 + complexity * 1.8));
+      const major = minor * 5;
+      ctx.lineWidth = Math.max(0.75, unit * 0.0011);
+      ctx.strokeStyle = withAlpha(palette.accent1, 0.14);
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += minor) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+      }
+      for (let y = 0; y <= h; y += minor) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+
+      ctx.lineWidth = Math.max(1.1, unit * 0.0018);
+      ctx.strokeStyle = withAlpha(palette.accent1, 0.28);
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += major) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+      }
+      for (let y = 0; y <= h; y += major) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+
+    case 'diploma-guilloche': {
+      ctx.save();
+      const padX = w * 0.055;
+      const padY = h * 0.055;
+      const innerW = w - padX * 2;
+      const innerH = h - padY * 2;
+      const waves = Math.round(14 + complexity * 2);
+      const amp = Math.max(5, unit * 0.011);
+      ctx.strokeStyle = withAlpha(palette.accent1, 0.22);
+      ctx.lineWidth = Math.max(1, unit * 0.0016);
+      ctx.strokeRect(padX, padY, innerW, innerH);
+      ctx.strokeStyle = withAlpha(palette.accent2, 0.26);
+      ctx.strokeRect(padX + amp * 1.4, padY + amp * 1.4, innerW - amp * 2.8, innerH - amp * 2.8);
+
+      // Subtle interwoven sine border curves
+      ctx.strokeStyle = withAlpha(palette.accent1, 0.16);
+      ctx.lineWidth = Math.max(0.9, unit * 0.0012);
+      const steps = 160;
+      for (let strand = 0; strand < 2; strand += 1) {
+        const phase = strand * Math.PI;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i += 1) {
+          const t = i / steps;
+          const x = padX + t * innerW;
+          const offset = Math.sin(t * Math.PI * waves + phase) * amp * 0.55;
+          if (i === 0) ctx.moveTo(x, padY + offset);
+          else ctx.lineTo(x, padY + offset);
+        }
+        for (let i = 0; i <= steps; i += 1) {
+          const t = i / steps;
+          const x = padX + t * innerW;
+          const offset = Math.sin(t * Math.PI * waves + phase) * amp * 0.55;
+          if (i === 0) ctx.moveTo(x, h - padY + offset);
+          else ctx.lineTo(x, h - padY + offset);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      break;
+    }
+
+    case 'craft-corkboard': {
+      ctx.save();
+      const specks = Math.round(650 + complexity * 240);
+      for (let i = 0; i < specks; i += 1) {
+        const x = rng() * w;
+        const y = rng() * h;
+        const rw = 2 + rng() * (unit * 0.014);
+        const rh = 1.5 + rng() * (unit * 0.01);
+        const tone = rng() > 0.5 ? palette.accent1 : palette.accent2;
+        ctx.fillStyle = withAlpha(tone, 0.07 + rng() * 0.14);
+        ctx.beginPath();
+        ctx.ellipse(x, y, rw, rh, rng() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Subtle frame edge
+      const frame = Math.max(10, unit * 0.022);
+      ctx.strokeStyle = withAlpha(palette.accent1, 0.3);
+      ctx.lineWidth = frame;
+      ctx.strokeRect(frame * 0.5, frame * 0.5, w - frame, h - frame);
+      ctx.restore();
+      break;
+    }
+
+    case 'bulletin-border': {
+      ctx.save();
+      const band = Math.max(16, unit * 0.036);
+      const seg = Math.max(20, unit / (14 + complexity));
+      // Alternating scalloped/pill border tiles around all four edges
+      for (let x = 0; x < w; x += seg) {
+        const isEven = Math.floor(x / seg) % 2 === 0;
+        ctx.fillStyle = withAlpha(isEven ? palette.accent1 : palette.accent2, 0.34);
+        ctx.fillRect(x, 0, seg - 1, band * 0.65);
+        ctx.fillRect(x, h - band * 0.65, seg - 1, band * 0.65);
+      }
+      for (let y = band * 0.65; y < h - band * 0.65; y += seg) {
+        const isEven = Math.floor(y / seg) % 2 === 0;
+        ctx.fillStyle = withAlpha(isEven ? palette.accent2 : palette.accent1, 0.34);
+        ctx.fillRect(0, y, band * 0.65, seg - 1);
+        ctx.fillRect(w - band * 0.65, y, band * 0.65, seg - 1);
+      }
+      ctx.strokeStyle = withAlpha(palette.accent1, 0.45);
+      ctx.lineWidth = Math.max(1.2, unit * 0.0022);
+      ctx.strokeRect(band, band, w - band * 2, h - band * 2);
+      ctx.restore();
+      break;
+    }
   }
 
-  /* Paper grain. Over everything, so it unifies the layers the motif just drew. */
+  /* Paper grain. Uses a cached 128×128 tileable noise pattern + overlay blend so neither live drags nor HD 2× exports
+     pay for a full-canvas GPU->CPU getImageData readback. */
   if (grain > 0) {
-    const strength = (grain / 100) * 26;
-    const imageData = ctx.getImageData(0, 0, w, h);
-    const data = imageData.data;
-    for (let i = 0; i < data.length; i += 4) {
-      const noise = (rng() - 0.5) * strength;
-      data[i] = Math.min(255, Math.max(0, data[i] + noise));
-      data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + noise));
-      data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + noise));
+    const tile = getGrainTileCanvas();
+    const pattern = tile && typeof ctx.createPattern === 'function' ? ctx.createPattern(tile, 'repeat') : null;
+    if (pattern) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'overlay';
+      ctx.globalAlpha = Math.max(0, Math.min(1, (grain / 100) * 0.24));
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    } else if (typeof ctx.getImageData === 'function' && typeof ctx.putImageData === 'function') {
+      const strength = (grain / 100) * 26;
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const data = imageData.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const noise = (rng() - 0.5) * strength;
+        data[i] = Math.min(255, Math.max(0, data[i] + noise));
+        data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + noise));
+        data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + noise));
+      }
+      ctx.putImageData(imageData, 0, 0);
     }
-    ctx.putImageData(imageData, 0, 0);
   }
 
   /* The safe zone. Last, so it sits over the grain — text legibility outranks texture. */
@@ -632,6 +846,34 @@ export function paintBackdrop(ctx: CanvasRenderingContext2D, config: BackdropCon
   vignette.addColorStop(1, 'rgba(0,0,0,0.14)');
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, w, h);
+
+  /* Optional subtle corner trim/bleed marks for physical print cutting. */
+  if (config.trimMarks) {
+    const inset = Math.max(10, Math.round(unit * 0.022));
+    const len = Math.max(12, Math.round(unit * 0.032));
+    ctx.save();
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+    ctx.lineWidth = Math.max(1, unit * 0.0016);
+    ctx.beginPath();
+    // Top-left
+    ctx.moveTo(inset, inset + len);
+    ctx.lineTo(inset, inset);
+    ctx.lineTo(inset + len, inset);
+    // Top-right
+    ctx.moveTo(w - inset - len, inset);
+    ctx.lineTo(w - inset, inset);
+    ctx.lineTo(w - inset, inset + len);
+    // Bottom-left
+    ctx.moveTo(inset, h - inset - len);
+    ctx.lineTo(inset, h - inset);
+    ctx.lineTo(inset + len, h - inset);
+    // Bottom-right
+    ctx.moveTo(w - inset - len, h - inset);
+    ctx.lineTo(w - inset, h - inset);
+    ctx.lineTo(w - inset, h - inset - len);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /* ── the two public render entry points ──────────────────────────────────────────────── */

@@ -1,6 +1,7 @@
 import { isRecolorableSvg, isSvgDataUri, smartRecolorSvg } from './svgRecolor';
-import {
+import type {
   BrandKit,
+  BrandKitCategory,
   ImageElement,
   Page,
   PublisherElement,
@@ -8,10 +9,21 @@ import {
   TextElement,
 } from '../types/publisher';
 
+export const BRAND_KIT_CATEGORY_LABELS: Record<'all' | BrandKitCategory, string> = {
+  all: 'All kits',
+  school: 'School & DepEd',
+  editorial: 'Editorial & Craft',
+  modern: 'Modern & Minimal',
+  events: 'Sports & Events',
+  custom: 'Custom',
+};
+
 export const DEFAULT_BRAND_KITS: BrandKit[] = [
+  // ── Modern & Minimal ───────────────────────────────────────────────────────
   {
     id: 'kit-studiopress',
     name: 'StudioPress Indigo',
+    category: 'modern',
     headingFont: 'Montserrat',
     bodyFont: 'Segoe UI',
     colors: {
@@ -24,8 +36,103 @@ export const DEFAULT_BRAND_KITS: BrandKit[] = [
     },
   },
   {
+    id: 'kit-swiss-mono',
+    name: 'Swiss Minimalist',
+    category: 'modern',
+    headingFont: 'Space Grotesk',
+    bodyFont: 'Inter',
+    colors: {
+      primary: '#111827',
+      secondary: '#4b5563',
+      accent: '#ef4444',
+      dark: '#030712',
+      light: '#f3f4f6',
+      background: '#ffffff',
+    },
+  },
+  {
+    id: 'kit-ocean-trust',
+    name: 'Corporate Ocean',
+    category: 'modern',
+    headingFont: 'Segoe UI',
+    bodyFont: 'Open Sans',
+    colors: {
+      primary: '#0369a1',
+      secondary: '#0ea5e9',
+      accent: '#f59e0b',
+      dark: '#0f172a',
+      light: '#f0f9ff',
+      background: '#ffffff',
+    },
+  },
+  {
+    id: 'kit-retro-poster',
+    name: 'Retro Print Shop',
+    category: 'modern',
+    headingFont: 'Righteous',
+    bodyFont: 'Poppins',
+    colors: {
+      primary: '#0f766e',
+      secondary: '#f97316',
+      accent: '#fbbf24',
+      dark: '#134e4a',
+      light: '#fef3c7',
+      background: '#fffbeb',
+    },
+  },
+
+  // ── School & DepEd ─────────────────────────────────────────────────────────
+  {
+    id: 'kit-deped-classic',
+    name: 'DepEd Prestige',
+    category: 'school',
+    headingFont: 'Playfair Display',
+    bodyFont: 'Plus Jakarta Sans',
+    colors: {
+      primary: '#0038a8',
+      secondary: '#ce1126',
+      accent: '#fcd116',
+      dark: '#0f172a',
+      light: '#eff6ff',
+      background: '#ffffff',
+    },
+  },
+  {
+    id: 'kit-k3-classroom',
+    name: 'K–3 Classroom Joy',
+    category: 'school',
+    headingFont: 'Fredoka',
+    bodyFont: 'Nunito',
+    colors: {
+      primary: '#2563eb',
+      secondary: '#10b981',
+      accent: '#f59e0b',
+      dark: '#1e293b',
+      light: '#fef9c3',
+      background: '#ffffff',
+    },
+  },
+  {
+    id: 'kit-campus-sage',
+    name: 'Campus Sage',
+    category: 'school',
+    headingFont: 'Merriweather',
+    bodyFont: 'Open Sans',
+    colors: {
+      primary: '#3f6212',
+      secondary: '#65a30d',
+      accent: '#d97706',
+      dark: '#1a2e05',
+      light: '#f7fee7',
+      background: '#fcfdf7',
+    },
+  },
+
+  // ── Editorial & Craft ──────────────────────────────────────────────────────
+  {
     id: 'kit-luxury-gold',
     name: 'Noir & Gold Luxury',
+    category: 'editorial',
     headingFont: 'Playfair Display',
     bodyFont: 'Lora',
     colors: {
@@ -38,22 +145,9 @@ export const DEFAULT_BRAND_KITS: BrandKit[] = [
     },
   },
   {
-    id: 'kit-coral-pop',
-    name: 'Sunset Creator Pop',
-    headingFont: 'Bebas Neue',
-    bodyFont: 'Poppins',
-    colors: {
-      primary: '#f43f5e',
-      secondary: '#f97316',
-      accent: '#facc15',
-      dark: '#1e293b',
-      light: '#fff1f2',
-      background: '#ffffff',
-    },
-  },
-  {
     id: 'kit-emerald-atelier',
     name: 'Emerald Editorial',
+    category: 'editorial',
     headingFont: 'Georgia',
     bodyFont: 'Merriweather',
     colors: {
@@ -66,8 +160,71 @@ export const DEFAULT_BRAND_KITS: BrandKit[] = [
     },
   },
   {
+    id: 'kit-warm-terracotta',
+    name: 'Warm Terracotta',
+    category: 'editorial',
+    headingFont: 'Cormorant Garamond',
+    bodyFont: 'Lora',
+    colors: {
+      primary: '#9a3412',
+      secondary: '#c2410c',
+      accent: '#eab308',
+      dark: '#292524',
+      light: '#fff7ed',
+      background: '#fdfaf6',
+    },
+  },
+  {
+    id: 'kit-espresso-craft',
+    name: 'Artisan Espresso',
+    category: 'editorial',
+    headingFont: 'Cinzel',
+    bodyFont: 'Lato',
+    colors: {
+      primary: '#5c3d2e',
+      secondary: '#b85c38',
+      accent: '#e0c097',
+      dark: '#2d1e17',
+      light: '#f5ede6',
+      background: '#faf6f2',
+    },
+  },
+  {
+    id: 'kit-blush-bloom',
+    name: 'Blush Botanical',
+    category: 'editorial',
+    headingFont: 'Abril Fatface',
+    bodyFont: 'Quicksand',
+    colors: {
+      primary: '#be185d',
+      secondary: '#f472b6',
+      accent: '#14b8a6',
+      dark: '#3b0724',
+      light: '#fdf2f8',
+      background: '#ffffff',
+    },
+  },
+
+  // ── Sports & Events ────────────────────────────────────────────────────────
+  {
+    id: 'kit-coral-pop',
+    name: 'Sunset Creator Pop',
+    category: 'events',
+    headingFont: 'Bebas Neue',
+    bodyFont: 'Poppins',
+    colors: {
+      primary: '#f43f5e',
+      secondary: '#f97316',
+      accent: '#facc15',
+      dark: '#1e293b',
+      light: '#fff1f2',
+      background: '#ffffff',
+    },
+  },
+  {
     id: 'kit-cyber-neon',
     name: 'Cyber Neon Tech',
+    category: 'events',
     headingFont: 'Impact',
     bodyFont: 'Segoe UI',
     colors: {
@@ -80,20 +237,61 @@ export const DEFAULT_BRAND_KITS: BrandKit[] = [
     },
   },
   {
-    id: 'kit-ocean-trust',
-    name: 'Corporate Ocean',
-    headingFont: 'Segoe UI',
-    bodyFont: 'Open Sans',
+    id: 'kit-varsity-athletic',
+    name: 'Varsity Athletic',
+    category: 'events',
+    headingFont: 'Oswald',
+    bodyFont: 'Roboto',
     colors: {
-      primary: '#0369a1',
-      secondary: '#0ea5e9',
-      accent: '#f59e0b',
+      primary: '#991b1b',
+      secondary: '#1e293b',
+      accent: '#fbbf24',
       dark: '#0f172a',
-      light: '#f0f9ff',
+      light: '#fef2f2',
       background: '#ffffff',
     },
   },
+  {
+    id: 'kit-midnight-plum',
+    name: 'Midnight Event',
+    category: 'events',
+    headingFont: 'Syne',
+    bodyFont: 'Plus Jakarta Sans',
+    colors: {
+      primary: '#581c87',
+      secondary: '#a855f7',
+      accent: '#f43f5e',
+      dark: '#1e1b4b',
+      light: '#f3e8ff',
+      background: '#0f0a1f',
+    },
+  },
 ];
+
+/**
+ * Merges persisted kits from `localStorage` with `DEFAULT_BRAND_KITS` so existing
+ * users keep every customized/custom kit while still receiving newly added built-in
+ * presets and category metadata.
+ */
+export function mergeDefaultBrandKits(saved: BrandKit[]): BrandKit[] {
+  const defaultById = new Map(DEFAULT_BRAND_KITS.map((k) => [k.id, k]));
+  const seen = new Set<string>();
+  const merged = saved.map((kit) => {
+    seen.add(kit.id);
+    const def = defaultById.get(kit.id);
+    if (!def) {
+      if (kit.category) return kit;
+      return kit.isCustom ? { ...kit, category: 'custom' as const } : kit;
+    }
+    return kit.category ? kit : { ...kit, category: def.category };
+  });
+  for (const def of DEFAULT_BRAND_KITS) {
+    if (!seen.has(def.id)) {
+      merged.push(def);
+    }
+  }
+  return merged;
+}
 
 function parseHexToRgb(color: string): [number, number, number] | null {
   if (!color) return null;

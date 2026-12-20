@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
-import { BrandKit } from '../../types/publisher';
-import { extractBrandColorsFromImage } from '../../utils/brandRebrand';
+import { BrandKit, BrandKitCategory } from '../../types/publisher';
+import { BRAND_KIT_CATEGORY_LABELS, extractBrandColorsFromImage } from '../../utils/brandRebrand';
 import { ColorInput } from '../common/ColorInput';
 import { FontSelector } from '../common/FontSelector';
+import { ModernSelect, type SelectOption } from '../common/ModernSelect';
 import { COLOR_SCHEMES } from '../../constants/colorSchemes';
 import { FONT_SCHEMES, CUSTOM_FONT_SCHEME_ID } from '../../constants/fontSchemes';
 import { PAGE_SIZES } from '../../constants/pageSizes';
@@ -42,8 +43,36 @@ export const DesignerBrandPanel: React.FC = () => {
   const [applyScope, setApplyScope] = useState<'page' | 'all'>('page');
   const [stampLogo, setStampLogo] = useState(true);
   const [editingKitId, setEditingKitId] = useState<string | null>(null);
+  const [kitCategory, setKitCategory] = useState<'all' | BrandKitCategory>('all');
   const [draft, setDraft] = useState<BrandKit>(activeBrandKit);
   const logoInputRef = useRef<HTMLInputElement>(null);
+
+  const categoryOptions = useMemo<SelectOption[]>(() => {
+    const counts = new Map<BrandKitCategory, number>();
+    for (const k of brandKits) {
+      const cat: BrandKitCategory = k.isCustom ? 'custom' : k.category ?? 'modern';
+      counts.set(cat, (counts.get(cat) ?? 0) + 1);
+    }
+    const order: BrandKitCategory[] = ['school', 'editorial', 'modern', 'events', 'custom'];
+    return [
+      { value: 'all', label: BRAND_KIT_CATEGORY_LABELS.all, count: brandKits.length },
+      ...order
+        .filter((cat) => (counts.get(cat) ?? 0) > 0)
+        .map((cat) => ({
+          value: cat,
+          label: BRAND_KIT_CATEGORY_LABELS[cat],
+          count: counts.get(cat) ?? 0,
+        })),
+    ];
+  }, [brandKits]);
+
+  const visibleBrandKits = useMemo(() => {
+    if (kitCategory === 'all') return brandKits;
+    return brandKits.filter((k) => {
+      const cat: BrandKitCategory = k.isCustom ? 'custom' : k.category ?? 'modern';
+      return cat === kitCategory;
+    });
+  }, [brandKits, kitCategory]);
 
   // The custom voice: four families, one scope, one optional checkbox. Starts on the DepEd pairing so the
   // first click is never a no-op, and seeds itself from the document once a custom scheme exists.
@@ -82,6 +111,7 @@ export const DesignerBrandPanel: React.FC = () => {
     const fresh: BrandKit = {
       id: `kit-custom-${Date.now()}`,
       name: `Custom Kit ${brandKits.filter((k) => k.isCustom).length + 1}`,
+      category: 'custom',
       headingFont: draft.headingFont || 'Montserrat',
       bodyFont: draft.bodyFont || 'Inter',
       isCustom: true,
@@ -222,13 +252,27 @@ export const DesignerBrandPanel: React.FC = () => {
               </button>
             </div>
 
+            <div className="flex items-center gap-1.5">
+              <div className="flex-1 min-w-0">
+                <ModernSelect
+                  ariaLabel="Filter brand kits by category"
+                  value={kitCategory}
+                  options={categoryOptions}
+                  onChange={(val) => setKitCategory(val as 'all' | BrandKitCategory)}
+                />
+              </div>
+              <span className="flex-shrink-0 text-[9.5px] tabular-nums text-[#6a7682]">
+                {visibleBrandKits.length} / {brandKits.length}
+              </span>
+            </div>
+
             <p className="text-[10.5px] text-[#6a7682]">
               Tap any card to apply its colors &amp; fonts immediately.
             </p>
 
             {/* Single-Tap Brand Kit Cards */}
             <div className="space-y-2">
-              {brandKits.map((kit) => {
+              {visibleBrandKits.map((kit) => {
                 const isActive = activeBrandKit.id === kit.id;
                 const isEditing = editingKitId === kit.id;
                 return (

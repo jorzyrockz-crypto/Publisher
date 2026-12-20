@@ -17,7 +17,7 @@ import { getPubConverterUrl } from './pubConverter';
  * than repeated per branch — four copies of one clause is four chances for them to drift, and four copies is bytes on
  * the wire for a phrase the reader only ever sees once.
  */
-const SAVE_AS_PDF = 'save the file as PDF from Publisher and import that.';
+const SAVE_AS_PDF = 'open the file in LibreOffice Draw, export it as PDF, and import that.';
 
 /** How long a conversion may take before it is treated as a failure. Publisher layouts are slow to render. */
 export const PUB_CONVERT_TIMEOUT_MS = 120_000;
@@ -114,7 +114,14 @@ export async function convertPubToPdfFile(
     throw new Error(`${file.name} is not a .pub file.`);
   }
   const endpoint = pubConvertEndpoint(converterUrl);
-  if (!endpoint.startsWith('http')) {
+  let validEndpoint = false;
+  try {
+    const parsed = new URL(endpoint);
+    validEndpoint = parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    validEndpoint = false;
+  }
+  if (!validEndpoint) {
     throw new Error(
       `VITE_PUB_CONVERTER_URL is not a URL (got “${converterUrl}”). It should look like https://converter.example.com.`
     );
@@ -133,6 +140,18 @@ export async function convertPubToPdfFile(
    * browser: a check can read the bytes back and see the `%PDF-` magic number rather than trusting a type string.
    */
   const bytes = new Uint8Array(await body.arrayBuffer());
+  const isPdfHeader =
+    bytes.length >= 5 &&
+    bytes[0] === 0x25 && // %
+    bytes[1] === 0x50 && // P
+    bytes[2] === 0x44 && // D
+    bytes[3] === 0x46 && // F
+    bytes[4] === 0x2d;   // -
+  if (!isPdfHeader) {
+    throw new Error(
+      `The .pub converter returned data that is not a valid PDF — check VITE_PUB_CONVERTER_URL, or ${SAVE_AS_PDF}`
+    );
+  }
   return new File([bytes], pdfNameFor(file.name), { type: 'application/pdf', lastModified: Date.now() });
 }
 

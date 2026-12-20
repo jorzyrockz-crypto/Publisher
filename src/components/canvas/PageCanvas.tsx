@@ -330,6 +330,13 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
   // A blur (including Escape) must close the contentEditable session, not merely remove focus.
   const endTextEditing = React.useCallback(() => setEditingTextId(null), []);
+  // If selection is cleared or changed externally (e.g. clicking the grey pasteboard where
+  // preventDefault() suppresses blur), never leave editingTextId latched on an unselected box.
+  useEffect(() => {
+    if (editingTextId && !selectedElementIds.includes(editingTextId)) {
+      setEditingTextId(null);
+    }
+  }, [editingTextId, selectedElementIds]);
   // Image whose frame is lifted so the photo can be moved inside it.
   const [editingPhotoId, setEditingPhotoId] = useState<string | null>(null);
   const [dragOverPlaceholderId, setDragOverPlaceholderId] = useState<string | null>(null);
@@ -2284,8 +2291,9 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
               );
               if (element.type === 'text' && !element.locked) {
                 // Already open for typing: leave the press alone, so the caret and text selection
-                // behave exactly as the browser wants.
-                if (editingTextId === element.id) {
+                // behave exactly as the browser wants. Guard on `isEditingThisText` rather than
+                // raw `editingTextId` so a deselected box never swallows clicks or drags.
+                if (isEditingThisText) {
                   e.stopPropagation();
                   return;
                 }

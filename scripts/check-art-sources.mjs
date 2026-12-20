@@ -86,8 +86,8 @@ check(
 /* ── 2. every surface reads the model instead of phrasing it again ─────────────────── */
 
 check(
-  'the Tools card takes the kit label and hint from the model',
-  /ART_SOURCES\.kit\.label/.test(read(CARD)) && /ART_SOURCES\.kit\.hint/.test(read(CARD)),
+  'the Tools intro names Kits and Stock from the model',
+  /ART_SOURCES\.kit\.label/.test(read(CARD)) && /ART_SOURCES\.stock\.label/.test(read(CARD)),
   'card copy re-typed'
 );
 check(
@@ -102,9 +102,10 @@ check(
   'no drawer intro'
 );
 check(
-  'School Clipart is filed as studio graphics rather than as a third library',
-  /Part of Studio graphics, not a kit/.test(read(CARD)),
-  'clipart hint'
+  'Story Kit and School Clipart share one unified library panel inside Stock',
+  /KitsAndClipartPanel/.test(read(STOCK)) &&
+    !/KitsAndClipartPanel/.test(read(CARD)),
+  'unified library entry'
 );
 check(
   'Home’s shelf and the card cannot disagree about what a kit is',
@@ -219,8 +220,10 @@ check(
   'catalogue size'
 );
 check(
-  'a kit opens inside the drawer rather than as a modal, so the page stays visible',
-  /setView\('storykit'\)/.test(read(CARD)) && /AssetPackPanel embedded/.test(read(CARD)),
+  'a kit opens inside the Stock drawer rather than as a modal, so the page stays visible',
+  /KitsAndClipartPanel/.test(read(STOCK)) &&
+    /listAssetPacks/.test(read('src/components/sidebar/KitsAndClipartPanel.tsx')) &&
+    /piecePlacement/.test(read('src/components/sidebar/KitsAndClipartPanel.tsx')),
   'kit door'
 );
 check(

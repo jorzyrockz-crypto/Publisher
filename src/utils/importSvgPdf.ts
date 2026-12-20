@@ -1026,5 +1026,5 @@ export async function readImportFile(
   if (kind === 'pub') {
     throw new Error(`${file.name} is a Publisher file. Convert it to PDF first, then import the PDF.`);
   }
-  throw new Error(`${file.name} is not an SVG, a PDF or a .pub file. Choose one of those.`);
+  throw new Error(`${file.name} is not an SVG or a PDF file. Choose one of those.`);
 }

@@ -121,7 +121,7 @@ check(
 );
 check(
   'the gallery offers a curated subset',
-  WORD_ART_GALLERY_STYLES.length === 49,
+  WORD_ART_GALLERY_STYLES.length === 43,
   `${WORD_ART_GALLERY_STYLES.length} offered, ${WORD_ART_STYLES.length - WORD_ART_GALLERY_STYLES.length} held back`
 );
 check(

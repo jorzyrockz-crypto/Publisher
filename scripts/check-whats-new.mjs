@@ -256,8 +256,8 @@ const RELEASE_TOPICS = [
         why: 'the absence of the service is the feature’s other half, and users will hit it',
       },
       {
-        topic: 'save as PDF as the way out',
-        pattern: /\bsave it as PDF\b|\bsave as PDF\b/i,
+        topic: 'export as PDF via LibreOffice Draw as the way out',
+        pattern: /LibreOffice Draw.*\bexport as PDF\b|\bsave (?:it )?as PDF\b/i,
         why: 'the fallback has to end in something the reader can actually do',
       },
     ],

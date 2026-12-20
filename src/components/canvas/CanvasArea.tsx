@@ -256,6 +256,10 @@ export const CanvasArea: React.FC = () => {
       // "give me the page". Panels opened on purpose are still one click each to reopen.
       const dragged = Math.hypot(upEvent.clientX - startX, upEvent.clientY - startY) > 4;
       if (!dragged && !clickedInsidePage && !effectivePanMode && e.button === 0) {
+        // Because `mousedown` called `preventDefault()` to allow pasteboard panning, an active
+        // contentEditable never receives a native blur. Blur it explicitly so edits flush cleanly.
+        const active = document.activeElement as HTMLElement | null;
+        if (active?.isContentEditable) active.blur();
         clearSelection();
         closeWorkspacePanels();
       }

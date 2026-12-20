@@ -311,7 +311,7 @@ try {
   );
   check(
     '…and offers the route that needs no service at all',
-    /as PDF from Publisher/i.test(fiveHundredMessage ?? ''),
+    /LibreOffice Draw/i.test(fiveHundredMessage ?? '') && /as PDF/i.test(fiveHundredMessage ?? ''),
     String(fiveHundredMessage)
   );
   check('…without leaking the exception class', !/TypeError|undefined|\[object/.test(fiveHundredMessage ?? ''), String(fiveHundredMessage));
@@ -339,7 +339,7 @@ try {
   );
   check(
     '…and names the two things to check plus the alternative',
-    /VITE_PUB_CONVERTER_URL/.test(refusedMessage ?? '') && /save .* as PDF/i.test(refusedMessage ?? ''),
+    /VITE_PUB_CONVERTER_URL/.test(refusedMessage ?? '') && /export it as PDF/i.test(refusedMessage ?? ''),
     String(refusedMessage)
   );
 
@@ -355,6 +355,23 @@ try {
     'a malformed VITE_PUB_CONVERTER_URL is explained, not passed to fetch',
     Boolean(wrongUrlMessage) && /VITE_PUB_CONVERTER_URL is not a URL/i.test(wrongUrlMessage),
     String(wrongUrlMessage)
+  );
+  const httpPrefixBogusMessage = await messageOf(pub.convertPubToPdfFile(pubFile, 'httpfoo', recordingFetch));
+  check(
+    'a bogus string starting with "http" is also rejected as not a URL',
+    Boolean(httpPrefixBogusMessage) && /VITE_PUB_CONVERTER_URL is not a URL/i.test(httpPrefixBogusMessage),
+    String(httpPrefixBogusMessage)
+  );
+  const fakePdfTwoHundred = async () =>
+    new Response(new Blob(['not really a pdf'], { type: 'application/pdf' }), {
+      status: 200,
+      headers: { 'content-type': 'application/pdf' },
+    });
+  const fakePdfMessage = await messageOf(pub.convertPubToPdfFile(pubFile, CONVERTER, fakePdfTwoHundred));
+  check(
+    'non-PDF bytes disguised with application/pdf are rejected by magic header',
+    Boolean(fakePdfMessage) && /not a valid PDF/i.test(fakePdfMessage),
+    String(fakePdfMessage)
   );
 
   const notPubMessage = await messageOf(pub.convertPubToPdfFile(fileNamed('a.pdf', 'application/pdf'), CONVERTER, recordingFetch));
@@ -379,7 +396,7 @@ try {
   );
   check(
     '…and the thing a person can do instead',
-    /save it as PDF|save the file as PDF/i.test(missing ?? ''),
+    /LibreOffice Draw.*as PDF/i.test(missing ?? ''),
     String(missing)
   );
   check(
@@ -697,7 +714,30 @@ try {
     processApi.trim()
   );
   check('it runs as a non-root user in the image', /USER node/.test(dockerfile));
-  check('the image installs LibreOffice and fonts to lay the document out with', /libreoffice-writer/.test(dockerfile) && /fonts-dejavu-core/.test(dockerfile));
+  check(
+    'the image installs LibreOffice Draw and fonts to lay the document out with',
+    /libreoffice-draw/.test(dockerfile) && /fonts-dejavu-core/.test(dockerfile)
+  );
+  check(
+    'the service exports via the Draw PDF filter (Publisher files open in Draw, not Writer)',
+    /pdf:draw_pdf_Export/.test(serverSource)
+  );
+  check(
+    'the service handles uppercase .PUB filenames without doubling the extension',
+    /part\.filename\.toLowerCase\(\)\.endsWith\('\.pub'\)/.test(serverSource)
+  );
+  check(
+    'the service refuses multiple file parts in one multipart request',
+    /matches\.length === 1/.test(serverSource)
+  );
+  const IMAGE_EXPORT = readFileSync(new URL('../src/utils/imageExport.ts', import.meta.url), 'utf8');
+  const OPEN_FILE_CARD = readFileSync(new URL('../src/components/home/OpenFileCard.tsx', import.meta.url), 'utf8');
+  check(
+    'loadProjectFromFile detects binary MS Publisher .pub files for both Backstage and Open File',
+    /OLE2_MAGIC/.test(IMAGE_EXPORT) &&
+      /MS_PUBLISHER_PUB_ERROR/.test(IMAGE_EXPORT) &&
+      /MS_PUBLISHER_PUB_ERROR/.test(OPEN_FILE_CARD)
+  );
   check('the service has no runtime dependencies to audit', Object.keys(servicePkg.dependencies ?? {}).length === 0, Object.keys(servicePkg.dependencies ?? {}).join(', '));
   check(
     'the README shows how to run it and where to point the app',

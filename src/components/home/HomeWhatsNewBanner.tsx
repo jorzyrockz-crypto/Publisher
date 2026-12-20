@@ -98,11 +98,11 @@ export const HomeWhatsNewBanner: React.FC = () => {
             </span>
           </p>
           <h2 className="mt-1 text-lead font-bold leading-snug tracking-[-0.01em] text-ink sm:text-[15px]">
-            Publisher files open, and the words stay editable
+            Import SVG and PDF, and keep the words editable
           </h2>
           <p className="mt-0.5 text-meta leading-snug text-ink-body">
-            A .pub now imports as pages with editable text. An install without the converter doesn't offer the format
-            at all, rather than promising it and then apologising.
+            SVG and PDF files import as pages with editable text. Microsoft Publisher (.pub) files are not opened
+            directly — export them as PDF in LibreOffice Draw first.
           </p>
         </div>
 

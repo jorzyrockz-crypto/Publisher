@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { useNotify } from '../common/NotifyProvider';
 import { Plus } from 'lucide-react';
@@ -70,16 +70,40 @@ const SlotTile: React.FC<{ preset: PlaceholderPreset; width: number; height: num
 export const PlaceholderPicker: React.FC = () => {
   const { activePage, addPicturePlaceholder } = usePublisher();
   const { toast } = useNotify();
+  const [expanded, setExpanded] = useState(false);
 
   return (
-    <section className="space-y-2">
-      <div className="flex items-baseline justify-between gap-1">
-        <h3 className="text-xs font-semibold text-[#161a22]">Picture placeholders</h3>
-        <span className="text-[10px] text-[#6a7682]">Empty slots, filled later</span>
+    <section className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-[11px] font-semibold text-ink">Photo frames</h3>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              addPicturePlaceholder(placeholderPatch(PLACEHOLDER_PRESETS[0], activePage));
+              toast('Slot added — resize or reshape it in the Inspector', {
+                message: `Any slot, ${MIN_PLACEHOLDER_SIDE}px and up. Crop to a shape in Edit ▸ Picture.`,
+              });
+            }}
+            className="flex cursor-pointer items-center gap-0.5 text-[10px] font-semibold text-ink-muted hover:text-accent-ink"
+            title="Add a plain custom-size photo slot"
+          >
+            <Plus size={10} />
+            Custom
+          </button>
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="cursor-pointer text-[10px] font-semibold text-accent-ink hover:underline"
+          >
+            {expanded ? 'Show less' : `Show all (${PLACEHOLDER_PRESETS.length})`}
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-1.5">
-        {PLACEHOLDER_PRESETS.map((preset) => {
+      <div className={`grid gap-1.5 ${expanded ? 'grid-cols-3' : 'grid-cols-4'}`}>
+        {PLACEHOLDER_PRESETS.map((preset, idx) => {
+          if (!expanded && idx >= 4) return null;
           const box = placeholderFrame(preset, activePage);
           return (
             <button
@@ -93,10 +117,12 @@ export const PlaceholderPicker: React.FC = () => {
                 });
               }}
               title={`${preset.hint} — ${Math.round(box.width)}×${Math.round(box.height)} on this page`}
-              className="group flex flex-col items-center gap-1 rounded-[10px] border border-[#e5e9ee] bg-white px-1 pb-1.5 pt-1 transition hover:border-[#d3c9f9] hover:bg-[#f8f6ff] cursor-pointer"
+              className="group flex flex-col items-center gap-0.5 rounded-[9px] border border-line-soft bg-surface px-1 pb-1 pt-0.5 transition hover:border-accent hover:bg-accent-soft/50 cursor-pointer"
             >
-              <SlotTile preset={preset} width={box.width} height={box.height} />
-              <span className="text-[10px] font-semibold leading-none text-[#4a5661] group-hover:text-[#5c4bb8]">
+              <div className={expanded ? '' : 'scale-[0.82] -my-1.5'}>
+                <SlotTile preset={preset} width={box.width} height={box.height} />
+              </div>
+              <span className="max-w-full truncate text-[9.5px] font-medium leading-tight text-ink-secondary group-hover:text-accent-ink">
                 {preset.label}
               </span>
             </button>
@@ -104,29 +130,11 @@ export const PlaceholderPicker: React.FC = () => {
         })}
       </div>
 
-      <p className="text-[10px] leading-snug text-[#6a7682]">
-        A slot is an invitation, not a missing picture: it prints as a dashed outline of its own shape,
-        with the size it will take. Right-click one to fill it from a photo already on the page.
-      </p>
-
-      {/*
-        The custom door: a plain slot the person then sizes and cuts themselves. It is the same
-        catalogue entry (`photo`) with nothing preset, which is what "custom" means here — there is no
-        second, thinner implementation of a placeholder for the custom case.
-      */}
-      <button
-        type="button"
-        onClick={() => {
-          addPicturePlaceholder(placeholderPatch(PLACEHOLDER_PRESETS[0], activePage));
-          toast('Slot added — resize or reshape it in the Inspector', {
-            message: `Any slot, ${MIN_PLACEHOLDER_SIDE}px and up. Crop to a shape in Edit ▸ Picture.`,
-          });
-        }}
-        className="flex w-full items-center justify-center gap-1.5 rounded-[8px] border border-dashed border-[#d7dde5] px-2 py-1.5 text-[10.5px] font-semibold text-[#4a5661] transition hover:border-[#b3a4f2] hover:bg-[#f8f6ff] hover:text-[#5c4bb8] cursor-pointer"
-        title="A plain slot you can resize and reshape yourself"
-      >
-        <Plus size={11} /> Custom size
-      </button>
+      {expanded && (
+        <p className="text-[10px] leading-snug text-ink-muted">
+          A slot prints as a dashed outline until filled. Right-click one to fill it from a photo already on the page.
+        </p>
+      )}
     </section>
   );
 };

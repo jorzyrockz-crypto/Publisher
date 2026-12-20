@@ -5,12 +5,13 @@
 # the one heavy thing lives where an operator chose to run it.
 FROM node:20-bookworm-slim
 
-# `libreoffice-writer` is the smallest package that can open a Publisher layout and export a PDF. `fontconfig` and the
-# three font families give it something to lay the document out with: without them LibreOffice renders in a fallback
-# face and every metric in the document is wrong, which is exactly the failure the PDF importer is meant to avoid.
+# `libreoffice-draw` is the smallest package that opens a Publisher (.pub) layout via libmspub and exports a PDF.
+# `fontconfig` and the font families give it something to lay the document out with: without them LibreOffice renders
+# in a fallback face and every metric in the document is wrong, which is exactly the failure the PDF importer is meant
+# to avoid.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        libreoffice-writer \
+        libreoffice-draw \
         fonts-dejavu-core \
         fonts-liberation \
         fontconfig \

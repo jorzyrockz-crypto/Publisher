@@ -180,8 +180,15 @@ const GALLERY_COLORWAY_DUPLICATES = new Set<WordArtStyle>([
   'cartoon-bubble-cyan',
   'cartoon-bubble-purple',
   'cartoon-body-black',
+  'champs-level-emergent',
   'champs-level-beginning',
   'champs-level-transitional',
+  // Audited near-duplicates / flat legacy styles (0 built-in template uses; kept registered for legacy saves).
+  'eco-leaf',
+  'underwater-bubble',
+  'chrome',
+  'gradient-blue',
+  'brush-blush',
 ]);
 
 /** Curated presets shown to users; legacy colourways remain renderable for existing documents. */
@@ -603,7 +610,9 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
         { offset: 1, color: '#3b82f6' },
       ],
     },
-    shadows: [{ dx: 0, dy: 2, blur: 4, color: 'rgba(0,0,0,0.15)' }],
+    stroke: { width: 2.5, color: '#ffffff' },
+    heavyStroke: true,
+    shadows: [{ dx: 0, dy: 4, blur: 10, color: 'rgba(30, 41, 59, 0.24)' }],
   },
   gold3d: {
     fontFamily: 'Playfair Display',
@@ -611,32 +620,33 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
     gradient: {
       angle: 180,
       stops: [
-        { offset: 0, color: '#fde68a' },
-        { offset: 0.45, color: '#f59e0b' },
-        { offset: 1, color: '#b45309' },
+        { offset: 0, color: '#fef9c3' },
+        { offset: 0.45, color: '#facc15' },
+        { offset: 1, color: '#92400e' },
       ],
     },
-    // the brown edge is what keeps gold legible on cream certificates
+    // crisp bronze edge keeps gold legible on cream certificates; 3-step extrusion adds true 3D depth
     stroke: { width: 2, color: '#7c2d12' },
-    shadows: [
-      { dx: 0, dy: 2, blur: 3, color: 'rgba(120,53,15,0.35)' },
-      { dx: 0, dy: 4, blur: 10, color: 'rgba(0,0,0,0.18)' },
-    ],
+    extrusion: { steps: 3, dx: 0, dy: 1.5, startColor: '#92400e', endColor: '#451a03' },
+    castShadow: { dx: 0, dy: 6, blur: 12, color: 'rgba(69, 26, 3, 0.32)' },
+    shadows: [],
   },
   outline: {
     fontFamily: 'Montserrat',
     weight: '900',
     fill: '#ffffff',
-    stroke: { width: 2, color: '#0f766e' },
-    shadows: [{ dx: 2, dy: 3, blur: 0, color: 'rgba(15,118,110,0.3)' }],
+    stroke: { width: 2.2, color: '#0f766e' },
+    shadows: [{ dx: 3, dy: 4, blur: 0, color: '#0f766e' }],
   },
   retro: {
     fontFamily: 'Montserrat',
     weight: '800',
     fill: '#ec4899',
+    stroke: { width: 1.5, color: '#fdf2f8' },
     shadows: [
       { dx: 3, dy: 3, blur: 0, color: '#06b6d4' },
-      { dx: 5, dy: 5, blur: 0, color: '#3b82f6' },
+      { dx: 6, dy: 6, blur: 0, color: '#3b82f6' },
+      { dx: 8, dy: 8, blur: 0, color: '#1e1b4b' },
     ],
   },
   'neon-glow': {
@@ -675,11 +685,16 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
       angle: 180,
       stops: [
         { offset: 0, color: '#fef08a' },
-        { offset: 0.55, color: '#f97316' },
-        { offset: 1, color: '#dc2626' },
+        { offset: 0.45, color: '#f97316' },
+        { offset: 0.85, color: '#dc2626' },
+        { offset: 1, color: '#991b1b' },
       ],
     },
-    shadows: [{ dx: 0, dy: 3, blur: 8, color: 'rgba(239,68,68,0.55)' }],
+    stroke: { width: 2, color: '#7f1d1d' },
+    shadows: [
+      { dx: 0, dy: 2, blur: 6, color: 'rgba(249,115,22,0.55)' },
+      { dx: 0, dy: 5, blur: 14, color: 'rgba(153,27,27,0.45)' },
+    ],
   },
   'comic-pop': {
     fontFamily: 'Bangers',

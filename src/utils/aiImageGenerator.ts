@@ -9,14 +9,19 @@ export type AIEngineMode = 'hybrid' | 'cloud' | 'procedural';
  * settings blob saved by an older build may still carry one, and `normaliseCloudModel` maps it to `puter`
  * rather than leaving a dead id in the select.
  */
-export type AICloudModel = 'puter' | 'gemini';
+export type AICloudModel = 'puter' | 'aihorde' | 'gemini';
 export type AICreationType = 'photo' | 'clipart' | 'logo' | 'backdrop';
 
 export const AI_CLOUD_MODELS: { id: AICloudModel; label: string; description: string }[] = [
   {
     id: 'puter',
     label: 'Puter Free AI (No API Key)',
-    description: 'Free via Puter · One-time browser sign-in, no API key needed.',
+    description: 'Free via Puter · One-time browser sign-in, no API key needed (falls back to AI Horde).',
+  },
+  {
+    id: 'aihorde',
+    label: 'AI Horde Free (No API Key)',
+    description: 'Anonymous crowdsourced GPUs · No sign-in or API key needed (slower queue).',
   },
   {
     id: 'gemini',
@@ -27,7 +32,8 @@ export const AI_CLOUD_MODELS: { id: AICloudModel; label: string; description: st
 
 /** Any id this build no longer offers, mapped to the one that replaced it. */
 export function normaliseCloudModel(value: unknown): AICloudModel {
-  return value === 'gemini' ? 'gemini' : 'puter';
+  if (value === 'gemini' || value === 'aihorde') return value;
+  return 'puter';
 }
 
 export const AI_CREATION_TYPES: {
@@ -1056,6 +1062,191 @@ export async function generateGeminiAIImage(
   throw new Error(lastError);
 }
 
+/* ------------------------------------------------------------------ */
+/* AI Horde — anonymous crowdsourced fallback (no API key, no sign-in) */
+/* ------------------------------------------------------------------ */
+
+const AI_HORDE_API_BASE = 'https://aihorde.net/api/v2';
+const AI_HORDE_ANON_KEY = '0000000000';
+const AI_HORDE_TIMEOUT_MS = 90_000;
+const AI_HORDE_POLL_MS = 3_000;
+
+function roundTo64(n: number, min = 256, max = 768): number {
+  const clamped = Math.max(min, Math.min(max, n));
+  return Math.round(clamped / 64) * 64;
+}
+
+function hordeSizeForRatio(ratio: AspectRatioSpec): { width: number; height: number } {
+  const aspect = ratio.width / Math.max(1, ratio.height);
+  if (aspect >= 1.25) return { width: 768, height: roundTo64(768 / aspect, 384, 768) };
+  if (aspect <= 0.8) return { width: roundTo64(768 * aspect, 384, 768), height: 768 };
+  return { width: 512, height: 512 };
+}
+
+function waitWithSignal(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new Error('ABORTED'));
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      window.clearTimeout(timer);
+      reject(new Error('ABORTED'));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+async function fetchHordeImageAsDataUrl(src: string, signal: AbortSignal): Promise<string> {
+  if (src.startsWith('data:')) return src;
+  const res = await fetch(src, { signal });
+  if (!res.ok) throw new Error(`AI Horde image fetch failed (HTTP ${res.status})`);
+  const blob = await res.blob();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Failed to decode AI Horde image'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function generateAIHordeImage(
+  prompt: string,
+  options: {
+    ratio: AspectRatioSpec;
+    style: AIArtStyle;
+    creationType?: AICreationType;
+    negativePrompt?: string;
+    seed: number;
+    signal?: AbortSignal;
+    fallbackNotice?: string;
+  }
+): Promise<GeneratedImageResult> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('OFFLINE');
+
+  const fullPrompt = composePrompt({
+    prompt,
+    creationType: options.creationType || 'photo',
+    style: options.style,
+    ratio: options.ratio,
+    negativePrompt: options.negativePrompt,
+  }).text;
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), AI_HORDE_TIMEOUT_MS);
+  const onUserAbort = () => controller.abort();
+  if (options.signal) {
+    if (options.signal.aborted) {
+      window.clearTimeout(timeoutId);
+      throw new Error('Generation cancelled');
+    }
+    options.signal.addEventListener('abort', onUserAbort, { once: true });
+  }
+
+  try {
+    const { width, height } = hordeSizeForRatio(options.ratio);
+    const startRes = await fetch(`${AI_HORDE_API_BASE}/generate/async`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: AI_HORDE_ANON_KEY,
+        'Client-Agent': 'PublisherStudio:1.0:browser',
+      },
+      body: JSON.stringify({
+        prompt: fullPrompt,
+        nsfw: false,
+        censor_nsfw: true,
+        r2: true,
+        params: {
+          width,
+          height,
+          steps: 20,
+          cfg_scale: 7,
+          sampler_name: 'k_euler_a',
+          n: 1,
+          seed: String(Math.abs(Math.floor(options.seed || 0))),
+        },
+      }),
+    });
+
+    if (!startRes.ok) {
+      let msg = `AI Horde HTTP ${startRes.status}`;
+      try {
+        const err = (await startRes.json()) as { message?: string };
+        if (err?.message) msg = err.message;
+      } catch {
+        // ignore JSON parse errors
+      }
+      throw new Error(msg);
+    }
+
+    const startData = (await startRes.json()) as { id?: string };
+    const jobId = startData.id;
+    if (!jobId) throw new Error('AI Horde did not return a job ID.');
+
+    // Poll until the crowdsourced worker finishes or times out.
+    while (true) {
+      if (controller.signal.aborted) {
+        throw new Error(options.signal?.aborted ? 'Generation cancelled' : 'AI Horde queue timed out');
+      }
+      try {
+        await waitWithSignal(AI_HORDE_POLL_MS, controller.signal);
+      } catch {
+        throw new Error(options.signal?.aborted ? 'Generation cancelled' : 'AI Horde queue timed out');
+      }
+
+      const checkRes = await fetch(`${AI_HORDE_API_BASE}/generate/check/${encodeURIComponent(jobId)}`, {
+        signal: controller.signal,
+      });
+      if (!checkRes.ok) continue;
+      const check = (await checkRes.json()) as { done?: boolean; faulted?: boolean; is_possible?: boolean };
+      if (check.faulted) throw new Error('AI Horde worker encountered an error.');
+      if (check.is_possible === false) {
+        throw new Error('No AI Horde volunteer worker is currently available for this request.');
+      }
+      if (check.done) break;
+    }
+
+    const statusRes = await fetch(`${AI_HORDE_API_BASE}/generate/status/${encodeURIComponent(jobId)}`, {
+      signal: controller.signal,
+    });
+    if (!statusRes.ok) throw new Error(`AI Horde status HTTP ${statusRes.status}`);
+    const status = (await statusRes.json()) as {
+      generations?: Array<{ img?: string; model?: string; censored?: boolean }>;
+    };
+    const gen = status.generations?.[0];
+    if (!gen?.img) throw new Error('AI Horde returned no image.');
+    if (gen.censored) throw new Error('AI Horde filtered this prompt. Try a different description.');
+
+    const rawSrc =
+      gen.img.startsWith('http') || gen.img.startsWith('data:')
+        ? gen.img
+        : `data:image/webp;base64,${gen.img}`;
+    const rawDataUrl = await fetchHordeImageAsDataUrl(rawSrc, controller.signal);
+    const cropped = await cropImageToRatio(rawDataUrl, options.ratio.width, options.ratio.height);
+    const finalDataUrl = await compressOpaqueImage(cropped);
+
+    return {
+      dataUrl: finalDataUrl,
+      source: 'cloud',
+      modelLabel: gen.model ? `AI Horde (${gen.model})` : 'AI Horde (Free)',
+      width: options.ratio.width,
+      height: options.ratio.height,
+      seed: options.seed,
+      prompt,
+      fallbackNotice: options.fallbackNotice,
+    };
+  } finally {
+    window.clearTimeout(timeoutId);
+    if (options.signal) options.signal.removeEventListener('abort', onUserAbort);
+  }
+}
+
 /**
  * The studio's engine entry point. Cloud only, now.
  *
@@ -1092,6 +1283,11 @@ export async function generateHybridAIImage(
     throw new Error('OFFLINE_ART_MOVED');
   }
 
+  // Explicit AI Horde selection (true zero-key anonymous queue)
+  if (options.cloudModel === 'aihorde') {
+    return generateAIHordeImage(prompt, options);
+  }
+
   // Only use Gemini when explicitly chosen as the cloud model
   if (options.cloudModel === 'gemini') {
     if (!options.geminiApiKey?.trim()) {
@@ -1103,9 +1299,20 @@ export async function generateHybridAIImage(
       if (options.mode === 'cloud') {
         throw geminiErr;
       }
-      // Hybrid falls through to the keyless provider. It no longer falls through to local art — see the note above.
+      // Hybrid falls through to the keyless providers below.
     }
   }
 
-  return generateCloudAIImage(prompt, options);
+  try {
+    return await generateCloudAIImage(prompt, options);
+  } catch (puterErr) {
+    const msg = puterErr instanceof Error ? puterErr.message : '';
+    if (msg === 'Generation cancelled' || msg === 'OFFLINE' || options.signal?.aborted) {
+      throw puterErr;
+    }
+    return generateAIHordeImage(prompt, {
+      ...options,
+      fallbackNotice: 'Puter was unavailable — generated using AI Horde (free anonymous queue).',
+    });
+  }
 }

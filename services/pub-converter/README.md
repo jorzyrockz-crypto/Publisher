@@ -57,6 +57,34 @@ is a supported state — the deployed build is an SVG/PDF importer and says so.
 The converter must also allow the app's origin (`CORS_ORIGIN`, below), and be reachable over **https** from a page served
 over https, or the browser blocks the request before it is ever sent.
 
+#### Option A: Fly.io (scale-to-zero)
+
+A ready-to-use `fly.toml` sits beside this README. From `services/pub-converter`:
+
+```bash
+fly launch --copy-config --no-deploy
+fly secrets set CORS_ORIGIN=https://<your-user>.github.io
+fly deploy
+```
+
+#### Option B: Google Cloud Run (scale-to-zero)
+
+From `services/pub-converter`:
+
+```bash
+gcloud run deploy pub-converter \
+  --source . \
+  --region asia-southeast1 \
+  --allow-unauthenticated \
+  --memory 1Gi \
+  --cpu 1 \
+  --timeout 150 \
+  --set-env-vars CORS_ORIGIN=https://<your-user>.github.io
+```
+
+Then copy the printed HTTPS service URL into the `VITE_PUB_CONVERTER_URL` GitHub repository variable and re-run the
+GitHub Pages deploy workflow.
+
 ## API
 
 | method | path | body | answer |
@@ -95,9 +123,9 @@ is not an authorisation story — put it behind whatever the rest of the deploym
 - **It is CPU-bound and slow.** Publisher layouts with many placed images take seconds; the app's own timeout is
   two minutes. Run it on a box with a core or two to spare, and do not put it behind a request timeout shorter than
   `CONVERT_TIMEOUT_MS`.
-- **It is not the only route.** Anyone can open a `.pub` in Microsoft Publisher and save it as PDF, and that file
-  imports today with no service at all. Both the README and the in-app message say so, because that is the answer
-  when the converter is unavailable.
+- **It is not the only route.** Because Microsoft Publisher is discontinued, anyone can open a `.pub` in the free
+  **LibreOffice Draw** desktop app (`File → Export as PDF`), and that PDF imports today with no service at all. Both
+  the README and the in-app message say so, because that is the answer when the converter is unavailable.
 
 ## Why LibreOffice
 

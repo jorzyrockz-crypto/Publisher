@@ -91,7 +91,10 @@ check(
   'gallery omits color-only duplicates while keeping the base treatments',
   hiddenColorways.every((id) => !WORD_ART_GALLERY_STYLES.some((style) => style.id === id)) &&
     WORD_ART_GALLERY_STYLES.some((style) => style.id === 'cartoon-bubble-blue') &&
-    WORD_ART_GALLERY_STYLES.some((style) => style.id === 'champs-level-emergent')
+    !WORD_ART_GALLERY_STYLES.some((style) => style.id === 'champs-level-emergent') &&
+    ['eco-leaf', 'underwater-bubble', 'chrome', 'gradient-blue', 'brush-blush'].every(
+      (id) => !WORD_ART_GALLERY_STYLES.some((style) => style.id === id)
+    )
 );
 check(
   'hidden legacy colorways retain their renderer paint specs',
@@ -215,7 +218,7 @@ check(
 const glowStack = resolveWordArtPaint({ ...element({ wordArtStyle: 'neon-glow' }), wordArtConfig: { shadowBlur: 20 } });
 check('a glow stack keeps its stack and gains the configured glow', glowStack?.shadows.length === 3 && glowStack?.castShadow?.blur === 20);
 const twoBlocks = resolveWordArtPaint({ ...element({ wordArtStyle: 'retro' }), wordArtConfig: { shadowOffsetY: 9 } });
-check('a two-block shadow keeps both blocks and adds the configured one', twoBlocks?.shadows.length === 2 && twoBlocks?.castShadow?.dy === 9);
+check('a multi-block shadow keeps all blocks and adds the configured one', twoBlocks?.shadows.length === 3 && twoBlocks?.castShadow?.dy === 9);
 check('blur is clamped to the control range', (glowStack?.castShadow?.blur ?? 0) <= 24);
 
 // ── 3. The two painters read the same resolved paint ─────────────────────────────────────────────
