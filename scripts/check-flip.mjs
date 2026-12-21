@@ -269,9 +269,15 @@ check(
       if (/\bflip[HV]\s*:\s*true\b/.test(line)) stored.push(`${file}:${i + 1} ${line.trim()}`);
     });
   }
+  const allowed = [
+    (entry) => /slideshowTemplates\.ts/.test(entry) && /aw-cover-corner/.test(entry),
+    (entry) => /programSuiteTemplates\.ts/.test(entry) && /cover-corner-right/.test(entry),
+  ];
   check(
-    'the only template picture shipped flipped is the Awards cover\'s corner ribbon — a top-left piece at the right edge',
-    stored.length === 1 && /slideshowTemplates\.ts/.test(stored[0]) && /aw-cover-corner/.test(stored[0]),
+    'the only template pictures shipped flipped are the mirrored top-right corner ornaments',
+    stored.length === allowed.length &&
+      allowed.every((match) => stored.some(match)) &&
+      stored.every((entry) => allowed.some((match) => match(entry))),
     stored.join(' | ') || 'none found'
   );
 }
