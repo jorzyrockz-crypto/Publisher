@@ -116,12 +116,12 @@ await act(async () => {
 
 check(
   'every style still renders (legacy colourways are kept, not deleted)',
-  WORD_ART_STYLES.length === 64,
+  WORD_ART_STYLES.length === 67,
   `${WORD_ART_STYLES.length} registered`
 );
 check(
   'the gallery offers a curated subset',
-  WORD_ART_GALLERY_STYLES.length === 12,
+  WORD_ART_GALLERY_STYLES.length === 15,
   `${WORD_ART_GALLERY_STYLES.length} offered, ${WORD_ART_STYLES.length - WORD_ART_GALLERY_STYLES.length} deprecated/hidden`
 );
 check(
@@ -132,11 +132,12 @@ check(
   `${WORD_ART_STYLES.filter((s) => s.deprecated).length} deprecated presets remain renderable`
 );
 check(
-  'curated gallery categories match Editorial (3), Bold (4), Playful (5)',
+  'curated gallery categories match Editorial (3), Bold (4), Playful (5), Painted (3)',
   WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'editorial').length === 3 &&
     WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'bold').length === 4 &&
-    WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'playful').length === 5,
-  `editorial=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'editorial').length}, bold=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'bold').length}, playful=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'playful').length}`
+    WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'playful').length === 5 &&
+    WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'painted').length === 3,
+  `editorial=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'editorial').length}, bold=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'bold').length}, playful=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'playful').length}, painted=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'painted').length}`
 );
 check(
   'every gallery style is a real registered style',
@@ -340,8 +341,8 @@ check(
     window.document.querySelectorAll('[data-wordart-panel="wordart-presets"] [role="tab"]')
   ).map((node) => node.textContent?.trim());
   check(
-    'the picker renders the All / Editorial / Bold / Playful filter pill bar',
-    filterTabs.join(',') === 'All,Editorial,Bold,Playful',
+    'the picker renders the All / Editorial / Bold / Playful / Painted filter pill bar',
+    filterTabs.join(',') === 'All,Editorial,Bold,Playful,Painted',
     filterTabs.join(', ')
   );
 

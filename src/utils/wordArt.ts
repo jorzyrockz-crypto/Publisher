@@ -5,7 +5,9 @@ import type { TextElement, WordArtCustomConfig, WordArtCurveType, WordArtStyle }
  * renderer, so a style can never be offered without a class to paint it (the
  * bug that left "Emerald 3D Block" and "Deep Blue" as plain text).
  */
-export type WordArtCategory = 'editorial' | 'bold' | 'playful';
+export type WordArtCategory = 'editorial' | 'bold' | 'playful' | 'painted';
+
+export type WordArtTexture = 'watercolor' | 'acrylic' | 'chalk';
 
 export interface WordArtOption {
   id: WordArtStyle;
@@ -204,6 +206,10 @@ export const WORD_ART_STYLES: WordArtOption[] = [
     label: 'Warm Editorial Script',
     className: 'wordart-warm-editorial-script',
   },
+  // 3 painted texture WordArt styles (editable text with procedural pigment, brush & chalk fills).
+  { id: 'watercolor-wash', label: 'Watercolor Wash', className: 'wordart-watercolor-wash' },
+  { id: 'acrylic-brush', label: 'Acrylic Brush', className: 'wordart-acrylic-brush' },
+  { id: 'chalk-crayon', label: 'Chalk & Crayon', className: 'wordart-chalk-crayon', dark: true },
 ];
 
 /**
@@ -227,6 +233,10 @@ const CURATED_GALLERY_CATEGORIES: Partial<Record<WordArtStyle, WordArtCategory>>
   'comic-pop': 'playful',
   'brush-sunshine': 'playful',
   'cartoon-bubble-blue': 'playful',
+  // Painted (3: procedural watercolor, acrylic impasto & chalk/crayon fills)
+  'watercolor-wash': 'painted',
+  'acrylic-brush': 'painted',
+  'chalk-crayon': 'painted',
 };
 
 for (const style of WORD_ART_STYLES) {
@@ -362,6 +372,8 @@ export interface WordArtPaint {
    * Optional 2-line typographic lockup metadata (headline + small wide-tracked kicker/subtitle).
    */
   lockup?: WordArtLockup;
+  /** Optional procedural painted texture layered inside the glyphs (watercolor, acrylic, chalk). */
+  texture?: WordArtTexture;
   /**
    * The typeface this style was drawn for. A style paints letters; it does not choose them, and a
    * gradient in the wrong font is half a look. Picking a style applies this (see `wordArtFacePatch`)
@@ -1823,6 +1835,91 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
       sampleKicker: 'HANDCRAFTED STORIES',
     },
   },
+  // ---- 3 painted texture WordArt styles (editable text + procedural pigment/brush/chalk) ---
+  'watercolor-wash': {
+    fontFamily: 'Kaushan Script',
+    weight: '800',
+    letterSpacingEm: -0.01,
+    lineHeight: 1.08,
+    texture: 'watercolor',
+    gradient: {
+      angle: 125,
+      stops: [
+        { offset: 0, color: '#0d9488' },
+        { offset: 0.35, color: '#2563eb' },
+        { offset: 0.7, color: '#9333ea' },
+        { offset: 1, color: '#e11d48' },
+      ],
+    },
+    shadows: [
+      { dx: 0, dy: 2, blur: 6, color: 'rgba(37, 99, 235, 0.24)' },
+      { dx: 1, dy: 4, blur: 10, color: 'rgba(147, 51, 234, 0.16)' },
+    ],
+    lockup: {
+      kickerFamily: 'Montserrat',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.18,
+      kickerUppercase: true,
+      scaleRatio: 4.0,
+      sampleKicker: 'HAND PAINTED',
+    },
+  },
+  'acrylic-brush': {
+    fontFamily: 'Permanent Marker',
+    weight: '800',
+    letterSpacingEm: -0.02,
+    lineHeight: 1.04,
+    texture: 'acrylic',
+    gradient: {
+      angle: 155,
+      stops: [
+        { offset: 0, color: '#fb923c' },
+        { offset: 0.4, color: '#ea580c' },
+        { offset: 0.75, color: '#be123c' },
+        { offset: 1, color: '#7c2d12' },
+      ],
+    },
+    stroke: { width: 1.5, color: '#fff7ed' },
+    shadows: [
+      { dx: 2, dy: 2, blur: 0, color: 'rgba(124, 45, 18, 0.32)' },
+      { dx: 3, dy: 5, blur: 10, color: 'rgba(124, 45, 18, 0.22)' },
+    ],
+    lockup: {
+      kickerFamily: 'DM Sans',
+      kickerWeight: '700',
+      kickerTrackingEm: 0.16,
+      kickerUppercase: true,
+      scaleRatio: 3.8,
+      sampleKicker: 'STUDIO IMPASTO',
+    },
+  },
+  'chalk-crayon': {
+    fontFamily: 'Patrick Hand',
+    weight: '800',
+    letterSpacingEm: 0.02,
+    lineHeight: 1.04,
+    texture: 'chalk',
+    gradient: {
+      angle: 180,
+      stops: [
+        { offset: 0, color: '#fef9c3' },
+        { offset: 0.5, color: '#fde68a' },
+        { offset: 1, color: '#bae6fd' },
+      ],
+    },
+    shadows: [
+      { dx: 0, dy: 0, blur: 3, color: 'rgba(254, 249, 195, 0.32)' },
+      { dx: 1, dy: 2, blur: 0, color: 'rgba(15, 23, 42, 0.45)' },
+    ],
+    lockup: {
+      kickerFamily: 'Nunito',
+      kickerWeight: '700',
+      kickerTrackingEm: 0.18,
+      kickerUppercase: true,
+      scaleRatio: 3.8,
+      sampleKicker: 'CHALKBOARD ART',
+    },
+  },
 };
 
 /** Paint instructions for a style, or undefined for plain text. */
@@ -1857,6 +1954,8 @@ export interface WordArtSpec {
   ghostOffset?: WordArtGhostOffset;
   /** Optional 2-line typographic lockup metadata. */
   lockup?: WordArtLockup;
+  /** Optional procedural painted texture inside the glyphs. */
+  texture?: WordArtTexture;
   /** Display-appropriate letter-spacing in em. */
   letterSpacingEm?: number;
   /** Display-appropriate line-height. */
@@ -1904,6 +2003,7 @@ export function wordArtSpec(
     outline: paint.outline,
     ghostOffset: paint.ghostOffset,
     lockup: paint.lockup,
+    texture: paint.texture,
     letterSpacingEm: paint.letterSpacingEm,
     lineHeight: paint.lineHeight,
     textTransform: paint.textTransform,
@@ -1960,8 +2060,12 @@ export function buildWordArtCssRule(style: WordArtStyle, className = `wordart-${
       .sort((a, b) => a.offset - b.offset)
       .map((s) => `${s.color} ${Math.round(s.offset * 100)}%`)
       .join(', ');
+    const bg = paint.texture
+      ? `url("${wordArtTextureDataUri(paint.texture)}"), linear-gradient(${paint.gradient.angle}deg, ${stops})`
+      : `linear-gradient(${paint.gradient.angle}deg, ${stops})`;
     lines.push(
-      `  background: linear-gradient(${paint.gradient.angle}deg, ${stops});`,
+      `  background: ${bg};`,
+      ...(paint.texture ? ['  background-size: 160px 100px, 100% 100%;'] : []),
       '  -webkit-background-clip: text;',
       '  -webkit-text-fill-color: transparent;'
     );
@@ -2049,6 +2153,50 @@ export function buildWordArtCssRule(style: WordArtStyle, className = `wordart-${
 }`;
 }
 
+/**
+ * Deterministic inline SVG data-URI overlay that paints real pigment blooms (watercolor),
+ * directional bristle streaks (acrylic), or dusty tooth grain (chalk) inside editable letters.
+ */
+export function wordArtTextureDataUri(texture: WordArtTexture): string {
+  const svgs: Record<WordArtTexture, string> = {
+    watercolor:
+      "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='100' viewBox='0 0 160 100'>" +
+      "<ellipse cx='32' cy='28' rx='38' ry='22' fill='#ffffff' fill-opacity='0.24'/>" +
+      "<ellipse cx='120' cy='24' rx='42' ry='20' fill='#fde68a' fill-opacity='0.22'/>" +
+      "<ellipse cx='78' cy='70' rx='48' ry='24' fill='#0f172a' fill-opacity='0.14'/>" +
+      "<ellipse cx='24' cy='78' rx='30' ry='18' fill='#38bdf8' fill-opacity='0.2'/>" +
+      "<ellipse cx='138' cy='74' rx='34' ry='19' fill='#f472b6' fill-opacity='0.22'/>" +
+      "<circle cx='58' cy='38' r='10' fill='#ffffff' fill-opacity='0.18'/>" +
+      "<circle cx='106' cy='52' r='13' fill='#ffffff' fill-opacity='0.14'/>" +
+      '</svg>',
+    acrylic:
+      "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='100' viewBox='0 0 160 100'>" +
+      "<path d='M-10 22 L170 8' stroke='#ffffff' stroke-opacity='0.3' stroke-width='9' stroke-linecap='round'/>" +
+      "<path d='M-10 38 L170 24' stroke='#fef3c7' stroke-opacity='0.24' stroke-width='4' stroke-linecap='round'/>" +
+      "<path d='M-10 58 L170 46' stroke='#7c2d12' stroke-opacity='0.22' stroke-width='8' stroke-linecap='round'/>" +
+      "<path d='M-10 74 L170 62' stroke='#ffffff' stroke-opacity='0.25' stroke-width='5' stroke-linecap='round'/>" +
+      "<path d='M-10 92 L170 78' stroke='#fde68a' stroke-opacity='0.2' stroke-width='6' stroke-linecap='round'/>" +
+      '</svg>',
+    chalk:
+      "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='80' viewBox='0 0 120 80'>" +
+      "<g fill='#0f172a' fill-opacity='0.24'>" +
+      "<circle cx='8' cy='10' r='1.4'/><circle cx='24' cy='6' r='1'/><circle cx='46' cy='14' r='1.6'/>" +
+      "<circle cx='72' cy='9' r='1.1'/><circle cx='96' cy='12' r='1.5'/><circle cx='112' cy='20' r='1.2'/>" +
+      "<circle cx='16' cy='32' r='1.5'/><circle cx='38' cy='28' r='1'/><circle cx='62' cy='34' r='1.7'/>" +
+      "<circle cx='88' cy='30' r='1.2'/><circle cx='106' cy='42' r='1.5'/><circle cx='12' cy='56' r='1.3'/>" +
+      "<circle cx='34' cy='60' r='1.6'/><circle cx='58' cy='52' r='1.1'/><circle cx='82' cy='64' r='1.5'/>" +
+      "<circle cx='102' cy='68' r='1.2'/><circle cx='22' cy='74' r='1.4'/><circle cx='68' cy='76' r='1.2'/>" +
+      '</g>' +
+      "<g fill='#ffffff' fill-opacity='0.3'>" +
+      "<circle cx='18' cy='16' r='1.3'/><circle cx='54' cy='22' r='1.2'/><circle cx='80' cy='18' r='1.4'/>" +
+      "<circle cx='30' cy='44' r='1.2'/><circle cx='70' cy='46' r='1.4'/><circle cx='94' cy='54' r='1.2'/>" +
+      "<circle cx='44' cy='70' r='1.3'/><circle cx='110' cy='62' r='1.1'/>" +
+      '</g>' +
+      '</svg>',
+  };
+  return `data:image/svg+xml,${encodeURIComponent(svgs[texture])}`;
+}
+
 /** Families that need a cursive fallback rather than a sans one when they fail to load. */
 const SCRIPT_FAMILIES: ReadonlySet<string> = new Set([
   'Kaushan Script',
@@ -2057,6 +2205,7 @@ const SCRIPT_FAMILIES: ReadonlySet<string> = new Set([
   'Patrick Hand',
   'Berkshire Swash',
   'Caveat',
+  'Permanent Marker',
 ]);
 
 /** Families that need a serif fallback rather than a sans one when they fail to load. */
@@ -2438,7 +2587,9 @@ export function wordArtCss(style?: WordArtStyle, resolved?: WordArtPaint): WordA
       .sort((a, b) => a.offset - b.offset)
       .map((s) => `${s.color} ${Math.round(s.offset * 100)}%`)
       .join(', ');
-    css.backgroundImage = `linear-gradient(${paint.gradient.angle}deg, ${stops})`;
+    css.backgroundImage = paint.texture
+      ? `url("${wordArtTextureDataUri(paint.texture)}"), linear-gradient(${paint.gradient.angle}deg, ${stops})`
+      : `linear-gradient(${paint.gradient.angle}deg, ${stops})`;
     css.textFillTransparent = true;
   }
   if (paint.stroke) {

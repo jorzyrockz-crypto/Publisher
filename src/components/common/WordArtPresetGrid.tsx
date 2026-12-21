@@ -9,6 +9,7 @@ const FILTER_TABS: { id: FilterTab; label: string }[] = [
   { id: 'editorial', label: 'Editorial' },
   { id: 'bold', label: 'Bold' },
   { id: 'playful', label: 'Playful' },
+  { id: 'painted', label: 'Painted' },
 ];
 
 /**

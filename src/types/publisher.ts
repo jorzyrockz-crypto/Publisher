@@ -97,7 +97,11 @@ export type WordArtStyle =
   | 'brutalist-block'
   | 'dual-neon-glow'
   | 'classic-letterpress'
-  | 'warm-editorial-script';
+  | 'warm-editorial-script'
+  // 3 painted texture WordArt styles (editable text with procedural pigment/brush/chalk fills).
+  | 'watercolor-wash'
+  | 'acrylic-brush'
+  | 'chalk-crayon';
 
 /** The opening shapes, from the one list the renderers read. */
 export type ImageMaskShape = (typeof IMAGE_MASK_SHAPES)[number];

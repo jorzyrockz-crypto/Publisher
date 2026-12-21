@@ -252,6 +252,8 @@ html {
    Do not edit by hand: run `npm run wordart:css`. */
 /* WordArt styles — generated from src/utils/wordArt.ts by scripts/wordart-css.ts.
    Do not edit by hand: run `npm run wordart:css`. */
+/* WordArt styles — generated from src/utils/wordArt.ts by scripts/wordart-css.ts.
+   Do not edit by hand: run `npm run wordart:css`. */
 .wordart-gold3d {
   font-weight: 800;
   font-family: 'Playfair Display', serif;
@@ -1501,6 +1503,557 @@ html {
   filter:
     drop-shadow(0em 0.056em 0.139em rgba(124, 45, 18, 0.22));
 }
+
+.wordart-watercolor-wash {
+  font-weight: 800;
+  font-family: 'Kaushan Script', cursive;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'160'%20height%3D'100'%20viewBox%3D'0%200%20160%20100'%3E%3Cellipse%20cx%3D'32'%20cy%3D'28'%20rx%3D'38'%20ry%3D'22'%20fill%3D'%23ffffff'%20fill-opacity%3D'0.24'%2F%3E%3Cellipse%20cx%3D'120'%20cy%3D'24'%20rx%3D'42'%20ry%3D'20'%20fill%3D'%23fde68a'%20fill-opacity%3D'0.22'%2F%3E%3Cellipse%20cx%3D'78'%20cy%3D'70'%20rx%3D'48'%20ry%3D'24'%20fill%3D'%230f172a'%20fill-opacity%3D'0.14'%2F%3E%3Cellipse%20cx%3D'24'%20cy%3D'78'%20rx%3D'30'%20ry%3D'18'%20fill%3D'%2338bdf8'%20fill-opacity%3D'0.2'%2F%3E%3Cellipse%20cx%3D'138'%20cy%3D'74'%20rx%3D'34'%20ry%3D'19'%20fill%3D'%23f472b6'%20fill-opacity%3D'0.22'%2F%3E%3Ccircle%20cx%3D'58'%20cy%3D'38'%20r%3D'10'%20fill%3D'%23ffffff'%20fill-opacity%3D'0.18'%2F%3E%3Ccircle%20cx%3D'106'%20cy%3D'52'%20r%3D'13'%20fill%3D'%23ffffff'%20fill-opacity%3D'0.14'%2F%3E%3C%2Fsvg%3E"), linear-gradient(125deg, #0d9488 0%, #2563eb 35%, #9333ea 70%, #e11d48 100%);
+  background-size: 160px 100px, 100% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0em 0.028em 0.083em rgba(37, 99, 235, 0.24))
+    drop-shadow(0.014em 0.056em 0.139em rgba(147, 51, 234, 0.16));
+}
+
+.wordart-acrylic-brush {
+  font-weight: 800;
+  font-family: 'Permanent Marker', cursive;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'160'%20height%3D'100'%20viewBox%3D'0%200%20160%20100'%3E%3Cpath%20d%3D'M-10%2022%20L170%208'%20stroke%3D'%23ffffff'%20stroke-opacity%3D'0.3'%20stroke-width%3D'9'%20stroke-linecap%3D'round'%2F%3E%3Cpath%20d%3D'M-10%2038%20L170%2024'%20stroke%3D'%23fef3c7'%20stroke-opacity%3D'0.24'%20stroke-width%3D'4'%20stroke-linecap%3D'round'%2F%3E%3Cpath%20d%3D'M-10%2058%20L170%2046'%20stroke%3D'%237c2d12'%20stroke-opacity%3D'0.22'%20stroke-width%3D'8'%20stroke-linecap%3D'round'%2F%3E%3Cpath%20d%3D'M-10%2074%20L170%2062'%20stroke%3D'%23ffffff'%20stroke-opacity%3D'0.25'%20stroke-width%3D'5'%20stroke-linecap%3D'round'%2F%3E%3Cpath%20d%3D'M-10%2092%20L170%2078'%20stroke%3D'%23fde68a'%20stroke-opacity%3D'0.2'%20stroke-width%3D'6'%20stroke-linecap%3D'round'%2F%3E%3C%2Fsvg%3E"), linear-gradient(155deg, #fb923c 0%, #ea580c 40%, #be123c 75%, #7c2d12 100%);
+  background-size: 160px 100px, 100% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.021em #fff7ed;
+  paint-order: stroke fill;
+  filter:
+    drop-shadow(0.028em 0.028em 0em rgba(124, 45, 18, 0.32))
+    drop-shadow(0.042em 0.069em 0.139em rgba(124, 45, 18, 0.22));
+}
+
+.wordart-chalk-crayon {
+  font-weight: 800;
+  font-family: 'Patrick Hand', cursive;
+  letter-spacing: 0.02em;
+  line-height: 1.04;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'120'%20height%3D'80'%20viewBox%3D'0%200%20120%2080'%3E%3Cg%20fill%3D'%230f172a'%20fill-opacity%3D'0.24'%3E%3Ccircle%20cx%3D'8'%20cy%3D'10'%20r%3D'1.4'%2F%3E%3Ccircle%20cx%3D'24'%20cy%3D'6'%20r%3D'1'%2F%3E%3Ccircle%20cx%3D'46'%20cy%3D'14'%20r%3D'1.6'%2F%3E%3Ccircle%20cx%3D'72'%20cy%3D'9'%20r%3D'1.1'%2F%3E%3Ccircle%20cx%3D'96'%20cy%3D'12'%20r%3D'1.5'%2F%3E%3Ccircle%20cx%3D'112'%20cy%3D'20'%20r%3D'1.2'%2F%3E%3Ccircle%20cx%3D'16'%20cy%3D'32'%20r%3D'1.5'%2F%3E%3Ccircle%20cx%3D'38'%20cy%3D'28'%20r%3D'1'%2F%3E%3Ccircle%20cx%3D'62'%20cy%3D'34'%20r%3D'1.7'%2F%3E%3Ccircle%20cx%3D'88'%20cy%3D'30'%20r%3D'1.2'%2F%3E%3Ccircle%20cx%3D'106'%20cy%3D'42'%20r%3D'1.5'%2F%3E%3Ccircle%20cx%3D'12'%20cy%3D'56'%20r%3D'1.3'%2F%3E%3Ccircle%20cx%3D'34'%20cy%3D'60'%20r%3D'1.6'%2F%3E%3Ccircle%20cx%3D'58'%20cy%3D'52'%20r%3D'1.1'%2F%3E%3Ccircle%20cx%3D'82'%20cy%3D'64'%20r%3D'1.5'%2F%3E%3Ccircle%20cx%3D'102'%20cy%3D'68'%20r%3D'1.2'%2F%3E%3Ccircle%20cx%3D'22'%20cy%3D'74'%20r%3D'1.4'%2F%3E%3Ccircle%20cx%3D'68'%20cy%3D'76'%20r%3D'1.2'%2F%3E%3C%2Fg%3E%3Cg%20fill%3D'%23ffffff'%20fill-opacity%3D'0.3'%3E%3Ccircle%20cx%3D'18'%20cy%3D'16'%20r%3D'1.3'%2F%3E%3Ccircle%20cx%3D'54'%20cy%3D'22'%20r%3D'1.2'%2F%3E%3Ccircle%20cx%3D'80'%20cy%3D'18'%20r%3D'1.4'%2F%3E%3Ccircle%20cx%3D'30'%20cy%3D'44'%20r%3D'1.2'%2F%3E%3Ccircle%20cx%3D'70'%20cy%3D'46'%20r%3D'1.4'%2F%3E%3Ccircle%20cx%3D'94'%20cy%3D'54'%20r%3D'1.2'%2F%3E%3Ccircle%20cx%3D'44'%20cy%3D'70'%20r%3D'1.3'%2F%3E%3Ccircle%20cx%3D'110'%20cy%3D'62'%20r%3D'1.1'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"), linear-gradient(180deg, #fef9c3 0%, #fde68a 50%, #bae6fd 100%);
+  background-size: 160px 100px, 100% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0em 0em 0.042em rgba(254, 249, 195, 0.32))
+    drop-shadow(0.014em 0.028em 0em rgba(15, 23, 42, 0.45));
+}
+/* end WordArt styles */
+
+
+
+
+
+.wordart-rainbow::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(135deg, #f43f5e 0%, #fb923c 25%, #facc15 50%, #10b981 75%, #3b82f6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.wordart-cinematic::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(178deg, #fff4d6 0%, #f0b45a 34%, #c8842e 62%, #f7e2b2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+.wordart-cyber-acid::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(135deg, #ecfccb 0%, #a3e635 35%, #22d3ee 70%, #06b6d4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-obsidian-gold::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(155deg, #52525b 0%, #18181b 35%, #f4f4f5 47%, #09090b 51%, #27272a 85%, #71717a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-candy-gloss::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #ffffff 0%, #fda4af 14%, #f43f5e 50%, #e11d48 85%, #9f1239 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-sticker-royal::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 45%, #1e3a8a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-sticker-forest::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 50%, #14532d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-sticker-coral::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #fbbf24 0%, #f97316 42%, #dc2626 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-sticker-teal::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #2dd4bf 0%, #0f766e 55%, #134e4a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-cartoon-bubble-blue::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #7dd3fc 0%, #38bdf8 18%, #0284c7 55%, #1d4ed8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-cartoon-bubble-pink::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #fbcfe8 0%, #f472b6 18%, #ec4899 55%, #be185d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-cartoon-bubble-magenta::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #ffafd8 0%, #f43f5e 25%, #be123c 85%, #881337 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-cartoon-bubble-cyan::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #a5f3fc 0%, #06b6d4 35%, #0891b2 85%, #164e63 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-cartoon-bubble-purple::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #e9d5ff 0%, #a855f7 35%, #7e22ce 85%, #581c87 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-cartoon-body-black::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #4b5563 0%, #1f2937 20%, #030712 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+
+
+
+
+
+
+.wordart-eco-champion::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #fef08a 0%, #facc15 45%, #eab308 85%, #ca8a04 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-eco-leaf::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 55%, #14532d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+
+
+
+
+.wordart-forest-script-sticker::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #15803d 0%, #166534 50%, #052e16 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+
+
+.wordart-fiesta-mosaic::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, #dc2626 0%, #eab308 22%, #ea580c 42%, #16a34a 62%, #0d9488 80%, #78350f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+
+
+.wordart-folklore-wood::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #fffbeb 0%, #fde68a 65%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-storybook-crayon::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #fde047 0%, #fb923c 50%, #f43f5e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+
+
+.wordart-reading-nook-sage::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #34d399 0%, #059669 55%, #065f46 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+
+
+.wordart-champs-basa-blue::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #60a5fa 0%, #2563eb 50%, #1e3a8a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-champs-kasadya-coral::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #fb7185 0%, #e11d48 55%, #9f1239 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+
+
+
+
+
+
+
+
+.wordart-underwater-bubble::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #a5f3fc 0%, #38bdf8 45%, #0369a1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+.wordart-cultural-hablon::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #fcd34d 0%, #b45309 50%, #7f1d1d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+.wordart-knockout-offset::before {
+  content: attr(data-text);
+  position: absolute;
+  left: 0.06em;
+  top: 0.06em;
+  z-index: -1;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.028em #0f172a;
+  paint-order: stroke fill;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+
+
+
+
+
+
+
 /* end WordArt styles */
 
 

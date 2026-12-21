@@ -6,7 +6,7 @@ import {
   wordArtRimWidth,
 } from './wordArt';
 import type { WordArtStyle } from '../types/publisher';
-import type { WordArtGlint, WordArtSpec } from './wordArt';
+import type { WordArtGlint, WordArtSpec, WordArtTexture } from './wordArt';
 
 /**
  * One painting pass over a line of WordArt. The caller decides *how* the text
@@ -65,6 +65,95 @@ export interface WordArtCanvasOptions {
   paint?: (pass: WordArtPass) => void;
   /** Override the sparkle geometry (the DOM overlay uses the same list). */
   glints?: WordArtGlint[];
+}
+
+const PAINTED_PATTERN_CACHE = new Map<WordArtTexture, HTMLCanvasElement>();
+
+/**
+ * Generates a deterministic offscreen CanvasPattern for painted WordArt textures
+ * (`watercolor` pigment blooms, `acrylic` bristle streaks, `chalk` dusty grain).
+ */
+function buildPaintedPattern(
+  ctx: CanvasRenderingContext2D,
+  texture: WordArtTexture
+): CanvasPattern | null {
+  try {
+    let tile = PAINTED_PATTERN_CACHE.get(texture);
+    if (!tile) {
+      tile = document.createElement('canvas');
+      tile.width = texture === 'chalk' ? 120 : 160;
+      tile.height = texture === 'chalk' ? 80 : 100;
+      const tctx = tile.getContext('2d');
+      if (!tctx) return null;
+
+      if (texture === 'watercolor') {
+        const blobs: [number, number, number, number, string, number][] = [
+          [32, 28, 38, 22, '#ffffff', 0.24],
+          [120, 24, 42, 20, '#fde68a', 0.22],
+          [78, 70, 48, 24, '#0f172a', 0.14],
+          [24, 78, 30, 18, '#38bdf8', 0.2],
+          [138, 74, 34, 19, '#f472b6', 0.22],
+          [58, 38, 10, 10, '#ffffff', 0.18],
+          [106, 52, 13, 13, '#ffffff', 0.14],
+        ];
+        for (const [x, y, rx, ry, color, alpha] of blobs) {
+          tctx.save();
+          tctx.globalAlpha = alpha;
+          tctx.fillStyle = color;
+          tctx.beginPath();
+          tctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+          tctx.fill();
+          tctx.restore();
+        }
+      } else if (texture === 'acrylic') {
+        const strokes: [number, number, number, number, string, number, number][] = [
+          [-10, 22, 170, 8, '#ffffff', 0.3, 9],
+          [-10, 38, 170, 24, '#fef3c7', 0.24, 4],
+          [-10, 58, 170, 46, '#7c2d12', 0.22, 8],
+          [-10, 74, 170, 62, '#ffffff', 0.25, 5],
+          [-10, 92, 170, 78, '#fde68a', 0.2, 6],
+        ];
+        tctx.lineCap = 'round';
+        for (const [x1, y1, x2, y2, color, alpha, width] of strokes) {
+          tctx.save();
+          tctx.globalAlpha = alpha;
+          tctx.strokeStyle = color;
+          tctx.lineWidth = width;
+          tctx.beginPath();
+          tctx.moveTo(x1, y1);
+          tctx.lineTo(x2, y2);
+          tctx.stroke();
+          tctx.restore();
+        }
+      } else {
+        const darkDots: [number, number, number][] = [
+          [8, 10, 1.4], [24, 6, 1], [46, 14, 1.6], [72, 9, 1.1], [96, 12, 1.5], [112, 20, 1.2],
+          [16, 32, 1.5], [38, 28, 1], [62, 34, 1.7], [88, 30, 1.2], [106, 42, 1.5], [12, 56, 1.3],
+          [34, 60, 1.6], [58, 52, 1.1], [82, 64, 1.5], [102, 68, 1.2], [22, 74, 1.4], [68, 76, 1.2],
+        ];
+        const lightDots: [number, number, number][] = [
+          [18, 16, 1.3], [54, 22, 1.2], [80, 18, 1.4], [30, 44, 1.2],
+          [70, 46, 1.4], [94, 54, 1.2], [44, 70, 1.3], [110, 62, 1.1],
+        ];
+        tctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+        for (const [x, y, r] of darkDots) {
+          tctx.beginPath();
+          tctx.arc(x, y, r, 0, Math.PI * 2);
+          tctx.fill();
+        }
+        tctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+        for (const [x, y, r] of lightDots) {
+          tctx.beginPath();
+          tctx.arc(x, y, r, 0, Math.PI * 2);
+          tctx.fill();
+        }
+      }
+      PAINTED_PATTERN_CACHE.set(texture, tile);
+    }
+    return ctx.createPattern(tile, 'repeat');
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -338,6 +427,22 @@ export function renderWordArtCanvas(
     blur: 0,
     gradient: { angle: spec.angle, stops: spec.stops, box: line.box },
   });
+
+  // 5.5 Procedural painted texture overlay (watercolor blooms, acrylic streaks, or chalk tooth)
+  // masked inside the letters so PNG/PDF exports match the DOM painted texture fills.
+  if (spec.texture && typeof document !== 'undefined' && typeof document.createElement === 'function') {
+    const pattern = buildPaintedPattern(ctx, spec.texture);
+    if (pattern) {
+      paint({
+        mode: 'fill',
+        style: pattern,
+        offsetX: 0,
+        offsetY: 0,
+        blur: 0,
+        opacity: 0.9,
+      });
+    }
+  }
 
   // 6. Sparkles, on top.
   const glints = options.glints ?? wordArtGlints(spec.id, line.box.width, line.box.height);

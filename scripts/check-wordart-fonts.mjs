@@ -81,6 +81,7 @@ const GOOGLE_PAIRED_PREMIUM = new Set([
   'Space Grotesk',
   'Cinzel',
   'Berkshire Swash',
+  'Permanent Marker',
 ]);
 const nonSelfHosted = [...counts.keys()].filter((f) => !SELF_HOSTED_FONTS.has(f));
 const unexpectedExternal = nonSelfHosted.filter((f) => !GOOGLE_PAIRED_PREMIUM.has(f));
