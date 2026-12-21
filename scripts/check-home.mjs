@@ -397,9 +397,14 @@ const ok = (cond, msg, extra = '') => {
   const currentArt = (() => {
     const source = readFileSync('src/constants/whatsNewRelease.ts', 'utf8');
     const listAt = source.indexOf('export const CURRENT_RELEASE');
-    const list = /const (GROUPS_[A-Z0-9_]+) = \[([^\]]*)\]/.exec(
-      source.slice(source.lastIndexOf('const GROUPS_', listAt), listAt)
-    );
+    const groupStart = source.lastIndexOf('const GROUPS_', listAt);
+    if (groupStart === -1) return null;
+    const block = source.slice(groupStart, listAt);
+    // Support inline `const GROUPS_...: WhatsNewGroup[] = [{ ... image: '...' }]`
+    const inline = /image:\s*'\.\/whats-new\/([^']+)'/.exec(block);
+    if (inline) return inline[1];
+    // Support reference list `const GROUPS_... = [GROUP_FIRST, ...]`
+    const list = /const (GROUPS_[A-Z0-9_]+) = \[([^\]]*)\]/.exec(block);
     if (!list) return null;
     const firstName = list[2].split(',')[0].trim();
     return (
