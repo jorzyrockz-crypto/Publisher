@@ -226,7 +226,7 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
   const drawUnits = (options: {
     /** Paint only these units; defaults to the whole element. */
     units?: GlyphUnit[];
-    color?: string | CanvasGradient;
+    color?: string | CanvasGradient | CanvasPattern;
     /**
      * Built per glyph from element-space coordinates, so a diagonal ramp runs
      * across the whole word instead of restarting inside every letter.
@@ -289,7 +289,7 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
               x: gradient.origin.x - unit.x - offsetX,
               y: gradient.origin.y - unit.y - offsetY,
             })
-          : (color as string | CanvasGradient);
+          : (color as string | CanvasGradient | CanvasPattern);
         paintRun(ctx, unit.text, 0, 0, unit.font, letterSpacing, wordSpacing);
       }
       ctx.restore();

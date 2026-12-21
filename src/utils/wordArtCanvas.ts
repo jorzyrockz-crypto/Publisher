@@ -15,8 +15,8 @@ import type { WordArtGlint, WordArtSpec, WordArtTexture } from './wordArt';
  */
 export interface WordArtPass {
   mode: 'fill' | 'stroke';
-  /** A colour, or a gradient built for this pass. */
-  style: string | CanvasGradient;
+  /** A colour, gradient, or painted pattern built for this pass. */
+  style: string | CanvasGradient | CanvasPattern;
   /** Stroke width in canvas units, already doubled for the rim. */
   lineWidth?: number;
   offsetX: number;
