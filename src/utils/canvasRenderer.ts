@@ -28,6 +28,7 @@ import { cornerPath, cornerShapeOf, imageCornerShape } from './cornerShape';
 import { IMAGE_MASK_POINTS, flipsWholeElement, imageContentRect, imageFit, maskOutlinePath } from './imageFrame';
 import {
   buildImageCssFilter,
+  hasPixelPass,
   isPixelEffectPreset,
   LINE_DETAIL_DEFAULT,
   LINE_STRENGTH_DEFAULT,
@@ -237,6 +238,7 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
       angle: number;
       stops: { offset: number; color: string }[];
       origin: { x: number; y: number };
+      type?: 'linear' | 'radial';
     };
     strokeColor?: string;
     strokeWidth?: number;
@@ -285,10 +287,18 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
       }
       if (fill && (gradient || color !== undefined)) {
         ctx.fillStyle = gradient
-          ? gradientFromStops(ctx, gradient.width, gradient.height, gradient.angle, gradient.stops, {
-              x: gradient.origin.x - unit.x - offsetX,
-              y: gradient.origin.y - unit.y - offsetY,
-            })
+          ? gradientFromStops(
+              ctx,
+              gradient.width,
+              gradient.height,
+              gradient.angle,
+              gradient.stops,
+              {
+                x: gradient.origin.x - unit.x - offsetX,
+                y: gradient.origin.y - unit.y - offsetY,
+              },
+              gradient.type === 'radial'
+            )
           : (color as string | CanvasGradient | CanvasPattern);
         paintRun(ctx, unit.text, 0, 0, unit.font, letterSpacing, wordSpacing);
       }
@@ -343,6 +353,7 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
                     angle: pass.gradient.angle,
                     stops: pass.gradient.stops,
                     origin: { x: pass.gradient.box.x, y: pass.gradient.box.y },
+                    type: pass.gradient.type,
                   }
                 : undefined,
               fill: pass.mode === 'fill',
@@ -558,20 +569,26 @@ function gradientFromStops(
   height: number,
   angleDeg: number,
   stops: { offset: number; color: string }[],
-  origin: { x: number; y: number } = { x: 0, y: 0 }
+  origin: { x: number; y: number } = { x: 0, y: 0 },
+  radial = false
 ): CanvasGradient {
-  const rad = (angleDeg * Math.PI) / 180;
-  const dx = Math.sin(rad);
-  const dy = -Math.cos(rad);
-  const length = Math.abs(width * dx) + Math.abs(height * dy);
   const cx = origin.x + width / 2;
   const cy = origin.y + height / 2;
-  const g = ctx.createLinearGradient(
-    cx - (dx * length) / 2,
-    cy - (dy * length) / 2,
-    cx + (dx * length) / 2,
-    cy + (dy * length) / 2
-  );
+  let g: CanvasGradient;
+  if (radial) {
+    g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(width, height) / 2);
+  } else {
+    const rad = (angleDeg * Math.PI) / 180;
+    const dx = Math.sin(rad);
+    const dy = -Math.cos(rad);
+    const length = Math.abs(width * dx) + Math.abs(height * dy);
+    g = ctx.createLinearGradient(
+      cx - (dx * length) / 2,
+      cy - (dy * length) / 2,
+      cx + (dx * length) / 2,
+      cy + (dy * length) / 2
+    );
+  }
   for (const stop of [...stops].sort((a, b) => a.offset - b.offset)) {
     g.addColorStop(Math.max(0, Math.min(1, stop.offset)), stop.color);
   }
@@ -768,12 +785,17 @@ async function drawShapeElement(ctx: CanvasRenderingContext2D, el: ShapeElement)
  * photograph is the fallback: a source that will not decode prints unfiltered rather than missing.
  */
 async function paintSourceFor(el: ImageElement, img: HTMLImageElement): Promise<CanvasImageSource> {
-  if (!isPixelEffectPreset(el.effectPreset)) return img;
+  if (!hasPixelPass(el)) return img;
   const stylized = await getStylizedCanvas(el.src, {
-    preset: el.effectPreset,
+    preset: isPixelEffectPreset(el.effectPreset) ? el.effectPreset : 'none',
     lineDetail: el.lineDetail ?? LINE_DETAIL_DEFAULT,
     lineStrength: el.lineStrength ?? LINE_STRENGTH_DEFAULT,
     knockoutWhite: el.knockoutWhite ?? false,
+    posterize: el.posterize,
+    halftone: el.halftone,
+    duotone: el.duotoneOn
+      ? { dark: el.duotoneDark || '#1e1b4b', light: el.duotoneLight || '#fde68a' }
+      : undefined,
     maxSide: EXPORT_MAX_SIDE,
   });
   return stylized ?? img;
@@ -851,9 +873,14 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
 
   ctx.save();
   if (!isStickerMode && (el.shadow || art === 'polaroid' || art === 'puffy-clay')) {
-    ctx.shadowColor = art === 'puffy-clay' ? 'rgba(0,131,143,0.18)' : 'rgba(15,23,42,0.24)';
-    ctx.shadowBlur = art === 'puffy-clay' ? 20 : 14;
-    ctx.shadowOffsetY = art === 'puffy-clay' ? 10 : 6;
+    ctx.shadowColor = el.shadow
+      ? el.shadowColor || 'rgba(0,0,0,0.28)'
+      : art === 'puffy-clay'
+        ? 'rgba(0,131,143,0.18)'
+        : 'rgba(15,23,42,0.24)';
+    ctx.shadowBlur = el.shadow ? el.shadowBlur ?? 14 : art === 'puffy-clay' ? 20 : 14;
+    ctx.shadowOffsetX = el.shadow ? el.shadowOffsetX ?? 0 : 0;
+    ctx.shadowOffsetY = el.shadow ? el.shadowOffsetY ?? 8 : art === 'puffy-clay' ? 10 : 6;
   }
 
   // Outer card background
@@ -1037,6 +1064,20 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
     }
     ctx.restore();
     ctx.filter = 'none';
+    // Vignette: a dark radial edge over the picture, the same shape the DOM overlay paints.
+    if ((el.vignette ?? 0) > 0 && !isStickerMode) {
+      const strength = Math.min(1, Math.max(0, (el.vignette ?? 0) / 100));
+      const cx = dx + drawW / 2;
+      const cy = dy + drawH / 2;
+      const outer = Math.hypot(drawW, drawH) / 2;
+      const grad = ctx.createRadialGradient(cx, cy, outer * 0.42, cx, cy, outer);
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, `rgba(0,0,0,${0.7 * strength})`);
+      ctx.save();
+      ctx.fillStyle = grad;
+      ctx.fillRect(dx, dy, drawW, drawH);
+      ctx.restore();
+    }
   } else {
     /*
      * An empty slot, printed as the slot it is.

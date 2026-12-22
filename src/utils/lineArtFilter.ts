@@ -25,8 +25,20 @@
 /** The two presets this engine paints. Everything else is a CSS chain (`buildImageCssFilter`). */
 export type PixelEffectPreset = 'line-art' | 'doodle';
 
-export interface StylizeOptions {
-  preset: PixelEffectPreset;
+/** A derived bitmap may carry no line pass at all — only posterize, halftone or duotone. */
+export type DerivedPreset = PixelEffectPreset | 'none';
+
+export interface PhotoPixelOptions {
+  /** 0–100 halftone dot screen. */
+  halftone?: number;
+  /** 0 off, 2–8 posterize levels. */
+  posterize?: number;
+  /** Map luminance between two colours. */
+  duotone?: { dark: string; light: string };
+}
+
+export interface StylizeOptions extends PhotoPixelOptions {
+  preset: DerivedPreset;
   /** 0–100. Drives the blur radius: high detail = a tight, crisp pass; low = a softer wash. */
   lineDetail: number;
   /** 0–100. Drives the ink curve: high strength = darker lines, whiter paper. */
@@ -149,11 +161,80 @@ function sampleBilinear(a: Float32Array, width: number, height: number, x: numbe
 
 /* ── the pass itself ───────────────────────────────────────────────────────────────────────────── */
 
-export interface StylizeParams {
-  preset: PixelEffectPreset;
+export interface StylizeParams extends PhotoPixelOptions {
+  preset: DerivedPreset;
   lineDetail: number;
   lineStrength: number;
   knockoutWhite: boolean;
+}
+
+/** Parses #rgb or #rrggbb; anything else is treated as mid grey. */
+function parseHexColour(hex: string | undefined): [number, number, number] {
+  const clean = (hex || '').trim().replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (full.length !== 6) return [128, 128, 128];
+  const n = (i: number) => parseInt(full.slice(i, i + 2), 16);
+  const r = n(0);
+  const g = n(2);
+  const b = n(4);
+  if ([r, g, b].some((v) => Number.isNaN(v))) return [128, 128, 128];
+  return [r, g, b];
+}
+
+/**
+ * Posterize, halftone and duotone — pure RGBA pass, used by both the editor preview and the export.
+ * Run after the line pass so a drawing can also be posterized or duotoned.
+ */
+export function applyPhotoPixels(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  opts: PhotoPixelOptions
+): void {
+  if (width <= 0 || height <= 0) return;
+  const levels = Math.max(0, Math.min(8, Math.round(opts.posterize ?? 0)));
+  const halftone = Math.max(0, Math.min(100, opts.halftone ?? 0));
+  const duotone = opts.duotone;
+  if (levels < 2 && halftone <= 0 && !duotone) return;
+  const dark = duotone ? parseHexColour(duotone.dark) : null;
+  const light = duotone ? parseHexColour(duotone.light) : null;
+  const cell = Math.max(3, Math.round(10 - (halftone / 100) * 6));
+  const strength = halftone / 100;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const p = (y * width + x) * 4;
+      if (data[p + 3] === 0) continue;
+      let r = data[p];
+      let g = data[p + 1];
+      let b = data[p + 2];
+      if (levels >= 2) {
+        const q = (v: number) => Math.round((Math.round((v / 255) * (levels - 1)) / (levels - 1)) * 255);
+        r = q(r);
+        g = q(g);
+        b = q(b);
+      }
+      if (dark && light) {
+        const lum = Math.max(0, Math.min(1, (0.299 * r + 0.587 * g + 0.114 * b) / 255));
+        r = Math.round(dark[0] + (light[0] - dark[0]) * lum);
+        g = Math.round(dark[1] + (light[1] - dark[1]) * lum);
+        b = Math.round(dark[2] + (light[2] - dark[2]) * lum);
+      }
+      if (halftone > 0) {
+        const cx = Math.floor(x / cell) * cell + cell / 2;
+        const cy = Math.floor(y / cell) * cell + cell / 2;
+        const dist = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+        const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        const radius = (1 - lum) * cell * 0.62 * strength;
+        const dot = dist <= radius;
+        r = Math.round(r * (1 - strength) + (dot ? 17 : 255) * strength);
+        g = Math.round(g * (1 - strength) + (dot ? 24 : 255) * strength);
+        b = Math.round(b * (1 - strength) + (dot ? 39 : 255) * strength);
+      }
+      data[p] = r;
+      data[p + 1] = g;
+      data[p + 2] = b;
+    }
+  }
 }
 
 /**
@@ -182,6 +263,10 @@ export function stylizePixels(
 ): void {
   const count = width * height;
   if (count <= 0) return;
+  if (params.preset === 'none') {
+    applyPhotoPixels(data, width, height, params);
+    return;
+  }
   const doodle = params.preset === 'doodle';
   const seed = doodle ? 0x5eed : 0;
   const paperCell = Math.max(5, Math.round(Math.min(width, height) / 32));
@@ -243,6 +328,7 @@ export function stylizePixels(
       }
     }
   }
+  applyPhotoPixels(data, width, height, params);
 }
 
 /**
@@ -291,7 +377,7 @@ const MAX_CACHE_PIXELS = 12_000_000;
 const cache = new Map<string, CacheEntry>();
 
 const cacheKey = (src: string, opts: StylizeOptions): string =>
-  `${opts.preset}|${opts.lineDetail}|${opts.lineStrength}|${opts.knockoutWhite ? 1 : 0}|${opts.maxSide}|${src}`;
+  `${opts.preset}|${opts.lineDetail}|${opts.lineStrength}|${opts.knockoutWhite ? 1 : 0}|${opts.posterize ?? 0}|${opts.halftone ?? 0}|${opts.duotone ? `${opts.duotone.dark}:${opts.duotone.light}` : ''}|${opts.maxSide}|${src}`;
 
 function cachePut(key: string, entry: CacheEntry): void {
   cache.delete(key);

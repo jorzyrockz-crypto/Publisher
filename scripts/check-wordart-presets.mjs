@@ -120,16 +120,17 @@ check(
   `${WORD_ART_STYLES.length} registered`
 );
 check(
-  'the gallery offers a curated subset',
-  WORD_ART_GALLERY_STYLES.length === 15,
-  `${WORD_ART_GALLERY_STYLES.length} offered, ${WORD_ART_STYLES.length - WORD_ART_GALLERY_STYLES.length} deprecated/hidden`
+  'the gallery offers every usable style, curated first and the rest under More',
+  WORD_ART_GALLERY_STYLES.length === WORD_ART_STYLES.length &&
+    WORD_ART_GALLERY_STYLES.filter((s) => s.category !== 'school').length === 15 &&
+    WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'school').length ===
+      WORD_ART_STYLES.length - 15,
+  `${WORD_ART_GALLERY_STYLES.length} offered of ${WORD_ART_STYLES.length}`
 );
 check(
-  'every hidden legacy preset is marked deprecated and still has a paint spec',
-  WORD_ART_STYLES.filter((s) => !WORD_ART_GALLERY_STYLES.some((g) => g.id === s.id)).every(
-    (s) => s.deprecated === true && Boolean(wordArt.wordArtPaint(s.id))
-  ),
-  `${WORD_ART_STYLES.filter((s) => s.deprecated).length} deprecated presets remain renderable`
+  'every usable preset is in the gallery and still has a paint spec',
+  WORD_ART_STYLES.every((s) => WORD_ART_GALLERY_STYLES.some((g) => g.id === s.id) && Boolean(wordArt.wordArtPaint(s.id))),
+  `${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'school').length} styles in the More group`
 );
 check(
   'curated gallery categories match Editorial (3), Bold (4), Playful (5), Painted (3)',
@@ -341,8 +342,8 @@ check(
     window.document.querySelectorAll('[data-wordart-panel="wordart-presets"] [role="tab"]')
   ).map((node) => node.textContent?.trim());
   check(
-    'the picker renders the All / Editorial / Bold / Playful / Painted filter pill bar',
-    filterTabs.join(',') === 'All,Editorial,Bold,Playful,Painted',
+    'the picker renders the All / Editorial / Bold / Playful / Painted / More filter pill bar',
+    filterTabs.join(',') === 'All,Editorial,Bold,Playful,Painted,More',
     filterTabs.join(', ')
   );
 

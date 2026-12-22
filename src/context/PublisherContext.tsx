@@ -54,6 +54,7 @@ import {
   PageBackgroundGradient,
   MasterPageDef,
   BrandKit,
+  SavedStyle,
   TextElement,
   ShapeElement,
   ImageElement,
@@ -92,6 +93,8 @@ import type { CompositionStyle } from '../utils/designBlueprints';
 import { DEFAULT_BRAND_KITS, mergeDefaultBrandKits, rebrandPageWithKit } from '../utils/brandRebrand';
 import { PAGE_SIZES } from '../constants/pageSizes';
 import { COLOR_SCHEMES } from '../constants/colorSchemes';
+import { applyDesignSurface, designStyleById, designStyleFont, designStylePalette } from '../constants/designStyles';
+import { savedStylePatch, savedStyleTargets, type SavedStyleScope } from '../utils/savedStyles';
 import { buildMasterPresetElements } from '../constants/masterPresets';
 import {
   DEFAULT_PRINT_SETTINGS,
@@ -312,6 +315,13 @@ export interface PublisherContextType {
     scope?: 'all' | 'page',
     options?: { stampLogo?: boolean }
   ) => void;
+  /** Stores a reusable look in the active brand kit. */
+  saveSavedStyle: (style: Omit<SavedStyle, 'id'> & { id?: string }) => void;
+  deleteSavedStyle: (styleId: string) => void;
+  /** Applies a saved look to the selection, the same role, or all pages — one commit. */
+  applySavedStyle: (styleId: string, scope: SavedStyleScope, sourceElementId?: string) => void;
+  /** Applies a palette + voice + surface design style, page or document wide — one commit. */
+  applyDesignStyle: (styleId: string, scope?: 'page' | 'all') => void;
   setRulerVisible: (visible: boolean) => void;
   setGuidesVisible: (visible: boolean) => void;
   setGridVisible: (visible: boolean) => void;
@@ -349,6 +359,10 @@ export interface PublisherContextType {
    */
   promptSeed: string;
   setPromptSeed: (value: string) => void;
+  /** A picture handed to the AI studio for "Restyle this picture". */
+  aiRestyleRequest: { src: string; prompt?: string } | null;
+  requestAIRestyle: (request: { src: string; prompt?: string }) => void;
+  clearAIRestyleRequest: () => void;
   /** The newest picture imported in an assistant tab, waiting to be inserted into the document. */
   lastImportedImage: ImportedImage | null;
   /**
@@ -1047,6 +1061,15 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isWordArtModalOpen, setIsWordArtModalOpen] = useState(false);
   const [isBuildingBlocksModalOpen, setIsBuildingBlocksModalOpen] = useState(false);
   const [isAIImageModalOpen, setIsAIImageModalOpen] = useState(false);
+  const [aiRestyleRequest, setAiRestyleRequest] = useState<{
+    src: string;
+    prompt?: string;
+  } | null>(null);
+  const requestAIRestyle = useCallback((request: { src: string; prompt?: string }) => {
+    setAiRestyleRequest(request);
+    setIsAIImageModalOpen(true);
+  }, []);
+  const clearAIRestyleRequest = useCallback(() => setAiRestyleRequest(null), []);
   const [isBackdropStudioOpen, setIsBackdropStudioOpen] = useState(false);
   /**
    * The backdrop being tried, not chosen. Outside `project` on purpose — see `LiveBackdropPreview` for the three
@@ -2067,10 +2090,10 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
    *
    * One commit either way, so a scheme switch is one Undo step.
    */
-  const setColorScheme = useCallback(
-    (schemeId: string) => {
+  const colourSchemeProject = useCallback(
+    (schemeId: string): DocumentProject | null => {
       const newScheme = COLOR_SCHEMES.find((s) => s.id === schemeId);
-      if (!newScheme) return;
+      if (!newScheme) return null;
       const prevScheme =
         COLOR_SCHEMES.find((s) => s.id === project.colorScheme) || COLOR_SCHEMES[0];
 
@@ -2170,14 +2193,63 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
         : undefined;
 
-      commitProject({
+      return {
         ...project,
         colorScheme: schemeId,
         pages: updatedPages,
         masterPage: updatedMaster,
-      });
+      };
     },
-    [project, commitProject]
+    [project]
+  );
+
+  const setColorScheme = useCallback(
+    (schemeId: string) => {
+      const next = colourSchemeProject(schemeId);
+      if (next) commitProject(next);
+    },
+    [colourSchemeProject, commitProject]
+  );
+
+  /**
+   * Applies a design style — palette, typographic voice and surface treatment — in one commit.
+   * `page` touches the active page only; `all` reaches every page and the masters.
+   */
+  const applyDesignStyle = useCallback(
+    (styleId: string, scope: 'page' | 'all' = 'all') => {
+      const style = designStyleById(styleId);
+      if (!style) return;
+      const scheme = designStylePalette(style);
+      const font = designStyleFont(style);
+      const remapped = colourSchemeProject(style.schemeId) ?? project;
+      for (const family of schemeFamilies(font)) void loadGoogleFontStylesheet(family);
+      const fonted = applyFontSchemeToProject(remapped, font, {
+        scope: scope === 'page' ? 'active' : 'all',
+      });
+      const patchElements = (elements: PublisherElement[]) =>
+        elements.map((el) => applyDesignSurface(el, style.surface, scheme));
+      const next: DocumentProject = {
+        ...fonted,
+        pages: fonted.pages.map((pg, idx) =>
+          scope === 'page' && idx !== project.activePageIndex
+            ? pg
+            : { ...pg, elements: patchElements(pg.elements) }
+        ),
+        masterPage:
+          scope === 'all' && fonted.masterPage
+            ? { ...fonted.masterPage, elements: patchElements(fonted.masterPage.elements) }
+            : fonted.masterPage,
+        masterPages:
+          scope === 'all' && fonted.masterPages
+            ? fonted.masterPages.map((master) => ({
+                ...master,
+                elements: patchElements(master.elements),
+              }))
+            : fonted.masterPages,
+      };
+      commitProject(next);
+    },
+    [project, colourSchemeProject, commitProject]
   );
 
   /**
@@ -2250,6 +2322,93 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       commitProject(nextProject);
     },
     [project, commitProject]
+  );
+
+  const saveSavedStyle = useCallback(
+    (style: Omit<SavedStyle, 'id'> & { id?: string }) => {
+      setBrandKits((prev) => {
+        if (prev.length === 0) return prev;
+        const targetId =
+          project.activeBrandKitId && prev.some((k) => k.id === project.activeBrandKitId)
+            ? project.activeBrandKitId
+            : prev[0].id;
+        return prev.map((kit) => {
+          if (kit.id !== targetId) return kit;
+          const entry: SavedStyle = { ...style, id: style.id ?? `style-${Date.now()}` };
+          return {
+            ...kit,
+            styles: [...(kit.styles ?? []).filter((s) => s.id !== entry.id), entry],
+          };
+        });
+      });
+    },
+    [project.activeBrandKitId]
+  );
+
+  const deleteSavedStyle = useCallback((styleId: string) => {
+    setBrandKits((prev) =>
+      prev.map((kit) =>
+        kit.styles?.some((s) => s.id === styleId)
+          ? { ...kit, styles: kit.styles.filter((s) => s.id !== styleId) }
+          : kit
+      )
+    );
+  }, []);
+
+  const applySavedStyle = useCallback(
+    (styleId: string, scope: SavedStyleScope, sourceElementId?: string) => {
+      const kit =
+        brandKits.find((k) => k.id === project.activeBrandKitId) ?? brandKits[0];
+      const style = kit?.styles?.find((s) => s.id === styleId);
+      if (!style) return;
+      const source = sourceElementId
+        ? activePage.elements.find((el) => el.id === sourceElementId)
+        : selectedElementIds
+            .map((id) => activePage.elements.find((el) => el.id === id))
+            .find(Boolean);
+      const selection = new Set<string>(
+        selectedElementIds.length > 0
+          ? selectedElementIds
+          : sourceElementId
+            ? [sourceElementId]
+            : []
+      );
+      const applyTo = (elements: PublisherElement[]): PublisherElement[] =>
+        elements.map((el) => {
+          const inScope =
+            scope === 'selection'
+              ? selection.has(el.id)
+              : savedStyleTargets(style, el, scope, source);
+          if (!inScope) return el;
+          const patch = savedStylePatch(style, el);
+          if (!patch || Object.keys(patch).length === 0) return el;
+          return { ...el, ...patch } as PublisherElement;
+        });
+      const pages = project.pages.map((pg, idx) => {
+        if (scope !== 'all' && idx !== project.activePageIndex) return pg;
+        return { ...pg, elements: applyTo(pg.elements) };
+      });
+      const masterPage =
+        scope === 'all' && project.masterPage
+          ? { ...project.masterPage, elements: applyTo(project.masterPage.elements) }
+          : project.masterPage;
+      const masterPages =
+        scope === 'all' && project.masterPages
+          ? project.masterPages.map((master) => ({
+              ...master,
+              elements: applyTo(master.elements),
+            }))
+          : project.masterPages;
+      const family =
+        style.kind === 'wordart'
+          ? style.wordArt?.fontFamily
+          : style.kind === 'text'
+            ? style.text?.fontFamily
+            : undefined;
+      if (family) void loadGoogleFontStylesheet(family);
+      commitProject({ ...project, pages, masterPage, masterPages });
+    },
+    [brandKits, project, selectedElementIds, activePage, commitProject]
   );
 
   const loadTemplate = useCallback(
@@ -4148,6 +4307,10 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         saveBrandKit,
         deleteBrandKit,
         applyBrandKit,
+        saveSavedStyle,
+        deleteSavedStyle,
+        applySavedStyle,
+        applyDesignStyle,
         setRulerVisible,
         setGuidesVisible,
         setGridVisible,
@@ -4169,6 +4332,9 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setWorkspaceTabProvider,
         promptSeed,
         setPromptSeed,
+        aiRestyleRequest,
+        requestAIRestyle,
+        clearAIRestyleRequest,
         lastImportedImage,
         setLastImportedImage,
         importImageFile,

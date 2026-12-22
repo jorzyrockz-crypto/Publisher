@@ -5,7 +5,7 @@ import type { TextElement, WordArtCustomConfig, WordArtCurveType, WordArtStyle }
  * renderer, so a style can never be offered without a class to paint it (the
  * bug that left "Emerald 3D Block" and "Deep Blue" as plain text).
  */
-export type WordArtCategory = 'editorial' | 'bold' | 'playful' | 'painted';
+export type WordArtCategory = 'editorial' | 'bold' | 'playful' | 'painted' | 'school';
 
 export type WordArtTexture = 'watercolor' | 'acrylic' | 'chalk';
 
@@ -18,8 +18,8 @@ export interface WordArtOption {
   /** Picker category pill (`editorial`, `bold`, or `playful`). */
   category?: WordArtCategory;
   /**
-   * Retained in the renderer for backward compatibility with saved documents,
-   * but hidden from the curated picker gallery to prevent bloat.
+   * Kept for saved documents that name a style no longer offered in the gallery.
+   * Every usable style is shown now; this flag is only a safety net.
    */
   deprecated?: boolean;
 }
@@ -241,14 +241,12 @@ const CURATED_GALLERY_CATEGORIES: Partial<Record<WordArtStyle, WordArtCategory>>
 
 for (const style of WORD_ART_STYLES) {
   const category = CURATED_GALLERY_CATEGORIES[style.id];
-  if (category) {
-    style.category = category;
-  } else {
-    style.deprecated = true;
-  }
+  // Every usable style is offered: the 15 curated tiles first, then the shared school and
+  // template styles under the "More WordArt styles" group — none are hidden from users.
+  style.category = category ?? 'school';
 }
 
-/** Curated presets shown to users; deprecated legacy presets remain renderable for existing documents. */
+/** Every renderable preset, curated tiles first and the shared school group after them. */
 export const WORD_ART_GALLERY_STYLES: WordArtOption[] = WORD_ART_STYLES.filter(
   (style) => !style.deprecated
 );
@@ -278,6 +276,8 @@ export interface WordArtGradient {
   /** CSS angle in degrees: 180 = top→bottom, 135 = down-right. */
   angle: number;
   stops: { offset: number; color: string }[];
+  /** Linear by default; radial centres the ramp on the glyph box. */
+  type?: 'linear' | 'radial';
 }
 
 /**
@@ -1939,6 +1939,8 @@ export interface WordArtSpec {
   /** CSS convention: 0deg points up, 180deg points down. */
   angle: number;
   stops: { offset: number; color: string }[];
+  /** Linear by default; radial centres the ramp on the box. */
+  gradientType?: 'linear' | 'radial';
   italic?: boolean;
   glints?: boolean;
   stroke?: { width: number; color: string };
@@ -1992,6 +1994,7 @@ export function wordArtSpec(
       { offset: 0, color: paint.fill ?? '#111827' },
       { offset: 1, color: paint.fill ?? '#111827' },
     ],
+    gradientType: paint.gradient?.type ?? 'linear',
     italic: paint.italic,
     glints: paint.glints,
     stroke: paint.stroke,
@@ -2587,9 +2590,13 @@ export function wordArtCss(style?: WordArtStyle, resolved?: WordArtPaint): WordA
       .sort((a, b) => a.offset - b.offset)
       .map((s) => `${s.color} ${Math.round(s.offset * 100)}%`)
       .join(', ');
+    const face =
+      paint.gradient.type === 'radial'
+        ? `radial-gradient(circle at 50% 42%, ${stops})`
+        : `linear-gradient(${paint.gradient.angle}deg, ${stops})`;
     css.backgroundImage = paint.texture
-      ? `url("${wordArtTextureDataUri(paint.texture)}"), linear-gradient(${paint.gradient.angle}deg, ${stops})`
-      : `linear-gradient(${paint.gradient.angle}deg, ${stops})`;
+      ? `url("${wordArtTextureDataUri(paint.texture)}"), ${face}`
+      : face;
     css.textFillTransparent = true;
   }
   if (paint.stroke) {
@@ -2642,6 +2649,8 @@ export const WORD_ART_CONFIG_KEYS = [
   'fillMode',
   'fillColor1',
   'fillColor2',
+  'fillColor3',
+  'fillGradientType',
   'fillAngle',
   'strokeColor',
   'strokeWidth',
@@ -2654,6 +2663,8 @@ export const WORD_ART_CONFIG_KEYS = [
   'shadowBlur',
   'shadowOffsetY',
   'shadowOffsetX',
+  'glowColor',
+  'glowBlur',
   'curveType',
   'curveAmount',
 ] as const satisfies readonly (keyof WordArtCustomConfig)[];
@@ -2719,6 +2730,7 @@ export function resolveWordArtConfig(el: TextElement): ResolvedWordArtConfig {
   const stops = gradient?.stops ?? [];
   const firstStop = stops[0]?.color ?? paint?.fill ?? FALLBACK_FILL;
   const lastStop = stops.length > 1 ? stops[stops.length - 1].color : lerpHex(firstStop, '#ffffff', 0.45);
+  const midStop = stops.length >= 3 ? stops[Math.floor(stops.length / 2)]?.color ?? firstStop : firstStop;
   const shadow = seedShadowSource(paint);
   const curve = seedCurve(paint);
   const legacyCurve = el.isWordArt && el.textCurve ? el.textCurve : 0;
@@ -2727,6 +2739,8 @@ export function resolveWordArtConfig(el: TextElement): ResolvedWordArtConfig {
     fillMode: gradient ? 'gradient' : 'solid',
     fillColor1: firstStop,
     fillColor2: lastStop,
+    fillColor3: midStop,
+    fillGradientType: gradient?.type ?? 'linear',
     fillAngle: gradient?.angle ?? 180,
     strokeColor: paint?.stroke?.color ?? '#ffffff',
     strokeWidth: paint ? wordArtRimWidth(paint) : 0,
@@ -2741,6 +2755,8 @@ export function resolveWordArtConfig(el: TextElement): ResolvedWordArtConfig {
     shadowBlur: shadow.blur,
     shadowOffsetY: shadow.dy,
     shadowOffsetX: shadow.dx,
+    glowColor: paint?.bloom?.[0]?.color ?? '#facc15',
+    glowBlur: 0,
     curveType:
       legacyCurve !== 0
         ? legacyCurve > 0
@@ -2793,14 +2809,32 @@ export function resolveWordArtPaint(el: TextElement): WordArtPaint | undefined {
     next.fill = resolved.fillColor1;
     next.gradient = undefined;
   } else if (base.gradient || cfg.fillMode === 'gradient') {
-    const stops =
+    let stops =
       base.gradient?.stops?.length
         ? recolourStops(base.gradient.stops, cfg.fillColor1, cfg.fillColor2)
         : [
             { offset: 0, color: resolved.fillColor1 },
             { offset: 1, color: resolved.fillColor2 },
           ];
-    next.gradient = { angle: cfg.fillAngle ?? base.gradient?.angle ?? 180, stops };
+    // A third colour: recolour an existing middle stop, or insert one at 50%.
+    const seededMid = resolveWordArtConfig({ ...el, wordArtConfig: undefined }).fillColor3;
+    if (cfg.fillColor3 && cfg.fillColor3 !== seededMid) {
+      const mid = Math.floor(stops.length / 2);
+      if (stops.length >= 3) {
+        stops = stops.map((stop, index) => (index === mid ? { ...stop, color: cfg.fillColor3 as string } : stop));
+      } else {
+        stops = [
+          { offset: 0, color: resolved.fillColor1 },
+          { offset: 0.5, color: cfg.fillColor3 },
+          { offset: 1, color: resolved.fillColor2 },
+        ];
+      }
+    }
+    next.gradient = {
+      angle: cfg.fillAngle ?? base.gradient?.angle ?? 180,
+      stops,
+      type: cfg.fillGradientType ?? base.gradient?.type ?? 'linear',
+    };
     next.fill = undefined;
   } else if (cfg.fillColor1) {
     next.fill = cfg.fillColor1;
@@ -2881,6 +2915,14 @@ export function resolveWordArtPaint(el: TextElement): WordArtPaint | undefined {
     }
   }
 
+  // A second glow layer, added on top of the preset's own light.
+  if (cfg.glowBlur !== undefined && cfg.glowBlur > 0) {
+    next.bloom = [
+      ...(base.bloom ?? []),
+      { blur: Math.max(0, Math.min(40, cfg.glowBlur)), color: cfg.glowColor ?? resolved.glowColor },
+    ];
+  }
+
   return next;
 }
 
@@ -2898,12 +2940,20 @@ export function resolveWordArtCurve(el: TextElement): {
   amount: number;
   bend: number;
   wave: boolean;
+  rise?: boolean;
+  cycles?: number;
 } | null {
   const cfg = el.isWordArt ? el.wordArtConfig : undefined;
   if (!cfg || cfg.curveType === undefined) return null;
   const amount = Math.max(0, Math.min(100, cfg.curveAmount ?? resolveWordArtConfig(el).curveAmount));
   if (cfg.curveType === 'none') return { type: 'none', amount: 0, bend: 0, wave: false };
   if (cfg.curveType === 'wave') return { type: 'wave', amount, bend: 0, wave: true };
+  if (cfg.curveType === 'flag') return { type: 'flag', amount, bend: 0, wave: true, cycles: 2 };
+  if (cfg.curveType === 'rise') return { type: 'rise', amount, bend: 0, wave: false, rise: true };
+  if (cfg.curveType === 'circle') return { type: 'circle', amount, bend: amount, wave: false };
+  if (cfg.curveType === 'angle') {
+    return { type: 'angle', amount, bend: Math.min(100, amount * 1.8), wave: false };
+  }
   return {
     type: cfg.curveType,
     amount,

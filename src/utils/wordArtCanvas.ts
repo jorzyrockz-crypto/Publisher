@@ -34,6 +34,7 @@ export interface WordArtPass {
     angle: number;
     stops: { offset: number; color: string }[];
     box: { x: number; y: number; width: number; height: number };
+    type?: 'linear' | 'radial';
   };
 }
 
@@ -197,16 +198,21 @@ function drawSparkleGlint(
  */
 export function createAngledGradient(
   ctx: CanvasRenderingContext2D,
-  spec: Pick<WordArtSpec, 'angle' | 'stops'>,
+  spec: Pick<WordArtSpec, 'angle' | 'stops' | 'gradientType'>,
   box: { x: number; y: number; width: number; height: number }
 ): CanvasGradient {
-  const rad = ((spec.angle - 90) * Math.PI) / 180;
-  const dx = Math.cos(rad);
-  const dy = Math.sin(rad);
-  const half = (Math.abs(box.width * dx) + Math.abs(box.height * dy)) / 2;
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
-  const gradient = ctx.createLinearGradient(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half);
+  let gradient: CanvasGradient;
+  if (spec.gradientType === 'radial') {
+    gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(box.width, box.height) / 2);
+  } else {
+    const rad = ((spec.angle - 90) * Math.PI) / 180;
+    const dx = Math.cos(rad);
+    const dy = Math.sin(rad);
+    const half = (Math.abs(box.width * dx) + Math.abs(box.height * dy)) / 2;
+    gradient = ctx.createLinearGradient(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half);
+  }
   for (const stop of [...spec.stops].sort((a, b) => a.offset - b.offset)) {
     gradient.addColorStop(Math.max(0, Math.min(1, stop.offset)), stop.color);
   }
@@ -425,7 +431,7 @@ export function renderWordArtCanvas(
     offsetX: 0,
     offsetY: 0,
     blur: 0,
-    gradient: { angle: spec.angle, stops: spec.stops, box: line.box },
+    gradient: { angle: spec.angle, stops: spec.stops, box: line.box, type: spec.gradientType },
   });
 
   // 5.5 Procedural painted texture overlay (watercolor blooms, acrylic streaks, or chalk tooth)

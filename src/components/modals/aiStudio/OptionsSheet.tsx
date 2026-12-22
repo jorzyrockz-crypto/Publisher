@@ -18,6 +18,7 @@ import React from 'react';
 import { X, RotateCw } from 'lucide-react';
 import { Sparkles } from 'lucide-react';
 import { AI_CLOUD_MODELS, type AICloudModel, type AIEngineMode } from '../../../utils/aiImageGenerator';
+import type { AIStrength } from '../../../utils/aiPromptBuilder';
 import { ENGINE_DESCRIPTIONS, ENGINE_LABELS } from '../../../constants/studioBarOptions';
 
 export interface OptionsSheetProps {
@@ -44,6 +45,16 @@ export interface OptionsSheetProps {
   /** Opens Backdrop Studio — the local renderer's own tool, and the only offline path left. */
   onOpenBackdropStudio: () => void;
 
+  /** Style strength: how hard the chosen look pushes. */
+  styleStrength: AIStrength;
+  onStyleStrengthChange: (value: AIStrength) => void;
+  /** Keep the picture inside the document's palette. */
+  useDocumentColours: boolean;
+  onUseDocumentColoursChange: (value: boolean) => void;
+  /** Optional style reference picture. */
+  referenceSrc: string | null;
+  onReferenceFile: (file: File | null) => void;
+  onClearReference: () => void;
   /** The exact string the selected engine will receive. Read-only, selectable, no copy button unless asked for. */
   composedPrompt: string;
 }
@@ -63,6 +74,13 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
   onSeedChange,
   onReroll,
   onOpenBackdropStudio,
+  styleStrength,
+  onStyleStrengthChange,
+  useDocumentColours,
+  onUseDocumentColoursChange,
+  referenceSrc,
+  onReferenceFile,
+  onClearReference,
   composedPrompt,
 }) => {
   if (!open) return null;
@@ -138,6 +156,74 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
               />
             </label>
           )}
+        </Section>
+
+        {/* Style controls */}
+        <Section title="Style controls">
+          <div className="space-y-1">
+            <span className="text-meta text-ink-body">Style strength</span>
+            <div className="grid grid-cols-3 gap-1 rounded-[10px] bg-line-soft p-1">
+              {(['low', 'medium', 'high'] as const).map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  onClick={() => onStyleStrengthChange(level)}
+                  aria-pressed={styleStrength === level}
+                  className={`rounded-[7px] py-1 text-2xs font-bold capitalize transition-colors cursor-pointer ${
+                    styleStrength === level
+                      ? 'bg-surface text-accent-ink shadow-xs'
+                      : 'text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {level}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="flex items-center justify-between gap-2 text-meta text-ink-body cursor-pointer">
+            <span>Use document colours</span>
+            <input
+              type="checkbox"
+              checked={useDocumentColours}
+              onChange={(e) => onUseDocumentColoursChange(e.target.checked)}
+              className="h-3.5 w-3.5 accent-accent cursor-pointer"
+            />
+          </label>
+
+          <div className="space-y-1">
+            <span className="text-meta text-ink-body">Style reference picture</span>
+            <div className="flex items-center gap-1.5">
+              {referenceSrc && (
+                <img
+                  src={referenceSrc}
+                  alt="Style reference"
+                  className="h-10 w-10 rounded-[7px] border border-line object-cover"
+                />
+              )}
+              <label className="flex cursor-pointer items-center rounded-[8px] border border-line bg-surface px-2 py-1.5 text-2xs font-bold text-accent-ink hover:bg-accent-soft">
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    onReferenceFile(e.target.files?.[0] ?? null);
+                    e.target.value = '';
+                  }}
+                />
+                {referenceSrc ? 'Replace reference' : 'Add reference image'}
+              </label>
+              {referenceSrc && (
+                <button
+                  type="button"
+                  onClick={onClearReference}
+                  className="rounded-[8px] border border-line bg-surface px-2 py-1.5 text-2xs font-bold text-ink-muted hover:bg-surface-sunken cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
         </Section>
 
         {/* Craft */}

@@ -41,7 +41,8 @@ import {
   normaliseCloudModel,
   prepareImageForInsert,
 } from '../../utils/aiImageGenerator';
-import { composePrompt } from '../../utils/aiPromptBuilder';
+import { composePrompt, type AIStrength } from '../../utils/aiPromptBuilder';
+import { COLOR_SCHEMES } from '../../constants/colorSchemes';
 import { PROMPT_LIBRARY, type PromptLibraryEntry } from '../../constants/promptLibrary';
 import {
   LOOK_IMPLIES_KIND,
@@ -70,6 +71,9 @@ export const AIImageModal: React.FC = () => {
     addImage,
     activePage,
     applyImageBackdrop,
+    project,
+    aiRestyleRequest,
+    clearAIRestyleRequest,
   } = usePublisher();
 
   /**
@@ -112,6 +116,30 @@ export const AIImageModal: React.FC = () => {
   /* ── how one take differs from the next ───────────────────────────────────────────────── */
   const [seed, setSeed] = useState<number>(() => Math.floor(Math.random() * 999999));
   const [negativePrompt, setNegativePrompt] = useState('blurry, watermark, distorted text, cropped');
+  const [styleStrength, setStyleStrength] = useState<AIStrength>('medium');
+  const [useDocumentColours, setUseDocumentColours] = useState(false);
+  const [referenceSrc, setReferenceSrc] = useState<string | null>(null);
+
+  // "Restyle this picture" hands a picture here from its panel. It becomes the style reference
+  // and seeds the prompt, then the request is cleared so closing and reopening starts fresh.
+  useEffect(() => {
+    if (!isAIImageModalOpen || !aiRestyleRequest) return;
+    setReferenceSrc(aiRestyleRequest.src);
+    setPrompt(
+      `Restyle this picture: ${aiRestyleRequest.prompt?.trim() || 'same subject, fresh style'}`
+    );
+    clearAIRestyleRequest();
+  }, [isAIImageModalOpen, aiRestyleRequest, clearAIRestyleRequest]);
+
+  const docScheme = COLOR_SCHEMES.find((s) => s.id === project.colorScheme) ?? COLOR_SCHEMES[0];
+  const colourHints = [docScheme.primary, docScheme.secondary, docScheme.accent];
+
+  const handleReferenceFile = (file: File | null) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setReferenceSrc(String(reader.result || ''));
+    reader.readAsDataURL(file);
+  };
 
   /* ── the surface ──────────────────────────────────────────────────────────────────────── */
   const [activeTab, setActiveTab] = useState<'explore' | 'mine'>('explore');
@@ -189,6 +217,10 @@ export const AIImageModal: React.FC = () => {
     style: artStyle,
     ratio: selectedRatio,
     negativePrompt,
+    styleStrength,
+    useDocumentColours,
+    colourHints,
+    referenceStyle: Boolean(referenceSrc),
   });
 
   /* ── engine, look and variation handlers (the clamps live here, not in effects) ───────── */
@@ -329,8 +361,8 @@ export const AIImageModal: React.FC = () => {
     setIsGenerating(false);
   };
 
-  const handleGenerate = async () => {
-    const cleanPrompt = prompt.trim();
+  const handleGenerate = async (override?: { prompt?: string; seed?: number }) => {
+    const cleanPrompt = (override?.prompt ?? prompt).trim();
     if (!cleanPrompt || isGenerating) return;
 
     abortControllerRef.current?.abort();
@@ -347,7 +379,8 @@ export const AIImageModal: React.FC = () => {
         await ensurePuterReady();
       }
 
-      const seeds = variationSeedOffsets(variation).map((offset) => seed + offset);
+      const baseSeed = override?.seed ?? seed;
+      const seeds = variationSeedOffsets(variation).map((offset) => baseSeed + offset);
       const settled = await Promise.allSettled(
         seeds.map((s) =>
           generateHybridAIImage(cleanPrompt, {
@@ -360,6 +393,10 @@ export const AIImageModal: React.FC = () => {
             seed: s,
             geminiApiKey,
             signal: controller.signal,
+            styleStrength,
+            useDocumentColours,
+            colourHints,
+            referenceStyle: Boolean(referenceSrc),
           })
         )
       );
@@ -820,6 +857,18 @@ export const AIImageModal: React.FC = () => {
                 onInsertSticker={() => void handleInsert(true)}
                 onInsert={() => void handleInsert(false)}
                 onInsertAll={() => void handleInsertAll()}
+                onMoreLikeThis={() => {
+                  if (!currentResult) return;
+                  const base = (prompt.trim() || currentResult.prompt).replace(
+                    /, a new take with the same subject and mood$/,
+                    ''
+                  );
+                  const nextPrompt = `${base}, a new take with the same subject and mood`;
+                  const nextSeed = Math.floor(Math.random() * 999999);
+                  setPrompt(nextPrompt);
+                  setSeed(nextSeed);
+                  void handleGenerate({ prompt: nextPrompt, seed: nextSeed });
+                }}
                 insertAllBusy={insertAllBusy}
                 insertAllFits={layout.fits}
                 shortfall={batchShortfall}
@@ -842,6 +891,13 @@ export const AIImageModal: React.FC = () => {
             onSeedChange={setSeed}
             onReroll={() => setSeed(Math.floor(Math.random() * 999999))}
             onOpenBackdropStudio={openBackdropStudio}
+            styleStrength={styleStrength}
+            onStyleStrengthChange={setStyleStrength}
+            useDocumentColours={useDocumentColours}
+            onUseDocumentColoursChange={setUseDocumentColours}
+            referenceSrc={referenceSrc}
+            onReferenceFile={handleReferenceFile}
+            onClearReference={() => setReferenceSrc(null)}
             composedPrompt={composed.full}
           />
         </div>

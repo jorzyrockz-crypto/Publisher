@@ -4,18 +4,22 @@ import type { WordArtCustomConfig } from './publisher';
 export type WordArtColourKey =
   | 'fillColor1'
   | 'fillColor2'
+  | 'fillColor3'
   | 'strokeColor'
   | 'outerStrokeColor'
   | 'extrusionColor'
-  | 'shadowColor';
+  | 'shadowColor'
+  | 'glowColor';
 
 export const WORDART_COLOUR_KEYS: WordArtColourKey[] = [
   'fillColor1',
   'fillColor2',
+  'fillColor3',
   'strokeColor',
   'outerStrokeColor',
   'extrusionColor',
   'shadowColor',
+  'glowColor',
 ];
 
 /**

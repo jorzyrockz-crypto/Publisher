@@ -67,6 +67,7 @@ import { elementClipPath } from '../../utils/shapeClip';
 import { assetFor, type AssetVariant } from '../../utils/assetThumb';
 import {
   buildImageCssFilter,
+  hasPixelPass,
   isPixelEffectPreset,
   LINE_DETAIL_DEFAULT,
   LINE_STRENGTH_DEFAULT,
@@ -604,13 +605,13 @@ const TextRenderer: React.FC<{
   // `padX` is the horizontal padding a WordArt run carries so a swash can paint inside its own
   // background box (see `runPad` below): `background-origin` is the *padding* box, so the image
   // origin moves left with the box and the position has to move back by the same amount.
-  const gradientStyle = (_x: number, _y: number, _box: GlyphBox, _padX = 0): React.CSSProperties =>
+  const gradientStyle = (x: number, y: number, box: GlyphBox, padX = 0): React.CSSProperties =>
     gradientCss
       ? {
           backgroundImage: gradientCss,
           backgroundRepeat: 'no-repeat',
           backgroundSize: '100% 100%',
-          backgroundPosition: '0 0',
+          backgroundPosition: `${-(box.x - x + padX)}px ${-(box.y - y)}px`,
           WebkitBackgroundClip: 'text',
           backgroundClip: 'text',
           color: 'transparent',
@@ -1625,8 +1626,9 @@ const ImageRenderer: React.FC<{
    * `el.src` is never rewritten; the effect is re-derived when the picture or its parameters change,
    * exactly like a tone slider re-applies.
    */
-  const pixelPreset = isPixelEffectPreset(element.effectPreset) ? element.effectPreset : null;
-  const effectSource = pixelPreset ? fallbackSrc : null;
+  const pixelPass = hasPixelPass(element);
+  const pixelPreset = isPixelEffectPreset(element.effectPreset) ? element.effectPreset : 'none';
+  const effectSource = pixelPass ? fallbackSrc : null;
   /*
    * What has been derived, and for which picture. Keyed by source rather than by parameters on
    * purpose: while a slider is being dragged the *previous* drawing stays on screen until the new
@@ -1638,13 +1640,18 @@ const ImageRenderer: React.FC<{
    */
   const [derived, setDerived] = useState<{ source: string; url: string } | null>(null);
   useEffect(() => {
-    if (!pixelPreset || !effectSource) return;
+    if (!pixelPass || !effectSource) return;
     let cancelled = false;
     void getStylizedDataUrl(effectSource, {
       preset: pixelPreset,
       lineDetail: element.lineDetail ?? LINE_DETAIL_DEFAULT,
       lineStrength: element.lineStrength ?? LINE_STRENGTH_DEFAULT,
       knockoutWhite: element.knockoutWhite ?? false,
+      posterize: element.posterize,
+      halftone: element.halftone,
+      duotone: element.duotoneOn
+        ? { dark: element.duotoneDark || '#1e1b4b', light: element.duotoneLight || '#fde68a' }
+        : undefined,
       maxSide: PREVIEW_MAX_SIDE,
     })
       .then((url) => {
@@ -1656,8 +1663,20 @@ const ImageRenderer: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [pixelPreset, effectSource, element.lineDetail, element.lineStrength, element.knockoutWhite]);
-  const stylizedSrc = pixelPreset && derived && derived.source === effectSource ? derived.url : null;
+  }, [
+    pixelPass,
+    pixelPreset,
+    effectSource,
+    element.lineDetail,
+    element.lineStrength,
+    element.knockoutWhite,
+    element.posterize,
+    element.halftone,
+    element.duotoneOn,
+    element.duotoneDark,
+    element.duotoneLight,
+  ]);
+  const stylizedSrc = pixelPass && derived && derived.source === effectSource ? derived.url : null;
   const imageSrc = stylizedSrc ?? fallbackSrc;
   const placeholderInputRef = useRef<HTMLInputElement>(null);
   // Compact certificate logo slots need a smaller icon and single-line label.
@@ -1849,7 +1868,11 @@ const ImageRenderer: React.FC<{
 
     const shadows: string[] = [];
     if (element.shadow) {
-      shadows.push(`0 8px ${element.shadowBlur || 14}px rgba(0,0,0,0.28)`);
+      shadows.push(
+        `${element.shadowOffsetX ?? 0}px ${element.shadowOffsetY ?? 8}px ${element.shadowBlur || 14}px ${
+          element.shadowColor || 'rgba(0,0,0,0.28)'
+        }`
+      );
     }
     if (effect === 'clay') {
       shadows.push(
@@ -2108,6 +2131,17 @@ const ImageRenderer: React.FC<{
                 pointerEvents: 'none',
               }}
             />
+            {(element.vignette ?? 0) > 0 && !isStickerMode && (
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background: `radial-gradient(ellipse at center, rgba(0,0,0,0) 42%, rgba(0,0,0,${
+                    0.7 * Math.min(1, Math.max(0, (element.vignette ?? 0) / 100))
+                  }) 100%)`,
+                  borderRadius: art === 'polaroid' ? '2px' : effect === 'clay' ? '18px' : undefined,
+                }}
+              />
+            )}
             {isStickerMode && element.stickerFinish === 'glossy' && (
               <div
                 className="absolute inset-0 pointer-events-none"

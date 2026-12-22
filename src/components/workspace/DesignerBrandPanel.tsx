@@ -9,6 +9,12 @@ import { COLOR_SCHEMES } from '../../constants/colorSchemes';
 import { FONT_SCHEMES, CUSTOM_FONT_SCHEME_ID } from '../../constants/fontSchemes';
 import { PAGE_SIZES } from '../../constants/pageSizes';
 import { CompositionStyle } from '../../utils/designBlueprints';
+import {
+  DESIGN_STYLES,
+  DESIGN_SURFACE_LABELS,
+  designStyleFont,
+  designStylePalette,
+} from '../../constants/designStyles';
 import type { FontScheme } from '../../types/publisher';
 import {
   Plus,
@@ -20,6 +26,8 @@ import {
   Check,
   Pencil,
   ChevronUp,
+  Shuffle,
+  Bookmark,
 } from 'lucide-react';
 
 export const DesignerBrandPanel: React.FC = () => {
@@ -34,6 +42,10 @@ export const DesignerBrandPanel: React.FC = () => {
     project,
     setColorScheme,
     setFontScheme,
+    applyDesignStyle,
+    applySavedStyle,
+    deleteSavedStyle,
+    selectedElementIds,
     generateBrandBoardSizes,
     setViewMode,
     setZoom,
@@ -86,6 +98,7 @@ export const DesignerBrandPanel: React.FC = () => {
     };
   });
   const [fontScope, setFontScope] = useState<'page' | 'all'>('all');
+  const [styleScope, setStyleScope] = useState<'page' | 'all'>('all');
   const [includeFixedFonts, setIncludeFixedFonts] = useState(false);
 
   const [layoutStyle, setLayoutStyle] = useState<CompositionStyle>('auto');
@@ -597,7 +610,147 @@ export const DesignerBrandPanel: React.FC = () => {
 
         {subTab === 'schemes' && (
           <div className="space-y-3">
+            {/* ── Design Styles: palette + voice + surface in one tap ───────────────────── */}
             <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-[#4a5661]">Design Styles</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const others = DESIGN_STYLES.filter(
+                      (s) => !(project.colorScheme === s.schemeId && project.fontScheme === s.fontId)
+                    );
+                    const pick = others[Math.floor(Math.random() * Math.max(1, others.length))];
+                    if (pick) applyDesignStyle(pick.id, styleScope);
+                  }}
+                  className="flex items-center gap-1 px-2 py-1 rounded-[7px] bg-[#efeafd] hover:bg-[#e4dbfc] text-[#5c4bb8] text-[10px] font-semibold cursor-pointer"
+                  title="Shuffle to another design style"
+                >
+                  <Shuffle size={11} /> Shuffle
+                </button>
+              </div>
+              <div className="flex items-center bg-[#f3f5f7] p-0.5 rounded-[7px] border border-[#e5e9ee] text-[10.5px] w-fit">
+                <button
+                  type="button"
+                  onClick={() => setStyleScope('page')}
+                  className={`px-2 py-0.5 rounded-[5px] font-semibold transition cursor-pointer ${
+                    styleScope === 'page' ? 'bg-white text-[#5c4bb8] shadow-2xs' : 'text-[#4a5661]'
+                  }`}
+                >
+                  This Page
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStyleScope('all')}
+                  className={`px-2 py-0.5 rounded-[5px] font-semibold transition cursor-pointer ${
+                    styleScope === 'all' ? 'bg-white text-[#5c4bb8] shadow-2xs' : 'text-[#4a5661]'
+                  }`}
+                >
+                  All Pages ({project.pages.length})
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {DESIGN_STYLES.map((style) => {
+                  const palette = designStylePalette(style);
+                  const font = designStyleFont(style);
+                  const active =
+                    project.colorScheme === style.schemeId && project.fontScheme === style.fontId;
+                  return (
+                    <button
+                      key={style.id}
+                      type="button"
+                      aria-pressed={active}
+                      title={`${style.name} — ${style.description}`}
+                      onClick={() => applyDesignStyle(style.id, styleScope)}
+                      className={`p-2 rounded-[9px] border text-left transition cursor-pointer ${
+                        active
+                          ? 'border-[#6e56cf] bg-[#f4f2ff] ring-1 ring-[#d3c9f9]'
+                          : 'border-[#e5e9ee] bg-white hover:border-[#6e56cf] hover:bg-[#f8f7ff]'
+                      }`}
+                    >
+                      <span
+                        className="block text-[18px] leading-none text-[#161a22] truncate"
+                        style={{ fontFamily: `'${font.display}', sans-serif` }}
+                      >
+                        Aa
+                      </span>
+                      <span className="mt-1 block text-[10px] font-semibold text-[#4a5661] truncate">
+                        {style.name}
+                      </span>
+                      <span className="mt-1 flex items-center gap-0.5">
+                        {[palette.primary, palette.secondary, palette.accent].map((c, i) => (
+                          <span
+                            key={i}
+                            className="w-3 h-3 rounded-full border border-black/10"
+                            style={{ backgroundColor: c }}
+                          />
+                        ))}
+                      </span>
+                      <span className="mt-0.5 block text-[8.5px] text-[#8a95a1] truncate">
+                        {DESIGN_SURFACE_LABELS[style.surface]}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ── Saved Styles ─────────────────────────────────────────────────────────────── */}
+            <div className="space-y-1.5 pt-2.5 border-t border-[#eef1f5]">
+              <span className="flex items-center gap-1 text-[11px] font-semibold text-[#4a5661]">
+                <Bookmark size={11} /> Saved Styles
+              </span>
+              {(activeBrandKit.styles ?? []).length === 0 ? (
+                <p className="text-[10px] text-[#8a95a1]">
+                  Save a picture, WordArt or text look from its panel to reuse it here.
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {(activeBrandKit.styles ?? []).map((saved) => (
+                    <div
+                      key={saved.id}
+                      className="rounded-[9px] border border-[#e5e9ee] bg-white p-2 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate text-[10.5px] font-semibold text-[#161a22]">
+                          {saved.name}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => deleteSavedStyle(saved.id)}
+                          className="text-[#b42318] hover:bg-[#ffe4e7] rounded p-0.5 cursor-pointer"
+                          title="Delete saved style"
+                          aria-label={`Delete ${saved.name}`}
+                        >
+                          <Trash2 size={11} />
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {(
+                          [
+                            ['selection', 'Selection'],
+                            ['role', 'Role'],
+                            ['all', 'All pages'],
+                          ] as const
+                        ).map(([scope, label]) => (
+                          <button
+                            key={scope}
+                            type="button"
+                            disabled={scope === 'selection' && selectedElementIds.length === 0}
+                            onClick={() => applySavedStyle(saved.id, scope)}
+                            className="flex-1 px-1.5 py-1 rounded-[6px] bg-[#f4f2ff] hover:bg-[#e4dbfc] disabled:opacity-40 text-[9.5px] font-semibold text-[#5c4bb8] cursor-pointer"
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-1.5 pt-2.5 border-t border-[#eef1f5]">
               <span className="text-[11px] font-semibold text-[#4a5661]">Tap a Scheme to Apply</span>
               {COLOR_SCHEMES.map((scheme) => {
                 const active = project.colorScheme === scheme.id;

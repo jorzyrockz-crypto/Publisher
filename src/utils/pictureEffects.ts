@@ -48,10 +48,39 @@ export function computeAspectCropUpdates(
   };
 }
 
+export type FilterPresetId =
+  | 'original'
+  | 'sticker'
+  | 'clay'
+  | 'cartoon'
+  | 'animation'
+  | 'retro-film'
+  | 'duotone-pop'
+  | 'bw'
+  | 'vintage'
+  | 'vivid'
+  | 'cool'
+  | 'soft-blur'
+  | 'line-art'
+  | 'doodle';
+
 export interface FilterEffectDefinition {
+  id: FilterPresetId;
   name: string;
   vals: Partial<ImageElement>;
+  /** Short line shown under the chip in the Style card. */
+  hint?: string;
 }
+
+/** Default preset intensity, in percent. */
+export const EFFECT_STRENGTH_DEFAULT = 100;
+
+/** Stored intensity of the picture's current preset, or 100 for a legacy document. */
+export function effectStrengthOf(image: Partial<ImageElement>): number {
+  return typeof image.effectStrength === 'number' ? image.effectStrength : EFFECT_STRENGTH_DEFAULT;
+}
+
+const TONE_KEYS = ['brightness', 'contrast', 'saturate', 'grayscale', 'sepia', 'blur', 'hueRotate'] as const;
 
 const BASE_TONES: Pick<
   ImageElement,
@@ -76,36 +105,42 @@ export const LINE_DETAIL_DEFAULT = 50;
 export const LINE_STRENGTH_DEFAULT = 50;
 
 export const FILTER_EFFECT_PRESETS: FilterEffectDefinition[] = [
-  { name: 'Original', vals: { ...BASE_TONES, effectPreset: 'none' } },
+  { id: 'original', name: 'Original', vals: { ...BASE_TONES, effectPreset: 'none' } },
   {
+    id: 'sticker',
     name: 'Sticker',
     vals: { ...BASE_TONES, brightness: 106, contrast: 112, saturate: 125, effectPreset: 'sticker' },
   },
   {
+    id: 'clay',
     name: 'Clay-Style',
     vals: { ...BASE_TONES, brightness: 108, contrast: 104, saturate: 118, effectPreset: 'clay' },
   },
   {
+    id: 'cartoon',
     name: 'Cartoon',
     vals: { ...BASE_TONES, brightness: 105, contrast: 145, saturate: 165, effectPreset: 'cartoon' },
   },
   {
+    id: 'animation',
     name: 'Animation',
     vals: { ...BASE_TONES, brightness: 114, contrast: 115, saturate: 155, effectPreset: 'animation' },
   },
   {
+    id: 'retro-film',
     name: 'Retro Film',
     vals: { ...BASE_TONES, brightness: 106, contrast: 96, sepia: 32, saturate: 90, effectPreset: 'retro-film' },
   },
   {
+    id: 'duotone-pop',
     name: 'Duotone Pop',
     vals: { ...BASE_TONES, contrast: 125, saturate: 150, hueRotate: 320, effectPreset: 'duotone-pop' },
   },
-  { name: 'B&W', vals: { ...BASE_TONES, brightness: 105, contrast: 120, grayscale: 100, effectPreset: 'none' } },
-  { name: 'Vintage', vals: { ...BASE_TONES, brightness: 105, contrast: 95, saturate: 85, sepia: 65, effectPreset: 'none' } },
-  { name: 'Vivid', vals: { ...BASE_TONES, brightness: 108, contrast: 118, saturate: 155, effectPreset: 'none' } },
-  { name: 'Cool', vals: { ...BASE_TONES, brightness: 102, contrast: 110, saturate: 110, hueRotate: 195, effectPreset: 'none' } },
-  { name: 'Soft Blur', vals: { ...BASE_TONES, brightness: 108, contrast: 95, saturate: 95, blur: 3, effectPreset: 'none' } },
+  { id: 'bw', name: 'B&W', vals: { ...BASE_TONES, brightness: 105, contrast: 120, grayscale: 100, effectPreset: 'none' } },
+  { id: 'vintage', name: 'Vintage', vals: { ...BASE_TONES, brightness: 105, contrast: 95, saturate: 85, sepia: 65, effectPreset: 'none' } },
+  { id: 'vivid', name: 'Vivid', vals: { ...BASE_TONES, brightness: 108, contrast: 118, saturate: 155, effectPreset: 'none' } },
+  { id: 'cool', name: 'Cool', vals: { ...BASE_TONES, brightness: 102, contrast: 110, saturate: 110, hueRotate: 195, effectPreset: 'none' } },
+  { id: 'soft-blur', name: 'Soft Blur', vals: { ...BASE_TONES, brightness: 108, contrast: 95, saturate: 95, blur: 3, effectPreset: 'none' } },
   /*
    * The two that are *not* a CSS chain. Their look is a derived bitmap (`utils/lineArtFilter.ts`)
    * painted from `src` on every render, so these numbers are parameters of that pass rather than
@@ -113,6 +148,7 @@ export const FILTER_EFFECT_PRESETS: FilterEffectDefinition[] = [
    * them still apply as CSS, over the drawing.
    */
   {
+    id: 'line-art',
     name: 'Line Art',
     vals: {
       ...BASE_TONES,
@@ -123,6 +159,7 @@ export const FILTER_EFFECT_PRESETS: FilterEffectDefinition[] = [
     },
   },
   {
+    id: 'doodle',
     name: 'Doodle',
     vals: {
       ...BASE_TONES,
@@ -133,6 +170,81 @@ export const FILTER_EFFECT_PRESETS: FilterEffectDefinition[] = [
     },
   },
 ];
+
+/** Scale a preset's stored tone values by strength (0–100), relative to neutral. */
+export function scalePresetTones(vals: Partial<ImageElement>, strength: number): Partial<ImageElement> {
+  const t = Math.max(0, Math.min(100, strength)) / 100;
+  const out: Partial<ImageElement> = {};
+  for (const key of TONE_KEYS) {
+    const value = vals[key];
+    if (value === undefined) continue;
+    if (key === 'brightness' || key === 'contrast' || key === 'saturate') {
+      out[key] = Math.round(100 + (value - 100) * t);
+    } else {
+      out[key] = Math.round(value * t * 10) / 10;
+    }
+  }
+  return out;
+}
+
+/** The full write for picking a Style preset at a given intensity. */
+export function filterPresetPatch(presetId: FilterPresetId, strength = EFFECT_STRENGTH_DEFAULT): Partial<ImageElement> {
+  const preset = FILTER_EFFECT_PRESETS.find((p) => p.id === presetId);
+  if (!preset) return {};
+  const s = Math.max(0, Math.min(100, strength));
+  const patch: Partial<ImageElement> = {
+    ...scalePresetTones(preset.vals, s),
+    effectPreset: (preset.vals.effectPreset ?? 'none') as ImageEffectPreset,
+    filterPresetId: preset.id,
+    effectStrength: s,
+  };
+  if (preset.vals.lineDetail !== undefined) patch.lineDetail = preset.vals.lineDetail;
+  if (preset.vals.lineStrength !== undefined) {
+    patch.lineStrength = Math.round((preset.vals.lineStrength ?? 50) * (0.35 + 0.65 * (s / 100)));
+  }
+  if (preset.vals.knockoutWhite !== undefined) patch.knockoutWhite = preset.vals.knockoutWhite;
+  return patch;
+}
+
+/** True when the picture's current style matches this preset (id first, then stored values). */
+export function matchesFilterPreset(image: Partial<ImageElement>, preset: FilterEffectDefinition): boolean {
+  if (image.filterPresetId) return image.filterPresetId === preset.id;
+  const effect = image.effectPreset ?? 'none';
+  const presetEffect = preset.vals.effectPreset ?? 'none';
+  if (effect !== presetEffect) return false;
+  return TONE_KEYS.every((key) => {
+    const wanted = preset.vals[key];
+    if (wanted === undefined) return true;
+    const current = image[key];
+    if (current === undefined) return wanted === BASE_TONES[key];
+    return Math.abs(current - wanted) < 1.5;
+  });
+}
+
+/** The preset currently applied, or undefined for a hand-tuned picture. */
+export function activeFilterPreset(image: Partial<ImageElement>): FilterEffectDefinition | undefined {
+  return FILTER_EFFECT_PRESETS.find((preset) => matchesFilterPreset(image, preset));
+}
+
+/** True when any pixel pass must run (line art, doodle, halftone, posterize or custom duotone). */
+export function hasPixelPass(image: Partial<ImageElement>): boolean {
+  return (
+    isPixelEffectPreset(image.effectPreset) ||
+    (image.halftone ?? 0) > 0 ||
+    (image.posterize ?? 0) >= 2 ||
+    Boolean(image.duotoneOn)
+  );
+}
+
+/** The CSS box-shadow for a picture's own shadow (DOM only; the exporter paints the same numbers). */
+export function imageShadowCss(image: Partial<ImageElement>): string | undefined {
+  if (!image.shadow) return undefined;
+  const x = image.shadowOffsetX ?? 3;
+  const y = image.shadowOffsetY ?? 4;
+  const blur = image.shadowBlur ?? 6;
+  const colour = image.shadowColor || 'rgba(0,0,0,0.3)';
+  return `${x}px ${y}px ${blur}px ${colour}`;
+}
 
 /**
  * Whether a preset is painted by the pixel engine instead of a CSS chain.

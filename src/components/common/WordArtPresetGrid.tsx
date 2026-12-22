@@ -10,6 +10,7 @@ const FILTER_TABS: { id: FilterTab; label: string }[] = [
   { id: 'bold', label: 'Bold' },
   { id: 'playful', label: 'Playful' },
   { id: 'painted', label: 'Painted' },
+  { id: 'school', label: 'More' },
 ];
 
 /**
@@ -36,6 +37,84 @@ export const WordArtPresetGrid: React.FC<{
   const showFilters = styles.some((s) => Boolean(s.category));
   const visible =
     filter === 'all' ? styles : styles.filter((style) => style.category === filter);
+  const curated = visible.filter((style) => style.category !== 'school');
+  const school = visible.filter((style) => style.category === 'school');
+
+  const renderTiles = (list: WordArtOption[]) => (
+    <div className={className}>
+      {list.map((style) => {
+        const active = style.id === activeId;
+        const paint = wordArtPaint(style.id);
+        const lockup = size === 'modal' ? paint?.lockup : undefined;
+        const tile =
+          size === 'modal'
+            ? `p-2.5 rounded-xl cursor-pointer text-center flex flex-col items-center justify-center min-h-24 transition-all hover:scale-[1.02] ${
+                style.dark ? 'bg-slate-900' : 'bg-slate-50/80 hover:bg-slate-100/80'
+              } ${
+                active
+                  ? style.dark
+                    ? 'ring-2 ring-[#8a6ff0]'
+                    : 'ring-2 ring-indigo-600'
+                  : ''
+              }`
+            : `h-[64px] px-1.5 rounded-lg flex flex-col items-center justify-center transition cursor-pointer overflow-hidden ${
+                active
+                  ? style.dark
+                    ? 'ring-2 ring-[#8a6ff0] bg-slate-900'
+                    : 'ring-2 ring-[#6e56cf] bg-[#f4f2ff]'
+                  : style.dark
+                    ? 'bg-[#111827] hover:bg-[#1e293b]'
+                    : 'bg-slate-50/90 hover:bg-[#f4f2ff]'
+              }`;
+
+        return (
+          <button
+            key={style.id}
+            type="button"
+            onClick={() => onPick(style.id)}
+            aria-pressed={active}
+            title={style.label}
+            className={tile}
+          >
+            <span
+              className={`font-extrabold leading-tight overflow-visible ${style.className} ${
+                size === 'modal'
+                  ? 'text-xl font-black max-w-full whitespace-nowrap'
+                  : 'text-[15px]'
+              }`}
+              data-text="WordArt"
+            >
+              WordArt
+            </span>
+            {lockup && (
+              <span
+                className="mt-1 text-[7.5px] leading-none truncate max-w-full px-1.5 py-0.5 rounded-full"
+                style={{
+                  fontFamily: `'${lockup.kickerFamily}', sans-serif`,
+                  fontWeight: lockup.kickerWeight,
+                  letterSpacing: `${lockup.kickerTrackingEm}em`,
+                  textTransform: lockup.kickerUppercase ? 'uppercase' : undefined,
+                  backgroundColor: lockup.kickerPillColor,
+                  color: lockup.kickerPillTextColor ?? (style.dark ? '#cbd5e1' : '#64748b'),
+                }}
+              >
+                {lockup.sampleKicker}
+              </span>
+            )}
+            <span
+              className={`truncate max-w-full ${
+                size === 'modal'
+                  ? `text-[10px] font-semibold mt-1.5 ${style.dark ? 'text-slate-300' : 'text-slate-500'}`
+                  : `text-[9px] mt-0.5 ${style.dark ? 'text-slate-300' : 'text-[#6a7682]'}`
+              }`}
+            >
+              {style.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div className="space-y-2">
@@ -66,79 +145,24 @@ export const WordArtPresetGrid: React.FC<{
           })}
         </div>
       )}
-      <div className={className}>
-        {visible.map((style) => {
-          const active = style.id === activeId;
-          const paint = wordArtPaint(style.id);
-          const lockup = size === 'modal' ? paint?.lockup : undefined;
-          const tile =
-            size === 'modal'
-              ? `p-2.5 rounded-xl cursor-pointer text-center flex flex-col items-center justify-center min-h-24 transition-all hover:scale-[1.02] ${
-                  style.dark ? 'bg-slate-900' : 'bg-slate-50/80 hover:bg-slate-100/80'
-                } ${
-                  active
-                    ? style.dark
-                      ? 'ring-2 ring-[#8a6ff0]'
-                      : 'ring-2 ring-indigo-600'
-                    : ''
-                }`
-              : `h-[64px] px-1.5 rounded-lg flex flex-col items-center justify-center transition cursor-pointer overflow-hidden ${
-                  active
-                    ? style.dark
-                      ? 'ring-2 ring-[#8a6ff0] bg-slate-900'
-                      : 'ring-2 ring-[#6e56cf] bg-[#f4f2ff]'
-                    : style.dark
-                      ? 'bg-[#111827] hover:bg-[#1e293b]'
-                      : 'bg-slate-50/90 hover:bg-[#f4f2ff]'
-                }`;
-
-          return (
-            <button
-              key={style.id}
-              type="button"
-              onClick={() => onPick(style.id)}
-              aria-pressed={active}
-              title={style.label}
-              className={tile}
-            >
-              <span
-                className={`font-extrabold leading-tight overflow-visible ${style.className} ${
-                  size === 'modal'
-                    ? 'text-xl font-black max-w-full whitespace-nowrap'
-                    : 'text-[15px]'
-                }`}
-                data-text="WordArt"
-              >
-                WordArt
-              </span>
-              {lockup && (
-                <span
-                  className="mt-1 text-[7.5px] leading-none truncate max-w-full px-1.5 py-0.5 rounded-full"
-                  style={{
-                    fontFamily: `'${lockup.kickerFamily}', sans-serif`,
-                    fontWeight: lockup.kickerWeight,
-                    letterSpacing: `${lockup.kickerTrackingEm}em`,
-                    textTransform: lockup.kickerUppercase ? 'uppercase' : undefined,
-                    backgroundColor: lockup.kickerPillColor,
-                    color: lockup.kickerPillTextColor ?? (style.dark ? '#cbd5e1' : '#64748b'),
-                  }}
-                >
-                  {lockup.sampleKicker}
+      {filter === 'all' ? (
+        <>
+          {curated.length > 0 && renderTiles(curated)}
+          {school.length > 0 && (
+            <div className="pt-1">
+              <div className="mb-1 flex items-center gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">
+                  More WordArt styles
                 </span>
-              )}
-              <span
-                className={`truncate max-w-full ${
-                  size === 'modal'
-                    ? `text-[10px] font-semibold mt-1.5 ${style.dark ? 'text-slate-300' : 'text-slate-500'}`
-                    : `text-[9px] mt-0.5 ${style.dark ? 'text-slate-300' : 'text-[#6a7682]'}`
-                }`}
-              >
-                {style.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                <span className="text-[9px] tabular-nums text-slate-400">{school.length}</span>
+              </div>
+              {renderTiles(school)}
+            </div>
+          )}
+        </>
+      ) : (
+        renderTiles(visible)
+      )}
       {visible.length === 0 && (
         <p className="py-3 text-center text-[11px] text-slate-400">No styles in this category.</p>
       )}
