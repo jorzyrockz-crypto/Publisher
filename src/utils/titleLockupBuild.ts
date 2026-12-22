@@ -527,16 +527,22 @@ export function buildTitleLockupElements(
     const picture = target.element;
     const band = target.seed.band;
     const inset = bandSeed.inset ?? 0.1;
+    // The face, then the face less its inset on all four sides — the same margin horizontally and
+    // vertically, so "centred in the belly" is centred on the belly and not on its top edge.
+    const faceW = band.w * picture.width;
+    const faceH = band.h * picture.height;
     const faceX = picture.x + band.x * picture.width;
     const faceY = picture.y + band.y * picture.height;
-    const innerW = band.w * picture.width * (1 - inset * 2);
-    const innerH = band.h * picture.height * (1 - inset * 2);
+    const innerW = faceW * (1 - inset * 2);
+    const innerH = faceH * (1 - inset * 2);
+    const innerX = faceX + (faceW - innerW) / 2;
+    const innerY = faceY + (faceH - innerH) / 2;
     const text = entry.element as TextElement;
     // One line, and no taller than the face: a caption that cannot fit the height is set smaller
     // rather than allowed to grow out of the bottom of the ribbon.
     const ceiling = (innerH * 0.94) / (text.lineHeight + 0.22);
     const retyped = fitTypeToLines(
-      { ...text, x: faceX, y: faceY, width: innerW, height: innerH },
+      { ...text, x: innerX, y: innerY, width: innerW, height: innerH },
       {
         maxWidth: innerW,
         maxLines: 1,
@@ -552,8 +558,8 @@ export function buildTitleLockupElements(
     const height = Math.min(innerH, oneLineHeight(retyped.fontSize, retyped.lineHeight));
     const placed: TextElement = {
       ...retyped,
-      x: Math.round(faceX + (band.w * picture.width - innerW) / 2),
-      y: Math.round(faceY + (innerH - height) / 2),
+      x: Math.round(innerX),
+      y: Math.round(innerY + (innerH - height) / 2),
       width: Math.round(innerW),
       height: Math.round(height),
       padding: 0,

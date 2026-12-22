@@ -318,8 +318,9 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         gapAbove: 18,
         file: 'bw-design-ribbon-blank-crimson.webp',
         natural: { width: 1200, height: 420 },
-        // The banner's flat middle, clear of both tails and of the deeper red underside.
-        band: { x: 0.14, y: 0.19, w: 0.72, h: 0.19 },
+        // The banner's dark belly: measured across the frame, the fully-covered crimson runs 0.22–0.50
+        // and the caption is centred on 0.36, not on the upper highlight it used to hug.
+        band: { x: 0.14, y: 0.265, w: 0.72, h: 0.19 },
         fallback: { shapeType: 'banner', fillColor: '#991b1b', strokeColor: '#7f1d1d', strokeWidth: 1 },
       },
       {
@@ -379,8 +380,10 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         gapAbove: 44,
         file: 'bw-ribbon-blank-royal-blue-scroll.webp',
         natural: { width: 1200, height: 420 },
-        // The blue face between the two curls — nowhere near the drawn flourish.
-        band: { x: 0.27, y: 0.3, w: 0.46, h: 0.4 },
+        // The blue face between the two curls — measured, it is fully blue from 0.21 to 0.78 with the
+        // band rows opaque throughout, so the old 0.46 width was capping the caption below its design
+        // size. This is still well inside the face, clear of both drawn flourishes.
+        band: { x: 0.25, y: 0.3, w: 0.5, h: 0.4 },
         fallback: { shapeType: 'banner', fillColor: '#1d4ed8', strokeColor: '#1e3a8a', strokeWidth: 1 },
       },
       {
@@ -389,7 +392,7 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         name: 'School & year line',
         rect: { x: 0.3, y: 0.76, w: 0.4, h: 0.06 },
         // Shortened so it stays one line inside the scroll's face at any page size.
-        onBand: { of: 'scroll', inset: 0.08 },
+        onBand: { of: 'scroll', inset: 0.05 },
         maxLines: 1,
         text: 'Pambansang Paaralan • 2026',
         fontFamily: 'DM Sans',
