@@ -427,6 +427,14 @@ check(
   'a translate(-50%) span would move by the padding'
 );
 check(
+  'curved glyph gradients retain the full curve paint box',
+  curveBranch.includes('curveGradientStyle(char, boxes[0])') &&
+    renderer.includes('backgroundSize: `${box.width}px ${box.height}px`') &&
+    renderer.includes('box.x - glyphLeft') &&
+    renderer.includes('box.y - glyphTop'),
+  'each rotated glyph needs the curve-sized gradient positioned from its own box origin'
+);
+check(
   'a space run still clips its fixed width',
   renderer.includes("overflow: isSpace ? 'hidden' : undefined"),
   'spaces keep their box; type does not get clipped at all'

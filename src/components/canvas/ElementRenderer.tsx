@@ -23,7 +23,7 @@ import {
   runBaseline,
   verticalOffset,
 } from '../../utils/textLayout';
-import type { GlyphBox } from '../../utils/textLayout';
+import type { CurveChar, GlyphBox } from '../../utils/textLayout';
 import { buildTextEffectPainter } from '../../utils/textEffects';
 import {
   flipsWholeElement,
@@ -628,6 +628,29 @@ const TextRenderer: React.FC<{
   const RUN_PAD_EM = 0.2;
 
   /**
+   * Curved text is painted as independently rotated glyph spans, so each span needs a copy of the
+   * whole curve's gradient box positioned behind that glyph. Keeping the background at 100% of the
+   * glyph while applying a word-space offset pushed the image outside the span and made the
+   * transparent fill disappear (leaving only its shadow). The full curve-sized image plus this
+   * local offset preserves a continuous gradient across the curve, including overhang padding.
+   */
+  const curveGradientStyle = (char: CurveChar, box: GlyphBox): React.CSSProperties => {
+    if (!gradientCss) return {};
+    const padX = element.isWordArt ? RUN_PAD_EM * char.fontSize : 0;
+    const glyphLeft = char.x - char.width / 2 - padX;
+    const glyphTop = offset + char.y - char.fontSize / 2;
+    return {
+      backgroundImage: gradientCss,
+      backgroundRepeat: 'no-repeat',
+      backgroundSize: `${box.width}px ${box.height}px`,
+      backgroundPosition: `${box.x - glyphLeft}px ${box.y - glyphTop}px`,
+      WebkitBackgroundClip: 'text',
+      backgroundClip: 'text',
+      color: 'transparent',
+    };
+  };
+
+  /**
    * The face — and the glitch slices, which are copies of it. The keyline and the rim are not
    * rendered here: they are SVG stroke layers (`renderStrokedLayer`), because a text stroke cannot
    * round its joins.
@@ -652,7 +675,7 @@ const TextRenderer: React.FC<{
               ...(element.isWordArt
                 ? { paddingInline: `${RUN_PAD_EM}em` }
                 : {}),
-              ...(withEffects ? gradientStyle(char.x, offset + char.y, boxes[0]) : {}),
+              ...(withEffects ? curveGradientStyle(char, boxes[0]) : {}),
               ...(withEffects ? strokeStyle : {}),
               textShadow: withEffects ? glyphShadow : undefined,
             }}
