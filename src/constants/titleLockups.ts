@@ -129,6 +129,16 @@ export interface LockupTextSeed extends LockupSeedBase {
    * out of the bottom of a ribbon when the page changes size.
    */
   onBand?: { of: string; inset?: number };
+  /**
+   * Curve strength, on the Curve control's scale (`textCurve`): positive arches up, ±100 closes the
+   * line into a ring, `undefined` leaves it flat.
+   *
+   * This is the same field the Curve slider in the Text effects panel writes, so a caption that
+   * traces its ribbon is a normal editable text block bent by the normal tool — not a special case.
+   * A curved caption is fitted to its band *including the arc*: the painted height is
+   * `drop + cap height`, and a caption fitted only to the flat line would be clipped by its curve.
+   */
+  curve?: number;
 }
 
 /** A WordArt seed: the big title. Its face and rim come from the style. */
@@ -318,9 +328,10 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         gapAbove: 18,
         file: 'bw-design-ribbon-blank-crimson.webp',
         natural: { width: 1200, height: 420 },
-        // The banner's dark belly: measured across the frame, the fully-covered crimson runs 0.22–0.50
-        // and the caption is centred on 0.36, not on the upper highlight it used to hug.
-        band: { x: 0.14, y: 0.265, w: 0.72, h: 0.19 },
+        // The banner's dark belly: measured across the frame, the fully-covered crimson runs 0.22–0.50.
+        // The band is that whole plateau rather than a flat strip, because the caption on it is arched
+        // and needs the height the arc takes away.
+        band: { x: 0.14, y: 0.22, w: 0.72, h: 0.28 },
         fallback: { shapeType: 'banner', fillColor: '#991b1b', strokeColor: '#7f1d1d', strokeWidth: 1 },
       },
       {
@@ -329,8 +340,11 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         name: 'Date line',
         // Set on the ribbon's own band, so it can never spill onto a fold or below the hem.
         rect: { x: 0.26, y: 0.515, w: 0.48, h: 0.07 },
-        onBand: { of: 'ribbon' },
+        onBand: { of: 'ribbon', inset: 0.05 },
         maxLines: 1,
+        // Arch Up, ~10: the banner's own face sags 14–18 px across this caption's width, and a bend
+        // of 10 puts ~15 px of drop under it — the type follows the ribbon instead of cutting across it.
+        curve: 10,
         text: 'BUWAN NG WIKA • AGOSTO 2026',
         fontFamily: 'Fredoka',
         fontWeight: '600',
@@ -394,6 +408,9 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         // Shortened so it stays one line inside the scroll's face at any page size.
         onBand: { of: 'scroll', inset: 0.05 },
         maxLines: 1,
+        // The blue face is flat to within 2 px across this caption's width, so the curve here is a
+        // breath (Amount ~4) — enough to sit with the scroll, never enough to leave its centre face.
+        curve: 4,
         text: 'Pambansang Paaralan • 2026',
         fontFamily: 'DM Sans',
         fontWeight: '600',
@@ -502,7 +519,9 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         file: 'bw-ribbon-blank-gold-arch.webp',
         natural: { width: 1200, height: 420 },
         // The raised centre belly of the arch: the only part of the ribbon that is a flat, light face.
-        band: { x: 0.29, y: 0.17, w: 0.42, h: 0.19 },
+        // Tall enough for the arched caption it carries — the arch's top edge itself only sags 14 px,
+        // but the belly's centre line follows the whole swell.
+        band: { x: 0.29, y: 0.09, w: 0.42, h: 0.29 },
         fallback: { shapeType: 'banner', fillColor: '#fbbf24', strokeColor: '#b45309', strokeWidth: 1 },
       },
       {
@@ -512,8 +531,10 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         // Dark ink on the gold band: a cream name on light gold is the one combination that
         // disappears at print size. Set inside the arch's belly, not on its shaded underside.
         rect: { x: 0.36, y: 0.585, w: 0.3, h: 0.05 },
-        onBand: { of: 'ribbon', inset: 0.06 },
+        onBand: { of: 'ribbon', inset: 0.05 },
         maxLines: 1,
+        // Arch Up, ~15: enough to track the raised centre of the arch, not enough to reach the folds.
+        curve: 10,
         text: '[Pangalan ng Paaralan]',
         fontFamily: 'Playfair Display',
         fontWeight: '800',

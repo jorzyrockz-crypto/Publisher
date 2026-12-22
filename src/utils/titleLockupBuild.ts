@@ -197,9 +197,15 @@ function fitTypeToLines(
     face: Parameters<typeof buildFontString>[0];
     /** A ceiling the design sets (a caption inside a band is no taller than the band). */
     sizeCeiling?: number;
+    /**
+     * The tallest the painted block may be. For a curved caption that is the arc's height
+     * (`drop + cap height`), not the line's — a caption fitted to the flat height is clipped by its
+     * own curve, which is the one way a curved caption fails that a flat one cannot.
+     */
+    heightLimit?: number;
   }
 ): TextElement {
-  const { maxWidth, maxLines, trackingEm, face, sizeCeiling } = options;
+  const { maxWidth, maxLines, trackingEm, face, sizeCeiling, heightLimit } = options;
   const designSize = element.fontSize;
   let next: TextElement = {
     ...element,
@@ -220,10 +226,21 @@ function fitTypeToLines(
 
   const floor = designSize * 0.5;
   for (let pass = 0; pass < 8; pass += 1) {
-    if (layoutText(next).lines.length <= maxLines) break;
+    const layout = layoutText(next);
+    // A curved layout reports no lines — its block is a set of glyphs on an arc — so the line count
+    // only guards flat text, and the height guard below covers the arc.
+    if (layout.curve || layout.lines.length <= maxLines) break;
     const smaller = next.fontSize * 0.96;
     if (smaller < floor) break;
     next = withTracking(smaller);
+  }
+  if (heightLimit !== undefined && heightLimit > 0) {
+    for (let pass = 0; pass < 10; pass += 1) {
+      if (layoutText(next).contentHeight <= heightLimit) break;
+      const smaller = next.fontSize * 0.95;
+      if (smaller < floor) break;
+      next = withTracking(smaller);
+    }
   }
   return next;
 }
@@ -299,6 +316,9 @@ function buildText(seed: Extract<TitleLockupSeed, { kind: 'text' }>, placement: 
     letterSpacing: seed.trackingEm ? Math.round(seed.trackingEm * fontSize * 100) / 100 : undefined,
     textTransform: seed.uppercase ? 'uppercase' : 'none',
     autoSizeText: true,
+    // The Curve tool's own field, not a lockup-only one: the caption is a normal text block that has
+    // been bent, so the panel's slider is already pointing at it and the renderers need no new path.
+    ...(seed.curve ? { textCurve: seed.curve } : {}),
     visible: true,
   };
   return base;
@@ -539,7 +559,8 @@ export function buildTitleLockupElements(
     const innerY = faceY + (faceH - innerH) / 2;
     const text = entry.element as TextElement;
     // One line, and no taller than the face: a caption that cannot fit the height is set smaller
-    // rather than allowed to grow out of the bottom of the ribbon.
+    // rather than allowed to grow out of the bottom of the ribbon — and for a curved caption "the
+    // height" is the arc's, so the fit is asked about the painted block, not the flat line.
     const ceiling = (innerH * 0.94) / (text.lineHeight + 0.22);
     const retyped = fitTypeToLines(
       { ...text, x: innerX, y: innerY, width: innerW, height: innerH },
@@ -548,6 +569,7 @@ export function buildTitleLockupElements(
         maxLines: 1,
         trackingEm: entry.seed.trackingEm,
         sizeCeiling: ceiling,
+        heightLimit: innerH - 1,
         face: {
           fontFamily: text.fontFamily,
           fontWeight: text.fontWeight,
@@ -555,7 +577,11 @@ export function buildTitleLockupElements(
         },
       }
     );
-    const height = Math.min(innerH, oneLineHeight(retyped.fontSize, retyped.lineHeight));
+    const laid = layoutText({ ...retyped, x: 0, y: 0, width: innerW, height: innerH, padding: 0 });
+    const height = Math.min(
+      innerH,
+      Math.max(oneLineHeight(retyped.fontSize, retyped.lineHeight), laid.contentHeight)
+    );
     const placed: TextElement = {
       ...retyped,
       x: Math.round(innerX),

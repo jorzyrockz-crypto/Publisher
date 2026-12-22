@@ -471,6 +471,71 @@ for (const lockup of TITLE_LOCKUPS) {
   );
 }
 
+// A caption that traces its ribbon is an ordinary text block wearing the Curve tool's own field, so
+// these assertions are about what a curve can do to a caption and not about a special case: it is
+// really curved, the arc has room in the box, and no glyph leaves the frame it is set in.
+{
+  const curved = [];
+  for (const lockup of TITLE_LOCKUPS) {
+    const built = buildTitleLockupElements(lockup, PAGE, { stamp: 5150 });
+    lockup.seeds.forEach((seed, index) => {
+      if (seed.kind !== 'text' || !seed.curve) return;
+      const element = built.elements[index];
+      const layout = layoutText(element);
+      const chars = layout.curve?.chars ?? [];
+      curved.push({ lockup, seed, element, layout, chars });
+    });
+  }
+
+  check(
+    'a caption that traces a ribbon is curved by the ordinary Curve field',
+    curved.length > 0 &&
+      curved.every(({ seed, element }) => element.textCurve === seed.curve && !element.isWordArt),
+    curved.map(({ seed, element }) => `${seed.key}: ${element.textCurve}`).join(' · ')
+  );
+  check(
+    'a curved caption lays out as an arc, not as lines',
+    curved.every(({ layout, chars }) => Boolean(layout.curve) && chars.length > 0 && layout.lines.length === 0),
+    curved.map(({ chars }) => `${chars.length} glyphs`).join(' · ')
+  );
+  check(
+    'a curved caption has room for its own arc',
+    curved.every(({ layout }) => !layout.overflows),
+    'no arc clipped by its frame'
+  );
+  // The DOM paints a curved glyph as a 1em line box centred on its point, so half a line each way is
+  // the whole of it: a glyph outside that is a glyph the frame cuts.
+  check(
+    'no glyph of a curved caption leaves its frame',
+    curved.every(({ element, chars }) =>
+      chars.every(
+        (char) =>
+          char.x - char.width / 2 >= -1 &&
+          char.x + char.width / 2 <= element.width + 1 &&
+          char.y - char.fontSize * 0.5 >= -1 &&
+          char.y + char.fontSize * 0.5 <= element.height + 1
+      )
+    ),
+    'every glyph inside its box'
+  );
+  // A caption-sized gesture: enough to follow a ribbon, never enough to turn the words over.
+  check(
+    'the ribbons bend their captions by an amount a caption can carry',
+    curved.every(({ chars }) => {
+      const drop = Math.max(...chars.map((c) => c.y)) - Math.min(...chars.map((c) => c.y));
+      const tilt = Math.max(...chars.map((c) => Math.abs(c.angle)));
+      return drop >= 2 && drop <= 22 && tilt <= 22;
+    }),
+    curved
+      .map(({ chars }) => {
+        const drop = Math.max(...chars.map((c) => c.y)) - Math.min(...chars.map((c) => c.y));
+        const tilt = Math.max(...chars.map((c) => Math.abs(c.angle)));
+        return `${Math.round(drop)}px drop, ${Math.round(tilt)}°`;
+      })
+      .join(' · ')
+  );
+}
+
 // A caption band has to be inside the picture's *ink*, not in its transparent margin: a band that
 // starts above the ribbon is a caption printed on the page with a floating ribbon under it.
 check(

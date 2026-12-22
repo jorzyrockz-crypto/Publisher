@@ -64,6 +64,7 @@ lockup's spacing bugs are all the same bug — a box that is not where its ink i
 | `onBand` | text | Sets the caption inside a picture's flat face (`band`) and caps its size to that face. |
 | `centreOn` | image | Centres a picture's ink on another seed's — the sunburst goes behind the word. |
 | `maxLines` | text, WordArt | Lines the slot is designed for. One-line slots are fitted until the app's own layout agrees. |
+| `curve` | text | Curve strength on the Curve tool's own scale (`textCurve`): positive arches up, ±100 rings. |
 
 `LOCKUP_ART_INSET` (constants) records where each picture's ink actually starts, as fractions of its
 frame, measured from the shipped WebPs. It matters more than it sounds: the woven divider is 37 %
@@ -76,6 +77,34 @@ Two rules follow, and both are what stopped the layers colliding:
   spacer, and every gap measured between boxes then lies to the eye by half the slack.
 - **A caption is fitted to its face.** Font size is the smaller of the design's size and what the
   band's height allows, then re-fitted to one line, so nothing is clipped by a fold at any page size.
+
+### Captions that trace their ribbon
+
+The three ribbon captions are **ordinary `text` blocks wearing the Curve tool's own field**
+(`textCurve`), not WordArt. Nothing new was needed to draw them: `resolveTextCurve` honours
+`textCurve` on any text element, `layoutText` builds the arc from glyph positions, `ElementRenderer`
+places one span per glyph, and the PNG/PDF painter (`canvasRenderer`) reads the same
+`layout.curve`. The Text effects panel has offered the Curve slider to ordinary text all along, so
+the inserted caption's slider is already pointing at the arc it arrived with.
+
+What *did* need care is height. A curved block is `drop + cap height` tall, so a caption fitted only
+to the flat line is clipped by its own curve. `onBand` therefore fits the caption to the band
+**including the arc**: the type comes down until `layoutText().contentHeight` fits, and the box is
+sized to that painted block rather than to one line.
+
+Amounts were measured from the artwork, not guessed — the sagitta of each ribbon's face across the
+caption's own width:
+
+| Lockup | Artwork's own sagitta | `curve` | Drop at A4 |
+| --- | --- | --- | --- |
+| Fiesta (crimson) | ~14–18 px | 10 | 13 px, ends tilted 17° |
+| Ceremonial (gold arch) | ~14 px (top edge), 26 px (belly centre line) | 10 | 12 px, 17° |
+| Tricolor (blue scroll) | ~2 px — flat to within a hair | 4 | 3 px, 7° |
+
+The ceremonial's brief asked for 14–20; at 15 the drop is 18 px and the end glyphs reach the curled
+side folds, which is the one thing that caption must not do. 10 puts the arc on the arch's own top
+edge. Rotation is governed by the amount alone (±sweep/2), so a gentler number is also what keeps a
+15 px caption readable.
 
 Multi-line slots (`maxLines: 2`) are deliberately *not* squeezed onto one line: the break is the
 design, and a width ratio that pulls "Buwan ng Wikang Pambansa" onto a single line is a silent
@@ -91,7 +120,7 @@ compares the natural sizes in the catalogue with the pack's own manifest.
 
 ## Rules the gate holds
 
-`npm run check:title-lockups` (149 checks) proves, among others:
+`npm run check:title-lockups` (154 checks) proves, among others:
 
 - the six styles exist, are in the `Heritage` chip, carry the face and stops they were designed with,
   and the pale two are on dark tiles;
@@ -103,6 +132,9 @@ compares the natural sizes in the catalogue with the pack's own manifest.
   ribbon's flat face — inside the measured ink, not the frame — and none hangs below the hem;
 - every picture a lockup places has its ink measured in `LOCKUP_ART_INSET`, and an unmeasured file is
   treated as filling its frame;
+- the curved captions really curve, lay out as arcs rather than lines, have room for their own arc,
+  keep every glyph inside their frame (the DOM's 1 em line box), and are bent by an amount a caption
+  can carry — 2–22 px of drop and no more than 22° of glyph tilt;
 - a missing pack file falls back to a shape inside the same group;
 - through the real provider, for **all six** lockups: the layers and the folder arrive together, the
   group is selected, and one Undo removes both; and for a full round trip, Redo restores both and
