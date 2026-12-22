@@ -274,6 +274,15 @@ for (const [label, path] of DOORS) {
   );
 }
 
+{
+  const grid = read('src/components/common/WordArtPresetGrid.tsx');
+  check(
+    'rail WordArt previews have room for the sample and painted effects',
+    grid.includes('h-[76px]') && grid.includes('overflow-visible') && grid.includes("'text-[18px] whitespace-nowrap'"),
+    '76 px tile, larger 18 px sample, and no tile-level clipping'
+  );
+}
+
 check(
   'the preset write is defined exactly once',
   ['src/utils/wordArt.ts', 'src/utils/wordArtConfigWrite.ts', 'src/components/workspace/DesignerToolRail.tsx',

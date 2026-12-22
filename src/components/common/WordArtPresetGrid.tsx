@@ -57,7 +57,7 @@ export const WordArtPresetGrid: React.FC<{
                     : 'ring-2 ring-indigo-600'
                   : ''
               }`
-            : `h-[64px] px-1.5 rounded-lg flex flex-col items-center justify-center transition cursor-pointer overflow-hidden ${
+            : `h-[76px] px-2 rounded-lg border border-slate-200/70 flex flex-col items-center justify-center transition cursor-pointer overflow-visible ${
                 active
                   ? style.dark
                     ? 'ring-2 ring-[#8a6ff0] bg-slate-900'
@@ -77,10 +77,10 @@ export const WordArtPresetGrid: React.FC<{
             className={tile}
           >
             <span
-              className={`font-extrabold leading-tight overflow-visible ${style.className} ${
+              className={`min-h-[28px] max-w-full px-1 font-extrabold leading-tight overflow-visible ${style.className} ${
                 size === 'modal'
-                  ? 'text-xl font-black max-w-full whitespace-nowrap'
-                  : 'text-[15px]'
+                  ? 'text-xl font-black whitespace-nowrap'
+                  : 'text-[18px] whitespace-nowrap'
               }`}
               data-text="WordArt"
             >
@@ -105,7 +105,7 @@ export const WordArtPresetGrid: React.FC<{
               className={`truncate max-w-full ${
                 size === 'modal'
                   ? `text-[10px] font-semibold mt-1.5 ${style.dark ? 'text-slate-300' : 'text-slate-500'}`
-                  : `text-[9px] mt-0.5 ${style.dark ? 'text-slate-300' : 'text-[#6a7682]'}`
+                  : `text-[9px] mt-1 ${style.dark ? 'text-slate-300' : 'text-[#6a7682]'}`}
               }`}
             >
               {style.label}
