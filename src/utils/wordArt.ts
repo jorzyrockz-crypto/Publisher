@@ -5,7 +5,14 @@ import type { TextElement, WordArtCustomConfig, WordArtCurveType, WordArtStyle }
  * renderer, so a style can never be offered without a class to paint it (the
  * bug that left "Emerald 3D Block" and "Deep Blue" as plain text).
  */
-export type WordArtCategory = 'editorial' | 'bold' | 'playful' | 'painted' | 'school';
+export type WordArtCategory =
+  | 'editorial'
+  | 'bold'
+  | 'playful'
+  | 'painted'
+  /** Buwan ng Wika: the six heritage title styles, and the chip that filters to them. */
+  | 'heritage'
+  | 'school';
 
 export type WordArtTexture = 'watercolor' | 'acrylic' | 'chalk';
 
@@ -210,11 +217,46 @@ export const WORD_ART_STYLES: WordArtOption[] = [
   { id: 'watercolor-wash', label: 'Watercolor Wash', className: 'wordart-watercolor-wash' },
   { id: 'acrylic-brush', label: 'Acrylic Brush', className: 'wordart-acrylic-brush' },
   { id: 'chalk-crayon', label: 'Chalk & Crayon', className: 'wordart-chalk-crayon', dark: true },
+  // Buwan ng Wika: six heritage title styles. Gold and pearl are painted on the dark tile because
+  // their faces are the light element — the same reason `dual-neon-glow` and `chalk-crayon` are.
+  {
+    id: 'wika-maroon-gold',
+    label: 'Wika Maroon & Gold',
+    className: 'wordart-wika-maroon-gold',
+  },
+  {
+    id: 'wika-bamboo-ochre',
+    label: 'Wika Bamboo Ochre',
+    className: 'wordart-wika-bamboo-ochre',
+  },
+  {
+    id: 'wika-tricolor-fiesta',
+    label: 'Wika Tricolor Fiesta',
+    className: 'wordart-wika-tricolor-fiesta',
+  },
+  {
+    id: 'wika-inabel-teal',
+    label: 'Wika Inabel Teal',
+    className: 'wordart-wika-inabel-teal',
+  },
+  {
+    id: 'wika-kalayaan-gold',
+    label: 'Wika Kalayaan Gold',
+    className: 'wordart-wika-kalayaan-gold',
+    dark: true,
+  },
+  {
+    id: 'wika-capiz-pearl',
+    label: 'Wika Capiz Pearl',
+    className: 'wordart-wika-capiz-pearl',
+    dark: true,
+  },
 ];
 
 /**
- * Curated set of visible presets kept in the picker gallery (12 total):
- * 3 Editorial + 4 Bold + 5 Playful (Die-Cut Sticker + 4 distinct retained classics).
+ * Curated set of visible presets kept in the picker gallery (21 total):
+ * 3 Editorial + 4 Bold + 5 Playful (Die-Cut Sticker + 4 distinct retained classics)
+ * + 3 Painted + 6 Heritage (Buwan ng Wika).
  * All other legacy presets remain registered and fully renderable for saved documents.
  */
 const CURATED_GALLERY_CATEGORIES: Partial<Record<WordArtStyle, WordArtCategory>> = {
@@ -237,6 +279,13 @@ const CURATED_GALLERY_CATEGORIES: Partial<Record<WordArtStyle, WordArtCategory>>
   'watercolor-wash': 'painted',
   'acrylic-brush': 'painted',
   'chalk-crayon': 'painted',
+  // Heritage (6: the Buwan ng Wika title styles, one chip of their own)
+  'wika-maroon-gold': 'heritage',
+  'wika-bamboo-ochre': 'heritage',
+  'wika-tricolor-fiesta': 'heritage',
+  'wika-inabel-teal': 'heritage',
+  'wika-kalayaan-gold': 'heritage',
+  'wika-capiz-pearl': 'heritage',
 };
 
 for (const style of WORD_ART_STYLES) {
@@ -338,8 +387,15 @@ export interface WordArtLockup {
 }
 
 export interface WordArtPaint {
-  /** The style forces a heavier weight than the document's. */
-  weight: '800' | '900';
+  /**
+   * The style forces a heavier weight than the document's.
+   *
+   * `700` is the exception that proves the rule: Fredoka is a family whose own Bold *is* 700, and
+   * asking it for 800 makes the browser synthesise a smear instead of using the drawn face. A style
+   * names a weight that exists (see `check:wordart`), so the six heritage styles set in Fredoka say
+   * 700 and the serif ones say 800.
+   */
+  weight: '700' | '800' | '900';
   /** Some styles are only right in italic (synthwave, liquid metal). */
   italic?: boolean;
   /** Display-appropriate letter-spacing in em (e.g. -0.03 for tight headlines). */
@@ -1920,6 +1976,188 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
       sampleKicker: 'CHALKBOARD ART',
     },
   },
+  // ---- 6 Buwan ng Wika heritage styles (the August title looks) --------------------------------
+  /*
+   * A celebration title has to survive a cream parchment, a maroon certificate and a school tarpapel
+   * — often printed on a school's inkjet, at one metre. So every one of these is drawn around a hard
+   * rim: the face carries the colour, the rim carries the contrast, and the shadow is the warm
+   * umber of the paper rather than a grey drop shadow.
+   *
+   * The two light faces (kalayaan gold, capiz pearl) are flagged `dark` in the catalogue, because a
+   * pale face on a white tile is the same failure the gallery already knew: the swatch looks empty
+   * and the style looks broken.
+   */
+  'wika-maroon-gold': {
+    fontFamily: 'Playfair Display',
+    weight: '800',
+    letterSpacingEm: -0.012,
+    lineHeight: 1.04,
+    gradient: {
+      angle: 160,
+      stops: [
+        { offset: 0, color: '#991b1b' },
+        { offset: 1, color: '#7f1d1d' },
+      ],
+    },
+    // Cream rim inside, ochre keyline outside: the pair that makes a maroon title read on cream
+    // parchment without turning into a white outline.
+    stroke: { width: 3, color: '#fef3c7' },
+    heavyStroke: true,
+    outline: { width: 1.6, color: '#d97706' },
+    shadows: [
+      { dx: 1, dy: 2, blur: 0, color: 'rgba(68, 32, 12, 0.26)' },
+      { dx: 0, dy: 5, blur: 9, color: 'rgba(68, 32, 12, 0.22)' },
+    ],
+    lockup: {
+      kickerFamily: 'DM Sans',
+      kickerWeight: '700',
+      kickerTrackingEm: 0.22,
+      kickerUppercase: true,
+      scaleRatio: 4.2,
+      sampleKicker: 'PAMBANSANG',
+    },
+  },
+  'wika-bamboo-ochre': {
+    fontFamily: 'Fredoka',
+    weight: '700',
+    letterSpacingEm: -0.005,
+    lineHeight: 1.03,
+    gradient: {
+      angle: 168,
+      stops: [
+        { offset: 0, color: '#fbbf24' },
+        { offset: 0.52, color: '#d97706' },
+        { offset: 1, color: '#b45309' },
+      ],
+    },
+    // A thick cream contour (9 px at the 72 px reference) and a hard umber 3D step under it: the
+    // proportion of the bamboo-and-abaca sign, not a soft glow.
+    stroke: { width: 9, color: '#fffbeb' },
+    heavyStroke: true,
+    extrusion: { steps: 3, dx: 0, dy: 2, startColor: '#451a03', endColor: '#451a03' },
+    shadows: [{ dx: 0, dy: 6, blur: 10, color: 'rgba(69, 26, 3, 0.24)' }],
+    lockup: {
+      kickerFamily: 'Fredoka',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.16,
+      kickerUppercase: true,
+      scaleRatio: 3.8,
+      sampleKicker: 'WIKA AT KULTURA',
+    },
+  },
+  'wika-tricolor-fiesta': {
+    fontFamily: 'Fredoka',
+    weight: '700',
+    letterSpacingEm: -0.005,
+    lineHeight: 1.03,
+    // Horizontal on purpose: a ramp that runs left to right is the flag, and it is also the only
+    // direction in which three saturated stops stay separate instead of muddying in the middle.
+    gradient: {
+      angle: 90,
+      stops: [
+        { offset: 0, color: '#0038a8' },
+        { offset: 0.5, color: '#fcd116' },
+        { offset: 1, color: '#ce1126' },
+      ],
+    },
+    stroke: { width: 7, color: '#ffffff' },
+    heavyStroke: true,
+    shadows: [{ dx: 0, dy: 5, blur: 9, color: 'rgba(15, 23, 42, 0.34)' }],
+    lockup: {
+      kickerFamily: 'Fredoka',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.16,
+      kickerUppercase: true,
+      scaleRatio: 3.8,
+      sampleKicker: 'WIKANG PAMBANSA',
+    },
+  },
+  'wika-inabel-teal': {
+    fontFamily: 'Fredoka',
+    weight: '700',
+    letterSpacingEm: -0.005,
+    lineHeight: 1.03,
+    gradient: {
+      angle: 165,
+      stops: [
+        { offset: 0, color: '#0f766e' },
+        { offset: 1, color: '#115e59' },
+      ],
+    },
+    stroke: { width: 7, color: '#fef3c7' },
+    heavyStroke: true,
+    // The shadow is the weave's own gold, not a neutral: Inabel's crimson-and-gold floats on teal,
+    // and a grey shadow under a teal face reads as dirt on the paper.
+    shadows: [
+      { dx: 0, dy: 4, blur: 8, color: 'rgba(180, 83, 9, 0.34)' },
+      { dx: 1, dy: 1, blur: 0, color: 'rgba(69, 26, 3, 0.22)' },
+    ],
+    lockup: {
+      kickerFamily: 'Fredoka',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.16,
+      kickerUppercase: true,
+      scaleRatio: 3.9,
+      sampleKicker: 'SULOK NG WIKA',
+    },
+  },
+  'wika-kalayaan-gold': {
+    fontFamily: 'Lora',
+    // Lora ships 400 and 700 here; 700 is its Bold, and a synthesised 800 would smear the serifs
+    // the style is drawn around.
+    weight: '700',
+    letterSpacingEm: 0.01,
+    lineHeight: 1.05,
+    // Light-to-deep gold with the highlight near the top third, where a foil catches the light, and
+    // a burnt-ochre foot so the letters keep their shape on a dark certificate.
+    gradient: {
+      angle: 132,
+      stops: [
+        { offset: 0, color: '#fef08a' },
+        { offset: 0.46, color: '#f59e0b' },
+        { offset: 1, color: '#b45309' },
+      ],
+    },
+    // A crisp, dark umber outline rather than a white rim: gold on a maroon ground needs a keyline
+    // that separates it from the paper, and white would read as a sticker.
+    stroke: { width: 2.2, color: '#451a03' },
+    shadows: [{ dx: 0, dy: 2, blur: 4, color: 'rgba(69, 26, 3, 0.4)' }],
+    // The glow is amber and low: a foil glints, it does not neon.
+    bloom: [{ blur: 16, color: 'rgba(245, 158, 11, 0.22)' }],
+    lockup: {
+      kickerFamily: 'Lora',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.2,
+      kickerUppercase: true,
+      scaleRatio: 4.0,
+      sampleKicker: 'TAUNANG PAGDIRIWANG',
+    },
+  },
+  'wika-capiz-pearl': {
+    fontFamily: 'Playfair Display',
+    weight: '800',
+    letterSpacingEm: -0.008,
+    lineHeight: 1.04,
+    gradient: {
+      angle: 180,
+      stops: [
+        { offset: 0, color: '#ffffff' },
+        { offset: 1, color: '#fef3c7' },
+      ],
+    },
+    // One gold hairline, 1.4 px at the reference: enough to give a white face its edge on a dark
+    // ground, thin enough that it never turns into a second typeface.
+    stroke: { width: 1.4, color: '#d97706' },
+    shadows: [{ dx: 0, dy: 5, blur: 10, color: 'rgba(56, 43, 32, 0.42)' }],
+    lockup: {
+      kickerFamily: 'Playfair Display',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.2,
+      kickerUppercase: true,
+      scaleRatio: 4.2,
+      sampleKicker: 'PALATUNTUNAN',
+    },
+  },
 };
 
 /** Paint instructions for a style, or undefined for plain text. */
@@ -2312,7 +2550,7 @@ export function glintStarPath(glint: WordArtGlint): string {
     .join(' ') + ' Z';
 }
 
-export function wordArtWeight(style?: WordArtStyle): '800' | '900' | undefined {
+export function wordArtWeight(style?: WordArtStyle): '700' | '800' | '900' | undefined {
   return wordArtPaint(style)?.weight;
 }
 
@@ -2535,7 +2773,7 @@ export interface WordArtCss {
   rimStroke?: { css: string; color: string };
   /** The second keyline, if the style has one — the renderer paints it as a silhouette layer. */
   outline?: { width: number; color: string };
-  fontWeight?: '800' | '900';
+  fontWeight?: '700' | '800' | '900';
   color?: string;
   /** `linear-gradient(...)` value, already ordered. */
   backgroundImage?: string;
@@ -2573,6 +2811,37 @@ export function rimNeedsOwnLayer(paint?: WordArtPaint): boolean {
   const rim = wordArtRimWidth(paint);
   const fat = Boolean(paint.heavyStroke) || rim >= 3;
   return fat && Boolean(paint.gradient);
+}
+
+/**
+ * A face ramp laid over a `width` × `height` box, as an image that runs `bleed` px past it on every
+ * side. The stops are in pixels so the colours land exactly where they would on the bare box; the bleed
+ * only extends the end colours, the way a canvas gradient does outside its own line.
+ */
+export function wordArtFaceGradientCss(
+  gradient: WordArtGradient,
+  width: number,
+  height: number,
+  bleed = 0
+): string {
+  const px = (value: number) => `${Math.round(value * 100) / 100}px`;
+  const stopsOver = (length: number, start = 0) =>
+    [...gradient.stops]
+      .sort((a, b) => a.offset - b.offset)
+      .map((stop) => `${stop.color} ${px(start + stop.offset * length)}`)
+      .join(', ');
+
+  if (gradient.type === 'radial') {
+    // `circle at 50% 42%` of the box, out to its farthest corner — as `wordArtCss` writes it.
+    const radius = Math.hypot(width * 0.5, height * 0.58);
+    return `radial-gradient(circle at ${px(bleed + width * 0.5)} ${px(bleed + height * 0.42)}, ${stopsOver(radius)})`;
+  }
+
+  const rad = (gradient.angle * Math.PI) / 180;
+  const sin = Math.abs(Math.sin(rad));
+  const cos = Math.abs(Math.cos(rad));
+  // The bleed lengthens the CSS gradient line by this much at each end.
+  return `linear-gradient(${gradient.angle}deg, ${stopsOver(width * sin + height * cos, bleed * (sin + cos))})`;
 }
 
 export function wordArtCss(style?: WordArtStyle, resolved?: WordArtPaint): WordArtCss {

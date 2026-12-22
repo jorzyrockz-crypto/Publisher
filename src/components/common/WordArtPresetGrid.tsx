@@ -10,6 +10,10 @@ const FILTER_TABS: { id: FilterTab; label: string }[] = [
   { id: 'bold', label: 'Bold' },
   { id: 'playful', label: 'Playful' },
   { id: 'painted', label: 'Painted' },
+  // Buwan ng Wika's six heritage styles get a chip rather than a place at the end of `More`: in
+  // August a teacher is looking *for* them, and a chip is the difference between finding a style and
+  // scrolling past it.
+  { id: 'heritage', label: 'Heritage' },
   { id: 'school', label: 'More' },
 ];
 

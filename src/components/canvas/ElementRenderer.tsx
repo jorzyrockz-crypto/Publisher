@@ -58,8 +58,11 @@ import {
   wordArtOutlineStrokeCss,
   wordArtBackdropLayers,
   wordArtCss,
+  wordArtFaceGradientCss,
   wordArtGlints,
+  wordArtTextureDataUri,
 } from '../../utils/wordArt';
+import type { WordArtGradient } from '../../utils/wordArt';
 import { useImageAspect } from '../../hooks/useImageAspect';
 import { useFontsReady } from '../../hooks/useFontsReady';
 import { cssFontFamily } from '../../utils/textLayout';
@@ -508,14 +511,18 @@ const TextRenderer: React.FC<{
 
   const paint = buildTextEffectPainter(element);
 
-  const gradientCss =
-    waCss.backgroundImage ||
+  // The face's ramp as data rather than as `waCss.backgroundImage`: every letter is painted from its own
+  // background box, so the ramp has to be placed (and sized) per glyph box — see `gradientStyle`.
+  const faceGradient: WordArtGradient | undefined =
+    waPaint?.gradient ??
     (paint.gradient || element.textFillType === 'gradient'
-      ? `linear-gradient(${
-          paint.gradient?.angle ?? element.textGradientAngle ?? 90
-        }deg, ${paint.gradient?.from ?? element.color}, ${
-          paint.gradient?.to ?? element.textGradientColor2 ?? '#6e56cf'
-        })`
+      ? {
+          angle: paint.gradient?.angle ?? element.textGradientAngle ?? 90,
+          stops: [
+            { offset: 0, color: paint.gradient?.from ?? element.color },
+            { offset: 1, color: paint.gradient?.to ?? element.textGradientColor2 ?? '#6e56cf' },
+          ],
+        }
       : undefined);
 
   /**
@@ -599,24 +606,45 @@ const TextRenderer: React.FC<{
       )
     : [];
 
-  // The gradient is clipped to the line's glyph box, exactly like the exporter
-  // measures it, so a horizon stop lands at the same height in both.
-  //
-  // `padX` is the horizontal padding a WordArt run carries so a swash can paint inside its own
-  // background box (see `runPad` below): `background-origin` is the *padding* box, so the image
-  // origin moves left with the box and the position has to move back by the same amount.
-  const gradientStyle = (x: number, y: number, box: GlyphBox, padX = 0): React.CSSProperties =>
-    gradientCss
-      ? {
-          backgroundImage: gradientCss,
-          backgroundRepeat: 'no-repeat',
-          backgroundSize: '100% 100%',
-          backgroundPosition: `${-(box.x - x + padX)}px ${-(box.y - y)}px`,
-          WebkitBackgroundClip: 'text',
-          backgroundClip: 'text',
-          color: 'transparent',
-        }
-      : {};
+  /**
+   * One ramp across the whole word, seen through each letter's own background box.
+   *
+   * The image is `box` — the line, or the whole arc — plus a bleed on every side in which the end
+   * colours carry on, so a swash or a descender that leans out of the box is still inked. It is sized
+   * in pixels: a `100% 100%` image is only as big as the letter it is on, and offsetting that by the
+   * letter's place in the word pushed it clean out of the letter, which left curved type with a rim
+   * and no face.
+   *
+   * `dx`/`dy` place the box's corner in the span: from the span's own corner, or — `centred`, for a
+   * curved glyph, whose span is centred on its point — from the span's centre.
+   */
+  const gradientStyle = (
+    box: { width: number; height: number },
+    dx: number,
+    dy: number,
+    centred = false
+  ): React.CSSProperties => {
+    if (!faceGradient) return {};
+    const bleed = layout.fontSize * 2;
+    const place = (inset: number) => {
+      // `50%` centres the image on the span whatever the span measures; the rest is centre to centre.
+      const at = (offsetPx: number, size: number) =>
+        centred ? `calc(50% + ${offsetPx + size / 2}px)` : `${offsetPx - inset}px`;
+      return `${at(dx, box.width)} ${at(dy, box.height)}`;
+    };
+    const size = (inset: number) => `${box.width + inset * 2}px ${box.height + inset * 2}px`;
+    const face = wordArtFaceGradientCss(faceGradient, box.width, box.height, bleed);
+    const texture = waPaint?.texture;
+    return {
+      backgroundImage: texture ? `url("${wordArtTextureDataUri(texture)}"), ${face}` : face,
+      backgroundRepeat: texture ? 'repeat, no-repeat' : 'no-repeat',
+      backgroundSize: texture ? `${size(0)}, ${size(bleed)}` : size(bleed),
+      backgroundPosition: texture ? `${place(0)}, ${place(bleed)}` : place(bleed),
+      WebkitBackgroundClip: 'text',
+      backgroundClip: 'text',
+      color: 'transparent',
+    };
+  };
 
   /**
    * A WordArt run is given a little horizontal padding so its own background box is wider than its
@@ -626,6 +654,9 @@ const TextRenderer: React.FC<{
    * the same size puts the box back exactly where it was, so the glyphs do not move.
    */
   const RUN_PAD_EM = 0.2;
+  /** The same room above and below: script ascenders and descenders leave a one-line box too. */
+  const RUN_PAD_BLOCK_EM = 0.5;
+  const padsBlock = element.isWordArt && Boolean(faceGradient);
 
   /**
    * The face — and the glitch slices, which are copies of it. The keyline and the rim are not
@@ -650,9 +681,14 @@ const TextRenderer: React.FC<{
               // Padding only, no negative margin: this span is centred by `translate(-50%)`, which
               // would move by the padding and put the glyph off its own rim.
               ...(element.isWordArt
-                ? { paddingInline: `${RUN_PAD_EM}em` }
+                ? {
+                    paddingInline: `${RUN_PAD_EM}em`,
+                    paddingBlock: padsBlock ? `${RUN_PAD_BLOCK_EM}em` : undefined,
+                  }
                 : {}),
-              ...(withEffects ? gradientStyle(char.x, offset + char.y, boxes[0]) : {}),
+              ...(withEffects
+                ? gradientStyle(boxes[0], boxes[0].x - char.x, boxes[0].y - (offset + char.y), true)
+                : {}),
               ...(withEffects ? strokeStyle : {}),
               textShadow: withEffects ? glyphShadow : undefined,
             }}
@@ -668,6 +704,8 @@ const TextRenderer: React.FC<{
         if (!run.text) return null;
         const isSpace = run.kind === 'space';
         const runPad = element.isWordArt && !isSpace ? RUN_PAD_EM * run.fontSize : 0;
+        const runPadBlock = padsBlock && !isSpace ? RUN_PAD_BLOCK_EM * run.fontSize : 0;
+        const lineBox = boxes[lineIndex] ?? boxes[0];
         const highlight =
           withEffects && element.highlightColor && run.kind !== 'marker'
             ? element.highlightColor
@@ -678,8 +716,9 @@ const TextRenderer: React.FC<{
             style={{
               position: 'absolute',
               left: run.x,
-              top: offset + line.textTop + run.baselineShift,
-              height: line.height,
+              // Taller by the same amount both ways: the type is centred in this box, so it stays put.
+              top: offset + line.textTop + run.baselineShift - runPadBlock,
+              height: line.height + runPadBlock * 2,
               display: 'inline-flex',
               alignItems: 'center',
               fontSize: `${run.fontSize}px`,
@@ -692,7 +731,11 @@ const TextRenderer: React.FC<{
                 ? { paddingInline: `${RUN_PAD_EM}em`, marginInline: `-${RUN_PAD_EM}em` }
                 : {}),
               ...(withEffects && !isSpace
-                ? gradientStyle(run.x, offset + line.textTop, boxes[lineIndex] ?? boxes[0], runPad)
+                ? gradientStyle(
+                    { width: lineBox.width, height: line.height },
+                    lineBox.x - run.x + runPad,
+                    runPadBlock
+                  )
                 : {}),
               ...(withEffects ? strokeStyle : {}),
               textShadow: withEffects ? glyphShadow : undefined,

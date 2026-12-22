@@ -101,7 +101,15 @@ export type WordArtStyle =
   // 3 painted texture WordArt styles (editable text with procedural pigment/brush/chalk fills).
   | 'watercolor-wash'
   | 'acrylic-brush'
-  | 'chalk-crayon';
+  | 'chalk-crayon'
+  // 6 Buwan ng Wika heritage styles, drawn for the August celebration: maroon-and-gold serif,
+  // bamboo ochre, the flag's tricolour, Inabel teal, Lora's metallic kalayaan gold and Capiz pearl.
+  | 'wika-maroon-gold'
+  | 'wika-bamboo-ochre'
+  | 'wika-tricolor-fiesta'
+  | 'wika-inabel-teal'
+  | 'wika-kalayaan-gold'
+  | 'wika-capiz-pearl';
 
 /** The opening shapes, from the one list the renderers read. */
 export type ImageMaskShape = (typeof IMAGE_MASK_SHAPES)[number];
