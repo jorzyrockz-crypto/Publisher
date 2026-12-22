@@ -189,7 +189,7 @@ export const GuideLine: React.FC<{
     if (event.key === 'Escape') onSelect(null);
   };
 
-  const thickness = chrome(dragging || selected ? 1.2 : 0.8, zoom);
+  const thickness = chrome(1, zoom);
   const band = chrome(GRAB, zoom);
   const offset = `calc(${band} / -2)`;
   const danger = outside;
@@ -1901,8 +1901,8 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
             backgroundColor: guideDraft.outside ? '#ef4444' : 'rgba(6, 182, 212, 0.65)',
             opacity: guideDraft.outside ? 0.4 : 0.75,
             ...(guideDraft.orientation === 'horizontal'
-              ? { left: 0, width: '100%', top: guideDraft.position, height: chrome(0.8, zoom) }
-              : { top: 0, height: '100%', left: guideDraft.position, width: chrome(0.8, zoom) }),
+              ? { left: 0, width: '100%', top: guideDraft.position, height: chrome(1, zoom) }
+              : { top: 0, height: '100%', left: guideDraft.position, width: chrome(1, zoom) }),
           }}
         />
       )}
