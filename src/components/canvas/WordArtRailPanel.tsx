@@ -277,11 +277,26 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
           />
           {config.fillMode === 'gradient' && (
             <>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() =>
+                    apply({
+                      fillColor1: config.fillColor2,
+                      fillColor2: config.fillColor1,
+                    })
+                  }
+                  className="text-[10.5px] font-semibold text-[#5c4bb8] hover:underline cursor-pointer"
+                  title="Swap Color 1 and Color 2"
+                >
+                  ⇄ Swap colors
+                </button>
+              </div>
               <ColorRow
                 label="Color 2"
                 value={config.fillColor2}
                 elementId={selected.id}
-            colourKey="fillColor2"
+                colourKey="fillColor2"
               />
               <SliderRow
                 label="Angle"

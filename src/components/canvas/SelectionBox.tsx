@@ -6,6 +6,8 @@ import { resizeImageFrame } from '../../utils/imageFrame';
 import { cropFrame, croppedImage, cropsOnSide, type CropSide } from '../../utils/imageCrop';
 import { snapResizeEdges, snapThresholdFor, type SnapEdge } from '../../utils/snapping';
 import type { ImageElement } from '../../types/publisher';
+import { layoutText } from '../../utils/textLayout';
+import { textBoxContentHeight } from '../../utils/textBoxGrowth';
 
 /** Selected = emerald. It is the one colour in the app that does not mean "brand". */
 export const SELECTION_RING = '#059669';
@@ -182,7 +184,9 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
         }
       }
 
-      if (element.type !== 'image' && moveEvent.shiftKey && handle.length === 2) {
+      const lockTextCorner = element.type === 'text' && element.autoSizeText !== false && !moveEvent.shiftKey;
+      const lockGroupCorner = element.id === '__group__' && !moveEvent.shiftKey;
+      if (element.type !== 'image' && (lockTextCorner || lockGroupCorner || moveEvent.shiftKey) && handle.length === 2) {
         // Keep the existing Shift-to-constrain behavior for non-image elements.
         const ratio = startW / Math.max(1, startH);
         if (Math.abs(nextW - startW) > Math.abs(nextH - startH) * ratio) {
@@ -361,6 +365,25 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
     { id: 'right', style: { right: outside(bandSize), top: '12%', bottom: '12%', width: bandSize } },
   ];
 
+  const handleResizeDoubleClick = (handle: string, e: React.MouseEvent) => {
+    if (element.type !== 'text') return;
+    e.stopPropagation();
+    const fitWidth = handle.includes('e') || handle.includes('w');
+    let nextWidth = element.width;
+    if (fitWidth) {
+      const laid = layoutText({ ...element, autoFit: 'none' });
+      const maxLineWidth = laid.lines.reduce(
+        (max, line) => Math.max(max, line.runs.reduce((sum, run) => sum + run.width, 0)),
+        0
+      );
+      if (maxLineWidth > 0) {
+        nextWidth = Math.max(48, Math.ceil(maxLineWidth + laid.padding * 2 + 4));
+      }
+    }
+    const nextHeight = textBoxContentHeight({ ...element, width: nextWidth });
+    onResize(element.x, element.y, nextWidth, nextHeight);
+  };
+
   return (
     <div
       data-selection-box="true"
@@ -420,12 +443,14 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
             cursor: handle.cursor,
           }}
           onMouseDown={(e) => handleResizeMouseDown(handle.id, e)}
+          onDoubleClick={(e) => handleResizeDoubleClick(handle.id, e)}
         >
           <div className="resize-handle-modern" />
         </div>
       ))}
 
       {/* Rotation: a stem so the dot reads as attached, and a readout that stays legible. */}
+      {element.id !== '__group__' && (
       <div
         className="absolute pointer-events-none flex flex-col items-center"
         style={{ left: '50%', top: `-${px(CANVAS_CHROME.rotateStem + CANVAS_CHROME.rotateGap + CANVAS_CHROME.rotateDot / 2)}` }}
@@ -454,6 +479,7 @@ export const SelectionBox: React.FC<SelectionBoxProps> = React.memo(({
           }}
         />
       </div>
+      )}
 
       {/* Readouts are chrome too: at 40 % an 11 px label would be four pixels tall. */}
       {isRotating && (

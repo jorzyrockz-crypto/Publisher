@@ -476,6 +476,7 @@ export const ColourControlPanel: React.FC = () => {
         collections={curated({
           paint: wordArtPaint(config as unknown as Record<string, unknown>),
           solid: (hex) => wordArtConfigPatch(text, wordArtColourPatch(key, hex)),
+          gradient: (preset) => wordArtConfigPatch(text, wordArtGradientPatch(preset)),
           write: (patch) => updateElement(text.id, { ...(patch as Partial<TextElement>), themeField: undefined }),
         })}
       />

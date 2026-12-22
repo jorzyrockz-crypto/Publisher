@@ -31,7 +31,8 @@ import { fillScaleFor, fitScaleFor, measureUsableViewport, FIT_CAP, FIT_PAD } fr
 import { liveUiScale } from '../utils/uiScale';
 import { pageBudget } from '../utils/documentBudget';
 import { MAX_PAGES } from '../constants/documentBudget';
-import { projectTextGeometry } from '../utils/textBoxGrowth';
+import { projectTextGeometry, textBoxContentHeight } from '../utils/textBoxGrowth';
+import { layoutText } from '../utils/textLayout';
 import { applyBackdropToPages } from '../utils/pageBackdrop';
 import { FONT_SCHEMES, CUSTOM_FONT_SCHEME_ID } from '../constants/fontSchemes';
 import { PAPER_PX_PER_INCH } from '../utils/printSize';
@@ -3343,6 +3344,22 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         autoSizeText: true,
         ...options,
       };
+      if (options?.width == null) {
+        const laid = layoutText({ ...defaultText, autoFit: 'none' });
+        const maxLineWidth = laid.lines.reduce(
+          (max, line) => Math.max(max, line.runs.reduce((sum, run) => sum + run.width, 0)),
+          0
+        );
+        if (maxLineWidth > 0) {
+          defaultText.width = Math.min(
+            defaultText.width,
+            Math.max(48, Math.ceil(maxLineWidth + laid.padding * 2 + 4))
+          );
+        }
+      }
+      if (options?.height == null) {
+        defaultText.height = textBoxContentHeight(defaultText);
+      }
       addElement(defaultText);
     },
     [activePage, addElement]

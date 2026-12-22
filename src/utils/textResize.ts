@@ -34,7 +34,9 @@ export function resizeTextBox(
   let next: TextElement = { ...el, x, y, width, height };
 
   if (isCorner && meta && meta.startWidth > 0 && meta.startHeight > 0) {
-    const scale = Math.min(width / meta.startWidth, height / meta.startHeight);
+    const wScale = width / meta.startWidth;
+    const hScale = height / meta.startHeight;
+    const scale = Math.abs(wScale - 1) >= Math.abs(hScale - 1) ? wScale : hScale;
     const startSize = meta.startFontSize ?? el.fontSize;
     const fontSize = Math.min(400, Math.max(6, Math.round(startSize * scale * 10) / 10));
     next = { ...next, fontSize };

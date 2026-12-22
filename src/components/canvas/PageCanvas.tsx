@@ -121,6 +121,7 @@ export const GuideLine: React.FC<{
     if (event.button !== 0) return;
     event.stopPropagation();
     event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
     onSelect(guide.id);
 
     const surface = surfaceRef.current;
@@ -188,11 +189,11 @@ export const GuideLine: React.FC<{
     if (event.key === 'Escape') onSelect(null);
   };
 
-  const thickness = chrome(1, zoom);
+  const thickness = chrome(dragging || selected ? 1.2 : 0.8, zoom);
   const band = chrome(GRAB, zoom);
   const offset = `calc(${band} / -2)`;
   const danger = outside;
-  const color = danger ? '#ef4444' : selected ? '#4f46e5' : '#06b6d4';
+  const color = danger ? '#ef4444' : selected ? '#6e56cf' : 'rgba(6, 182, 212, 0.55)';
 
   return (
     <div
@@ -213,7 +214,7 @@ export const GuideLine: React.FC<{
         ...(horizontal
           ? { height: band, marginTop: offset, width: '100%' }
           : { width: band, marginLeft: offset, height: '100%' }),
-        background: dragging || selected ? 'rgba(6,182,212,0.16)' : 'transparent',
+        background: dragging || selected ? 'rgba(110, 86, 207, 0.08)' : 'transparent',
         opacity: danger ? 0.55 : 1,
         touchAction: 'none',
       }}
@@ -479,7 +480,8 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       if (
         target.isContentEditable ||
         target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA'
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT'
       ) {
         return;
       }
@@ -496,7 +498,11 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       const key = e.key.toLowerCase();
 
       if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (selectedElementIds.length > 0) {
+        if (selectedGuideId) {
+          e.preventDefault();
+          removeGuide(selectedGuideId);
+          setSelectedGuideId(null);
+        } else if (selectedElementIds.length > 0) {
           e.preventDefault();
           deleteSelectedElements();
         }
@@ -537,12 +543,34 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
         e.preventDefault();
         if (e.shiftKey) sendToBack();
         else sendBackward();
+      } else if (mod && e.shiftKey && key === 'z') {
+        e.preventDefault();
+        redo();
       } else if (mod && key === 'z') {
         e.preventDefault();
         undo();
       } else if (mod && key === 'y') {
         e.preventDefault();
         redo();
+      } else if (e.key === 'Tab' && !mod && !e.altKey) {
+        if (targetPage.elements.length > 0) {
+          e.preventDefault();
+          const currentIdx = selectedElementIds.length === 1
+            ? targetPage.elements.findIndex((el) => el.id === selectedElementIds[0])
+            : -1;
+          const nextIdx = e.shiftKey
+            ? (currentIdx <= 0 ? targetPage.elements.length - 1 : currentIdx - 1)
+            : (currentIdx + 1) % targetPage.elements.length;
+          selectElement(targetPage.elements[nextIdx].id);
+        }
+      } else if ((e.key === 'Enter' || e.key === 'F2') && !mod && !e.altKey && !e.shiftKey) {
+        if (selectedElementIds.length === 1) {
+          const sel = targetPage.elements.find((el) => el.id === selectedElementIds[0]);
+          if (sel?.type === 'text' && !sel.locked) {
+            e.preventDefault();
+            setEditingTextId(sel.id);
+          }
+        }
       } else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
         if (selectedElementIds.length > 0) {
           e.preventDefault();
@@ -1245,6 +1273,11 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     />
   );
 
+  const groupResizeStartRef = useRef<{
+    bounds: { x: number; y: number; width: number; height: number };
+    elements: Array<{ id: string; type: PublisherElement['type']; x: number; y: number; width: number; height: number; fontSize?: number }>;
+  } | null>(null);
+
   /** Two or more selected: the frame around the lot, so a group reads as a group. */
   const selectionBounds = useMemo(() => {
     if (selectedElementIds.length < 2) return null;
@@ -1865,11 +1898,11 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
           data-guide-outside={guideDraft.outside ? 'true' : undefined}
           className="absolute no-print pointer-events-none z-40"
           style={{
-            backgroundColor: guideDraft.outside ? '#ef4444' : '#06b6d4',
+            backgroundColor: guideDraft.outside ? '#ef4444' : 'rgba(6, 182, 212, 0.65)',
             opacity: guideDraft.outside ? 0.4 : 0.75,
             ...(guideDraft.orientation === 'horizontal'
-              ? { left: 0, width: '100%', top: guideDraft.position, height: chrome(1, zoom) }
-              : { top: 0, height: '100%', left: guideDraft.position, width: chrome(1, zoom) }),
+              ? { left: 0, width: '100%', top: guideDraft.position, height: chrome(0.8, zoom) }
+              : { top: 0, height: '100%', left: guideDraft.position, width: chrome(0.8, zoom) }),
           }}
         />
       )}
@@ -2438,20 +2471,89 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     </div>
   )}
 
-      {/* Several selected: one frame around them all. Emerald still marks each box; this only says
-          "these move together", so it is thin, white-haloed and never in the way. */}
-      {isActivePage && selectionBounds && (
+      {/* Several selected: one interactive SelectionBox around them all so grouped/multi-selected items
+          can be resized and moved together. */}
+      {isActivePage && selectionBounds && !editingTextId && !editingPhotoId && (
         <div
           data-group-bounds="true"
           className="absolute pointer-events-none"
           style={{
-            left: selectionBounds.x - paperPx(CANVAS_CHROME.groupInset, zoom),
-            top: selectionBounds.y - paperPx(CANVAS_CHROME.groupInset, zoom),
-            width: selectionBounds.width + paperPx(CANVAS_CHROME.groupInset, zoom) * 2,
-            height: selectionBounds.height + paperPx(CANVAS_CHROME.groupInset, zoom) * 2,
-            zIndex: 5000,
+            left: selectionBounds.x,
+            top: selectionBounds.y,
+            width: selectionBounds.width,
+            height: selectionBounds.height,
+            zIndex: chromeZ,
           }}
-        />
+        >
+          <SelectionBox
+            element={{
+              id: '__group__',
+              type: 'shape',
+              shapeType: 'rectangle',
+              x: selectionBounds.x,
+              y: selectionBounds.y,
+              width: selectionBounds.width,
+              height: selectionBounds.height,
+              rotation: 0,
+              zIndex: chromeZ,
+              fillColor: 'transparent',
+              strokeColor: 'transparent',
+              strokeWidth: 0,
+            }}
+            zoom={zoom}
+            snapPage={targetPage}
+            snapExcludeIds={selectedElementIds}
+            snapEnabled={{ guides: guidesVisible, objects: true }}
+            onInteractionStart={() => {
+              beginInteraction();
+              const picked = displayedElements.filter((el) => selectedElementIds.includes(el.id) && el.visible !== false);
+              groupResizeStartRef.current = {
+                bounds: { ...selectionBounds },
+                elements: picked.map((el) => ({
+                  id: el.id,
+                  type: el.type,
+                  x: el.x,
+                  y: el.y,
+                  width: el.width,
+                  height: el.height,
+                  ...(el.type === 'text' ? { fontSize: el.fontSize } : {}),
+                })),
+              };
+            }}
+            onInteractionEnd={() => {
+              groupResizeStartRef.current = null;
+              endInteraction();
+            }}
+            onMoveMouseDown={(e) => {
+              if (e.button !== 0) return;
+              const first = displayedElements.find((el) => selectedElementIds.includes(el.id) && !el.locked);
+              if (first) handleElementMouseDown(first, e);
+            }}
+            onResize={(nx, ny, nw, nh) => {
+              const start = groupResizeStartRef.current;
+              if (!start || start.bounds.width <= 0 || start.bounds.height <= 0) return;
+              const sx = nw / start.bounds.width;
+              const sy = nh / start.bounds.height;
+              const fontScale = Math.abs(sx - 1) >= Math.abs(sy - 1) ? sx : sy;
+              const updates = Object.fromEntries(
+                start.elements.map((el) => [
+                  el.id,
+                  {
+                    x: Math.round(nx + (el.x - start.bounds.x) * sx),
+                    y: Math.round(ny + (el.y - start.bounds.y) * sy),
+                    width: Math.max(8, Math.round(el.width * sx)),
+                    height: Math.max(8, Math.round(el.height * sy)),
+                    ...(el.type === 'text' && el.fontSize
+                      ? { fontSize: Math.min(400, Math.max(6, Math.round(el.fontSize * fontScale * 10) / 10)) }
+                      : {}),
+                  } as Partial<PublisherElement>,
+                ])
+              );
+              updateElementsBatch(updates, { transient: true });
+            }}
+            onRotate={() => {}}
+          />
+        </div>
       )}
     </div>
     {contextMenu && (

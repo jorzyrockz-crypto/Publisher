@@ -51,7 +51,7 @@ export const HomeShortcuts: React.FC = () => {
 
   return (
     <div
-      className="home-strip mt-1 -mb-2 flex gap-2 overflow-x-auto px-1 py-2.5 [justify-content:safe_center]"
+      className="home-strip mt-1 -mb-2 grid grid-cols-2 sm:grid-cols-3 xl:flex xl:justify-center gap-2 px-1 py-2.5"
       role="group"
       aria-label="Start a design"
     >
@@ -61,7 +61,7 @@ export const HomeShortcuts: React.FC = () => {
           type="button"
           data-tone={shortcut.tone}
           onClick={() => open(shortcut)}
-          className="home-shortcut flex w-[200px] flex-shrink-0 items-center justify-between gap-2 rounded-feature px-3 py-2 text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-focus"
+          className="home-shortcut flex w-full xl:w-[200px] xl:flex-shrink-0 items-center justify-between gap-2 rounded-feature px-3 py-2 text-left cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-focus"
         >
           <span className="min-w-0">
             <span className="home-shortcut-title block truncate text-meta font-bold tracking-[-0.01em]">
