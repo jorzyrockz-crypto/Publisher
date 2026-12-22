@@ -53,6 +53,34 @@ Fredoka's own Bold is 700 and Lora ships 400/700 here, so those styles say `weig
 for 800 would make the browser synthesise a smear rather than use the drawn face. Playfair Display
 has a real 800.
 
+## Spacing: ink, not boxes
+
+Three placement promises are declared in the catalogue instead of being nudged by hand, because a
+lockup's spacing bugs are all the same bug — a box that is not where its ink is:
+
+| Declaration | On | What it does |
+| --- | --- | --- |
+| `gapAbove` | any seed | Air above this layer, in reference units, measured from the **previous seed's ink**. |
+| `onBand` | text | Sets the caption inside a picture's flat face (`band`) and caps its size to that face. |
+| `centreOn` | image | Centres a picture's ink on another seed's — the sunburst goes behind the word. |
+| `maxLines` | text, WordArt | Lines the slot is designed for. One-line slots are fitted until the app's own layout agrees. |
+
+`LOCKUP_ART_INSET` (constants) records where each picture's ink actually starts, as fractions of its
+frame, measured from the shipped WebPs. It matters more than it sounds: the woven divider is 37 %
+transparent padding above its thread, so a gap measured between *frames* there is no gap at all.
+
+Two rules follow, and both are what stopped the layers colliding:
+
+- **A text box is the size of its type.** The seed's `rect.h` is advisory for text; the box is built
+  from the lines it holds (plus the WordArt rim). A box kept taller than its words is invisible
+  spacer, and every gap measured between boxes then lies to the eye by half the slack.
+- **A caption is fitted to its face.** Font size is the smaller of the design's size and what the
+  band's height allows, then re-fitted to one line, so nothing is clipped by a fold at any page size.
+
+Multi-line slots (`maxLines: 2`) are deliberately *not* squeezed onto one line: the break is the
+design, and a width ratio that pulls "Buwan ng Wikang Pambansa" onto a single line is a silent
+redesign rather than a fit.
+
 ## Assets
 
 The artwork is the shipped `buwan-ng-wika-v2` pack (`public/asset-packs/buwan-ng-wika-v2/full/`).
@@ -63,12 +91,18 @@ compares the natural sizes in the catalogue with the pack's own manifest.
 
 ## Rules the gate holds
 
-`npm run check:title-lockups` (115 checks) proves, among others:
+`npm run check:title-lockups` (149 checks) proves, among others:
 
 - the six styles exist, are in the `Heritage` chip, carry the face and stops they were designed with,
   and the pale two are on dark tiles;
-- each lockup inserts inside the page, centred on it, as **one** `groupId` with a named, coloured
-  folder, with every picture at its own aspect ratio and every title measured onto one line;
+- each lockup inserts inside the page, centred on its **ink**, as **one** `groupId` with a named, coloured
+  folder, with every picture at its own aspect ratio and every title measured to the number of lines its slot declares;
+- **the spacing contract holds in ink**: every line renders inside its box (checked with the app's
+  own `layoutText`, against `maxLines`), every declared `gapAbove` lands within 1.5 px of the number
+  asked for *and* inside the 8–40 px band that is visible air at A4, every caption sits inside its
+  ribbon's flat face — inside the measured ink, not the frame — and none hangs below the hem;
+- every picture a lockup places has its ink measured in `LOCKUP_ART_INSET`, and an unmeasured file is
+  treated as filling its frame;
 - a missing pack file falls back to a shape inside the same group;
 - through the real provider, for **all six** lockups: the layers and the folder arrive together, the
   group is selected, and one Undo removes both; and for a full round trip, Redo restores both and

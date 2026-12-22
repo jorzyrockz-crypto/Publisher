@@ -10,12 +10,13 @@ import {
   BUWAN_NG_WIKA_ASSET_BASE,
   LOCKUP_REF_HEIGHT,
   LOCKUP_REF_WIDTH,
+  lockupArtInset,
   lockupWordArtFace,
   type TitleLockup,
   type TitleLockupSeed,
 } from '../constants/titleLockups';
 import { fitTextBoxToEffects } from './textEffectsFit';
-import { buildFontString, measureTextWidth } from './textLayout';
+import { buildFontString, layoutText, measureTextWidth } from './textLayout';
 
 /**
  * Turning a Title Lockup into layers — one pure function, so the picker's preview and the insert
@@ -173,24 +174,103 @@ function rectAt(seed: TitleLockupSeed, placement: LockupPlacement) {
  * words need (`lineHeight × size` for one line, plus the column padding), and the growth pass then
  * has nothing to do — until the teacher types, which is when it should.
  */
-function oneLineHeight(fontSize: number, lineHeight: number): number {
-  return Math.ceil(fontSize * lineHeight + fontSize * 0.22);
+function oneLineHeight(fontSize: number, lineHeight: number, lines = 1): number {
+  return Math.ceil(fontSize * lineHeight * lines + fontSize * 0.22);
+}
+
+/**
+ * Shrink a line until it fits in its slot — checked with the layout the renderer will run.
+ *
+ * `fittedFontSize` scales by a width ratio, which is right until the copy is a whisker wider than
+ * the box: there the ratio lands on the boundary, the editor's own greedy wrap decides the last word
+ * does not fit, and a headline designed on one line arrives as two — the second one through the
+ * ribbon. So the width fit is followed by the real thing: lay the element out, count the lines, and
+ * come down 4 % at a time until it agrees. The floor is half the designed size, because a lockup that
+ * silently halves its title has failed in a worse way than a wrap would.
+ */
+function fitTypeToLines(
+  element: TextElement,
+  options: {
+    maxWidth: number;
+    maxLines: number;
+    trackingEm?: number;
+    face: Parameters<typeof buildFontString>[0];
+    /** A ceiling the design sets (a caption inside a band is no taller than the band). */
+    sizeCeiling?: number;
+  }
+): TextElement {
+  const { maxWidth, maxLines, trackingEm, face, sizeCeiling } = options;
+  const designSize = element.fontSize;
+  let next: TextElement = {
+    ...element,
+    fontSize: sizeCeiling ? Math.min(designSize, Math.round(sizeCeiling * 10) / 10) : designSize,
+  };
+  const withTracking = (size: number): TextElement => ({
+    ...next,
+    fontSize: Math.round(size * 10) / 10,
+    letterSpacing: trackingEm ? Math.round(trackingEm * size * 100) / 100 : undefined,
+  });
+  // A headline designed to wrap is *not* fitted to one line: the break is the design, and squeezing
+  // "Buwan ng Wikang Pambansa" onto a single line to obey a width ratio would quietly redesign it.
+  // Multi-line slots only guard the count below.
+  if (maxLines <= 1) {
+    const widthFit = fittedFontSize(face, next.text, next.fontSize, maxWidth, trackingEm);
+    if (widthFit < next.fontSize) next = withTracking(widthFit);
+  }
+
+  const floor = designSize * 0.5;
+  for (let pass = 0; pass < 8; pass += 1) {
+    if (layoutText(next).lines.length <= maxLines) break;
+    const smaller = next.fontSize * 0.96;
+    if (smaller < floor) break;
+    next = withTracking(smaller);
+  }
+  return next;
+}
+
+/**
+ * The box an element's *ink* covers. A picture's frame is mostly transparent margin.
+ *
+ * Exported because it is the only honest way to measure a lockup: `check-title-lockups` asserts the
+ * declared gaps and the ribbon bands against this, so the gate and the insert cannot disagree about
+ * where the ink is.
+ */
+export function lockupInkBox(
+  element: PublisherElement,
+  seed: TitleLockupSeed | undefined
+): { x: number; y: number; width: number; height: number } {
+  if (element.type === 'image' && seed?.kind === 'image') {
+    const inset = lockupArtInset(seed.file);
+    return {
+      x: element.x + inset.left * element.width,
+      y: element.y + inset.top * element.height,
+      width: element.width * (1 - inset.left - inset.right),
+      height: element.height * (1 - inset.top - inset.bottom),
+    };
+  }
+  // A text element's box has already been grown to hold its paint, so the box *is* the ink.
+  return { x: element.x, y: element.y, width: element.width, height: element.height };
 }
 
 function buildText(seed: Extract<TitleLockupSeed, { kind: 'text' }>, placement: LockupPlacement, id: string, zIndex: number): TextElement {
   const rect = rectAt(seed, placement);
   const lineHeight = seed.lineHeight ?? 1.2;
-  const fontSize = fittedFontSize(
-    {
-      fontFamily: seed.fontFamily,
-      fontWeight: seed.fontWeight,
-      fontStyle: seed.italic ? 'italic' : 'normal',
-    },
-    seed.uppercase ? seed.text.toUpperCase() : seed.text,
-    Math.round(seed.size * placement.scale * LOCKUP_REF_WIDTH * 10) / 10,
-    rect.width,
-    seed.trackingEm
-  );
+  const maxLines = Math.max(1, seed.maxLines ?? 1);
+  const designed = Math.round(seed.size * placement.scale * LOCKUP_REF_WIDTH * 10) / 10;
+  const fontSize =
+    maxLines > 1
+      ? designed
+      : fittedFontSize(
+          {
+            fontFamily: seed.fontFamily,
+            fontWeight: seed.fontWeight,
+            fontStyle: seed.italic ? 'italic' : 'normal',
+          },
+          seed.uppercase ? seed.text.toUpperCase() : seed.text,
+          designed,
+          rect.width,
+          seed.trackingEm
+        );
   const base: TextElement = {
     id,
     type: 'text',
@@ -198,7 +278,7 @@ function buildText(seed: Extract<TitleLockupSeed, { kind: 'text' }>, placement: 
     x: rect.x,
     y: rect.y,
     width: rect.width,
-    height: Math.max(rect.height, oneLineHeight(fontSize, lineHeight)),
+    height: Math.max(rect.height, oneLineHeight(fontSize, lineHeight, maxLines)),
     rotation: 0,
     zIndex,
     text: seed.text,
@@ -227,13 +307,18 @@ function buildText(seed: Extract<TitleLockupSeed, { kind: 'text' }>, placement: 
 function buildWordArt(seed: Extract<TitleLockupSeed, { kind: 'wordart' }>, placement: LockupPlacement, id: string, zIndex: number): TextElement {
   const rect = rectAt(seed, placement);
   const face = lockupWordArtFace(seed.style);
-  const fontSize = fittedFontSize(
-    { ...face, isWordArt: true, wordArtStyle: seed.style },
-    seed.text,
-    Math.round(seed.size * placement.scale * LOCKUP_REF_WIDTH * 10) / 10,
-    rect.width,
-    seed.trackingEm
-  );
+  const maxLines = Math.max(1, seed.maxLines ?? 1);
+  const designed = Math.round(seed.size * placement.scale * LOCKUP_REF_WIDTH * 10) / 10;
+  const fontSize =
+    maxLines > 1
+      ? designed
+      : fittedFontSize(
+          { ...face, isWordArt: true, wordArtStyle: seed.style },
+          seed.text,
+          designed,
+          rect.width,
+          seed.trackingEm
+        );
   return {
     id,
     type: 'text',
@@ -241,7 +326,7 @@ function buildWordArt(seed: Extract<TitleLockupSeed, { kind: 'wordart' }>, place
     x: rect.x,
     y: rect.y,
     width: rect.width,
-    height: Math.max(rect.height, Math.ceil(fontSize * 1.35)),
+    height: Math.max(rect.height, Math.ceil(fontSize * 1.05 * maxLines + fontSize * 0.3)),
     rotation: 0,
     zIndex,
     text: seed.text,
@@ -349,8 +434,12 @@ export function buildTitleLockupElements(
   });
   const available = options.availableAssets;
 
-  const elements: PublisherElement[] = [];
-  lockup.seeds.forEach((seed, index) => {
+  /* Built first, placed second. Each element arrives from its own seed at the rect the design gives
+   * it; the passes below then bend those rects to the artwork they sit on (a caption on a ribbon's
+   * face, a burst behind a word) and to the ink of their neighbours (`gapAbove`). Doing it in that
+   * order is what keeps the numbers in the catalogue readable as a design rather than as a list of
+   * measurements that only work at one page size. */
+  let built: { seed: TitleLockupSeed; element: PublisherElement }[] = lockup.seeds.map((seed, index) => {
     const id = `lockup-${lockup.id}-${seed.key}-${stamp}`;
     const zIndex = index + 1;
     let element: PublisherElement;
@@ -363,27 +452,136 @@ export function buildTitleLockupElements(
     } else {
       element = buildFallbackShape(seed, placement, id, zIndex);
     }
-
-    // A WordArt headline is born wearing its paint, so it is fitted here rather than left to the
-    // document's geometry pass: the preview draws these exact numbers, and a preview that shows the
-    // rim clipped by a box the commit then grows would be lying about the insert.
-    if (element.type === 'text') {
-      const fit = fitTextBoxToEffects(element);
-      if (fit) element = { ...element, ...fit };
-    }
-
-    elements.push({ ...element, groupId });
+    return { seed, element };
   });
+
+  // The type is settled before any box is moved: a headline is born wearing its paint, so it is
+  // fitted here rather than left to the document's geometry pass. The preview draws these exact
+  // numbers, and a preview that shows the rim clipped by a box the commit then grows would be lying.
+  built = built.map(({ seed, element }) => {
+    if (element.type !== 'text') return { seed, element };
+    const face =
+      seed.kind === 'wordart'
+        ? { ...lockupWordArtFace(seed.style), isWordArt: true as const, wordArtStyle: seed.style }
+        : { fontFamily: element.fontFamily, fontWeight: element.fontWeight, fontStyle: element.fontStyle };
+    const fitted = fitTypeToLines(element, {
+      maxWidth: element.width,
+      maxLines: seed.kind === 'image' ? 1 : Math.max(1, seed.maxLines ?? 1),
+      trackingEm: seed.kind === 'image' ? undefined : seed.trackingEm,
+      face,
+    });
+    /* The box hugs the type it holds — it is *not* stretched to the seed's slot height.
+     *
+     * A rect's `h` is a design note; if the box is kept taller than its words, the empty space inside
+     * it becomes invisible spacer, and every "keep 25 px clear below the word" that is measured
+     * between boxes silently turns into 55 px on the page. Sizing the box to its own lines makes the
+     * box and the ink the same thing, which is what the spacing promises are written against. */
+    const lines = Math.max(1, layoutText(fitted).lines.length);
+    const sized = { ...fitted, height: oneLineHeight(fitted.fontSize, fitted.lineHeight, lines) };
+    const paint = fitTextBoxToEffects(sized);
+    return { seed, element: paint ? { ...sized, ...paint } : sized };
+  });
+
+  /* 1 — the vertical rhythm, measured in ink.
+   *
+   * `gapAbove` is the space the design wants between this element's ink and the previous one's, so
+   * the pass reads both painted boxes and translates the box by the difference. Nothing is scaled and
+   * no size is recomputed: this moves a ribbon down, it does not redesign it. */
+  const stacked = [...built];
+  for (let index = 1; index < stacked.length; index += 1) {
+    const gap = stacked[index].seed.gapAbove;
+    if (gap === undefined) continue;
+    // The *moved* neighbour: a chain of gaps (title → rule → note) has to accumulate, or each
+    // element measures where its predecessor used to be and the last one inherits the whole drift.
+    const previous = stacked[index - 1];
+    const above = lockupInkBox(previous.element, previous.seed);
+    const box = lockupInkBox(stacked[index].element, stacked[index].seed);
+    const dy = above.y + above.height + gap * placement.scale - box.y;
+    if (!dy) continue;
+    stacked[index] = { ...stacked[index], element: { ...stacked[index].element, y: stacked[index].element.y + dy } };
+  }
+  built = stacked;
+
+  /* 2 — the backdrop centred on the thing it is a backdrop for. */
+  built = built.map((entry) => {
+    if (entry.seed.kind !== 'image' || !entry.seed.centreOn) return entry;
+    const { of, dy = 0 } = entry.seed.centreOn;
+    const target = built.find((other) => other.seed.key === of);
+    if (!target) return entry;
+    const centre = lockupInkBox(target.element, target.seed);
+    const box = lockupInkBox(entry.element, entry.seed);
+    const dx = centre.x + centre.width / 2 - (box.x + box.width / 2);
+    const shiftY = centre.y + centre.height / 2 + dy * placement.scale - (box.y + box.height / 2);
+    if (!dx && !shiftY) return entry;
+    return { ...entry, element: { ...entry.element, x: entry.element.x + dx, y: entry.element.y + shiftY } };
+  });
+
+  /* 3 — captions set on the artwork's own face, then re-fitted to it. */
+  built = built.map((entry) => {
+    if (entry.seed.kind !== 'text' || !entry.seed.onBand) return entry;
+    const bandSeed = entry.seed.onBand;
+    const target = built.find((other) => other.seed.key === bandSeed.of);
+    if (!target || target.seed.kind !== 'image' || !target.seed.band || target.element.type !== 'image') {
+      return entry;
+    }
+    const picture = target.element;
+    const band = target.seed.band;
+    const inset = bandSeed.inset ?? 0.1;
+    const faceX = picture.x + band.x * picture.width;
+    const faceY = picture.y + band.y * picture.height;
+    const innerW = band.w * picture.width * (1 - inset * 2);
+    const innerH = band.h * picture.height * (1 - inset * 2);
+    const text = entry.element as TextElement;
+    // One line, and no taller than the face: a caption that cannot fit the height is set smaller
+    // rather than allowed to grow out of the bottom of the ribbon.
+    const ceiling = (innerH * 0.94) / (text.lineHeight + 0.22);
+    const retyped = fitTypeToLines(
+      { ...text, x: faceX, y: faceY, width: innerW, height: innerH },
+      {
+        maxWidth: innerW,
+        maxLines: 1,
+        trackingEm: entry.seed.trackingEm,
+        sizeCeiling: ceiling,
+        face: {
+          fontFamily: text.fontFamily,
+          fontWeight: text.fontWeight,
+          fontStyle: text.fontStyle,
+        },
+      }
+    );
+    const height = Math.min(innerH, oneLineHeight(retyped.fontSize, retyped.lineHeight));
+    const placed: TextElement = {
+      ...retyped,
+      x: Math.round(faceX + (band.w * picture.width - innerW) / 2),
+      y: Math.round(faceY + (innerH - height) / 2),
+      width: Math.round(innerW),
+      height: Math.round(height),
+      padding: 0,
+      effectInset: undefined,
+      effectRoom: undefined,
+    };
+    const paint = fitTextBoxToEffects(placed);
+    return { seed: entry.seed, element: paint ? { ...placed, ...paint } : placed };
+  });
+
+  const elements: PublisherElement[] = built.map(({ element }) => ({ ...element, groupId }));
 
   /*
    * Centred on the page, measured from the artwork rather than from the reference box.
    *
    * A lockup's seeds can reach past the reference box — a ribbon's box is taller than its visible
-   * band, a title's rim grows its frame — so centring the *box* would leave the block a few pixels
-   * off the page's axis. Centring the artwork is what "centre the lockup" means, and doing it by
-   * translating the finished elements keeps every relative distance inside the block intact.
+   * band, a title's rim grows its frame, a sunburst's square is a third transparent margin — so
+   * centring the *box* would leave the block a few pixels off the page's axis. Centring the ink is
+   * what "centre the lockup" means, and doing it by translating the finished elements keeps every
+   * relative distance inside the block intact.
    */
-  const bounds = titleLockupBounds(elements);
+  const inked = built.map(({ seed, element }) => lockupInkBox(element, seed));
+  const bounds = {
+    x: Math.min(...inked.map((box) => box.x)),
+    y: Math.min(...inked.map((box) => box.y)),
+    width: Math.max(1, Math.max(...inked.map((box) => box.x + box.width)) - Math.min(...inked.map((box) => box.x))),
+    height: Math.max(1, Math.max(...inked.map((box) => box.y + box.height)) - Math.min(...inked.map((box) => box.y))),
+  };
   const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
   const dx = Math.round(
     clamp(page.width / 2 - (bounds.x + bounds.width / 2), -bounds.x, page.width - (bounds.x + bounds.width))

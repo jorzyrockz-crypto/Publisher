@@ -50,8 +50,37 @@ export interface LockupRect {
   y: number;
   /** Width, as a fraction of the reference box's width. */
   w: number;
-  /** Height, as a fraction of the reference box's height. */
+  /**
+   * Height, as a fraction of the reference box's height.
+   *
+   * For a picture this is the frame's height when the vector fallback has to stand in; its real
+   * height comes from its own aspect. For **text** it is advisory: the box is sized to the type it
+   * holds, because a box kept taller than its words turns the space inside it into invisible spacer
+   * and every gap measured between boxes stops matching the gap the eye sees.
+   */
   h: number;
+}
+
+/**
+ * The opaque, flat face inside a picture, as fractions of its frame.
+ *
+ * A ribbon's box is mostly transparent margin and its ends curl; a caption typed into the box
+ * without knowing the face lands on a fold and reads as a printing fault. Naming the face here lets
+ * the builder place and size a caption *against the artwork* instead of against the box.
+ */
+export interface LockupBand {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The transparent margin around a picture, as fractions of its frame. */
+export interface LockupArtInset {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
 }
 
 interface LockupSeedBase {
@@ -60,6 +89,16 @@ interface LockupSeedBase {
   /** What the layer is called in the Layers panel. */
   name: string;
   rect: LockupRect;
+  /**
+   * Clean air above this element, in reference units, measured from the **visible** bottom of the
+   * seed before it.
+   *
+   * Boxes are not what the eye reads. A divider's frame carries a third of its height as transparent
+   * padding and a WordArt box carries its rim, so two boxes 8 units apart can have 40 units of white
+   * between the ink or be touching. Declaring the gap in visible ink is the only way a spacing
+   * instruction ("about 25 px below the word") survives a change of page size.
+   */
+  gapAbove?: number;
 }
 
 /** A plain text seed: kickers, quotations, the school name. */
@@ -76,6 +115,20 @@ export interface LockupTextSeed extends LockupSeedBase {
   trackingEm?: number;
   uppercase?: boolean;
   lineHeight?: number;
+  /**
+   * How many lines the box is designed to hold. The size is only ever reduced until the copy fits
+   * in this many lines, and the box is given room for all of them — so a two-line editorial title
+   * has a two-line box, and a one-line ribbon caption cannot be squeezed into a wrapped pair.
+   */
+  maxLines?: number;
+  /**
+   * Set the box inside a picture's face instead of at `rect`.
+   *
+   * `of` names the image seed; `inset` is the fraction of the face kept clear on every side. The
+   * type size is capped so one line fits the face's height, which is what stops a caption growing
+   * out of the bottom of a ribbon when the page changes size.
+   */
+  onBand?: { of: string; inset?: number };
 }
 
 /** A WordArt seed: the big title. Its face and rim come from the style. */
@@ -87,6 +140,8 @@ export interface LockupWordArtSeed extends LockupSeedBase {
   trackingEm?: number;
   /** A default arc, on the Curve control's scale (÷100). */
   arc?: number;
+  /** Lines the headline is designed to hold — see `LockupTextSeed.maxLines`. */
+  maxLines?: number;
 }
 
 /**
@@ -101,6 +156,10 @@ export interface LockupImageSeed extends LockupSeedBase {
   /** Natural pixel size of the artwork, as the pack's manifest declares it. */
   natural: { width: number; height: number };
   opacity?: number;
+  /** The artwork's own flat face, so a caption can be set inside it. */
+  band?: LockupBand;
+  /** Centre this picture's visible box on another seed's — "the burst goes behind the word". */
+  centreOn?: { of: string; dy?: number };
   /** Drawn as a vector if the pack file is absent — same rect, same colour. */
   fallback: { shapeType: ShapeType; fillColor: string; strokeColor?: string; strokeWidth?: number; cornerRadius?: number };
 }
@@ -129,6 +188,32 @@ export const TITLE_LOCKUP_CATEGORY_LABELS: Record<'all' | TitleLockup['category'
 const UMBER = '#44200c';
 const MAROON = '#7f1d1d';
 const CREAM = '#fef3c7';
+
+/**
+ * Where each picture's ink actually starts, as fractions of its frame.
+ *
+ * Measured once from the shipped WebPs (the alpha bounding box at 8-bit alpha > 12) and written down
+ * here because the builder needs the numbers synchronously, on a machine that may not have decoded
+ * the image yet. Only the files the lockups use are listed; anything absent is treated as bleeding to
+ * its frame, which is the safe assumption for a picture nobody has measured.
+ *
+ * These are the difference between "the tassel is 25 px under WIKA" and "the tassel is inside WIKA":
+ * the woven divider carries 37 % of its frame as transparent padding above the thread.
+ */
+export const LOCKUP_ART_INSET: Record<string, LockupArtInset> = {
+  'bw-design-divider-okir-gold.webp': { top: 0.0844, right: 0.0258, bottom: 0.0875, left: 0.0275 },
+  'bw-design-divider-woven-tassel.webp': { top: 0.3688, right: 0.0375, bottom: 0.3719, left: 0.0483 },
+  'bw-design-sun-rays-minimal.webp': { top: 0.1113, right: 0.1055, bottom: 0.1064, left: 0.1055 },
+  'bw-design-ribbon-blank-crimson.webp': { top: 0.1381, right: 0.0292, bottom: 0.1095, left: 0.0292 },
+  'bw-ribbon-blank-gold-arch.webp': { top: 0.0381, right: 0.0158, bottom: 0.0381, left: 0.0158 },
+  'bw-ribbon-blank-royal-blue-scroll.webp': { top: 0.0405, right: 0.0408, bottom: 0.0405, left: 0.0408 },
+};
+
+/** The inset for a picture, or a frame-filling one when the file has not been measured. */
+export function lockupArtInset(file: string | undefined): LockupArtInset {
+  const found = file ? LOCKUP_ART_INSET[file] : undefined;
+  return found ?? { top: 0, right: 0, bottom: 0, left: 0 };
+}
 
 /* ------------------------------------------------------------------ *
  * The six lockups
@@ -161,16 +246,19 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         kind: 'wordart',
         key: 'title',
         name: 'WordArt · BUWAN NG WIKA',
-        rect: { x: 0.04, y: 0.115, w: 0.92, h: 0.34 },
+        // Tall enough for the maroon rim and its shadow to sit inside the frame rather than on its edge.
+        rect: { x: 0.04, y: 0.115, w: 0.92, h: 0.375 },
         text: 'BUWAN NG WIKA',
         style: 'wika-maroon-gold',
         size: 0.148,
+        maxLines: 1,
       },
       {
         kind: 'image',
         key: 'divider',
         name: 'Okir divider',
-        rect: { x: 0.19, y: 0.585, w: 0.62, h: 0.359 },
+        rect: { x: 0.19, y: 0.6, w: 0.62, h: 0.359 },
+        gapAbove: 40,
         file: 'bw-design-divider-okir-gold.webp',
         natural: { width: 1200, height: 320 },
         fallback: { shapeType: 'rectangle', fillColor: '#d97706', cornerRadius: 4 },
@@ -179,7 +267,8 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         kind: 'text',
         key: 'quote',
         name: 'Quote',
-        rect: { x: 0.12, y: 0.875, w: 0.76, h: 0.085 },
+        rect: { x: 0.12, y: 0.885, w: 0.76, h: 0.085 },
+        gapAbove: 26,
         text: '“Ang wika ay yaman ng bayan.”',
         fontFamily: 'Lora',
         fontWeight: 'normal',
@@ -201,11 +290,14 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         kind: 'image',
         key: 'rays',
         name: 'Sun rays (soft backdrop)',
-        // Square artwork: the height follows the width, so the rays stay circular.
-        rect: { x: 0.27, y: 0.02, w: 0.46, h: 1 },
+        // Square artwork: the height follows the width, so the rays stay circular. A third larger and
+        // centred on the headline's own centre, so the burst reads *behind* the word rather than
+        // behind the ribbon — and faint pigment, so it stays paper rather than a poster.
+        rect: { x: 0.2, y: 0.02, w: 0.6, h: 1 },
+        centreOn: { of: 'title', dy: -6 },
         file: 'bw-design-sun-rays-minimal.webp',
         natural: { width: 1024, height: 1024 },
-        opacity: 0.07,
+        opacity: 0.13,
         fallback: { shapeType: 'badge-burst', fillColor: '#fcd116' },
       },
       {
@@ -216,22 +308,28 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         text: 'WIKA AT KULTURA',
         style: 'wika-bamboo-ochre',
         size: 0.1,
+        maxLines: 1,
       },
       {
         kind: 'image',
         key: 'ribbon',
         name: 'Crimson ribbon',
         rect: { x: 0.2, y: 0.375, w: 0.6, h: 0.457 },
+        gapAbove: 18,
         file: 'bw-design-ribbon-blank-crimson.webp',
         natural: { width: 1200, height: 420 },
+        // The banner's flat middle, clear of both tails and of the deeper red underside.
+        band: { x: 0.14, y: 0.19, w: 0.72, h: 0.19 },
         fallback: { shapeType: 'banner', fillColor: '#991b1b', strokeColor: '#7f1d1d', strokeWidth: 1 },
       },
       {
         kind: 'text',
         key: 'date',
         name: 'Date line',
-        // Sits on the ribbon's own band, which is the middle ~45% of the artwork.
+        // Set on the ribbon's own band, so it can never spill onto a fold or below the hem.
         rect: { x: 0.26, y: 0.515, w: 0.48, h: 0.07 },
+        onBand: { of: 'ribbon' },
+        maxLines: 1,
         text: 'BUWAN NG WIKA • AGOSTO 2026',
         fontFamily: 'Fredoka',
         fontWeight: '600',
@@ -264,26 +362,36 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         kind: 'wordart',
         key: 'title',
         name: 'WordArt · WIKANG PAMBANSA',
+        // One line, measured: "WIKANG PAMBANSA" is the widest word in the set and used to break into
+        // two just as the ribbon arrived, which is what put the second line through the blue scroll.
         rect: { x: 0.05, y: 0.225, w: 0.9, h: 0.26 },
         text: 'WIKANG PAMBANSA',
         style: 'wika-tricolor-fiesta',
         size: 0.108,
+        maxLines: 1,
       },
       {
         kind: 'image',
         key: 'scroll',
         name: 'Royal blue scroll',
-        rect: { x: 0.18, y: 0.525, w: 0.64, h: 0.487 },
+        rect: { x: 0.18, y: 0.575, w: 0.64, h: 0.487 },
+        // Clean air under PAMBANSA, measured from the ink of both: ~25 px on A4.
+        gapAbove: 44,
         file: 'bw-ribbon-blank-royal-blue-scroll.webp',
         natural: { width: 1200, height: 420 },
+        // The blue face between the two curls — nowhere near the drawn flourish.
+        band: { x: 0.27, y: 0.3, w: 0.46, h: 0.4 },
         fallback: { shapeType: 'banner', fillColor: '#1d4ed8', strokeColor: '#1e3a8a', strokeWidth: 1 },
       },
       {
         kind: 'text',
         key: 'school',
         name: 'School & year line',
-        rect: { x: 0.27, y: 0.75, w: 0.46, h: 0.06 },
-        text: 'Pambansang Mataas na Paaralan • 2026',
+        rect: { x: 0.3, y: 0.76, w: 0.4, h: 0.06 },
+        // Shortened so it stays one line inside the scroll's face at any page size.
+        onBand: { of: 'scroll', inset: 0.08 },
+        maxLines: 1,
+        text: 'Pambansang Paaralan • 2026',
         fontFamily: 'DM Sans',
         fontWeight: '600',
         size: 0.014,
@@ -315,16 +423,21 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         kind: 'wordart',
         key: 'title',
         name: 'WordArt · WIKA',
+        // A touch smaller than it was: at 0.2 the ochre contour and its shadow reached the tassel.
         rect: { x: 0.2, y: 0.215, w: 0.6, h: 0.33 },
         text: 'WIKA',
         style: 'wika-bamboo-ochre',
-        size: 0.2,
+        size: 0.178,
+        maxLines: 1,
       },
       {
         kind: 'image',
         key: 'divider',
         name: 'Woven tassel divider',
-        rect: { x: 0.19, y: 0.59, w: 0.62, h: 0.359 },
+        rect: { x: 0.19, y: 0.66, w: 0.62, h: 0.359 },
+        // ~26 px of air under WIKA's outer contour — and the tassel's frame is a third transparent
+        // padding, so this is measured from the thread, not from the box.
+        gapAbove: 46,
         file: 'bw-design-divider-woven-tassel.webp',
         natural: { width: 1200, height: 320 },
         fallback: { shapeType: 'rectangle', fillColor: '#b45309', cornerRadius: 6 },
@@ -333,7 +446,8 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         kind: 'text',
         key: 'tagline',
         name: 'Tagline',
-        rect: { x: 0.1, y: 0.85, w: 0.8, h: 0.085 },
+        rect: { x: 0.1, y: 0.9, w: 0.8, h: 0.085 },
+        gapAbove: 34,
         text: 'Magbasa • Matuto • Ipagmalaki!',
         fontFamily: 'Fredoka',
         fontWeight: '600',
@@ -374,14 +488,18 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         text: 'BUWAN NG WIKA',
         style: 'wika-kalayaan-gold',
         size: 0.142,
+        maxLines: 1,
       },
       {
         kind: 'image',
         key: 'ribbon',
         name: 'Gold arch ribbon',
-        rect: { x: 0.15, y: 0.485, w: 0.7, h: 0.533 },
+        rect: { x: 0.09, y: 0.5, w: 0.82, h: 0.533 },
+        gapAbove: 34,
         file: 'bw-ribbon-blank-gold-arch.webp',
         natural: { width: 1200, height: 420 },
+        // The raised centre belly of the arch: the only part of the ribbon that is a flat, light face.
+        band: { x: 0.29, y: 0.17, w: 0.42, h: 0.19 },
         fallback: { shapeType: 'banner', fillColor: '#fbbf24', strokeColor: '#b45309', strokeWidth: 1 },
       },
       {
@@ -389,12 +507,14 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         key: 'school',
         name: 'School name',
         // Dark ink on the gold band: a cream name on light gold is the one combination that
-        // disappears at print size.
-        rect: { x: 0.2, y: 0.632, w: 0.6, h: 0.085 },
-        text: 'Pambansang Mataas na Paaralan',
+        // disappears at print size. Set inside the arch's belly, not on its shaded underside.
+        rect: { x: 0.36, y: 0.585, w: 0.3, h: 0.05 },
+        onBand: { of: 'ribbon', inset: 0.06 },
+        maxLines: 1,
+        text: '[Pangalan ng Paaralan]',
         fontFamily: 'Playfair Display',
         fontWeight: '800',
-        size: 0.028,
+        size: 0.03,
         color: '#3f1518',
         trackingEm: 0.02,
         lineHeight: 1.2,
@@ -427,11 +547,14 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         kind: 'text',
         key: 'title',
         name: 'Title · Buwan ng Wikang Pambansa',
-        rect: { x: 0.06, y: 0.245, w: 0.88, h: 0.185 },
+        // An editorial title is *meant* to break: two lines, in a box that holds two lines, so the
+        // descender of "Wikang" and the whole of "Pambansa" are inside the frame.
+        rect: { x: 0.06, y: 0.245, w: 0.88, h: 0.28 },
         text: 'Buwan ng Wikang Pambansa',
         fontFamily: 'Playfair Display',
         fontWeight: '800',
         size: 0.078,
+        maxLines: 2,
         color: '#1c1917',
         lineHeight: 1.1,
       },
@@ -439,7 +562,8 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         kind: 'image',
         key: 'divider',
         name: 'Okir divider',
-        rect: { x: 0.26, y: 0.505, w: 0.48, h: 0.278 },
+        rect: { x: 0.26, y: 0.6, w: 0.48, h: 0.278 },
+        gapAbove: 40,
         file: 'bw-design-divider-okir-gold.webp',
         natural: { width: 1200, height: 320 },
         fallback: { shapeType: 'rectangle', fillColor: '#d97706', cornerRadius: 4 },
@@ -448,7 +572,8 @@ export const TITLE_LOCKUPS: TitleLockup[] = [
         kind: 'text',
         key: 'note',
         name: 'Sub-note',
-        rect: { x: 0.18, y: 0.815, w: 0.64, h: 0.08 },
+        rect: { x: 0.18, y: 0.87, w: 0.64, h: 0.08 },
+        gapAbove: 30,
         text: 'Inihanda ng Kagawaran ng Filipino',
         fontFamily: 'Lora',
         fontWeight: 'normal',

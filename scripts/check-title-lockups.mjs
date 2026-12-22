@@ -85,7 +85,9 @@ const {
   LOCKUP_REF_WIDTH,
   LOCKUP_REF_HEIGHT,
 } = lockups;
-const { buildTitleLockupElements, titleLockupPlacement, titleLockupBounds } = build;
+const { buildTitleLockupElements, titleLockupPlacement, titleLockupBounds, lockupInkBox } = build;
+const { LOCKUP_ART_INSET, lockupArtInset } = lockups;
+const { layoutText } = await server.ssrLoadModule('/src/utils/textLayout.ts');
 
 const WIKA_IDS = [
   'wika-maroon-gold',
@@ -323,11 +325,22 @@ for (const lockup of TITLE_LOCKUPS) {
     `${built.group.name} · ${built.group.color}`
   );
   const bounds = titleLockupBounds(elements);
+  // Centred on its ink, not on its frames: a sunburst's square is a third transparent margin, and
+  // centring that frame would push the words off the page's axis.
+  const inked = lockup.seeds.map((seed, index) => lockupInkBox(elements[index], seed));
+  const inkBounds = {
+    x: Math.min(...inked.map((box) => box.x)),
+    y: Math.min(...inked.map((box) => box.y)),
+    right: Math.max(...inked.map((box) => box.x + box.width)),
+    bottom: Math.max(...inked.map((box) => box.y + box.height)),
+  };
   check(
     `${lockup.id} is centred on the page`,
-    Math.abs(bounds.x + bounds.width / 2 - PAGE.width / 2) <= 2 &&
-      Math.abs(bounds.y + bounds.height / 2 - PAGE.height / 2) <= 2,
-    `centre ${Math.round(bounds.x + bounds.width / 2)},${Math.round(bounds.y + bounds.height / 2)}`
+    Math.abs(inkBounds.x + (inkBounds.right - inkBounds.x) / 2 - PAGE.width / 2) <= 2 &&
+      Math.abs(inkBounds.y + (inkBounds.bottom - inkBounds.y) / 2 - PAGE.height / 2) <= 2,
+    `centre ${Math.round(inkBounds.x + (inkBounds.right - inkBounds.x) / 2)},${Math.round(
+      inkBounds.y + (inkBounds.bottom - inkBounds.y) / 2
+    )}`
   );
   check(
     `${lockup.id} is a sensible fraction of the page width`,
@@ -365,6 +378,143 @@ for (const lockup of TITLE_LOCKUPS) {
     'fitted at insert, not after the first edit'
   );
 }
+
+/* --- 3b. the spacing contract ------------------------------------------------------------------
+ *
+ * Every complaint this set has had is a spacing complaint, and every one of them was invisible to a
+ * gate that only checked boxes: a title box tall enough for two lines sat over a ribbon, a divider's
+ * frame (two thirds of it transparent) was 8 px from the word it decorated, a caption was set on a
+ * ribbon's fold. So the three promises a lockup makes about placement are asserted here, in ink:
+ *
+ *   · `maxLines` — a line is measured with the app's own layout and never wraps past its slot;
+ *   · `gapAbove` — the air between two layers is the number the design asked for;
+ *   · `onBand`   — a caption sits inside the flat face of the artwork it is printed on.
+ */
+for (const lockup of TITLE_LOCKUPS) {
+  const built = buildTitleLockupElements(lockup, PAGE, { stamp: 4321 });
+  const entries = lockup.seeds.map((seed, index) => ({ seed, element: built.elements[index] }));
+
+  check(
+    `${lockup.id} keeps every line inside its box`,
+    entries
+      .filter((entry) => entry.element.type === 'text')
+      .every((entry) => {
+        const layout = layoutText(entry.element);
+        const maxLines = entry.seed.kind === 'image' ? 1 : Math.max(1, entry.seed.maxLines ?? 1);
+        return layout.lines.length <= maxLines && !layout.overflows;
+      }),
+    entries
+      .filter((entry) => entry.element.type === 'text')
+      .map((entry) => `${entry.element.name}: ${layoutText(entry.element).lines.length}`)
+      .join(' · ')
+  );
+
+  const gaps = entries
+    .map((entry, index) => ({ entry, index }))
+    .filter(({ entry }) => entry.seed.gapAbove !== undefined)
+    .map(({ entry, index }) => {
+      const above = lockupInkBox(entries[index - 1].element, entries[index - 1].seed);
+      const box = lockupInkBox(entry.element, entry.seed);
+      return { wanted: entry.seed.gapAbove * built.placement.scale, actual: box.y - (above.y + above.height) };
+    });
+  // A gap the builder honours is not yet a gap a person can see: 4 units is a hairline and 140 is a
+  // different page. The band below is what "clean air" means at A4, so a typo in the catalogue — the
+  // kind that put the ribbon through PAMBANSA — cannot pass as a design choice.
+  check(
+    `${lockup.id} declares an air a person can see`,
+    gaps.every((gap) => gap.actual >= 8 && gap.actual <= 40),
+    gaps.map((gap) => `${Math.round(gap.actual)}px`).join(' · ') || 'no declared gaps'
+  );
+  check(
+    `${lockup.id} holds the air it declares`,
+    gaps.every((gap) => Math.abs(gap.actual - gap.wanted) <= 1.5),
+    gaps.length
+      ? gaps.map((gap) => `${Math.round(gap.actual)}px (asked ${Math.round(gap.wanted)})`).join(' · ')
+      : 'no declared gaps'
+  );
+
+  const bands = entries.filter((entry) => entry.seed.kind === 'text' && entry.seed.onBand);
+  check(
+    `${lockup.id} sets its captions on the ribbon's face`,
+    bands.every((entry) => {
+      const picture = built.elements[lockup.seeds.findIndex((seed) => seed.key === entry.seed.onBand.of)];
+      const band = lockup.seeds.find((seed) => seed.key === entry.seed.onBand.of)?.band;
+      if (!picture || !band) return false;
+      const face = {
+        left: picture.x + band.x * picture.width,
+        top: picture.y + band.y * picture.height,
+        right: picture.x + (band.x + band.w) * picture.width,
+        bottom: picture.y + (band.y + band.h) * picture.height,
+      };
+      const ink = lockupInkBox(entry.element, entry.seed);
+      return (
+        ink.x >= face.left - 1 &&
+        ink.y >= face.top - 1 &&
+        ink.x + ink.width <= face.right + 1 &&
+        ink.y + ink.height <= face.bottom + 1
+      );
+    }),
+    bands.map((entry) => entry.element.name).join(' · ') || 'none'
+  );
+
+  // Nothing may hang off the bottom of a ribbon it is printed on: the classic caption bug.
+  check(
+    `${lockup.id} keeps its captions off the hem`,
+    bands.every((entry) => {
+      const picture = built.elements[lockup.seeds.findIndex((seed) => seed.key === entry.seed.onBand.of)];
+      if (picture?.type !== 'image') return false;
+      const ink = lockupInkBox(entry.element, entry.seed);
+      const art = lockupInkBox(picture, lockup.seeds.find((seed) => seed.key === entry.seed.onBand.of));
+      return ink.y + ink.height <= art.y + art.height;
+    }),
+    'inside the artwork, not below it'
+  );
+}
+
+// A caption band has to be inside the picture's *ink*, not in its transparent margin: a band that
+// starts above the ribbon is a caption printed on the page with a floating ribbon under it.
+check(
+  'every caption band sits inside its picture’s ink',
+  TITLE_LOCKUPS.every((lockup) =>
+    lockup.seeds
+      .filter((seed) => seed.kind === 'image' && seed.band)
+      .every((seed) => {
+        const inset = lockupArtInset(seed.file);
+        const band = seed.band;
+        return (
+          band.x >= inset.left &&
+          band.y >= inset.top &&
+          band.x + band.w <= 1 - inset.right &&
+          band.y + band.h <= 1 - inset.bottom
+        );
+      })
+  ),
+  TITLE_LOCKUPS.flatMap((lockup) =>
+    lockup.seeds.filter((seed) => seed.kind === 'image' && seed.band).map((seed) => `${seed.key}`)
+  ).join(', ')
+);
+
+// A picture used by a lockup must have been measured, or its ink is assumed to fill the frame and
+// every gap around it is wrong. The table is small and the files are static: keep it complete.
+check(
+  'every picture a lockup places has its ink measured',
+  TITLE_LOCKUP_ASSETS.every((asset) => Boolean(LOCKUP_ART_INSET[asset.file])),
+  TITLE_LOCKUP_ASSETS.map((asset) => asset.file).join(', ')
+);
+check(
+  'the measured insets are fractions of the frame',
+  Object.values(LOCKUP_ART_INSET).every(
+    (inset) =>
+      [inset.top, inset.right, inset.bottom, inset.left].every((value) => value >= 0 && value < 0.5) &&
+      inset.left + inset.right < 0.9 &&
+      inset.top + inset.bottom < 0.9
+  ),
+  `${Object.keys(LOCKUP_ART_INSET).length} files`
+);
+check(
+  'an unmeasured picture is treated as filling its frame',
+  ['none.webp', undefined].every((file) => lockupArtInset(file).top === 0)
+);
 
 // The fallback path: with no pack at all, a lockup still inserts a group of real elements.
 {
