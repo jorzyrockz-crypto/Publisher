@@ -270,6 +270,8 @@ export const TextControlsPanel: React.FC<{ variant?: 'card' | 'pane' }> = ({ var
         <TypographyPanel text={primary} mode="styles" />
       )}
 
+      {section === 'textbox' && <TypographyPanel text={primary} mode="full" />}
+
       {section === 'colour' && (
         <SmartColourPanel
           value={currentColor}

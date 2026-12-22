@@ -254,6 +254,11 @@ html {
    Do not edit by hand: run `npm run wordart:css`. */
 /* WordArt styles — generated from src/utils/wordArt.ts by scripts/wordart-css.ts.
    Do not edit by hand: run `npm run wordart:css`. */
+[class*="wordart-"],
+[class*="wordart-"]::after {
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
 .wordart-gold3d {
   font-weight: 800;
   font-family: 'Playfair Display', serif;

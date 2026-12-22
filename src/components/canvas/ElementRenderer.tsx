@@ -604,12 +604,13 @@ const TextRenderer: React.FC<{
   // `padX` is the horizontal padding a WordArt run carries so a swash can paint inside its own
   // background box (see `runPad` below): `background-origin` is the *padding* box, so the image
   // origin moves left with the box and the position has to move back by the same amount.
-  const gradientStyle = (x: number, y: number, box: GlyphBox, padX = 0): React.CSSProperties =>
+  const gradientStyle = (_x: number, _y: number, _box: GlyphBox, _padX = 0): React.CSSProperties =>
     gradientCss
       ? {
           backgroundImage: gradientCss,
-          backgroundSize: `${Math.max(1, box.width)}px ${Math.max(1, box.height)}px`,
-          backgroundPosition: `${box.x - x + padX}px ${box.y - y}px`,
+          backgroundRepeat: 'no-repeat',
+          backgroundSize: '100% 100%',
+          backgroundPosition: '0 0',
           WebkitBackgroundClip: 'text',
           backgroundClip: 'text',
           color: 'transparent',
@@ -1034,12 +1035,25 @@ const ShapeRenderer: React.FC<{ element: ShapeElement }> = ({ element }) => {
             />
           );
         }
+        if (element.cornerShape) {
+          return (
+            <path
+              d={cornerPath(cornerShapeOf(element, width, height), width, height, strokeWidth)}
+              fill={overrideFill ?? effectiveFill}
+              stroke={strokeColor}
+              strokeWidth={strokeWidth}
+              strokeDasharray={dashArray}
+              strokeLinejoin="round"
+            />
+          );
+        }
         return (
           <rect
             x={strokeWidth / 2}
             y={strokeWidth / 2}
             width={width - strokeWidth}
             height={height - strokeWidth}
+            rx={cornerRadius || 0}
             fill={overrideFill ?? effectiveFill}
             stroke={strokeColor}
             strokeWidth={strokeWidth}
@@ -1066,7 +1080,11 @@ const ShapeRenderer: React.FC<{ element: ShapeElement }> = ({ element }) => {
         }
         const maxR = Math.min(width, height) / 2;
         const rxVal =
-          element.adjustValue !== undefined ? element.adjustValue * maxR : cornerRadius ?? 12;
+          cornerRadius !== undefined
+            ? cornerRadius
+            : element.adjustValue !== undefined
+              ? element.adjustValue * maxR
+              : 12;
         return (
           <rect
             x={strokeWidth / 2}

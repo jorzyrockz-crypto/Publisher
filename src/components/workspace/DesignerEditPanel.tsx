@@ -762,6 +762,14 @@ export const DesignerEditPanel: React.FC = () => {
             >
               <Palette size={11} /> Colour
             </button>
+            <button
+              type="button"
+              onClick={() => openTextControl('textbox')}
+              className={`${pill(textControlSection === 'textbox')} flex items-center justify-center gap-1`}
+              title="Alignment, columns, padding, drop cap & fitting"
+            >
+              <SquareDashed size={11} /> Text Box
+            </button>
             {isWordArt && (
               <>
                 <button
