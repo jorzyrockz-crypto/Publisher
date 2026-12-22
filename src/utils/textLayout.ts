@@ -72,6 +72,19 @@ export interface TextLayoutResult {
 let measureCtx: CanvasRenderingContext2D | null = null;
 const widthCache = new Map<string, number>();
 
+/**
+ * Drop every cached glyph width.
+ *
+ * `widthCache` is keyed by the font string alone, so a width measured while a webfont was still
+ * loading is stored under that face's name and then served for ever — `useFontsReady` re-runs the
+ * layout when the face arrives, but the stale fallback width came back out of the cache and a title
+ * that fits its box in the real face stayed wrapped in the fallback's wider measure. Clear it when
+ * the document's fonts settle, before the layout is asked to measure again.
+ */
+export function clearTextMeasureCache() {
+  widthCache.clear();
+}
+
 function getMeasureCtx(): CanvasRenderingContext2D | null {
   if (measureCtx) return measureCtx;
   if (typeof document === 'undefined') return null;
@@ -507,10 +520,19 @@ export function resolveCurvePlan(el: TextElement): {
   bend: number;
   wave: boolean;
   amount: number;
+  rise?: boolean;
+  cycles?: number;
 } {
   if (el.isWordArt) {
     const stated = resolveWordArtCurve(el);
-    if (stated) return { bend: stated.bend, wave: stated.wave, amount: stated.amount };
+    if (stated)
+      return {
+        bend: stated.bend,
+        wave: stated.wave,
+        amount: stated.amount,
+        rise: stated.rise,
+        cycles: stated.cycles,
+      };
   }
   return { bend: resolveTextCurve(el), wave: false, amount: 0 };
 }
@@ -547,16 +569,19 @@ export function layoutText(el: TextElement, options: TextLayoutOptions = {}): Te
   const textWidth = Math.max(20, columnWidth - listIndent - hanging);
 
   const rawText = applyTextTransform(el.text || '', el);
-  const curvePlan = options.ignoreCurve ? { bend: 0, wave: false, amount: 0 } : resolveCurvePlan(el);
+  const curvePlan = options.ignoreCurve
+    ? { bend: 0, wave: false, amount: 0, rise: false, cycles: 1 as number | undefined }
+    : resolveCurvePlan(el);
   const curveBend = curvePlan.bend;
   const curveWave = curvePlan.wave;
+  const curveRise = Boolean(curvePlan.rise);
 
   // Curved text bypasses line layout: glyphs are placed on an arc instead. Line breaks and wrapping
   // survive — `buildCurveLayout` puts each line on its own arc.
-  if (curveBend !== 0 || curveWave) {
+  if (curveBend !== 0 || curveWave || curveRise) {
     const build = (size: number) =>
-      curveWave
-        ? buildWaveLayout(
+      curveRise
+        ? buildRiseLayout(
             el,
             rawText,
             size,
@@ -567,6 +592,20 @@ export function layoutText(el: TextElement, options: TextLayoutOptions = {}): Te
             curvePlan.amount,
             size * lineHeightFactor,
             effectRoom
+          )
+        : curveWave
+        ? buildWaveLayout(
+            el,
+            rawText,
+            size,
+            letterSpacing,
+            wordSpacing,
+            padding,
+            boxW,
+            curvePlan.amount,
+            size * lineHeightFactor,
+            effectRoom,
+            curvePlan.cycles ?? 1
           )
         : buildCurveLayout(
             el,
@@ -980,7 +1019,8 @@ function buildWaveLayout(
   boxW: number,
   amount: number,
   lineHeight: number,
-  effectRoom = 0
+  effectRoom = 0,
+  cycles = 1
 ): { chars: CurveChar[]; contentHeight: number } {
   const font = buildFontString(el, baseSize);
   const chars: CurveChar[] = [];
@@ -1013,10 +1053,10 @@ function buildWaveLayout(
     row.forEach((ch, index) => {
       const width = widths[lineIndex][index];
       const u = (cursor + width / 2) / lineWidth; // 0 … 1 along the row
-      const phase = Math.PI * 2 * u;
+      const phase = Math.PI * 2 * cycles * u;
       const y = rowTop + amplitude * Math.sin(phase);
       // dy/dx of the sine, in degrees: the tangent the glyph leans along.
-      const slope = (amplitude * Math.PI * 2 * Math.cos(phase)) / lineWidth;
+      const slope = (amplitude * Math.PI * 2 * cycles * Math.cos(phase)) / lineWidth;
       chars.push({
         text: ch,
         x: left + cursor + width / 2,
@@ -1032,6 +1072,67 @@ function buildWaveLayout(
   return {
     chars,
     contentHeight: amplitude * 2 + Math.max(0, rows.length - 1) * rowGap + baseSize * 1.35,
+  };
+}
+
+/**
+ * A rising baseline: the row climbs from bottom-left to top-right in a straight line, glyphs leaning
+ * with the slope. The same `amount` scale as the wave sets the rise as a fraction of the type size.
+ */
+function buildRiseLayout(
+  el: TextElement,
+  text: string,
+  baseSize: number,
+  letterSpacing: number,
+  wordSpacing: number,
+  padding: number,
+  boxW: number,
+  amount: number,
+  lineHeight: number,
+  effectRoom = 0
+): { chars: CurveChar[]; contentHeight: number } {
+  const font = buildFontString(el, baseSize);
+  const chars: CurveChar[] = [];
+  const typePadding = padding - effectRoom;
+  const strength = Math.max(0, Math.min(100, amount)) / 100;
+  if (strength === 0) return { chars, contentHeight: baseSize * 1.35 };
+  const rise = baseSize * 1.6 * strength;
+  const lineTexts = wrapCurveLines(
+    text.trim(),
+    font,
+    letterSpacing,
+    wordSpacing,
+    Math.max(baseSize * 2, boxW - typePadding * 2)
+  );
+  const rows = lineTexts.map((line) => Array.from(line));
+  if (rows.every((row) => row.length === 0)) return { chars, contentHeight: baseSize * 1.35 };
+  const widths = rows.map((row) => row.map((ch) => measureRun(ch, font, letterSpacing, wordSpacing)));
+  const lineWidths = widths.map((row) => Math.max(1, row.reduce((a, b) => a + b, 0)));
+  const rowGap = Math.max(1, lineHeight);
+  const baseY = padding + baseSize * 0.6 + rise;
+  rows.forEach((row, lineIndex) => {
+    const lineWidth = lineWidths[lineIndex];
+    const left = padding + Math.max(0, (boxW - typePadding * 2 - lineWidth) / 2);
+    const rowTop = baseY + lineIndex * rowGap;
+    const slope = -2 * rise / Math.max(1, lineWidth);
+    let cursor = 0;
+    row.forEach((ch, index) => {
+      const width = widths[lineIndex][index];
+      const u = (cursor + width / 2) / lineWidth;
+      chars.push({
+        text: ch,
+        x: left + cursor + width / 2,
+        y: rowTop + rise * (1 - 2 * u),
+        angle: (Math.atan(slope) * 180) / Math.PI,
+        fontSize: baseSize,
+        width,
+      });
+      cursor += width;
+    });
+  });
+  return {
+    chars,
+    contentHeight: rise * 2 + Math.max(0, rows.length - 1) * rowGap + baseSize * 1.35,
   };
 }
 

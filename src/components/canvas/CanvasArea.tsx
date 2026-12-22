@@ -172,6 +172,18 @@ export const CanvasArea: React.FC = () => {
         setToolMode('pan');
       } else if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey) {
         setToolMode('select');
+      } else if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '=')) {
+        e.preventDefault();
+        setZoom(Math.min(4, +(currentZoom() + 0.1).toFixed(2)));
+      } else if ((e.ctrlKey || e.metaKey) && e.key === '-') {
+        e.preventDefault();
+        setZoom(Math.max(0.2, +(currentZoom() - 0.1).toFixed(2)));
+      } else if (((e.ctrlKey || e.metaKey) && e.key === '0') || (e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit1')) {
+        e.preventDefault();
+        zoomFitRef.current();
+      } else if (((e.ctrlKey || e.metaKey) && e.key === '1') || (e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'Digit0')) {
+        e.preventDefault();
+        setZoom(1);
       }
     };
 
@@ -489,17 +501,18 @@ export const CanvasArea: React.FC = () => {
       if (!(e.ctrlKey || e.metaKey)) return;
       // The whole point: stop the browser's page zoom before it starts.
       e.preventDefault();
+      if (e.deltaY === 0) return;
       const delta = e.deltaY < 0 ? 0.08 : -0.08;
       zoomLive(currentZoom() + delta, { clientX: e.clientX, clientY: e.clientY });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [currentZoom, zoomLive]
   );
-  useNonPassiveWheel(containerRef, handleWheel);
 
   // The workspace wrapper, not the scroll viewport: the React touch handlers are bound there, so the
   // native twin has to be too or a pinch that starts on the ruler is only half handled.
   const workspaceRef = useRef<HTMLDivElement>(null);
+  useNonPassiveWheel(workspaceRef, handleWheel);
   const topStripRef = useRef<HTMLDivElement>(null);
   const leftStripRef = useRef<HTMLDivElement>(null);
 
@@ -1294,6 +1307,25 @@ export const CanvasArea: React.FC = () => {
               }}
             />
           </div>
+        )}
+
+        {draftGuide && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute z-40"
+            style={{
+              backgroundColor: draftGuide.outside ? '#ef4444' : 'rgba(6, 182, 212, 0.65)',
+              opacity: draftGuide.outside ? 0.45 : 0.8,
+              ...(draftGuide.orientation === 'horizontal'
+                ? { left: 0, right: 0, top: rulerOrigin.y + draftGuide.position * zoom, height: 0.8 }
+                : {
+                    top: 0,
+                    bottom: 0,
+                    left: (rulerVisible ? 20 : 0) + rulerOrigin.x + draftGuide.position * zoom,
+                    width: 0.8,
+                  }),
+            }}
+          />
         )}
 
         {/* Scrollable Pasteboard Workspace */}

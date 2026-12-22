@@ -1,13 +1,19 @@
 import React from 'react';
 import { Crop, Eraser, ImageIcon, Loader2, RotateCw, Upload, Unlink } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
+import { captureSavedStyle } from '../../utils/savedStyles';
 import {
   BORDER_ART_OPTIONS,
   FILTER_EFFECT_PRESETS,
+  buildImageCssFilter,
   computeAspectCropUpdates,
+  effectStrengthOf,
+  filterPresetPatch,
   isPixelEffectPreset,
+  matchesFilterPreset,
   LINE_DETAIL_DEFAULT,
   LINE_STRENGTH_DEFAULT,
+  EFFECT_STRENGTH_DEFAULT,
 } from '../../utils/pictureEffects';
 import { IMAGE_MASK_SHAPES, imageFit, panRoom } from '../../utils/imageFrame';
 import { useImageAspect } from '../../hooks/useImageAspect';
@@ -75,8 +81,15 @@ const TONES = [
 ] as const;
 
 export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
-  const { updateElement, activePage, detachImageFromPlaceholder, beginInteraction, endInteraction } =
-    usePublisher();
+  const {
+    updateElement,
+    activePage,
+    detachImageFromPlaceholder,
+    beginInteraction,
+    endInteraction,
+    saveSavedStyle,
+    requestAIRestyle,
+  } = usePublisher();
   const [cleaning, setCleaning] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [customWidth, setCustomWidth] = React.useState('4');
@@ -172,6 +185,18 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
 
   return (
     <div className="space-y-3">
+      <button
+        type="button"
+        onClick={() =>
+          requestAIRestyle({
+            src: image.originalSrc || image.src,
+            prompt: image.name,
+          })
+        }
+        className="flex w-full items-center justify-center gap-1.5 rounded-[8px] border border-[#d3c9f9] bg-[#f4f2ff] px-2 py-2 text-[11px] font-semibold text-[#5c4bb8] hover:bg-[#e9e2fd] cursor-pointer"
+      >
+        Restyle this picture with AI
+      </button>
       {notice && (
         <p className="rounded-[8px] border border-[#f3c6c6] bg-[#fff5f5] px-2 py-1.5 text-[10.5px] leading-snug text-[#b42318]">
           {notice}
@@ -318,27 +343,75 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
         <PanControls image={image} onChange={patch} />
       </Card>
 
-      <Card title="Style">
-        <div className="grid grid-cols-3 gap-1">
+      <Card title="Style" hint="Pick a look, then set its strength. The sliders below stay your own.">
+        <div className="grid grid-cols-3 gap-1.5">
           {FILTER_EFFECT_PRESETS.map((preset) => {
-            const active =
-              Boolean(preset.vals.effectPreset) &&
-              preset.vals.effectPreset !== 'none' &&
-              image.effectPreset === preset.vals.effectPreset;
+            const active = matchesFilterPreset(image, preset);
+            const isPixel = isPixelEffectPreset(preset.vals.effectPreset);
             return (
               <button
-                key={preset.name}
+                key={preset.id}
                 type="button"
-                onClick={() => patch(preset.vals)}
+                onClick={() => patch(filterPresetPatch(preset.id, EFFECT_STRENGTH_DEFAULT))}
                 aria-pressed={active}
-                className={`${CHIP(active)} truncate`}
+                className={`${CHIP(active)} flex flex-col items-center gap-1 !py-1`}
                 title={preset.name}
               >
-                {preset.name}
+                <span
+                  aria-hidden
+                  className="h-6 w-full rounded-[4px] border border-black/10"
+                  style={{
+                    background: isPixel
+                      ? 'repeating-linear-gradient(45deg, #0f172a, #0f172a 1px, #ffffff 1px, #ffffff 4px)'
+                      : 'linear-gradient(135deg, #f59e0b, #10b981 45%, #3b82f6 75%, #ec4899)',
+                    filter: isPixel ? undefined : buildImageCssFilter(preset.vals) || undefined,
+                  }}
+                />
+                <span className="w-full truncate text-[9px]">{preset.name}</span>
               </button>
             );
           })}
         </div>
+        {(() => {
+          const active = FILTER_EFFECT_PRESETS.find((preset) => matchesFilterPreset(image, preset));
+          if (!active || active.id === 'original') return null;
+          const strength = effectStrengthOf(image);
+          return (
+            <div className="border-t border-[#e5e9ee] pt-2">
+              <div className="mb-0.5 flex justify-between text-[10px] font-medium text-[#4a5661]">
+                <span>Effect strength</span>
+                <span className="tabular-nums">{strength}%</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={strength}
+                onPointerDown={startToneGesture}
+                onPointerUp={endToneGesture}
+                onPointerCancel={endToneGesture}
+                onBlur={endToneGesture}
+                onKeyDown={startToneGesture}
+                onKeyUp={endToneGesture}
+                onChange={(event) =>
+                  previewTone(filterPresetPatch(active.id, Number(event.target.value)))
+                }
+                aria-label="Effect strength"
+                className="w-full cursor-pointer accent-[#6e56cf]"
+              />
+            </div>
+          );
+        })()}
+        <button
+          type="button"
+          onClick={() => {
+            const saved = captureSavedStyle(image);
+            if (saved) saveSavedStyle(saved);
+          }}
+          className="w-full rounded-[7px] border border-[#d3c9f9] bg-[#f4f2ff] px-2 py-1.5 text-[10.5px] font-semibold text-[#5c4bb8] hover:bg-[#e9e2fd] cursor-pointer"
+        >
+          Save this look
+        </button>
       </Card>
 
       <Card title="Colour & tone" hint="Reset a slider to its default by double-clicking it.">
@@ -450,6 +523,77 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
         </Card>
       )}
 
+      <Card
+        title="Custom look"
+        hint="Deepen the style with duotone, halftone, posterize and a vignette. Each is drawn offline and exports the same way."
+      >
+        <label className="flex cursor-pointer items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-[#161a22]">Duotone colours</span>
+          <input
+            type="checkbox"
+            checked={image.duotoneOn ?? false}
+            onChange={() => patch({ duotoneOn: !image.duotoneOn })}
+            className="h-3.5 w-3.5 accent-[#6e56cf]"
+            aria-label="Duotone colours"
+          />
+        </label>
+        {image.duotoneOn && (
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1 text-[9.5px] text-[#7b8794]">
+              Shadow colour
+              <input
+                type="color"
+                value={image.duotoneDark || '#1e1b4b'}
+                onChange={(event) => patch({ duotoneDark: event.target.value })}
+                className="h-7 w-full rounded border border-[#e5e9ee]"
+              />
+            </label>
+            <label className="space-y-1 text-[9.5px] text-[#7b8794]">
+              Light colour
+              <input
+                type="color"
+                value={image.duotoneLight || '#fde68a'}
+                onChange={(event) => patch({ duotoneLight: event.target.value })}
+                className="h-7 w-full rounded border border-[#e5e9ee]"
+              />
+            </label>
+          </div>
+        )}
+        {([
+          { label: 'Halftone dots', key: 'halftone', min: 0, max: 100, def: 0 },
+          { label: 'Posterize levels', key: 'posterize', min: 0, max: 8, def: 0 },
+          { label: 'Vignette', key: 'vignette', min: 0, max: 100, def: 0 },
+        ] as const).map((control) => {
+          const value = (image[control.key] as number | undefined) ?? control.def;
+          return (
+            <div key={control.key}>
+              <div className="mb-0.5 flex justify-between text-[10px] font-medium text-[#4a5661]">
+                <span>{control.label}</span>
+                <span className="tabular-nums">{value}</span>
+              </div>
+              <input
+                type="range"
+                min={control.min}
+                max={control.max}
+                value={value}
+                onPointerDown={startToneGesture}
+                onPointerUp={endToneGesture}
+                onPointerCancel={endToneGesture}
+                onBlur={endToneGesture}
+                onKeyDown={startToneGesture}
+                onKeyUp={endToneGesture}
+                onChange={(event) =>
+                  previewTone({ [control.key]: Number(event.target.value) } as Partial<ImageElement>)
+                }
+                onDoubleClick={() => patch({ [control.key]: control.def } as Partial<ImageElement>)}
+                aria-label={control.label}
+                className="w-full cursor-pointer accent-[#6e56cf]"
+              />
+            </div>
+          );
+        })}
+      </Card>
+
       <Card title="Image source">
         <input
           ref={fileInputRef}
@@ -530,6 +674,28 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
             aria-label="Drop shadow"
           />
         </label>
+        {shadowOn && (
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              <label className="space-y-0.5 text-[9.5px] text-[#7b8794]">Offset X
+                <input type="number" value={image.shadowOffsetX ?? 0} onChange={(event) => patch({ shadowOffsetX: Number(event.target.value) })}
+                  className="h-7 w-full rounded-[6px] border border-[#e5e9ee] bg-white px-2 text-[11px] text-[#161a22]" />
+              </label>
+              <label className="space-y-0.5 text-[9.5px] text-[#7b8794]">Offset Y
+                <input type="number" value={image.shadowOffsetY ?? 8} onChange={(event) => patch({ shadowOffsetY: Number(event.target.value) })}
+                  className="h-7 w-full rounded-[6px] border border-[#e5e9ee] bg-white px-2 text-[11px] text-[#161a22]" />
+              </label>
+            </div>
+            <label className="block space-y-0.5 text-[9.5px] text-[#7b8794]">Blur · {image.shadowBlur ?? 14}px
+              <input type="range" min={0} max={40} value={image.shadowBlur ?? 14} onChange={(event) => patch({ shadowBlur: Number(event.target.value) })}
+                className="w-full accent-[#6e56cf]" />
+            </label>
+            <label className="flex items-center justify-between gap-2 text-[10px] text-[#7b8794]">Shadow colour
+              <input type="color" value={image.shadowColor || '#0f172a'} onChange={(event) => patch({ shadowColor: event.target.value })}
+                className="h-7 w-12 rounded border border-[#e5e9ee]" />
+            </label>
+          </div>
+        )}
         <p className="flex items-center gap-1 text-[10px] leading-snug text-[#9aa4af]">
           <Crop size={10} /> Print resolution stays in the Inspector.
         </p>

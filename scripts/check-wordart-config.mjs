@@ -88,16 +88,16 @@ const hiddenColorways = [
   'champs-level-transitional',
 ];
 check(
-  'gallery omits color-only duplicates while keeping the base treatments',
-  hiddenColorways.every((id) => !WORD_ART_GALLERY_STYLES.some((style) => style.id === id)) &&
+  'gallery offers every usable style, legacy colourways and school styles included',
+  hiddenColorways.every((id) => WORD_ART_GALLERY_STYLES.some((style) => style.id === id)) &&
     WORD_ART_GALLERY_STYLES.some((style) => style.id === 'cartoon-bubble-blue') &&
-    !WORD_ART_GALLERY_STYLES.some((style) => style.id === 'champs-level-emergent') &&
-    ['eco-leaf', 'underwater-bubble', 'chrome', 'gradient-blue', 'brush-blush'].every(
-      (id) => !WORD_ART_GALLERY_STYLES.some((style) => style.id === id)
-    )
+    ['eco-leaf', 'underwater-bubble', 'chrome', 'gradient-blue', 'brush-blush', 'champs-level-emergent'].every(
+      (id) => WORD_ART_GALLERY_STYLES.some((style) => style.id === id)
+    ) &&
+    WORD_ART_GALLERY_STYLES.length === WORD_ART_STYLES.length
 );
 check(
-  'hidden legacy colorways retain their renderer paint specs',
+  'legacy colorways retain their renderer paint specs',
   hiddenColorways.every((id) => WORD_ART_STYLES.some((style) => style.id === id) && Boolean(wordArtPaint(id)))
 );
 

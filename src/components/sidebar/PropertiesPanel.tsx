@@ -1553,33 +1553,70 @@ export const PropertiesPanel: React.FC = () => {
                         Text Fill
                       </label>
                       <div className="flex gap-1">
-                        {(['solid', 'gradient'] as const).map((mode) => (
-                          <button
-                            key={mode}
-                            type="button"
-                            onClick={() =>
-                              updateElement(textEl.id, {
-                                textFillType: mode,
-                                textGradientColor2:
-                                  textEl.textGradientColor2 ||
-                                  activeBrandKit.colors.secondary,
-                              })
-                            }
-                            className={`px-2 py-0.5 rounded-md text-[9.5px] font-bold capitalize transition ${
-                              (textEl.textFillType || 'solid') === mode
-                                ? 'bg-white shadow-xs text-[#5c4bb8] border border-[#d3c9f9]'
-                                : 'text-slate-600 hover:bg-white/70'
-                            }`}
-                          >
-                            {mode}
-                          </button>
-                        ))}
+                        {(['solid', 'gradient', 'none'] as const).map((mode) => {
+                          const isNone = textEl.color === 'transparent';
+                          const isActive =
+                            mode === 'none'
+                              ? isNone
+                              : !isNone && (textEl.textFillType || 'solid') === mode;
+                          return (
+                            <button
+                              key={mode}
+                              type="button"
+                              onClick={() => {
+                                if (mode === 'none') {
+                                  updateElement(textEl.id, {
+                                    textFillType: 'solid',
+                                    color: 'transparent',
+                                    textStrokeWidth: textEl.textStrokeWidth || 1.5,
+                                  });
+                                } else {
+                                  updateElement(textEl.id, {
+                                    textFillType: mode,
+                                    color: isNone ? '#161a22' : textEl.color,
+                                    textGradientColor2:
+                                      textEl.textGradientColor2 ||
+                                      activeBrandKit.colors.secondary,
+                                  });
+                                }
+                              }}
+                              className={`px-2 py-0.5 rounded-md text-[9.5px] font-bold capitalize transition cursor-pointer ${
+                                isActive
+                                  ? 'bg-white shadow-xs text-[#5c4bb8] border border-[#d3c9f9]'
+                                  : 'text-slate-600 hover:bg-white/70'
+                              }`}
+                            >
+                              {mode}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
-                    {textEl.textFillType === 'gradient' && (
+                    {textEl.textFillType === 'gradient' && textEl.color !== 'transparent' && (
                       <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-200">
                         <ColorInput
-                          className="w-6 h-6 rounded-full border border-slate-200 cursor-pointer overflow-hidden p-0"
+                          className="w-6 h-6 rounded-full border border-slate-200 cursor-pointer overflow-hidden p-0 flex-shrink-0"
+                          value={textEl.color}
+                          onChange={(e) =>
+                            updateElement(textEl.id, { color: e.target.value })
+                          }
+                          target="text"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateElement(textEl.id, {
+                              color: textEl.textGradientColor2 || activeBrandKit.colors.secondary,
+                              textGradientColor2: textEl.color,
+                            })
+                          }
+                          className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold text-slate-500 hover:text-[#5c4bb8] hover:bg-white transition cursor-pointer"
+                          title="Swap gradient stops"
+                        >
+                          ⇄
+                        </button>
+                        <ColorInput
+                          className="w-6 h-6 rounded-full border border-slate-200 cursor-pointer overflow-hidden p-0 flex-shrink-0"
                           value={textEl.textGradientColor2 || activeBrandKit.colors.secondary}
                           onChange={(e) =>
                             updateElement(textEl.id, { textGradientColor2: e.target.value })
@@ -1595,10 +1632,10 @@ export const PropertiesPanel: React.FC = () => {
                           onChange={(e) =>
                             updateElement(textEl.id, { textGradientAngle: Number(e.target.value) })
                           }
-                          className="flex-1 accent-[#6e56cf] cursor-pointer"
+                          className="flex-1 min-w-0 accent-[#6e56cf] cursor-pointer"
                           title="Gradient angle"
                         />
-                        <span className="font-mono text-[10px] text-slate-500 w-8 text-right">
+                        <span className="font-mono text-[10px] text-slate-500 w-8 text-right flex-shrink-0">
                           {textEl.textGradientAngle ?? 90}°
                         </span>
                       </div>
@@ -1653,9 +1690,21 @@ export const PropertiesPanel: React.FC = () => {
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[10.5px] font-semibold text-slate-500 mb-1">
-                        Outline ({textEl.textStrokeWidth ?? 0}px)
-                      </label>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="block text-[10.5px] font-semibold text-slate-500">
+                          Outline ({textEl.textStrokeWidth ?? 0}px)
+                        </label>
+                        {(textEl.textStrokeWidth ?? 0) > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => updateElement(textEl.id, { textStrokeWidth: 0 })}
+                            className="text-[9.5px] font-semibold text-slate-400 hover:text-[#5c4bb8] cursor-pointer"
+                            title="Clear outline"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
                       <div className="flex items-center gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-200">
                         <ColorInput
                           className="w-6 h-6 rounded-full border border-slate-200 cursor-pointer overflow-hidden p-0"

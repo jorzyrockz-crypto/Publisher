@@ -1,4 +1,4 @@
-import { composePrompt } from './aiPromptBuilder';
+import { composePrompt, type AIStrength } from './aiPromptBuilder';
 export type AIEngineMode = 'hybrid' | 'cloud' | 'procedural';
 /**
  * Which generator answers a Cloud request.
@@ -903,6 +903,10 @@ export async function generateCloudAIImage(
     negativePrompt?: string;
     seed: number;
     signal?: AbortSignal;
+    styleStrength?: AIStrength;
+    useDocumentColours?: boolean;
+    colourHints?: string[];
+    referenceStyle?: boolean;
   }
 ): Promise<GeneratedImageResult> {
   // Assembled by the shared composer, so the string "Your Own AI" copies is exactly what is sent here — minus the
@@ -913,6 +917,10 @@ export async function generateCloudAIImage(
     style: options.style,
     ratio: options.ratio,
     negativePrompt: options.negativePrompt,
+    styleStrength: options.styleStrength,
+    useDocumentColours: options.useDocumentColours,
+    colourHints: options.colourHints,
+    referenceStyle: options.referenceStyle,
   }).text;
 
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('OFFLINE');
@@ -987,13 +995,26 @@ export async function generateGeminiAIImage(
     ratio: AspectRatioSpec;
     style: AIArtStyle;
     seed: number;
+    creationType?: AICreationType;
+    negativePrompt?: string;
+    styleStrength?: AIStrength;
+    useDocumentColours?: boolean;
+    colourHints?: string[];
+    referenceStyle?: boolean;
   },
   apiKey: string
 ): Promise<GeneratedImageResult> {
-  const styleEntry = AI_ART_STYLES.find((s) => s.id === options.style);
-  const fullPrompt = styleEntry
-    ? `${prompt.trim()}, ${styleEntry.promptSuffix}`
-    : prompt.trim();
+  const fullPrompt = composePrompt({
+    prompt,
+    creationType: options.creationType || 'photo',
+    style: options.style,
+    ratio: options.ratio,
+    negativePrompt: options.negativePrompt,
+    styleStrength: options.styleStrength,
+    useDocumentColours: options.useDocumentColours,
+    colourHints: options.colourHints,
+    referenceStyle: options.referenceStyle,
+  }).text;
 
   const modelsToTry = ['gemini-2.5-flash-image', 'gemini-3.1-flash-image'];
   let lastError = 'Gemini image generation failed';
@@ -1124,6 +1145,10 @@ export async function generateAIHordeImage(
     seed: number;
     signal?: AbortSignal;
     fallbackNotice?: string;
+    styleStrength?: AIStrength;
+    useDocumentColours?: boolean;
+    colourHints?: string[];
+    referenceStyle?: boolean;
   }
 ): Promise<GeneratedImageResult> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('OFFLINE');
@@ -1134,6 +1159,10 @@ export async function generateAIHordeImage(
     style: options.style,
     ratio: options.ratio,
     negativePrompt: options.negativePrompt,
+    styleStrength: options.styleStrength,
+    useDocumentColours: options.useDocumentColours,
+    colourHints: options.colourHints,
+    referenceStyle: options.referenceStyle,
   }).text;
 
   const controller = new AbortController();
@@ -1272,6 +1301,10 @@ export async function generateHybridAIImage(
     seed: number;
     geminiApiKey?: string;
     signal?: AbortSignal;
+    styleStrength?: AIStrength;
+    useDocumentColours?: boolean;
+    colourHints?: string[];
+    referenceStyle?: boolean;
   }
 ): Promise<GeneratedImageResult> {
   if (options.mode === 'procedural') {

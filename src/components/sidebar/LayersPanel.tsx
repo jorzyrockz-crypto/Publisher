@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowDownToLine,
   ArrowUpToLine,
+  CheckSquare,
   ChevronDown,
   ChevronRight,
   Copy,
@@ -110,6 +111,8 @@ export const LayersPanel: React.FC = () => {
   const [renamingGroupId, setRenamingGroupId] = useState<string | null>(null);
   const [groupDraft, setGroupDraft] = useState('');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  /** Touch-friendly multi-select toggle: tapping rows or folders adds/toggles without Ctrl/Shift. */
+  const [multiSelectMode, setMultiSelectMode] = useState(false);
   /** Where a Shift-click starts counting from. */
   const [anchorId, setAnchorId] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ el: PublisherElement; x: number; y: number } | null>(null);
@@ -190,7 +193,7 @@ export const LayersPanel: React.FC = () => {
         return;
       }
     }
-    const additive = event.ctrlKey || event.metaKey;
+    const additive = multiSelectMode || event.ctrlKey || event.metaKey;
     selectElement(el.id, additive);
     if (!additive) setAnchorId(el.id);
     /*
@@ -410,7 +413,7 @@ export const LayersPanel: React.FC = () => {
         </button>
       </div>
 
-      {/* Search: narrow enough to sit above the list without becoming a second header row. */}
+      {/* Search + touch multi-select toggle: compact row above the list. */}
       <div className="flex flex-shrink-0 items-center gap-1.5 px-2 pt-1.5">
         <div className="flex h-7 flex-1 items-center gap-1.5 rounded-[7px] border border-[#e5e9ee] bg-[#fafbfc] px-1.5">
           <Search size={11} className="flex-shrink-0 text-[#8a8fa3]" />
@@ -421,6 +424,21 @@ export const LayersPanel: React.FC = () => {
             className="min-w-0 flex-1 bg-transparent text-[11px] text-[#161a22] outline-none placeholder:text-[#9aa1ad]"
           />
         </div>
+        <button
+          type="button"
+          onClick={() => setMultiSelectMode((prev) => !prev)}
+          aria-pressed={multiSelectMode}
+          aria-label="Multi-select mode"
+          title={multiSelectMode ? 'Exit multi-select mode' : 'Multi-select layers (tap multiple)'}
+          className={`flex h-7 flex-shrink-0 touch-manipulation items-center gap-1 rounded-[7px] border px-1.5 text-[10px] font-semibold transition cursor-pointer ${
+            multiSelectMode
+              ? 'border-[#6e56cf] bg-[#f4f2ff] text-[#5c4bb8]'
+              : 'border-[#e5e9ee] bg-white text-[#4a5661] hover:border-[#d3c9f9] hover:text-[#5c4bb8]'
+          }`}
+        >
+          <CheckSquare size={12} />
+          <span className="hidden sm:inline">Select</span>
+        </button>
       </div>
 
       {/* Teaches the gesture exactly until it is no longer needed: once a folder exists, the hint
@@ -518,20 +536,41 @@ export const LayersPanel: React.FC = () => {
             <div key={row.groupId}>
               <div
                 role="button"
-                tabIndex={0}
+                tabIndex={isRenamingGroup ? -1 : 0}
                 aria-pressed={allSelected}
                 aria-label={`Folder ${meta.name}`}
                 aria-expanded={!isCollapsed}
-                onClick={() => selectElements(row.members.map((member) => member.id))}
+                onClick={(event) => {
+                  const ids = row.members.map((member) => member.id);
+                  const additive = multiSelectMode || event.ctrlKey || event.metaKey || event.shiftKey;
+                  selectElements(ids, additive);
+                }}
                 onKeyDown={(event) => {
+                  if (isRenamingGroup) return;
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
-                    selectElements(row.members.map((member) => member.id));
-                  }
-                  if (event.key === 'F2') {
+                    const ids = row.members.map((member) => member.id);
+                    const additive = event.ctrlKey || event.metaKey || event.shiftKey;
+                    selectElements(ids, additive);
+                  } else if (event.key === 'ArrowRight' && isCollapsed) {
+                    event.preventDefault();
+                    setCollapsedGroups((prev) => ({ ...prev, [row.groupId]: false }));
+                  } else if (event.key === 'ArrowLeft' && !isCollapsed) {
+                    event.preventDefault();
+                    setCollapsedGroups((prev) => ({ ...prev, [row.groupId]: true }));
+                  } else if (event.key === 'F2') {
                     event.preventDefault();
                     setRenamingGroupId(row.groupId);
                     setGroupDraft(meta.name);
+                  } else if (
+                    (event.ctrlKey || event.metaKey) &&
+                    event.shiftKey &&
+                    event.key.toLowerCase() === 'g' &&
+                    allSelected
+                  ) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    ungroupSelected();
                   }
                 }}
                 onDoubleClick={() => {

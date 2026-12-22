@@ -67,6 +67,7 @@ import { elementClipPath } from '../../utils/shapeClip';
 import { assetFor, type AssetVariant } from '../../utils/assetThumb';
 import {
   buildImageCssFilter,
+  hasPixelPass,
   isPixelEffectPreset,
   LINE_DETAIL_DEFAULT,
   LINE_STRENGTH_DEFAULT,
@@ -538,7 +539,28 @@ const TextRenderer: React.FC<{
    * and this is the DOM catching up with the exporter. Only the silhouettes move to SVG — the
    * gradient face stays DOM text, which is what `wordArtCss` is written for.
    */
-  const strokeLayers: { key: string; color: string; stroke: string }[] = [];
+  const strokeLayers: {
+    key: string;
+    color: string;
+    stroke: string;
+    dxEm?: number;
+    dyEm?: number;
+    opacity?: number;
+    hollow?: boolean;
+  }[] = [];
+  if (waCss.ghostOffset) {
+    const g = waCss.ghostOffset;
+    const strokeEm = `${Math.round((g.width / 72) * 1000) / 1000}em`;
+    strokeLayers.push({
+      key: 'ghost',
+      color: g.color,
+      stroke: `${strokeEm} ${g.color}`,
+      dxEm: g.dxEm,
+      dyEm: g.dyEm,
+      opacity: g.opacity,
+      hollow: true,
+    });
+  }
   if (waCss.outline && outlineKeyline) {
     strokeLayers.push({ key: 'outline', color: waCss.outline.color, stroke: outlineKeyline });
   }
@@ -557,7 +579,7 @@ const TextRenderer: React.FC<{
     : waCss.webkitTextStroke
       ? { WebkitTextStroke: waCss.webkitTextStroke, paintOrder: waCss.paintOrder }
       : paint.strokeWidth
-        ? { WebkitTextStroke: `${paint.strokeWidth}px ${paint.strokeColor}` }
+        ? { WebkitTextStroke: `${paint.strokeWidth}px ${paint.strokeColor}`, paintOrder: 'stroke fill' }
         : {};
 
   // First entry in a text-shadow list sits on top — effects were painted above
@@ -587,8 +609,9 @@ const TextRenderer: React.FC<{
     gradientCss
       ? {
           backgroundImage: gradientCss,
-          backgroundSize: `${Math.max(1, box.width)}px ${Math.max(1, box.height)}px`,
-          backgroundPosition: `${box.x - x + padX}px ${box.y - y}px`,
+          backgroundRepeat: 'no-repeat',
+          backgroundSize: '100% 100%',
+          backgroundPosition: `${-(box.x - x + padX)}px ${-(box.y - y)}px`,
           WebkitBackgroundClip: 'text',
           backgroundClip: 'text',
           color: 'transparent',
@@ -702,15 +725,25 @@ const TextRenderer: React.FC<{
    * box out with — otherwise the silhouette would sit a few pixels off its own letters and the rim
    * would be fat on one side and thin on the other.
    */
-  const renderStrokedLayer = (layer: { key: string; color: string; stroke: string }) => {
+  const renderStrokedLayer = (layer: {
+    key: string;
+    color: string;
+    stroke: string;
+    dxEm?: number;
+    dyEm?: number;
+    opacity?: number;
+    hollow?: boolean;
+  }) => {
     const [widthPart, ...colorParts] = layer.stroke.trim().split(' ');
     const widthEm = Number.parseFloat(widthPart) || 0;
     const strokeColor = colorParts.join(' ') || layer.color;
     const common = {
-      fill: layer.color,
+      fill: layer.hollow ? 'none' : layer.color,
       stroke: strokeColor,
       strokeLinejoin: 'round' as const,
       strokeLinecap: 'round' as const,
+      strokeMiterlimit: 2,
+      paintOrder: 'stroke fill' as const,
     };
     // Exactly the properties the face's run spans carry, so the silhouette is the same shape: font
     // family, weight, slant, kerning and ligatures are inherited from `viewRef`, and `wordSpacing`
@@ -774,7 +807,17 @@ const TextRenderer: React.FC<{
         viewBox={`0 0 ${element.width} ${element.height}`}
         width={element.width}
         height={element.height}
-        style={{ position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none' }}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          overflow: 'visible',
+          pointerEvents: 'none',
+          opacity: layer.opacity,
+          transform:
+            layer.dxEm || layer.dyEm
+              ? `translate(${(layer.dxEm ?? 0) * layout.fontSize}px, ${(layer.dyEm ?? 0) * layout.fontSize}px)`
+              : undefined,
+        }}
       >
         {glyphs}
       </svg>
@@ -993,12 +1036,25 @@ const ShapeRenderer: React.FC<{ element: ShapeElement }> = ({ element }) => {
             />
           );
         }
+        if (element.cornerShape) {
+          return (
+            <path
+              d={cornerPath(cornerShapeOf(element, width, height), width, height, strokeWidth)}
+              fill={overrideFill ?? effectiveFill}
+              stroke={strokeColor}
+              strokeWidth={strokeWidth}
+              strokeDasharray={dashArray}
+              strokeLinejoin="round"
+            />
+          );
+        }
         return (
           <rect
             x={strokeWidth / 2}
             y={strokeWidth / 2}
             width={width - strokeWidth}
             height={height - strokeWidth}
+            rx={cornerRadius || 0}
             fill={overrideFill ?? effectiveFill}
             stroke={strokeColor}
             strokeWidth={strokeWidth}
@@ -1025,7 +1081,11 @@ const ShapeRenderer: React.FC<{ element: ShapeElement }> = ({ element }) => {
         }
         const maxR = Math.min(width, height) / 2;
         const rxVal =
-          element.adjustValue !== undefined ? element.adjustValue * maxR : cornerRadius ?? 12;
+          cornerRadius !== undefined
+            ? cornerRadius
+            : element.adjustValue !== undefined
+              ? element.adjustValue * maxR
+              : 12;
         return (
           <rect
             x={strokeWidth / 2}
@@ -1566,8 +1626,9 @@ const ImageRenderer: React.FC<{
    * `el.src` is never rewritten; the effect is re-derived when the picture or its parameters change,
    * exactly like a tone slider re-applies.
    */
-  const pixelPreset = isPixelEffectPreset(element.effectPreset) ? element.effectPreset : null;
-  const effectSource = pixelPreset ? fallbackSrc : null;
+  const pixelPass = hasPixelPass(element);
+  const pixelPreset = isPixelEffectPreset(element.effectPreset) ? element.effectPreset : 'none';
+  const effectSource = pixelPass ? fallbackSrc : null;
   /*
    * What has been derived, and for which picture. Keyed by source rather than by parameters on
    * purpose: while a slider is being dragged the *previous* drawing stays on screen until the new
@@ -1579,13 +1640,18 @@ const ImageRenderer: React.FC<{
    */
   const [derived, setDerived] = useState<{ source: string; url: string } | null>(null);
   useEffect(() => {
-    if (!pixelPreset || !effectSource) return;
+    if (!pixelPass || !effectSource) return;
     let cancelled = false;
     void getStylizedDataUrl(effectSource, {
       preset: pixelPreset,
       lineDetail: element.lineDetail ?? LINE_DETAIL_DEFAULT,
       lineStrength: element.lineStrength ?? LINE_STRENGTH_DEFAULT,
       knockoutWhite: element.knockoutWhite ?? false,
+      posterize: element.posterize,
+      halftone: element.halftone,
+      duotone: element.duotoneOn
+        ? { dark: element.duotoneDark || '#1e1b4b', light: element.duotoneLight || '#fde68a' }
+        : undefined,
       maxSide: PREVIEW_MAX_SIDE,
     })
       .then((url) => {
@@ -1597,8 +1663,20 @@ const ImageRenderer: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [pixelPreset, effectSource, element.lineDetail, element.lineStrength, element.knockoutWhite]);
-  const stylizedSrc = pixelPreset && derived && derived.source === effectSource ? derived.url : null;
+  }, [
+    pixelPass,
+    pixelPreset,
+    effectSource,
+    element.lineDetail,
+    element.lineStrength,
+    element.knockoutWhite,
+    element.posterize,
+    element.halftone,
+    element.duotoneOn,
+    element.duotoneDark,
+    element.duotoneLight,
+  ]);
+  const stylizedSrc = pixelPass && derived && derived.source === effectSource ? derived.url : null;
   const imageSrc = stylizedSrc ?? fallbackSrc;
   const placeholderInputRef = useRef<HTMLInputElement>(null);
   // Compact certificate logo slots need a smaller icon and single-line label.
@@ -1790,7 +1868,11 @@ const ImageRenderer: React.FC<{
 
     const shadows: string[] = [];
     if (element.shadow) {
-      shadows.push(`0 8px ${element.shadowBlur || 14}px rgba(0,0,0,0.28)`);
+      shadows.push(
+        `${element.shadowOffsetX ?? 0}px ${element.shadowOffsetY ?? 8}px ${element.shadowBlur || 14}px ${
+          element.shadowColor || 'rgba(0,0,0,0.28)'
+        }`
+      );
     }
     if (effect === 'clay') {
       shadows.push(
@@ -2049,6 +2131,17 @@ const ImageRenderer: React.FC<{
                 pointerEvents: 'none',
               }}
             />
+            {(element.vignette ?? 0) > 0 && !isStickerMode && (
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background: `radial-gradient(ellipse at center, rgba(0,0,0,0) 42%, rgba(0,0,0,${
+                    0.7 * Math.min(1, Math.max(0, (element.vignette ?? 0) / 100))
+                  }) 100%)`,
+                  borderRadius: art === 'polaroid' ? '2px' : effect === 'clay' ? '18px' : undefined,
+                }}
+              />
+            )}
             {isStickerMode && element.stickerFinish === 'glossy' && (
               <div
                 className="absolute inset-0 pointer-events-none"

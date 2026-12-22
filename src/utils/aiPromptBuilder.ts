@@ -14,12 +14,23 @@ import {
   AIArtStyle,
 } from './aiImageGenerator';
 
+/** How hard the chosen style should push on the picture. */
+export type AIStrength = 'low' | 'medium' | 'high';
+
 export interface PromptCompositionInput {
   prompt: string;
   creationType: AICreationType;
   style: AIArtStyle;
   ratio: AspectRatioSpec;
   negativePrompt?: string;
+  /** Style strength: a light touch, balanced, or pushed to the maximum. */
+  styleStrength?: AIStrength;
+  /** Ask the model to stay inside the document's palette. */
+  useDocumentColours?: boolean;
+  /** Hex colours of the document palette, used when `useDocumentColours` is on. */
+  colourHints?: string[];
+  /** A reference picture was supplied; ask for its treatment. */
+  referenceStyle?: boolean;
 }
 
 export interface ComposedPrompt {
@@ -48,6 +59,28 @@ export function composePrompt(input: PromptCompositionInput): ComposedPrompt {
   if (typed) parts.push({ label: 'Your idea', value: typed });
   if (typeEntry?.suffix) parts.push({ label: typeEntry.label, value: typeEntry.suffix });
   if (styleEntry?.promptSuffix) parts.push({ label: styleEntry.label, value: styleEntry.promptSuffix });
+  if (input.styleStrength && styleEntry) {
+    const id = styleEntry.label.toLowerCase();
+    const strengthClause =
+      input.styleStrength === 'low'
+        ? `only a light touch of ${id} style, keep the subject natural`
+        : input.styleStrength === 'high'
+          ? `bold full ${id} style, push the look to the maximum`
+          : `balanced ${id} style`;
+    parts.push({ label: 'Style strength', value: strengthClause });
+  }
+  if (input.useDocumentColours && input.colourHints && input.colourHints.length > 0) {
+    parts.push({
+      label: 'Document colours',
+      value: `keep strictly to this colour palette: ${input.colourHints.join(', ')}`,
+    });
+  }
+  if (input.referenceStyle) {
+    parts.push({
+      label: 'Reference',
+      value: 'match the colour palette, lighting and treatment of the reference image',
+    });
+  }
   if (avoid) parts.push({ label: 'Avoid', value: avoid });
 
   // The ratio is spelled out in words as well as as a ratio: a model reading "16:9" often ignores it, but

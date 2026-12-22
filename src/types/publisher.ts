@@ -88,7 +88,20 @@ export type WordArtStyle =
   | 'underwater-bubble'
   | 'cultural-hablon'
   | 'portfolio-editorial'
-  | 'portfolio-indigo';
+  | 'portfolio-indigo'
+  // 8 premium editorial & display WordArt styles with paired Google Fonts.
+  | 'retro-3d-extrude'
+  | 'editorial-metallic-foil'
+  | 'die-cut-sticker'
+  | 'knockout-offset'
+  | 'brutalist-block'
+  | 'dual-neon-glow'
+  | 'classic-letterpress'
+  | 'warm-editorial-script'
+  // 3 painted texture WordArt styles (editable text with procedural pigment/brush/chalk fills).
+  | 'watercolor-wash'
+  | 'acrylic-brush'
+  | 'chalk-crayon';
 
 /** The opening shapes, from the one list the renderers read. */
 export type ImageMaskShape = (typeof IMAGE_MASK_SHAPES)[number];
@@ -165,7 +178,15 @@ export interface BaseElement {
  * and "-35" is a number. `wave` is the one shape the arc cannot express: a sine along the line instead
  * of a circle under it, which `layoutText` builds separately.
  */
-export type WordArtCurveType = 'none' | 'arch-up' | 'arch-down' | 'wave';
+export type WordArtCurveType =
+  | 'none'
+  | 'arch-up'
+  | 'arch-down'
+  | 'wave'
+  | 'circle'
+  | 'angle'
+  | 'rise'
+  | 'flag';
 
 /**
  * Universal WordArt overrides.
@@ -188,6 +209,10 @@ export interface WordArtCustomConfig {
   fillColor2?: string;
   /** Gradient angle in CSS degrees: 180 runs top→bottom. */
   fillAngle?: number;
+  /** Linear or radial face gradient. */
+  fillGradientType?: 'linear' | 'radial';
+  /** Optional middle stop of the face gradient (3-colour face). */
+  fillColor3?: string;
   /** The rim: the border that sits on the letters. Width is the width you see. */
   strokeColor?: string;
   strokeWidth?: number;
@@ -206,6 +231,9 @@ export interface WordArtCustomConfig {
   shadowOffsetY?: number;
   /** Horizontal cast-shadow offset in pixels. */
   shadowOffsetX?: number;
+  /** A second glow layer, added on top of the preset's light. */
+  glowColor?: string;
+  glowBlur?: number;
   /** Arc up, arc down, a wave, or flat. Unset means "whatever the preset wants". */
   curveType?: WordArtCurveType;
   /** Curve strength on the same 0–100 scale as the Curve control. */
@@ -378,6 +406,18 @@ export interface ImageElement extends BaseElement {
   borderArtPadding?: number;
   borderArtCaption?: string;
   effectPreset?: ImageEffectPreset;
+  /** Which Style preset was picked, for the active highlight and strength slider. */
+  filterPresetId?: string;
+  /** Preset intensity 0–100; scales the preset's tone values around neutral. */
+  effectStrength?: number;
+  /** Custom duotone colours. */
+  duotoneOn?: boolean;
+  duotoneDark?: string;
+  duotoneLight?: string;
+  /** Pixel effects: halftone dots (0–100), posterize levels (0 off, 2–8), vignette (0–100). */
+  halftone?: number;
+  posterize?: number;
+  vignette?: number;
   maskShape?: ImageMaskShape;
   brightness?: number; // 0 to 200
   contrast?: number; // 0 to 200
@@ -405,6 +445,10 @@ export interface ImageElement extends BaseElement {
   panY?: number; // -50 to 50
   shadow?: boolean;
   shadowBlur?: number;
+  /** Adjustable photo shadow: offset and colour. */
+  shadowOffsetX?: number;
+  shadowOffsetY?: number;
+  shadowColor?: string;
   isSticker?: boolean;
   stickerOutlineColor?: string;
   stickerOutlineWidth?: number;
@@ -608,6 +652,28 @@ export interface BrandKit {
     light: string;
     background: string;
   };
+  /** Reusable object styles saved from the canvas. */
+  styles?: SavedStyle[];
+}
+
+/** A named style saved from one object, stored in a brand kit. */
+export type SavedStyleKind = 'wordart' | 'image' | 'text';
+
+export interface SavedStyle {
+  id: string;
+  name: string;
+  kind: SavedStyleKind;
+  /** WordArt style, overrides and face. */
+  wordArt?: {
+    wordArtStyle?: WordArtStyle;
+    wordArtConfig?: WordArtCustomConfig;
+    fontFamily?: string;
+    fontWeight?: TextElement['fontWeight'];
+  };
+  /** Picture look: preset, tones, strength, pixel effects, frame, finish. */
+  image?: Partial<ImageElement>;
+  /** Text face: font, size, colour, effect, gradient and curve. */
+  text?: Partial<TextElement>;
 }
 
 /**

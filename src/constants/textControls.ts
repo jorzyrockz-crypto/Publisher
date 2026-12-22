@@ -15,6 +15,7 @@ export type TextControlSection =
   | 'type'
   | 'letters'
   | 'colour'
+  | 'textbox'
   | 'wordart-presets'
   | 'wordart-fill'
   | 'wordart-effects'
@@ -24,6 +25,7 @@ export const TEXT_CONTROL_TITLES: Record<TextControlSection, string> = {
   type: 'Fonts',
   letters: 'Letters & spacing',
   colour: 'Text color',
+  textbox: 'Text Box',
   'wordart-presets': 'WordArt presets',
   'wordart-fill': 'Fill & Stroke',
   'wordart-effects': '3D & Shadow',

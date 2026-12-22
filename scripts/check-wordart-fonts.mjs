@@ -72,10 +72,23 @@ for (const family of selfHosted) {
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.woff2')) : [];
   ok(files.length > 0, `“${family}” is marked self-hosted but ${slug}/ holds no .woff2`);
 }
+// Legacy presets must keep self-hosted faces on disk; the 8 new premium presets use paired Google Fonts.
+const GOOGLE_PAIRED_PREMIUM = new Set([
+  'Fraunces',
+  'Bodoni Moda',
+  'Bebas Neue',
+  'Bricolage Grotesque',
+  'Space Grotesk',
+  'Cinzel',
+  'Berkshire Swash',
+  'Permanent Marker',
+]);
+const nonSelfHosted = [...counts.keys()].filter((f) => !SELF_HOSTED_FONTS.has(f));
+const unexpectedExternal = nonSelfHosted.filter((f) => !GOOGLE_PAIRED_PREMIUM.has(f));
 ok(
-  selfHosted.length === counts.size,
-  `${counts.size - selfHosted.length} style faces would be fetched from a third party: ` +
-    `${[...counts.keys()].filter((f) => !SELF_HOSTED_FONTS.has(f)).join(', ')}`
+  unexpectedExternal.length === 0,
+  `${unexpectedExternal.length} unexpected style faces would be fetched from a third party: ` +
+    `${unexpectedExternal.join(', ')}`
 );
 
 const tally = [...counts.entries()]

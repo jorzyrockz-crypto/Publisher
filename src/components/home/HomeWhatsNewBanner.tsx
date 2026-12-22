@@ -73,7 +73,7 @@ export const HomeWhatsNewBanner: React.FC = () => {
           carries — so the hero adds no second illustration, and the one asset cannot drift out of date
           separately from the notes. */}
       <img
-        src="./whats-new/pub-import.webp"
+        src="./whats-new/community-characters-banner.webp"
         alt=""
         aria-hidden="true"
         loading="lazy"
@@ -98,11 +98,11 @@ export const HomeWhatsNewBanner: React.FC = () => {
             </span>
           </p>
           <h2 className="mt-1 text-lead font-bold leading-snug tracking-[-0.01em] text-ink sm:text-[15px]">
-            Import SVG and PDF, and keep the words editable
+            Bring families and local partners into school designs
           </h2>
           <p className="mt-0.5 text-meta leading-snug text-ink-body">
-            SVG and PDF files import as pages with editable text. Microsoft Publisher (.pub) files are not opened
-            directly — export them as PDF in LibreOffice Draw first.
+            New text-free Parents &amp; Community character stickers join the student, teacher, and classroom
+            action packs for school flyers, posters, and programs.
           </p>
         </div>
 

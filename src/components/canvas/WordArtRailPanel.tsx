@@ -1,16 +1,21 @@
 import React, { useRef, useState } from 'react';
 import {
   AlignCenter,
+  Circle,
+  Flag,
   RotateCcw,
   Sparkles,
   Spline,
   SquareDashed,
   Sun,
+  TrendingUp,
+  Triangle,
   Waves,
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { WORD_ART_GALLERY_STYLES, WORD_ART_STYLES, resolveWordArtConfig, wordArtHasOverrides } from '../../utils/wordArt';
 import { wordArtConfigPatch, wordArtPresetPatch } from '../../utils/wordArtConfigWrite';
+import { captureSavedStyle } from '../../utils/savedStyles';
 import { WordArtPresetGrid } from '../common/WordArtPresetGrid';
 import type { TextElement, WordArtCustomConfig, WordArtCurveType } from '../../types/publisher';
 import type { WordArtColourKey } from '../../types/colourControl';
@@ -126,6 +131,7 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
     beginInteraction,
     endInteraction,
     textControlSection,
+    saveSavedStyle,
   } = usePublisher();
 
   // One drag, one undo step: the flag keeps a keyboard nudge and a pointer drag from opening two.
@@ -195,6 +201,10 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
     { value: 'arch-up', label: 'Arch Up', Icon: Spline },
     { value: 'arch-down', label: 'Arch Down', Icon: RotateCcw },
     { value: 'wave', label: 'Wave', Icon: Waves },
+    { value: 'circle', label: 'Circle', Icon: Circle },
+    { value: 'angle', label: 'Angle', Icon: Triangle },
+    { value: 'rise', label: 'Rise', Icon: TrendingUp },
+    { value: 'flag', label: 'Flag', Icon: Flag },
   ];
 
   return (
@@ -277,22 +287,66 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
           />
           {config.fillMode === 'gradient' && (
             <>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() =>
+                    apply({
+                      fillColor1: config.fillColor2,
+                      fillColor2: config.fillColor1,
+                    })
+                  }
+                  className="text-[10.5px] font-semibold text-[#5c4bb8] hover:underline cursor-pointer"
+                  title="Swap Color 1 and Color 2"
+                >
+                  ⇄ Swap colors
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-[10px] border border-[#e5e9ee] bg-[#f8fafb]">
+                {(['linear', 'radial'] as const).map((kind) => {
+                  const active = (config.fillGradientType ?? 'linear') === kind;
+                  return (
+                    <button
+                      key={kind}
+                      type="button"
+                      onClick={() => apply({ fillGradientType: kind })}
+                      aria-pressed={active}
+                      className={`h-7 rounded-[7px] text-[11px] font-semibold transition cursor-pointer ${
+                        active
+                          ? 'bg-white text-[#5c4bb8] shadow-2xs ring-1 ring-[#d3c9f9]'
+                          : 'text-[#4a5661] hover:text-[#161a22]'
+                      }`}
+                    >
+                      {kind === 'linear' ? 'Linear' : 'Radial'}
+                    </button>
+                  );
+                })}
+              </div>
               <ColorRow
                 label="Color 2"
                 value={config.fillColor2}
                 elementId={selected.id}
-            colourKey="fillColor2"
+                colourKey="fillColor2"
               />
-              <SliderRow
-                label="Angle"
-                value={config.fillAngle}
-                min={0}
-                max={360}
-                suffix="°"
-                onStart={startDrag}
-                onEnd={endDrag}
-                onChange={liveValue('fillAngle')}
+              <ColorRow
+                label="Color 3 · mid"
+                value={config.fillColor3 ?? config.fillColor1}
+                elementId={selected.id}
+                colourKey="fillColor3"
+                hint="The middle stop of the ramp"
               />
+              {(config.fillGradientType ?? 'linear') === 'linear' && (
+                <SliderRow
+                  label="Angle"
+                  value={config.fillAngle}
+                  min={0}
+                  max={360}
+                  suffix="°"
+                  onStart={startDrag}
+                  onEnd={endDrag}
+                  onChange={liveValue('fillAngle')}
+                />
+              )}
             </>
           )}
 
@@ -329,6 +383,16 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
             onEnd={endDrag}
             onChange={liveValue('outerStrokeWidth')}
           />
+          <button
+            type="button"
+            onClick={() => {
+              const saved = captureSavedStyle(selected);
+              if (saved) saveSavedStyle(saved);
+            }}
+            className="w-full rounded-[8px] border border-[#d3c9f9] bg-[#f4f2ff] px-2 py-2 text-[11px] font-semibold text-[#5c4bb8] hover:bg-[#e9e2fd] cursor-pointer"
+          >
+            Save WordArt look
+          </button>
         </div>
       )}
 
@@ -400,10 +464,25 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
             onEnd={endDrag}
             onChange={liveValue('shadowOffsetY')}
           />
+          <ColorRow
+            label="Glow colour"
+            value={config.glowColor ?? '#facc15'}
+            elementId={selected.id}
+            colourKey="glowColor"
+          />
+          <SliderRow
+            label="Glow blur"
+            value={config.glowBlur ?? 0}
+            min={0}
+            max={40}
+            onStart={startDrag}
+            onEnd={endDrag}
+            onChange={liveValue('glowBlur')}
+          />
           <p className="text-[10.5px] leading-snug text-[#9aa4af]">
             <Sun size={10} className="inline -mt-0.5 mr-1" />
             The shadow is added to the preset&apos;s own light; styles built from a stack of glows keep
-            their stack.
+            their stack, and Glow blur adds a second glow layer of its own.
           </p>
         </div>
       )}
@@ -422,7 +501,9 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
                     apply({
                       curveType: value,
                       // Picking a shape at amount 0 would look like nothing happened; give it a bend.
-                      ...(value !== 'none' && config.curveAmount === 0 ? { curveAmount: 35 } : {}),
+                      ...(value !== 'none' && config.curveAmount === 0
+                        ? { curveAmount: value === 'circle' ? 100 : 35 }
+                        : {}),
                     })
                   }
                   aria-pressed={active}

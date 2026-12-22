@@ -26,7 +26,7 @@ Measured on `master` at `4e1d094` (PR #119 merged). Every claim below was read o
 ### WordArt: 56 presets, not 37
 
 - `WordArtStyle` is a union of **57 ids** (`none` + 56 styles) — `publisher.ts:29–100`.
-- `WORD_ART_STYLES` (`src/utils/wordArt.ts:16`) has **56 entries**; `WORD_ART_GALLERY_STYLES` (`:188`) filters **7** colourway duplicates → **49 tiles** in the gallery.
+- `WORD_ART_STYLES` has **all 67 usable styles**; the gallery shows every one: the 15 curated tiles by category, plus the rest under a **More WordArt styles** group (with a `More` filter tab).
 - Each style is a full paint spec: face gradient, rim stroke, keyline, 3D extrusion + angle + colour, cast shadow, optional painted backdrop (brush swipe, pill, ribbon, wood plank — `brushSwipeCommands`, `pillCommands`, `ribbonBannerCommands`, `woodPlankCommands`).
 - **Every preset is also editable** via `wordArtConfig` (15 optional overrides, `resolveWordArtConfig`/`resolveWordArtPaint` at `wordArt.ts:2185/2252`). `wordArt.ts` is 2,383 lines; `wordArtCanvas.ts` renders the same paint to a canvas for export (`renderWordArtCanvas`).
 - Sibling data: `wordArtFonts.ts` (the face each style brings), `posterWordArtTemplates.ts` (**53** template definitions that use poster WordArt).

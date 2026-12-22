@@ -96,24 +96,24 @@ export const StatusBar: React.FC = () => {
       : null;
 
   return (
-    <div className="h-[34px] bg-white text-[#5b6673] flex items-center justify-between px-3 text-[11px] select-none z-30 flex-shrink-0 border-t border-[#e5e9ee] gap-3">
+    <div className="h-[34px] bg-surface text-ink-muted flex items-center justify-between px-3 text-meta select-none z-30 flex-shrink-0 border-t border-line gap-3">
       {/* Left: page info, geometry, save state */}
       <div className="flex items-center gap-3 tabular-nums min-w-0">
-        <span className="flex items-center gap-1.5 font-medium text-[#161a22] whitespace-nowrap">
-          <FileText size={12} className="text-[#6e56cf]" />
+        <span className="flex items-center gap-1.5 font-medium text-ink whitespace-nowrap">
+          <FileText size={12} className="text-accent" />
           Page {project.activePageIndex + 1} of {project.pages.length}
         </span>
 
         {/* The artboard's own identity: size, orientation, and the menu to change either. It
             stays at every width — it is the only size control on a phone, where the Edit drawer
             is a drawer away. */}
-        <span className="text-[#e5e9ee]">|</span>
+        <span className="text-line">|</span>
         <ArtboardChip />
 
         {selectedElement && !isVeryCompact && (
           <>
-            <span className="text-[#e5e9ee]">|</span>
-            <span className="font-mono text-[#5c4bb8] bg-[#efeafd] px-2 py-0.5 rounded-[6px] text-[10px] whitespace-nowrap">
+            <span className="text-line">|</span>
+            <span className="font-mono text-accent-ink bg-accent-soft px-2 py-0.5 rounded-chip text-2xs whitespace-nowrap">
               Pos: {Math.round(selectedElement.x)}, {Math.round(selectedElement.y)} • Size:{' '}
               {Math.round(selectedElement.width)}×{Math.round(selectedElement.height)}
             </span>
@@ -122,29 +122,29 @@ export const StatusBar: React.FC = () => {
 
         {selectionCount > 1 && (
           <>
-            <span className="text-[#e5e9ee]">|</span>
-            <span className="flex items-center gap-1 font-medium text-[#5c4bb8] bg-[#efeafd] px-2 py-0.5 rounded-[6px] text-[10px] whitespace-nowrap">
+            <span className="text-line">|</span>
+            <span className="flex items-center gap-1 font-medium text-accent-ink bg-accent-soft px-2 py-0.5 rounded-chip text-2xs whitespace-nowrap">
               <Layers size={10} />
               {selectionCount} objects selected
             </span>
           </>
         )}
 
-        {!isCompact && (
-          <>
-            <span className="text-[#e5e9ee]">|</span>
-            <span
-              className="flex items-center gap-1 text-[#5b6673] whitespace-nowrap"
-              title={saveTitle}
-            >
-              <CheckCircle2 size={11} className="text-[#6e56cf]" />
+        <span className="text-line">|</span>
+        <span
+          className="flex items-center gap-1 text-ink-muted whitespace-nowrap"
+          title={saveTitle}
+        >
+          <CheckCircle2 size={11} className="text-accent flex-shrink-0" />
+          {!isCompact && (
+            <>
               {saveLabel}
               {saveInfo && (
-                <span className="text-[#8a8fa3] tabular-nums">· {formatBytes(saveInfo.bytes)}</span>
+                <span className="text-ink-faint tabular-nums">· {formatBytes(saveInfo.bytes)}</span>
               )}
-            </span>
-          </>
-        )}
+            </>
+          )}
+        </span>
       </div>
 
       {/* Right: zoom controls (consistent 20–300% range everywhere). Step and drag keep the mouse

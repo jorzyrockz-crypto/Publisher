@@ -29,6 +29,8 @@ export interface ResultTrayProps {
   onInsertSticker: () => void;
   onInsert: () => void;
   onInsertAll: () => void;
+  /** Generates another take from this result with a fresh seed. */
+  onMoreLikeThis: () => void;
   insertAllBusy: string | null;
   insertAllFits: boolean;
   /** The amber line for a short batch. Never an error. */
@@ -49,6 +51,7 @@ export const ResultTray: React.FC<ResultTrayProps> = ({
   onInsertSticker,
   onInsert,
   onInsertAll,
+  onMoreLikeThis,
   insertAllBusy,
   insertAllFits,
   shortfall,
@@ -132,6 +135,15 @@ export const ResultTray: React.FC<ResultTrayProps> = ({
           >
             <Eraser size={11} />
             <span>{isRemovingBg ? 'Removing…' : current.bgRemoved ? 'Restore BG' : 'Remove BG'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onMoreLikeThis}
+            title="Make another take like this one"
+            className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-meta font-medium text-ink transition-colors hover:bg-surface-sunken cursor-pointer"
+          >
+            More like this
           </button>
 
           <button

@@ -273,7 +273,7 @@ export const DesignerToolRail: React.FC = () => {
     <div className="flex h-full flex-shrink-0 z-30 relative select-none touch-manipulation">
       {/* 1. Labeled Vertical Icon Rail (70px touch-friendly — Microsoft Designer style) */}
       <aside
-        className="w-[70px] h-full bg-white border-r border-[#e5e9ee] flex flex-col items-center justify-between py-2.5 flex-shrink-0"
+        className="w-[70px] h-full bg-surface border-r border-line flex flex-col items-center justify-between py-2.5 flex-shrink-0"
         aria-label="Designer Studio Rail"
       >
         <div className="flex w-full min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -284,22 +284,22 @@ export const DesignerToolRail: React.FC = () => {
                 key={item.id}
                 type="button"
                 onClick={() => handleSelectRailTab(item.id)}
-                className={`w-[58px] min-h-[50px] py-2 rounded-[12px] flex flex-col items-center justify-center gap-1 transition-all cursor-pointer touch-manipulation active:scale-95 ${
+                className={`w-[58px] min-h-[50px] py-2 rounded-tile flex flex-col items-center justify-center gap-1 transition-all cursor-pointer touch-manipulation active:scale-95 ${
                   isActive
-                    ? 'bg-[#efeafd] text-[#5c4bb8] shadow-2xs'
-                    : 'text-[#4a5661] hover:text-[#161a22] hover:bg-[#f4f2ff]'
+                    ? 'bg-accent-soft text-accent-ink shadow-2xs'
+                    : 'text-ink-secondary hover:text-ink hover:bg-accent-soft-hover'
                 }`}
                 title={item.label}
               >
                 {item.icon}
-                <span className="text-[10.5px] font-medium leading-none">{item.label}</span>
+                <span className="text-2xs font-medium leading-none">{item.label}</span>
               </button>
             );
           })}
         </div>
 
         {/* Bottom-pinned Settings */}
-        <div className="pt-2 border-t border-[#e5e9ee] flex flex-col items-center flex-shrink-0">
+        <div className="pt-2 border-t border-line flex flex-col items-center flex-shrink-0">
           <button
             type="button"
             onClick={() => handleSelectRailTab('settings')}

@@ -116,13 +116,29 @@ await act(async () => {
 
 check(
   'every style still renders (legacy colourways are kept, not deleted)',
-  WORD_ART_STYLES.length === 56,
+  WORD_ART_STYLES.length === 67,
   `${WORD_ART_STYLES.length} registered`
 );
 check(
-  'the gallery offers a curated subset',
-  WORD_ART_GALLERY_STYLES.length === 43,
-  `${WORD_ART_GALLERY_STYLES.length} offered, ${WORD_ART_STYLES.length - WORD_ART_GALLERY_STYLES.length} held back`
+  'the gallery offers every usable style, curated first and the rest under More',
+  WORD_ART_GALLERY_STYLES.length === WORD_ART_STYLES.length &&
+    WORD_ART_GALLERY_STYLES.filter((s) => s.category !== 'school').length === 15 &&
+    WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'school').length ===
+      WORD_ART_STYLES.length - 15,
+  `${WORD_ART_GALLERY_STYLES.length} offered of ${WORD_ART_STYLES.length}`
+);
+check(
+  'every usable preset is in the gallery and still has a paint spec',
+  WORD_ART_STYLES.every((s) => WORD_ART_GALLERY_STYLES.some((g) => g.id === s.id) && Boolean(wordArt.wordArtPaint(s.id))),
+  `${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'school').length} styles in the More group`
+);
+check(
+  'curated gallery categories match Editorial (3), Bold (4), Playful (5), Painted (3)',
+  WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'editorial').length === 3 &&
+    WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'bold').length === 4 &&
+    WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'playful').length === 5 &&
+    WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'painted').length === 3,
+  `editorial=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'editorial').length}, bold=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'bold').length}, playful=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'playful').length}, painted=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'painted').length}`
 );
 check(
   'every gallery style is a real registered style',
@@ -133,6 +149,63 @@ check(
   'the curated isNew promo badge is gone from the catalogue',
   WORD_ART_STYLES.every((style) => !('isNew' in style)),
   'a bare boolean with no release attached cannot expire, so it had to go'
+);
+
+// --- 1b. the 8 new premium WordArt styles & font pairings -------------------------------------
+const PREMIUM_IDS = [
+  'retro-3d-extrude',
+  'editorial-metallic-foil',
+  'die-cut-sticker',
+  'knockout-offset',
+  'brutalist-block',
+  'dual-neon-glow',
+  'classic-letterpress',
+  'warm-editorial-script',
+];
+check(
+  'all 8 new premium presets are registered and offered in the gallery',
+  PREMIUM_IDS.every(
+    (id) =>
+      WORD_ART_STYLES.some((s) => s.id === id) &&
+      WORD_ART_GALLERY_STYLES.some((s) => s.id === id)
+  ),
+  PREMIUM_IDS.join(', ')
+);
+check(
+  'all 8 new premium presets define a 2-line typographic lockup pairing',
+  PREMIUM_IDS.every((id) => {
+    const paint = wordArt.wordArtPaint(id);
+    return (
+      Boolean(paint?.lockup?.kickerFamily) &&
+      paint.lockup.scaleRatio >= 3.5 &&
+      paint.lockup.scaleRatio <= 4.5 &&
+      paint.lockup.kickerTrackingEm >= 0.14 &&
+      paint.lockup.kickerTrackingEm <= 0.22
+    );
+  }),
+  'lockup scaleRatio 3.5–4.5, tracking +0.14em–+0.22em'
+);
+check(
+  'dual-neon-glow is flagged for dark preview backing',
+  WORD_ART_STYLES.find((s) => s.id === 'dual-neon-glow')?.dark === true,
+  'dark: true'
+);
+check(
+  'knockout-offset carries a hollow ghost offset layer at +0.06em and 55% opacity',
+  (() => {
+    const g = wordArt.wordArtPaint('knockout-offset')?.ghostOffset;
+    return g?.dxEm === 0.06 && g?.dyEm === 0.06 && g?.opacity === 0.55;
+  })(),
+  'ghostOffset verified'
+);
+check(
+  'no existing WordArt preset uses raw rgba(0, 0, 0, ...) shadows',
+  WORD_ART_STYLES.every((s) => {
+    const p = wordArt.wordArtPaint(s.id);
+    const all = [...(p?.shadows ?? []), ...(p?.castShadow ? [p.castShadow] : [])];
+    return all.every((sh) => !/rgba\(\s*0\s*,\s*0\s*,\s*0\s*,/.test(sh.color));
+  }),
+  'tinted or offset shadows only'
 );
 
 // --- 2. the write clears the old preset's overrides -------------------------------------------
@@ -262,8 +335,16 @@ check(
   const targetTile = tiles.find((node) => node.getAttribute('title') === target.label);
   check(
     `the panel shows every gallery style (found "${target.label}")`,
-    Boolean(targetTile),
+    Boolean(targetTile) && tiles.length === WORD_ART_GALLERY_STYLES.length,
     targetTile ? `${tiles.length} tiles, target present` : 'target tile missing'
+  );
+  const filterTabs = Array.from(
+    window.document.querySelectorAll('[data-wordart-panel="wordart-presets"] [role="tab"]')
+  ).map((node) => node.textContent?.trim());
+  check(
+    'the picker renders the All / Editorial / Bold / Playful / Painted / More filter pill bar',
+    filterTabs.join(',') === 'All,Editorial,Bold,Playful,Painted,More',
+    filterTabs.join(', ')
   );
 
   if (targetTile) {

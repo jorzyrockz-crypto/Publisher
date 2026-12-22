@@ -6,7 +6,7 @@ import { exportToPdf } from '../../utils/pdfExport';
 import { IMPORT_ACCEPT, IMPORT_LABEL } from '../../utils/pubConverter';
 import { StudioPressLogo } from '../common/StudioPressLogo';
 import {
-  Save, Undo2, Redo2, FileDown, Search, FileText, Command,
+  Save, Undo2, Redo2, FileDown, Search, FileText, Command, HelpCircle,
 } from 'lucide-react';
 
 type CommandCategory = 'Insert' | 'Design' | 'Manage' | 'Publish' | 'Help';
@@ -138,18 +138,18 @@ export const TopBar: React.FC = () => {
   };
 
   return (
-    <div className="h-[46px] bg-white text-[#161a22] flex items-center justify-between px-2 sm:px-3 select-none text-xs border-b border-[#e5e9ee] relative z-40 gap-1.5" data-quick-access="true">
+    <div className="h-[46px] bg-surface text-ink flex items-center justify-between px-2 sm:px-3 select-none text-body border-b border-line relative z-40 gap-1.5" data-quick-access="true">
       <div className="flex items-center gap-1.5 min-w-0 flex-shrink-0">
-        <button onClick={() => openHome()} className="flex items-center gap-2 px-1 py-1 rounded-[8px] hover:bg-[#f4f2ff] transition-colors group cursor-pointer" title="Publisher Studio Home">
+        <button onClick={() => openHome()} className="flex items-center gap-2 px-1 py-1 rounded-tile hover:bg-accent-soft-hover transition-colors group cursor-pointer" title="StudioPress Home">
           <StudioPressLogo size={26} />
-          <span className="hidden md:inline font-semibold text-[12.5px] tracking-[-0.01em] text-[#161a22] group-hover:text-[#5c4bb8] whitespace-nowrap">Publisher Studio</span>
+          <span className="hidden md:inline font-semibold text-lead tracking-[-0.01em] text-ink group-hover:text-accent-ink whitespace-nowrap">StudioPress</span>
         </button>
-        <button onClick={() => setIsBackstageOpen(true)} className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-[8px] text-[11.5px] font-semibold text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8] transition-colors cursor-pointer" title="File — Save As, Print, Export, Info">
+        <button onClick={() => setIsBackstageOpen(true)} className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-tile text-body font-semibold text-ink-secondary hover:bg-accent-soft-hover hover:text-accent-ink transition-colors cursor-pointer" title="File — Save As, Print, Export, Info">
           <FileText size={14} /><span>File</span>
         </button>
-        <button onClick={() => saveProjectToFile(project)} className="p-1.5 hover:bg-[#f4f2ff] text-[#4a5661] hover:text-[#5c4bb8] rounded-[8px] cursor-pointer" title="Save Publication (.spress)"><Save size={15} /></button>
-        <button onClick={undo} disabled={!canUndo} className="p-1.5 rounded-[8px] hover:bg-[#f4f2ff] text-[#4a5661] disabled:opacity-40 cursor-pointer" title="Undo (Ctrl+Z)"><Undo2 size={15} /></button>
-        <button onClick={redo} disabled={!canRedo} className="p-1.5 rounded-[8px] hover:bg-[#f4f2ff] text-[#4a5661] disabled:opacity-40 cursor-pointer" title="Redo (Ctrl+Y)"><Redo2 size={15} /></button>
+        <button onClick={() => saveProjectToFile(project)} className="p-1.5 hover:bg-accent-soft-hover text-ink-secondary hover:text-accent-ink rounded-tile cursor-pointer" title="Save Publication (.spress)"><Save size={15} /></button>
+        <button onClick={undo} disabled={!canUndo} className="p-1.5 rounded-tile hover:bg-accent-soft-hover text-ink-secondary disabled:opacity-40 cursor-pointer" title="Undo (Ctrl+Z)"><Undo2 size={15} /></button>
+        <button onClick={redo} disabled={!canRedo} className="p-1.5 rounded-tile hover:bg-accent-soft-hover text-ink-secondary disabled:opacity-40 cursor-pointer" title="Redo (Ctrl+Y)"><Redo2 size={15} /></button>
       </div>
 
       <div ref={searchRootRef} className="relative flex-1 min-w-[112px] max-w-[390px] mx-1 sm:mx-2">
@@ -196,33 +196,56 @@ export const TopBar: React.FC = () => {
             <div className="flex items-center justify-between px-2 py-1.5">
               <span className="text-[9px] font-bold text-[#6a7682] uppercase tracking-[0.09em]">{searchQuery.trim() ? 'Search results' : 'All commands'}</span>
             </div>
-            {displayedCommands.length ? displayedCommands.map((item, index) => (
-              <div key={item.id} className="flex items-center gap-1">
-                <button
-                  type="button"
-                  data-command-id={item.id}
-                  onMouseEnter={() => setActiveIndex(index)}
-                  onFocus={() => setActiveIndex(index)}
-                  onClick={() => runCommand(item)}
-                  aria-current={activeIndex === index ? 'true' : undefined}
-                  className={`min-w-0 flex-1 text-left px-2.5 py-2 rounded-[8px] flex items-center gap-2.5 transition cursor-pointer ${activeIndex === index ? 'bg-[#f4f2ff] text-[#5c4bb8]' : 'hover:bg-[#f8fafb]'}`}
-                >
-                  <span className="w-7 h-7 flex-shrink-0 rounded-[8px] bg-[#f3f5f7] flex items-center justify-center"><Search size={13} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2"><span className="block text-[11px] font-semibold truncate">{item.label}</span><span className="text-[8px] text-[#929ba6] uppercase tracking-wide flex-shrink-0">{item.category}</span></span>
-                  </span>
-                </button>
-
-              </div>
-            )) : (
-              <div className="px-3 py-6 text-center"><p className="text-[11px] font-semibold text-[#4a5661]">No matching commands</p></div>
+            {displayedCommands.length ? displayedCommands.map((item, index) => {
+              const showCategoryHeader = !searchQuery.trim() && (index === 0 || displayedCommands[index - 1].category !== item.category);
+              return (
+                <React.Fragment key={item.id}>
+                  {showCategoryHeader && (
+                    <div className="px-2.5 pt-2 pb-1 text-2xs font-bold text-ink-muted uppercase tracking-[0.08em]">
+                      {item.category}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      data-command-id={item.id}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      onFocus={() => setActiveIndex(index)}
+                      onClick={() => runCommand(item)}
+                      aria-current={activeIndex === index ? 'true' : undefined}
+                      className={`min-w-0 flex-1 text-left px-2.5 py-2 rounded-tile flex items-center gap-2.5 transition cursor-pointer ${activeIndex === index ? 'bg-accent-soft-hover text-accent-ink' : 'hover:bg-surface-sunken'}`}
+                    >
+                      <span className="w-7 h-7 flex-shrink-0 rounded-tile bg-surface-sunken flex items-center justify-center"><Search size={13} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2"><span className="block text-meta font-semibold truncate">{item.label}</span><span className="text-2xs text-ink-faint uppercase tracking-wide flex-shrink-0">{item.category}</span></span>
+                      </span>
+                    </button>
+                  </div>
+                </React.Fragment>
+              );
+            }) : (
+              <div className="px-3 py-6 text-center"><p className="text-meta font-semibold text-ink-secondary">No matching commands</p></div>
             )}
           </div>
         )}
       </div>
 
       <div className="flex items-center gap-1.5 flex-shrink-0">
-        <button onClick={() => exportToPdf(project)} className="flex items-center gap-1 px-2 sm:px-3 py-1.5 bg-[#6e56cf] hover:bg-[#5c4bb8] active:scale-95 text-white rounded-[8px] font-semibold text-[11px] sm:text-xs transition shadow-2xs cursor-pointer" title="Export to PDF">
+        <button
+          type="button"
+          onClick={() => openShortcutsModal()}
+          className="p-1.5 rounded-tile hover:bg-accent-soft-hover text-ink-secondary hover:text-accent-ink transition-colors cursor-pointer"
+          title="Help & Keyboard Shortcuts"
+          aria-label="Help and Keyboard Shortcuts"
+        >
+          <HelpCircle size={15} />
+        </button>
+        <button
+          type="button"
+          onClick={() => openBackstage('export')}
+          className="flex items-center gap-1 px-2 sm:px-3 py-1.5 bg-accent hover:bg-accent-hover active:scale-95 text-white rounded-chip font-semibold text-meta sm:text-body transition shadow-2xs cursor-pointer"
+          title="Export — PDF, CMYK, 300 DPI PNG/ZIP"
+        >
           <FileDown size={14} /><span className="hidden xs:inline">Export</span>
         </button>
       </div>
