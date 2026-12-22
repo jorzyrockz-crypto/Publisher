@@ -63,15 +63,16 @@ compares the natural sizes in the catalogue with the pack's own manifest.
 
 ## Rules the gate holds
 
-`npm run check:title-lockups` (109 checks) proves, among others:
+`npm run check:title-lockups` (115 checks) proves, among others:
 
 - the six styles exist, are in the `Heritage` chip, carry the face and stops they were designed with,
   and the pale two are on dark tiles;
 - each lockup inserts inside the page, centred on it, as **one** `groupId` with a named, coloured
   folder, with every picture at its own aspect ratio and every title measured onto one line;
 - a missing pack file falls back to a shape inside the same group;
-- through the real provider: the layers and the folder arrive together, the group is selected, one
-  Undo removes both, Redo restores both, and Ungroup leaves editable layers with no orphan folder.
+- through the real provider, for **all six** lockups: the layers and the folder arrive together, the
+  group is selected, and one Undo removes both; and for a full round trip, Redo restores both and
+  Ungroup leaves editable layers with no orphan folder.
 
 `npm run check:wordart-presets`, `check:wordart`, `check:wordart-parity`, `check:wordart-config` and
 `check:wordart-curve` cover the styles themselves (73 registered, 21 curated).

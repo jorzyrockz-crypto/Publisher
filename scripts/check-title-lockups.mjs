@@ -550,6 +550,33 @@ const pageElements = () => probe.project.pages.flatMap((page) => page.elements);
   );
 }
 
+// Every lockup goes through the same door, not one of them: six inserts, six single undos.
+{
+  for (const lockup of TITLE_LOCKUPS) {
+    const before = pageElements().length;
+    const built = buildTitleLockupElements(lockup, probe.activePage, { stamp: 5000 });
+    await act(async () => {
+      probe.insertElementGroup(built.elements, built.group);
+    });
+    const inserted = pageElements().filter((el) => el.groupId === built.group.id);
+    const grouped = inserted.length === lockup.seeds.length;
+    const selected = inserted.every((el) => probe.selectedElementIds.includes(el.id));
+    const folded = (probe.project.elementGroups ?? []).some((group) => group.id === built.group.id);
+    await act(async () => {
+      probe.undo();
+    });
+    const cleared =
+      pageElements().length === before &&
+      !pageElements().some((el) => el.groupId === built.group.id) &&
+      !(probe.project.elementGroups ?? []).some((group) => group.id === built.group.id);
+    check(
+      `${lockup.id} inserts grouped, selected, and comes back in one Undo`,
+      grouped && selected && folded && cleared,
+      `${inserted.length} layers`
+    );
+  }
+}
+
 // --- 6. no new element type, no new way to write ------------------------------------------------
 
 check(
