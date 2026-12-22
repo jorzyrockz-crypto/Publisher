@@ -19,7 +19,8 @@ export type TextControlSection =
   | 'wordart-presets'
   | 'wordart-fill'
   | 'wordart-effects'
-  | 'wordart-curve';
+  | 'wordart-curve'
+  | 'wordart-backdrop';
 
 export const TEXT_CONTROL_TITLES: Record<TextControlSection, string> = {
   type: 'Fonts',
@@ -30,6 +31,7 @@ export const TEXT_CONTROL_TITLES: Record<TextControlSection, string> = {
   'wordart-fill': 'Fill & Stroke',
   'wordart-effects': '3D & Shadow',
   'wordart-curve': 'Curve',
+  'wordart-backdrop': 'Backdrop',
 };
 
 /** True for the sections the WordArt panel owns. */

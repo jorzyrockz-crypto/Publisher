@@ -30,6 +30,7 @@
     "check:art-sources": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-art-sources.mjs",
     "check:wordart": "node --experimental-strip-types --no-warnings scripts/check-wordart-fonts.mjs",
     "check:wordart-parity": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-wordart-parity.mjs",
+    "check:wordart-backdrop": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-wordart-backdrop.mjs",
     "measure:pages": "node scripts/measure-page-cost.mjs",
     "check:whatsnew": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-whats-new.mjs",
     "check:import-svg-pdf": "node --experimental-strip-types --no-warnings --import ./scripts/ts-resolve.mjs scripts/check-import-svg-pdf.mjs",

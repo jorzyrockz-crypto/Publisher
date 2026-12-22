@@ -356,7 +356,17 @@ export interface WordArtBackdrop {
   paddingX?: number;
   /** …and vertically. */
   paddingY?: number;
+  /**
+   * Multiplier a box's overrides put on the authored padding — absent or 1 is the preset's own.
+   *
+   * Kept on the backdrop rather than folded into `paddingX` so the layer builder is still the one
+   * place that turns a backdrop into geometry, and a gate can assert what `spread` does to the box.
+   */
+  spread?: number;
 }
+
+/** The type size every paint spec's pixel widths are authored at (see `strokeCss`). */
+export const WORDART_REFERENCE_SIZE = 72;
 
 export interface WordArtGhostOffset {
   /** Offset in em relative to fontSize (e.g. 0.06 = +0.06em). */
@@ -638,8 +648,9 @@ export interface WordArtBackdropLayer {
  * fill, and one or three layers. Returns undefined when the style has no backdrop or no box.
  */
 export function wordArtBackdropLayers(
-  style: WordArtStyle | undefined,
-  box: { x: number; y: number; width: number; height: number } | undefined
+  source: WordArtStyle | WordArtBackdrop | undefined,
+  box: { x: number; y: number; width: number; height: number } | undefined,
+  fontSize = WORDART_REFERENCE_SIZE
 ):
   | {
       fill: string;
@@ -647,11 +658,17 @@ export function wordArtBackdropLayers(
       layers: WordArtBackdropLayer[];
     }
   | undefined {
-  const backdrop = wordArtPaint(style)?.backdrop;
+  const backdrop =
+    typeof source === 'string' ? wordArtPaint(source as WordArtStyle)?.backdrop : source;
   if (!backdrop || !box) return undefined;
 
-  const padX = backdrop.paddingX ?? 24;
-  const padY = backdrop.paddingY ?? 10;
+  // Authored at the 72 px reference, like every other width in a paint spec, so the plate tracks the
+  // type instead of staying 24 px on a 140 px headline and swallowing a 40 px caption. At 72 px the
+  // ratio is 1 and this is exactly the plate the presets were drawn with.
+  const typeRatio = (fontSize || WORDART_REFERENCE_SIZE) / WORDART_REFERENCE_SIZE;
+  const spread = backdrop.spread ?? 1;
+  const padX = (backdrop.paddingX ?? 24) * spread * typeRatio;
+  const padY = (backdrop.paddingY ?? 10) * spread * typeRatio;
   const padded = {
     x: box.x - padX,
     y: box.y - padY,
@@ -751,6 +768,35 @@ export function wordArtBackdropColor(style?: WordArtStyle): string | undefined {
 
 export function wordArtHasBackdrop(style?: WordArtStyle): boolean {
   return Boolean(wordArtPaint(style)?.backdrop);
+}
+
+/**
+ * The plate an element actually paints: the preset's own, with the box's overrides folded in.
+ *
+ * A backdrop is artwork, not an option — a style either carries one or it does not, and this returns
+ * `undefined` for the forty styles that do not, whatever the box says. The fold itself lives in
+ * `resolveWordArtPaint` so the DOM, the exporter and this helper cannot disagree about it.
+ */
+export function resolveWordArtBackdrop(el: TextElement): WordArtBackdrop | undefined {
+  if (!el.isWordArt) return undefined;
+  return resolveWordArtPaint(el)?.backdrop;
+}
+
+/**
+ * One plate around every line of a headline, for `backdropScope: 'block'`.
+ *
+ * The union is grown by nothing: the layer builder pads it, exactly as it pads a single line box, so
+ * a two-line title on `block` is one banner with the same gutter as a one-line title.
+ */
+export function unionBackdropBox(
+  boxes: ReadonlyArray<{ x: number; y: number; width: number; height: number }>
+): { x: number; y: number; width: number; height: number } {
+  if (!boxes.length) return { x: 0, y: 0, width: 0, height: 0 };
+  const left = Math.min(...boxes.map((box) => box.x));
+  const top = Math.min(...boxes.map((box) => box.y));
+  const right = Math.max(...boxes.map((box) => box.x + box.width));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
+  return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
@@ -2913,6 +2959,9 @@ export type ResolvedWordArtConfig = Required<WordArtCustomConfig>;
 
 const FALLBACK_FILL = '#111827';
 
+/** What the plate row shows for a style that paints no plate — the panel never offers one there. */
+const FALLBACK_BACKDROP_COLOR = '#fff8e1';
+
 /** Every key `WordArtCustomConfig` may carry — used to know whether a box has been customised. */
 export const WORD_ART_CONFIG_KEYS = [
   'fillMode',
@@ -2936,6 +2985,10 @@ export const WORD_ART_CONFIG_KEYS = [
   'glowBlur',
   'curveType',
   'curveAmount',
+  'backdropHidden',
+  'backdropColor',
+  'backdropSpread',
+  'backdropScope',
 ] as const satisfies readonly (keyof WordArtCustomConfig)[];
 
 /** True when the box carries at least one override — which is what makes `Reset` worth showing. */
@@ -3034,6 +3087,10 @@ export function resolveWordArtConfig(el: TextElement): ResolvedWordArtConfig {
         : curve.curveType,
     curveAmount:
       legacyCurve !== 0 ? Math.min(100, Math.abs(legacyCurve)) : curve.curveAmount,
+    backdropHidden: false,
+    backdropColor: paint?.backdrop?.color ?? FALLBACK_BACKDROP_COLOR,
+    backdropSpread: 1,
+    backdropScope: 'line',
   };
 
   const resolved = { ...seeded } as ResolvedWordArtConfig;
@@ -3190,6 +3247,25 @@ export function resolveWordArtPaint(el: TextElement): WordArtPaint | undefined {
       ...(base.bloom ?? []),
       { blur: Math.max(0, Math.min(40, cfg.glowBlur)), color: cfg.glowColor ?? resolved.glowColor },
     ];
+  }
+
+  // ── Backdrop: recolour the plate, resize it, or hide it ──────────────────────────────────────
+  // Never add one: `base.backdrop` is the preset's artwork, and a style drawn without a plate has
+  // nothing here to recolour. This is the fold the DOM, the exporter and `resolveWordArtBackdrop` all
+  // read, so the panel cannot recolour a plate the canvas keeps painting in the preset's colour.
+  if (cfg.backdropHidden || cfg.backdropColor !== undefined || cfg.backdropSpread !== undefined) {
+    if (cfg.backdropHidden) {
+      next.backdrop = undefined;
+    } else if (base.backdrop) {
+      next.backdrop = {
+        ...base.backdrop,
+        color: cfg.backdropColor ?? base.backdrop.color,
+        spread:
+          cfg.backdropSpread !== undefined
+            ? Math.max(0.5, Math.min(2, cfg.backdropSpread))
+            : base.backdrop.spread,
+      };
+    }
   }
 
   return next;

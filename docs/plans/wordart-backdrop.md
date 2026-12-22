@@ -1,0 +1,109 @@
+# WordArt backdrops
+
+**Built.** Scoped — by decision — to the **nine gallery styles that already ship a plate**; no style
+gains artwork it was not drawn with, and no new plate kinds were added.
+
+The plan started wider (ten kinds, opt-in plates on any headline). The answer to the scoping question was
+*"only those with backdrop"*, so this records the narrower feature that shipped, and what it deliberately
+leaves out.
+
+---
+
+## 1. What shipped
+
+A preset's plate — brush swipe, pastel pill, wood plank, ribbon banner — became **yours to recolour,
+resize or remove**, on the nine styles drawn with one:
+
+| style | plate |
+|---|---|
+| Sunshine Brush Swipe, Pastel Blush Ribbon, Parchment Brush Script | `brush-swipe` |
+| Pastel Pill Highlight | `pastel-pill` |
+| Rustic Wood Plank, Folklore Wood Sign | `wood-plank` |
+| Forest Ribbon Banner, Storytime Ribbon, Champs Gold Ribbon | `ribbon-banner` |
+
+Four delta keys on `WordArtCustomConfig` (21 keys total, `WORD_ART_CONFIG_KEYS`):
+
+| key | meaning |
+|---|---|
+| `backdropHidden` | hide the plate; the rest of the preset is untouched |
+| `backdropColor` | the plate's colour, defaulting to the preset's own |
+| `backdropSpread` | 0.5–2× the authored padding |
+| `backdropScope` | `line` — one plate per line, how the presets are drawn — or `block`, one banner around a wrapped headline |
+
+### UI
+
+- A **Backdrop chip** in the contextual bar, rendered **only** when `wordArtHasBackdrop(element.wordArtStyle)`.
+- A fifth rail section, `wordart-backdrop`, alongside Presets / Fill & Stroke / 3D & Shadow / Curve —
+  the existing `textControlSection` popover pattern, so no new drawer, tab, element type or grouping field.
+- Plate on / No plate, colour, size, *Each line* / *Whole block*, and *Reset to preset* underneath.
+- On a style without a plate the section explains why there is nothing to control — but it is unreachable
+  from the bar there, so nobody is offered a switch that does nothing.
+
+---
+
+## 2. The two engineering decisions
+
+**Padding follows the type.** It was fixed px (24/10) in element space, so the same gutter was generous on a
+caption and invisible on a 140 px headline. Padding is now authored at the 72 px reference like every other
+width in a paint spec and resolved as `padding × spread × fontSize / 72`: pixel-identical at 72 px, and it
+tracks the type everywhere else. This is the one intentional visual change on existing documents — a
+backdrop-bearing headline set at a size other than 72 px now gets a plate proportional to its letters.
+
+**One fold, two painters.** `resolveWordArtPaint` was already copying `backdrop` into the spec, but both
+painters ignored it — the DOM read `element.wordArtStyle` and the canvas was handed `spec.id`, so no
+config-level plate could ever reach an export. Now:
+
+| step | file |
+|---|---|
+| fold + resolve | `resolveWordArtPaint`, `resolveWordArtBackdrop`, `unionBackdropBox` — `utils/wordArt.ts` |
+| geometry | `wordArtBackdropLayers(source, box, fontSize)` — the single source of every path command |
+| editor | `WordArtBackdrops` in `canvas/ElementRenderer.tsx` — one `<svg>` per line, or one union for `block` |
+| export | `drawBrushBackdrop(ctx, box, backdrop, scale, fontSize)` + `skipBackdrop` — `utils/wordArtCanvas.ts`, called from `canvasRenderer.ts` |
+| design pass | `layoutScore` and `editorialComposition` now ask the **element**, so a hidden plate scores the letters against the page again |
+
+PNG, PDF, CMYK and print all run through `renderPageModelToCanvas` → `drawTextElement`, so one canvas
+change covers four exports.
+
+---
+
+## 3. Verification
+
+- **`npm run check:wordart-backdrop` — 314/314.** Exactly nine carriers, and every other style resolves to
+  nothing whatever the box says; padding arithmetic at 36/72/144 px and with `spread`; every layer's commands
+  are `M`/`L`/`Q` only (the canvas replay drops anything else silently); determinism; union maths for `block`;
+  seed values; and source checks that both painters read the resolved plate.
+- **Mutation-tested**: forcing `typeRatio = 1` fails 2 checks; reverting the canvas to `spec.id` fails 2
+  more. Restored, 314/314 again.
+- **Pixel parity**: a harness rendered six cases twice — DOM on the left, `renderPageModelToCanvas` on the
+  right — preset plate, recoloured + 1.6×, hidden, `block` two-line, `line` two-line, and a 120 px headline.
+  Every plate matched in colour, size and position.
+- **In the running app**: the chip appears on Sunshine Brush Swipe and **not** after switching the same
+  element to Rainbow Gradient; the plate measures 135 px → 145 px with the size slider; hiding drops it to 0
+  and restoring brings it back; a two-line headline goes 2 plates → **1** on *Whole block* → 2 on *Each line*.
+- **Export**: a 300 DPI PNG of a page with the plate at 2× inspected — the plate is in the pixels.
+- Full suite: `check:wordart`, `check:wordart-parity`, `check:wordart-curve`, `check:wordart-config` 826/826,
+  `check:text-wiring` 80, `check:edit-panel` 68, `check:interactions` 13, `check:whatsnew` 63,
+  `check:title-lockups` 154, `tsc -b`, `npm run build`, oxlint, `wordart:css --check`.
+
+---
+
+## 4. Deliberately not done
+
+- **New plate kinds** (`wash`, `plate`, `tape`, `torn-paper`): art, not wiring. They were the centre of the
+  first draft and are out until a style is authored to use them.
+- **Opt-in plates on the other forty styles.** A backdrop is the preset's ground; bolting a ribbon behind a
+  style that was drawn without one produces a headline straddling two designs.
+- **Image-backed plates.** Async loading inside the export path for a look the procedural layers already give.
+- **Element bounds / bleed.** Plates overflow their frame exactly like rims and keylines already do;
+  touching geometry would move every existing document.
+- **Gallery tile previews.** Tiles still show the style's colour, not its path. Worth doing — the same
+  commands can be baked into a data-URI — but it is tile work, not backdrop work.
+
+## 5. Follow-ups
+
+1. A **What's New** entry for the release after this one (release copy is authored per release, so it was
+   not edited here).
+2. Gallery tiles: bake `pathCommandToSvg` into a data-URI so a tile shows the plate it paints.
+3. `wordArtCarriesContrast(style)` still answers from the *style*; with a hidden plate a rim-carrying style
+   keeps its contrast, but a plate-only style should stop claiming separation. Cheap to fold in when the
+   design pass is next touched.

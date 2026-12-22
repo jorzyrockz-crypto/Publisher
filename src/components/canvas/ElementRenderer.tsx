@@ -54,7 +54,9 @@ import {
 } from '../../utils/placeholderCatalog';
 import {
   glintStarPath,
+  resolveWordArtBackdrop,
   resolveWordArtPaint,
+  unionBackdropBox,
   wordArtOutlineStrokeCss,
   wordArtBackdropLayers,
   wordArtCss,
@@ -200,88 +202,97 @@ export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
 const WordArtBackdrops: React.FC<{
   element: TextElement;
   boxes: GlyphBox[];
-}> = ({ element, boxes }) => (
-  <>
-    {boxes.map((box, index) => {
-      const backdrop = element.isWordArt
-        ? wordArtBackdropLayers(element.wordArtStyle, box)
-        : undefined;
-      if (!backdrop) return null;
-      const { box: padded, layers, fill } = backdrop;
-      return (
-        <svg
-          key={`wa-backdrop-${index}`}
-          aria-hidden
-          data-wordart-backdrop={element.id}
-          viewBox={`0 0 ${padded.width} ${padded.height}`}
-          style={{
-            position: 'absolute',
-            left: padded.x,
-            top: padded.y,
-            width: padded.width,
-            height: padded.height,
-            overflow: 'visible',
-            pointerEvents: 'none',
-          }}
-        >
-          {layers.some((layer) => layer.gradient) && (
-            <defs>
-              {layers.map((layer, layerIndex) => {
-                if (!layer.gradient) return null;
-                // Same angled vector the exporter builds with `createLinearGradient`.
-                const rad = ((layer.gradient.angle - 90) * Math.PI) / 180;
-                const dx = Math.cos(rad) / 2;
-                const dy = Math.sin(rad) / 2;
-                return (
-                  <linearGradient
-                    key={`wa-backdrop-grad-${index}-${layerIndex}`}
-                    id={`wa-backdrop-grad-${element.id}-${index}-${layerIndex}`}
-                    x1={0.5 - dx}
-                    y1={0.5 - dy}
-                    x2={0.5 + dx}
-                    y2={0.5 + dy}
-                  >
-                    {[...layer.gradient.stops]
-                      .sort((a, b) => a.offset - b.offset)
-                      .map((stop) => (
-                        <stop
-                          key={`${stop.offset}-${stop.color}`}
-                          offset={stop.offset}
-                          stopColor={stop.color}
-                        />
-                      ))}
-                  </linearGradient>
-                );
-              })}
-            </defs>
-          )}
-          {layers.map((layer, layerIndex) => (
-            <path
-              key={`wa-backdrop-${index}-${layerIndex}`}
-              d={layer.d}
-              // A stroke-only layer (wood grain, plank border) must not be filled, exactly like
-              // the exporter's `stroke()` branch.
-              fill={
-                layer.stroke
-                  ? 'none'
-                  : layer.gradient
-                    ? `url(#wa-backdrop-grad-${element.id}-${index}-${layerIndex})`
-                    : (layer.fill ?? fill)
-              }
-              fillOpacity={layer.alpha}
-              stroke={layer.stroke?.color}
-              strokeWidth={layer.stroke?.width}
-              strokeLinecap={layer.stroke ? 'round' : undefined}
-              transform={`translate(${padded.width / 2} ${padded.height / 2 + layer.dy}) rotate(${
-                (layer.tilt * 180) / Math.PI
-              })`}
-            />
-          ))}
-        </svg>
-      );
-    })}
-  </>
-);
+}> = ({ element, boxes }) => {
+  // The plate belongs to the preset — `resolveWordArtBackdrop` returns nothing for a style that never
+  // had one — and the box may recolour it, resize it or hide it.
+  const plate = resolveWordArtBackdrop(element);
+  if (!plate) return null;
+  // `block` scope is one banner around the whole headline: a two-line title, one plate.
+  const painted =
+    element.wordArtConfig?.backdropScope === 'block' && boxes.length > 1
+      ? [unionBackdropBox(boxes)]
+      : boxes;
+  return (
+    <>
+      {painted.map((box, index) => {
+        const backdrop = wordArtBackdropLayers(plate, box, element.fontSize);
+        if (!backdrop) return null;
+        const { box: padded, layers, fill } = backdrop;
+        return (
+          <svg
+            key={`wa-backdrop-${index}`}
+            aria-hidden
+            data-wordart-backdrop={element.id}
+            viewBox={`0 0 ${padded.width} ${padded.height}`}
+            style={{
+              position: 'absolute',
+              left: padded.x,
+              top: padded.y,
+              width: padded.width,
+              height: padded.height,
+              overflow: 'visible',
+              pointerEvents: 'none',
+            }}
+          >
+            {layers.some((layer) => layer.gradient) && (
+              <defs>
+                {layers.map((layer, layerIndex) => {
+                  if (!layer.gradient) return null;
+                  // Same angled vector the exporter builds with `createLinearGradient`.
+                  const rad = ((layer.gradient.angle - 90) * Math.PI) / 180;
+                  const dx = Math.cos(rad) / 2;
+                  const dy = Math.sin(rad) / 2;
+                  return (
+                    <linearGradient
+                      key={`wa-backdrop-grad-${index}-${layerIndex}`}
+                      id={`wa-backdrop-grad-${element.id}-${index}-${layerIndex}`}
+                      x1={0.5 - dx}
+                      y1={0.5 - dy}
+                      x2={0.5 + dx}
+                      y2={0.5 + dy}
+                    >
+                      {[...layer.gradient.stops]
+                        .sort((a, b) => a.offset - b.offset)
+                        .map((stop) => (
+                          <stop
+                            key={`${stop.offset}-${stop.color}`}
+                            offset={stop.offset}
+                            stopColor={stop.color}
+                          />
+                        ))}
+                    </linearGradient>
+                  );
+                })}
+              </defs>
+            )}
+            {layers.map((layer, layerIndex) => (
+              <path
+                key={`wa-backdrop-${index}-${layerIndex}`}
+                d={layer.d}
+                // A stroke-only layer (wood grain, plank border) must not be filled, exactly like
+                // the exporter's `stroke()` branch.
+                fill={
+                  layer.stroke
+                    ? 'none'
+                    : layer.gradient
+                      ? `url(#wa-backdrop-grad-${element.id}-${index}-${layerIndex})`
+                      : (layer.fill ?? fill)
+                }
+                fillOpacity={layer.alpha}
+                stroke={layer.stroke?.color}
+                strokeWidth={layer.stroke?.width}
+                strokeLinecap={layer.stroke ? 'round' : undefined}
+                transform={`translate(${padded.width / 2} ${padded.height / 2 + layer.dy}) rotate(${
+                  (layer.tilt * 180) / Math.PI
+                })`}
+              />
+            ))}
+          </svg>
+        );
+      })}
+    </>
+  );
+};
 
 const TextRenderer: React.FC<{
   element: TextElement;

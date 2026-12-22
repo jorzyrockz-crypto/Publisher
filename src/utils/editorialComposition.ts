@@ -7,8 +7,7 @@ import type {
 import type { TemplateCategory } from "../constants/templates";
 import { artworkFor, isTypeOnlyCategory } from "../constants/generatedArtwork";
 import { contrastRatio } from "./documentPalette";
-import { wordArtHasBackdrop, wordArtSelfContained } from "./wordArt";
-import type { WordArtStyle } from "../types/publisher";
+import { resolveWordArtBackdrop, wordArtSelfContained } from "./wordArt";
 
 /**
  * Composed layouts — the part that makes a template look *designed* rather than tidied.
@@ -339,13 +338,14 @@ function isComposable(page: Page): boolean {
   // title among ordinary copy is fair game — the composition keeps the words and the page.
   const wordArt = page.elements.filter(
     (el) => el.type === "text" && (el as { isWordArt?: boolean }).isWordArt,
-  ) as Array<{ wordArtStyle?: WordArtStyle }>;
+  ) as TextElement[];
   if (wordArt.length >= 2) return false;
   if (
     wordArt.some(
       (el) =>
         wordArtSelfContained(el.wordArtStyle) ||
-        wordArtHasBackdrop(el.wordArtStyle),
+        // A plate the box has hidden no longer separates the words from whatever is behind them.
+        Boolean(resolveWordArtBackdrop(el)),
     )
   )
     return false;

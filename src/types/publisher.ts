@@ -246,6 +246,20 @@ export interface WordArtCustomConfig {
   curveType?: WordArtCurveType;
   /** Curve strength on the same 0–100 scale as the Curve control. */
   curveAmount?: number;
+  /**
+   * Hide the plate the preset paints behind the letters.
+   *
+   * A backdrop is part of a preset's artwork, not something a headline can be given: only the styles
+   * that were drawn with one offer these keys (`wordArtHasBackdrop`). Everything here recolours,
+   * resizes or removes that plate — it never adds one.
+   */
+  backdropHidden?: boolean;
+  /** The plate's colour; unset keeps the preset's own. */
+  backdropColor?: string;
+  /** Multiplier on the preset's authored padding: 0.5 is tight, 2 is generous. */
+  backdropSpread?: number;
+  /** One plate per line, or one banner around the whole headline. */
+  backdropScope?: 'line' | 'block';
 }
 
 export interface TextElement extends BaseElement {

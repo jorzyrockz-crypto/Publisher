@@ -10,11 +10,17 @@ import {
   Plus,
   RotateCcw,
   Spline,
+  Square,
   SquareDashed,
   X,
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { resolveWordArtConfig, WORD_ART_STYLES, wordArtHasOverrides } from '../../utils/wordArt';
+import {
+  resolveWordArtConfig,
+  WORD_ART_STYLES,
+  wordArtHasBackdrop,
+  wordArtHasOverrides,
+} from '../../utils/wordArt';
 import type { TextControlSection } from '../../constants/textControls';
 import type { TextElement } from '../../types/publisher';
 
@@ -178,6 +184,25 @@ export const WordArtActionBar: React.FC<{ element: TextElement }> = ({ element }
         <Spline size={13} />
         <span className="truncate min-w-0">Curve</span>
       </button>
+
+      {/* 6. Backdrop — only on the presets that were drawn with a plate behind their letters. */}
+      {wordArtHasBackdrop(element.wordArtStyle) && (
+        <button
+          type="button"
+          onClick={() => open('wordart-backdrop')}
+          className={chip(isOpen('wordart-backdrop'))}
+          title="Backdrop — recolour, resize or hide the plate behind the letters"
+          aria-expanded={isOpen('wordart-backdrop')}
+        >
+          <Square
+            size={13}
+            className={isOpen('wordart-backdrop') ? '' : 'text-[#5c4bb8]'}
+            fill={config.backdropHidden ? 'none' : 'currentColor'}
+            fillOpacity={0.18}
+          />
+          <span className="truncate min-w-0">Backdrop</span>
+        </button>
+      )}
 
       <div className="w-[1px] h-4 bg-[#e5e9ee] mx-0.5 flex-shrink-0" />
 

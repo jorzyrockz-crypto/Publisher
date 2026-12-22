@@ -9,7 +9,8 @@ export type WordArtColourKey =
   | 'outerStrokeColor'
   | 'extrusionColor'
   | 'shadowColor'
-  | 'glowColor';
+  | 'glowColor'
+  | 'backdropColor';
 
 export const WORDART_COLOUR_KEYS: WordArtColourKey[] = [
   'fillColor1',
@@ -20,6 +21,7 @@ export const WORDART_COLOUR_KEYS: WordArtColourKey[] = [
   'extrusionColor',
   'shadowColor',
   'glowColor',
+  'backdropColor',
 ];
 
 /**
