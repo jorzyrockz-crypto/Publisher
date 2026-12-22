@@ -11,8 +11,8 @@ import {
 import { resolveTextCurve } from '../../utils/textLayout';
 import { WORD_ART_STYLES } from '../../utils/wordArt';
 import { TEXT_EFFECTS_CARD } from '../../utils/revealDrawerCard';
-import { captureSavedStyle } from '../../utils/savedStyles';
 import { DrawerCard as Card } from './DrawerCard';
+import { SaveLookButton } from './SaveLookButton';
 import { DrawerSlider as Slider } from './DrawerSlider';
 import { drawerChip as CHIP, drawerSwatch as swatchStyle } from '../../constants/drawerStyles';
 import type { TextColourRole } from '../../types/colourControl';
@@ -102,7 +102,7 @@ const ColourButton: React.FC<{
 };
 
 export const TextEffectsPanel: React.FC<{ text: TextElement }> = ({ text }) => {
-  const { updateElement, openTextControl, requestStudioPanel, saveSavedStyle } = usePublisher();
+  const { updateElement, openTextControl, requestStudioPanel } = usePublisher();
 
   const patch = (values: Partial<TextElement>) => updateElement(text.id, values);
 
@@ -119,16 +119,7 @@ export const TextEffectsPanel: React.FC<{ text: TextElement }> = ({ text }) => {
 
   return (
     <div className="space-y-3">
-      <button
-        type="button"
-        onClick={() => {
-          const saved = captureSavedStyle(text);
-          if (saved) saveSavedStyle(saved);
-        }}
-        className="w-full rounded-[8px] border border-[#d3c9f9] bg-[#f4f2ff] px-2 py-1.5 text-[10.5px] font-semibold text-[#5c4bb8] hover:bg-[#e9e2fd] cursor-pointer"
-      >
-        Save this text look
-      </button>
+      <SaveLookButton element={text} />
       <Card id={TEXT_EFFECTS_CARD} title="Effects">
         <div className="grid grid-cols-4 gap-1">
           {TEXT_EFFECTS.map((fx) => {

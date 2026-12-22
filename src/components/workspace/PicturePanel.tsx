@@ -1,10 +1,11 @@
 import React from 'react';
 import { Crop, Eraser, ImageIcon, Loader2, RotateCw, Upload, Unlink } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { captureSavedStyle } from '../../utils/savedStyles';
+import { SaveLookButton } from './SaveLookButton';
 import {
   BORDER_ART_OPTIONS,
   FILTER_EFFECT_PRESETS,
+  STYLE_PREVIEW_BACKGROUND,
   buildImageCssFilter,
   computeAspectCropUpdates,
   effectStrengthOf,
@@ -87,8 +88,8 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
     detachImageFromPlaceholder,
     beginInteraction,
     endInteraction,
-    saveSavedStyle,
     requestAIRestyle,
+    openColourControl,
   } = usePublisher();
   const [cleaning, setCleaning] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -193,7 +194,7 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
             prompt: image.name,
           })
         }
-        className="flex w-full items-center justify-center gap-1.5 rounded-[8px] border border-[#d3c9f9] bg-[#f4f2ff] px-2 py-2 text-[11px] font-semibold text-[#5c4bb8] hover:bg-[#e9e2fd] cursor-pointer"
+        className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-[8px] border border-[#d3c9f9] bg-[#f4f2ff] px-2 py-2 text-[11px] font-semibold text-[#5c4bb8] hover:bg-[#efeafd] cursor-pointer"
       >
         Restyle this picture with AI
       </button>
@@ -343,6 +344,11 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
         <PanControls image={image} onChange={patch} />
       </Card>
 
+      {/*
+        Style previews use the preset's own CSS chain on one shared test gradient, so the chip is the
+        filter itself rather than a single rainbow repeat. Pixel presets draw their own hatch: stripes
+        for Line Art, dots for Doodle.
+      */}
       <Card title="Style" hint="Pick a look, then set its strength. The sliders below stay your own.">
         <div className="grid grid-cols-3 gap-1.5">
           {FILTER_EFFECT_PRESETS.map((preset) => {
@@ -354,20 +360,22 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
                 type="button"
                 onClick={() => patch(filterPresetPatch(preset.id, EFFECT_STRENGTH_DEFAULT))}
                 aria-pressed={active}
-                className={`${CHIP(active)} flex flex-col items-center gap-1 !py-1`}
+                className={`${CHIP(active)} flex min-h-[52px] flex-col items-center gap-1 !py-1.5`}
                 title={preset.name}
               >
                 <span
                   aria-hidden
-                  className="h-6 w-full rounded-[4px] border border-black/10"
+                  className="h-7 w-full rounded-[4px] border border-black/10"
                   style={{
                     background: isPixel
-                      ? 'repeating-linear-gradient(45deg, #0f172a, #0f172a 1px, #ffffff 1px, #ffffff 4px)'
-                      : 'linear-gradient(135deg, #f59e0b, #10b981 45%, #3b82f6 75%, #ec4899)',
+                      ? preset.id === 'doodle'
+                        ? 'radial-gradient(#0f172a 1px, transparent 1.3px) 0 0 / 5px 5px, #ffffff'
+                        : 'repeating-linear-gradient(45deg, #0f172a, #0f172a 1px, #ffffff 1px, #ffffff 4px)'
+                      : STYLE_PREVIEW_BACKGROUND,
                     filter: isPixel ? undefined : buildImageCssFilter(preset.vals) || undefined,
                   }}
                 />
-                <span className="w-full truncate text-[9px]">{preset.name}</span>
+                <span className="w-full truncate text-[10px]">{preset.name}</span>
               </button>
             );
           })}
@@ -402,16 +410,7 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
             </div>
           );
         })()}
-        <button
-          type="button"
-          onClick={() => {
-            const saved = captureSavedStyle(image);
-            if (saved) saveSavedStyle(saved);
-          }}
-          className="w-full rounded-[7px] border border-[#d3c9f9] bg-[#f4f2ff] px-2 py-1.5 text-[10.5px] font-semibold text-[#5c4bb8] hover:bg-[#e9e2fd] cursor-pointer"
-        >
-          Save this look
-        </button>
+        <SaveLookButton element={image} />
       </Card>
 
       <Card title="Colour & tone" hint="Reset a slider to its default by double-clicking it.">
@@ -525,7 +524,7 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
 
       <Card
         title="Custom look"
-        hint="Deepen the style with duotone, halftone, posterize and a vignette. Each is drawn offline and exports the same way."
+        hint="Deepen the style with duotone, halftone, posterize and a vignette. Each is drawn offline and exports the same way. Double-click a slider to reset it."
       >
         <label className="flex cursor-pointer items-center justify-between gap-2">
           <span className="text-[11px] font-semibold text-[#161a22]">Duotone colours</span>
@@ -533,30 +532,32 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
             type="checkbox"
             checked={image.duotoneOn ?? false}
             onChange={() => patch({ duotoneOn: !image.duotoneOn })}
-            className="h-3.5 w-3.5 accent-[#6e56cf]"
+            className="h-4 w-4 accent-[#6e56cf]"
             aria-label="Duotone colours"
           />
         </label>
         {image.duotoneOn && (
           <div className="grid grid-cols-2 gap-2">
-            <label className="space-y-1 text-[9.5px] text-[#7b8794]">
-              Shadow colour
-              <input
-                type="color"
-                value={image.duotoneDark || '#1e1b4b'}
-                onChange={(event) => patch({ duotoneDark: event.target.value })}
-                className="h-7 w-full rounded border border-[#e5e9ee]"
-              />
-            </label>
-            <label className="space-y-1 text-[9.5px] text-[#7b8794]">
-              Light colour
-              <input
-                type="color"
-                value={image.duotoneLight || '#fde68a'}
-                onChange={(event) => patch({ duotoneLight: event.target.value })}
-                className="h-7 w-full rounded border border-[#e5e9ee]"
-              />
-            </label>
+            {([
+              { role: 'duotoneDark' as const, label: 'Duotone shadow colour', colour: image.duotoneDark || '#1e1b4b' },
+              { role: 'duotoneLight' as const, label: 'Duotone light colour', colour: image.duotoneLight || '#fde68a' },
+            ]).map((item) => (
+              <div key={item.role} className="space-y-1">
+                <span className="block text-[10px] text-[#7b8794]">
+                  {item.role === 'duotoneDark' ? 'Shadow colour' : 'Light colour'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openColourControl({ kind: 'image', elementId: image.id, role: item.role, label: item.label })
+                  }
+                  className="h-8 w-full rounded-[7px] border border-[#e5e9ee] cursor-pointer"
+                  style={{ background: item.colour }}
+                  title={`${item.label} — smart colours`}
+                  aria-label={item.label}
+                />
+              </div>
+            ))}
           </div>
         )}
         {([
@@ -565,11 +566,17 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
           { label: 'Vignette', key: 'vignette', min: 0, max: 100, def: 0 },
         ] as const).map((control) => {
           const value = (image[control.key] as number | undefined) ?? control.def;
+          const shown =
+            control.key === 'posterize'
+              ? value === 0
+                ? 'Off'
+                : `${value} level${value === 1 ? '' : 's'}`
+              : String(value);
           return (
             <div key={control.key}>
               <div className="mb-0.5 flex justify-between text-[10px] font-medium text-[#4a5661]">
                 <span>{control.label}</span>
-                <span className="tabular-nums">{value}</span>
+                <span className="tabular-nums">{shown}</span>
               </div>
               <input
                 type="range"
@@ -633,7 +640,16 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
 
       <Card title="Outline" hint="Add a simple border around the picture.">
         <div className="flex items-center gap-2">
-          <input type="color" aria-label="Outline colour" value={image.borderColor || '#cbd5e1'} onChange={(event) => patch({ borderColor: event.target.value, borderWidth: image.borderWidth || 1 })} className="h-7 w-8 rounded border border-[#e5e9ee] bg-white" />
+          <button
+            type="button"
+            onClick={() =>
+              openColourControl({ kind: 'image', elementId: image.id, role: 'border', label: 'Picture outline colour' })
+            }
+            className="h-8 w-8 shrink-0 rounded-[7px] border border-[#e5e9ee] cursor-pointer"
+            style={{ background: image.borderColor || '#cbd5e1' }}
+            title="Outline colour — smart colours"
+            aria-label="Outline colour"
+          />
           <input type="range" min={0} max={12} step={1} value={image.borderWidth ?? 0} onChange={(event) => patch({ borderWidth: Number(event.target.value) })} className="min-w-0 flex-1 accent-[#6e56cf]" aria-label="Outline width" />
           <span className="w-8 text-right text-[10px] tabular-nums">{image.borderWidth ?? 0}px</span>
         </div>
@@ -650,8 +666,24 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
         {image.borderArt && image.borderArt !== 'none' && (
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-2">
-              <label className="space-y-1 text-[9.5px] text-[#7b8794]">Frame colour<input type="color" value={image.borderArtColor || '#ffffff'} onChange={(event) => patch({ borderArtColor: event.target.value })} className="h-7 w-full rounded border border-[#e5e9ee]" /></label>
-              <label className="space-y-1 text-[9.5px] text-[#7b8794]">Accent colour<input type="color" value={image.borderArtColor2 || '#4f46e5'} onChange={(event) => patch({ borderArtColor2: event.target.value })} className="h-7 w-full rounded border border-[#e5e9ee]" /></label>
+              {([
+                { role: 'frame' as const, label: 'Frame colour', colour: image.borderArtColor || '#ffffff' },
+                { role: 'accent' as const, label: 'Accent colour', colour: image.borderArtColor2 || '#4f46e5' },
+              ]).map((item) => (
+                <div key={item.role} className="space-y-1">
+                  <span className="block text-[10px] text-[#7b8794]">{item.label}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openColourControl({ kind: 'image', elementId: image.id, role: item.role, label: item.label })
+                    }
+                    className="h-8 w-full rounded-[7px] border border-[#e5e9ee] cursor-pointer"
+                    style={{ background: item.colour }}
+                    title={`${item.label} — smart colours`}
+                    aria-label={item.label}
+                  />
+                </div>
+              ))}
             </div>
             <label className="block text-[9.5px] text-[#7b8794]">Thickness · {image.borderArtWidth ?? 4}px<input type="range" min={1} max={16} value={image.borderArtWidth ?? 4} onChange={(event) => patch({ borderArtWidth: Number(event.target.value) })} className="w-full accent-[#6e56cf]" /></label>
             <label className="block text-[9.5px] text-[#7b8794]">Mat padding · {image.borderArtPadding ?? 6}px<input type="range" min={0} max={28} value={image.borderArtPadding ?? 6} onChange={(event) => patch({ borderArtPadding: Number(event.target.value) })} className="w-full accent-[#6e56cf]" /></label>
@@ -690,10 +722,19 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
               <input type="range" min={0} max={40} value={image.shadowBlur ?? 14} onChange={(event) => patch({ shadowBlur: Number(event.target.value) })}
                 className="w-full accent-[#6e56cf]" />
             </label>
-            <label className="flex items-center justify-between gap-2 text-[10px] text-[#7b8794]">Shadow colour
-              <input type="color" value={image.shadowColor || '#0f172a'} onChange={(event) => patch({ shadowColor: event.target.value })}
-                className="h-7 w-12 rounded border border-[#e5e9ee]" />
-            </label>
+            <div className="flex items-center justify-between gap-2 text-[10px] text-[#7b8794]">
+              <span>Shadow colour</span>
+              <button
+                type="button"
+                onClick={() =>
+                  openColourControl({ kind: 'image', elementId: image.id, role: 'shadow', label: 'Picture shadow colour' })
+                }
+                className="h-8 w-12 rounded-[7px] border border-[#e5e9ee] cursor-pointer"
+                style={{ background: image.shadowColor || '#0f172a' }}
+                title="Shadow colour — smart colours"
+                aria-label="Shadow colour"
+              />
+            </div>
           </div>
         )}
         <p className="flex items-center gap-1 text-[10px] leading-snug text-[#9aa4af]">

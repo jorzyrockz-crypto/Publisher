@@ -566,6 +566,20 @@ check('shadow offset X is −20…20', range('Offset X', -20, 20));
 check('shadow offset Y is −10…20', range('Offset Y', -10, 20));
 check('extrusion direction is 0–360°', range('Direction', 0, 360));
 check('four curve shapes', ['none', 'arch-up', 'arch-down', 'wave'].every((t) => panel.includes(`'${t}'`)));
+{
+  const circleAt = panel.indexOf("value === 'circle'");
+  const circleBranch = circleAt === -1 ? '' : panel.slice(circleAt, panel.indexOf(": value !== 'none'", circleAt));
+  check(
+    'Circle always sets the amount to 100',
+    circleBranch.includes('{ curveAmount: 100 }') && !circleBranch.includes('config.curveAmount'),
+    circleBranch.trim()
+  );
+  check(
+    'other curve shapes keep their amount and only seed a bend when it is 0',
+    panel.includes(": value !== 'none' && config.curveAmount === 0") && panel.includes('? { curveAmount: 35 }'),
+    'curve click branch'
+  );
+}
 check('the panel resets to the preset', panel.includes('wordArtConfig: undefined') && panel.includes('Reset to preset'));
 // The write moved into one shared function when all three pickers started using it (the Text drawer's own
 // copy was the one that forgot to clear overrides — see `check:wordart-presets`). The assertion follows the

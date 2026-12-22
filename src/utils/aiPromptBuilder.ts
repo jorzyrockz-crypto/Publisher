@@ -29,7 +29,7 @@ export interface PromptCompositionInput {
   useDocumentColours?: boolean;
   /** Hex colours of the document palette, used when `useDocumentColours` is on. */
   colourHints?: string[];
-  /** A reference picture was supplied; ask for its treatment. */
+  /** The engine actually receives a reference picture; ask for its treatment. */
   referenceStyle?: boolean;
 }
 

@@ -395,7 +395,7 @@ export const DesignerToolRail: React.FC = () => {
                   notice={uploadNotice}
                 />
               ) : sidePanel ? (
-                <div className="flex-1 overflow-y-auto p-3">
+                <div key={`side-panel-${sidePanel.title}`} className="flex-1 overflow-y-auto p-3">
                   {isWordArtSection(textControlSection) ? (
                     <WordArtRailPanel variant="pane" />
                   ) : textControlSection ? (
@@ -407,7 +407,7 @@ export const DesignerToolRail: React.FC = () => {
                   )}
                 </div>
               ) : (
-                <div className="flex-1 overflow-y-auto p-3 space-y-4">
+                <div key={`pane-${pane}`} className="flex-1 overflow-y-auto p-3 space-y-4">
                   {pane === 'edit' && <DesignerEditPanel />}
 
                   {pane === 'text' && (

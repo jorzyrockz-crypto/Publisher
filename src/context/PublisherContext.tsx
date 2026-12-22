@@ -2334,10 +2334,18 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             : prev[0].id;
         return prev.map((kit) => {
           if (kit.id !== targetId) return kit;
-          const entry: SavedStyle = { ...style, id: style.id ?? `style-${Date.now()}` };
+          const existing = kit.styles ?? [];
+          const id = style.id ?? `style-${Date.now()}`;
+          let name = style.name;
+          if (existing.some((s) => s.id !== id && s.name === name)) {
+            let n = 2;
+            while (existing.some((s) => s.name === `${style.name} ${n}`)) n += 1;
+            name = `${style.name} ${n}`;
+          }
+          const entry: SavedStyle = { ...style, name, id };
           return {
             ...kit,
-            styles: [...(kit.styles ?? []).filter((s) => s.id !== entry.id), entry],
+            styles: [...existing.filter((s) => s.id !== entry.id), entry],
           };
         });
       });

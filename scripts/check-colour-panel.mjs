@@ -84,16 +84,36 @@ check('the applied scheme is visibly identified', /active && \(/.test(brand) && 
 // ── The request covers every kind of colour ────────────────────────────────────────────────────
 const types = read('src/types/colourControl.ts');
 // Both sides added kinds: the page's pattern ink from this branch, the sticker's and artwork's from master.
-for (const kind of ['page-fill', 'page-pattern-ink', 'shape', 'text', 'wordart', 'sticker', 'artwork']) {
+for (const kind of ['page-fill', 'page-pattern-ink', 'shape', 'text', 'wordart', 'sticker', 'artwork', 'image']) {
   check(`the request can name a ${kind}`, types.includes(`kind: '${kind}'`));
 }
-check('the six WordArt colour keys are enumerated once', WORDART_COLOUR_KEYS.length === 6);
+check('the eight WordArt colour keys are enumerated once', WORDART_COLOUR_KEYS.length === 8);
 const rail = read('src/components/canvas/WordArtRailPanel.tsx');
 for (const key of WORDART_COLOUR_KEYS) {
   check(`the WordArt panel points a row at ${key}`, rail.includes(`colourKey="${key}"`));
 }
 check('the WordArt rows open the panel, not a popover', rail.includes("openColourControl({ kind: 'wordart'"));
 check('…and the panel comes back to the section it was opened from', rail.includes('textControlSection)') && read('src/context/PublisherContext.tsx').includes('if (back) setTextControlSection(back);'));
+check(
+  'picking a WordArt glow colour turns on a 12 px glow when none is set',
+  (() => {
+    const branch = read('src/components/workspace/ColourControlPanel.tsx');
+    const wordartBranch = branch.slice(branch.indexOf("if (request.kind === 'wordart')"), branch.indexOf("if (request.kind === 'table')"));
+    const writeBlock = wordartBranch.slice(wordartBranch.indexOf('const colourWrite'), wordartBranch.indexOf('return ('));
+    return (
+      /key === 'glowColor' && \(config\.glowBlur \?\? 0\) <= 0/.test(writeBlock) &&
+      writeBlock.includes('{ glowBlur: 12 }') &&
+      wordartBranch.includes('...colourWrite(hex)') &&
+      wordartBranch.includes('solid: (hex) => colourWrite(hex)')
+    );
+  })(),
+  'glowBlur: 12 on glowColor when glowBlur is 0'
+);
+check(
+  'the WordArt glow row explains that a pick turns on a glow',
+  rail.includes('Picking a glow colour turns on a glow at 12 px when no glow is set.'),
+  'glow hint'
+);
 
 // ── The panel reads the document, not a snapshot ───────────────────────────────────────────────
 const host = read('src/components/workspace/ColourControlPanel.tsx');
@@ -225,6 +245,64 @@ check(
   host.includes('recolorSvgDataUri(art.src, { [request.from]: next })') && host.includes('originalSrc: art.originalSrc || art.src')
 );
 check('…and a pick of the colour it already is writes nothing', host.includes('next === request.from.toLowerCase()'));
+
+// ── Picture colour roles ────────────────────────────────────────────────────────────────────────
+// A picture used to colour only its BorderArt frame. Now its outline, shadow and duotone pair are roles
+// too, and each must write the field that paints it. Same promise as the sticker table: one role per
+// entry, a field per role, every field one that exists on ImageElement, and the tabs that need a look
+// switched on appear only when that look is on.
+const imageRoleType = (types.match(/export type ImageColourRole\s*=\s*([^;]+);/) || [])[1] || '';
+const imageRoleIds = [...imageRoleType.matchAll(/'(\w+)'/g)].map((m) => m[1]);
+const imageRoleBlock = types.slice(types.indexOf('export const IMAGE_COLOUR_ROLES'), types.indexOf('];', types.indexOf('export const IMAGE_COLOUR_ROLES')));
+const imageTabIds = [...imageRoleBlock.matchAll(/\{ id: '(\w+)', label: '/g)].map((m) => m[1]);
+const imageTable = host.slice(host.indexOf('const IMAGE_COLOUR_FIELD'), host.indexOf('};', host.indexOf('const IMAGE_COLOUR_FIELD')));
+const imageMapped = [...imageTable.matchAll(/^\s{2}(\w+): '(\w+)',/gm)].map((m) => ({ role: m[1], field: m[2] }));
+check('a picture has six colour roles', imageRoleIds.length === 6, imageRoleIds.join(', '));
+check('every picture colour role has a tab', sameSet(imageTabIds, imageRoleIds), `${imageTabIds.join(',')} vs ${imageRoleIds.join(',')}`);
+check('every picture colour role is in the field table', sameSet(imageMapped.map((m) => m.role), imageRoleIds), imageMapped.map((m) => m.role).join(','));
+check('…each one writing a field of its own', new Set(imageMapped.map((m) => m.field)).size === imageMapped.length, imageMapped.map((m) => `${m.role}→${m.field}`).join(', '));
+check(
+  '…and every one of those fields exists on ImageElement',
+  imageMapped.length > 0 && imageMapped.every((entry) => new RegExp(`\\b${entry.field}\\??:`).test(imageFields)),
+  imageMapped.map((m) => `${m.role}→${m.field}`).join(', ')
+);
+check('the picture field is chosen from the table, not guessed from the role name', host.includes('IMAGE_COLOUR_FIELD[role]'));
+{
+  const imageRolesFn = host.slice(host.indexOf('const imageRolesFor'), host.indexOf('const STICKER_ROLES'));
+  check(
+    'the picture shadow and duotone tabs appear only when that look is on',
+    imageRolesFn.includes("id === 'shadow'") &&
+      imageRolesFn.includes('Boolean(image.shadow)') &&
+      imageRolesFn.includes("id === 'duotoneDark' || id === 'duotoneLight'") &&
+      imageRolesFn.includes('Boolean(image.duotoneOn)'),
+    'imageRolesFor'
+  );
+}
+{
+  const hostSource = read('src/components/workspace/ColourControlPanel.tsx');
+  const imageBranch = hostSource.slice(hostSource.indexOf("if (request.kind === 'image')"), hostSource.indexOf("if (request.kind === 'sticker')"));
+  check(
+    'a picture colour pick turns on the outline, shadow or duotone it colours',
+    /role === 'border'[\s\S]{0,180}borderWidth: 1/.test(imageBranch) &&
+      /role === 'shadow'[\s\S]{0,180}shadow: true/.test(imageBranch) &&
+      /'duotoneDark' \|\| role === 'duotoneLight'[\s\S]{0,180}duotoneOn: true/.test(imageBranch),
+    'picture patchFor'
+  );
+}
+{
+  const picturePanel = read('src/components/workspace/PicturePanel.tsx');
+  const pictureRoleIds = [...new Set([...picturePanel.matchAll(/role: '(\w+)'/g)].map((m) => m[1]))];
+  check(
+    'every picture colour role has a button in the drawer',
+    imageRoleIds.length > 0 && sameSet(pictureRoleIds, imageRoleIds),
+    `${pictureRoleIds.join(',')} vs ${imageRoleIds.join(',')}`
+  );
+  check(
+    'the picture colour buttons open the panel, not a colour input',
+    picturePanel.includes("openColourControl({ kind: 'image'") && !code(picturePanel).includes('type="color"'),
+    'picture colour buttons'
+  );
+}
 
 // ── One writer for WordArt ─────────────────────────────────────────────────────────────────────
 check('the shared writer exists', read('src/utils/wordArtConfigWrite.ts').includes('export function wordArtConfigPatch'));

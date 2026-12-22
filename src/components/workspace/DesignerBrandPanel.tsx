@@ -15,6 +15,7 @@ import {
   designStyleFont,
   designStylePalette,
 } from '../../constants/designStyles';
+import { SAVED_STYLE_KIND_LABELS, savedStyleSummary, savedStyleSwatch } from '../../utils/savedStyles';
 import type { FontScheme } from '../../types/publisher';
 import {
   Plus,
@@ -623,30 +624,33 @@ export const DesignerBrandPanel: React.FC = () => {
                     const pick = others[Math.floor(Math.random() * Math.max(1, others.length))];
                     if (pick) applyDesignStyle(pick.id, styleScope);
                   }}
-                  className="flex items-center gap-1 px-2 py-1 rounded-[7px] bg-[#efeafd] hover:bg-[#e4dbfc] text-[#5c4bb8] text-[10px] font-semibold cursor-pointer"
+                  className="flex min-h-[32px] items-center gap-1 px-2.5 py-1 rounded-[7px] bg-[#efeafd] hover:bg-[#e4dbfc] text-[#5c4bb8] text-[10.5px] font-semibold cursor-pointer"
                   title="Shuffle to another design style"
                 >
                   <Shuffle size={11} /> Shuffle
                 </button>
               </div>
+              <p className="text-[10px] text-[#8a95a1]">Apply a Design Style to:</p>
               <div className="flex items-center bg-[#f3f5f7] p-0.5 rounded-[7px] border border-[#e5e9ee] text-[10.5px] w-fit">
                 <button
                   type="button"
+                  aria-pressed={styleScope === 'page'}
                   onClick={() => setStyleScope('page')}
-                  className={`px-2 py-0.5 rounded-[5px] font-semibold transition cursor-pointer ${
+                  className={`min-h-[32px] px-2.5 py-1 rounded-[5px] font-semibold transition cursor-pointer ${
                     styleScope === 'page' ? 'bg-white text-[#5c4bb8] shadow-2xs' : 'text-[#4a5661]'
                   }`}
                 >
-                  This Page
+                  This page
                 </button>
                 <button
                   type="button"
+                  aria-pressed={styleScope === 'all'}
                   onClick={() => setStyleScope('all')}
-                  className={`px-2 py-0.5 rounded-[5px] font-semibold transition cursor-pointer ${
+                  className={`min-h-[32px] px-2.5 py-1 rounded-[5px] font-semibold transition cursor-pointer ${
                     styleScope === 'all' ? 'bg-white text-[#5c4bb8] shadow-2xs' : 'text-[#4a5661]'
                   }`}
                 >
-                  All Pages ({project.pages.length})
+                  All pages ({project.pages.length})
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -662,7 +666,7 @@ export const DesignerBrandPanel: React.FC = () => {
                       aria-pressed={active}
                       title={`${style.name} — ${style.description}`}
                       onClick={() => applyDesignStyle(style.id, styleScope)}
-                      className={`p-2 rounded-[9px] border text-left transition cursor-pointer ${
+                      className={`min-h-[44px] p-2 rounded-[9px] border text-left transition cursor-pointer ${
                         active
                           ? 'border-[#6e56cf] bg-[#f4f2ff] ring-1 ring-[#d3c9f9]'
                           : 'border-[#e5e9ee] bg-white hover:border-[#6e56cf] hover:bg-[#f8f7ff]'
@@ -686,7 +690,7 @@ export const DesignerBrandPanel: React.FC = () => {
                           />
                         ))}
                       </span>
-                      <span className="mt-0.5 block text-[8.5px] text-[#8a95a1] truncate">
+                      <span className="mt-0.5 block text-[9.5px] text-[#7b8794] truncate">
                         {DESIGN_SURFACE_LABELS[style.surface]}
                       </span>
                     </button>
@@ -711,18 +715,28 @@ export const DesignerBrandPanel: React.FC = () => {
                       key={saved.id}
                       className="rounded-[9px] border border-[#e5e9ee] bg-white p-2 space-y-1.5"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="min-w-0 truncate text-[10.5px] font-semibold text-[#161a22]">
-                          {saved.name}
+                      <div className="flex items-center gap-2">
+                        <span
+                          aria-hidden
+                          className="h-8 w-8 shrink-0 rounded-[6px] border border-black/10"
+                          style={{ background: savedStyleSwatch(saved) }}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[11px] font-semibold text-[#161a22]">
+                            {saved.name}
+                          </span>
+                          <span className="block truncate text-[10px] text-[#7b8794]">
+                            {SAVED_STYLE_KIND_LABELS[saved.kind]} · {savedStyleSummary(saved)}
+                          </span>
                         </span>
                         <button
                           type="button"
                           onClick={() => deleteSavedStyle(saved.id)}
-                          className="text-[#b42318] hover:bg-[#ffe4e7] rounded p-0.5 cursor-pointer"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] text-[#b42318] hover:bg-[#ffe4e7] cursor-pointer"
                           title="Delete saved style"
                           aria-label={`Delete ${saved.name}`}
                         >
-                          <Trash2 size={11} />
+                          <Trash2 size={13} />
                         </button>
                       </div>
                       <div className="flex items-center gap-1">
@@ -738,7 +752,7 @@ export const DesignerBrandPanel: React.FC = () => {
                             type="button"
                             disabled={scope === 'selection' && selectedElementIds.length === 0}
                             onClick={() => applySavedStyle(saved.id, scope)}
-                            className="flex-1 px-1.5 py-1 rounded-[6px] bg-[#f4f2ff] hover:bg-[#e4dbfc] disabled:opacity-40 text-[9.5px] font-semibold text-[#5c4bb8] cursor-pointer"
+                            className="flex-1 min-h-[32px] px-1.5 py-1 rounded-[6px] bg-[#f4f2ff] hover:bg-[#e4dbfc] disabled:opacity-40 text-[10px] font-semibold text-[#5c4bb8] cursor-pointer"
                           >
                             {label}
                           </button>
@@ -837,6 +851,7 @@ export const DesignerBrandPanel: React.FC = () => {
             {/* ── Custom Universal Fonts ───────────────────────────────────────────────────── */}
             <div className="space-y-1.5 pt-2.5 border-t border-[#eef1f5]">
               <span className="text-[11px] font-semibold text-[#4a5661]">Custom Universal Fonts</span>
+              <p className="text-[10px] text-[#8a95a1]">Apply custom fonts to:</p>
               <div className="grid grid-cols-2 gap-1.5">
                 {(
                   [
@@ -871,10 +886,10 @@ export const DesignerBrandPanel: React.FC = () => {
                     type="button"
                     onClick={() => setFontScope(value)}
                     aria-pressed={fontScope === value}
-                    className={`flex-1 py-1 rounded-[6px] text-[10px] font-semibold transition cursor-pointer ${
+                    className={`flex-1 min-h-[32px] py-1 rounded-[6px] text-[10.5px] font-semibold transition cursor-pointer ${
                       fontScope === value
                         ? 'bg-white text-[#5c4bb8] shadow-sm'
-                        : 'text-[#8a95a1] hover:text-[#4a5661]'
+                        : 'text-[#7b8794] hover:text-[#4a5661]'
                     }`}
                   >
                     {label}

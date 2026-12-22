@@ -51,10 +51,14 @@ export interface OptionsSheetProps {
   /** Keep the picture inside the document's palette. */
   useDocumentColours: boolean;
   onUseDocumentColoursChange: (value: boolean) => void;
+  /** The document palette shown beside the switch, so the colours are not a mystery. */
+  documentColours: string[];
   /** Optional style reference picture. */
   referenceSrc: string | null;
   onReferenceFile: (file: File | null) => void;
   onClearReference: () => void;
+  /** True when the chosen engine reads a reference picture (Gemini). */
+  referenceSupported: boolean;
   /** The exact string the selected engine will receive. Read-only, selectable, no copy button unless asked for. */
   composedPrompt: string;
 }
@@ -78,9 +82,11 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
   onStyleStrengthChange,
   useDocumentColours,
   onUseDocumentColoursChange,
+  documentColours,
   referenceSrc,
   onReferenceFile,
   onClearReference,
+  referenceSupported,
   composedPrompt,
 }) => {
   if (!open) return null;
@@ -169,7 +175,7 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
                   type="button"
                   onClick={() => onStyleStrengthChange(level)}
                   aria-pressed={styleStrength === level}
-                  className={`rounded-[7px] py-1 text-2xs font-bold capitalize transition-colors cursor-pointer ${
+                  className={`min-h-[32px] rounded-[7px] py-1.5 text-2xs font-bold capitalize transition-colors cursor-pointer ${
                     styleStrength === level
                       ? 'bg-surface text-accent-ink shadow-xs'
                       : 'text-ink-muted hover:text-ink'
@@ -181,30 +187,61 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
             </div>
           </div>
 
-          <label className="flex items-center justify-between gap-2 text-meta text-ink-body cursor-pointer">
+          <label className="flex min-h-[36px] items-center justify-between gap-2 text-meta text-ink-body cursor-pointer">
             <span>Use document colours</span>
             <input
               type="checkbox"
               checked={useDocumentColours}
               onChange={(e) => onUseDocumentColoursChange(e.target.checked)}
-              className="h-3.5 w-3.5 accent-accent cursor-pointer"
+              className="h-4 w-4 accent-accent cursor-pointer"
             />
           </label>
+          {useDocumentColours && (
+            <div className="space-y-1 rounded-[8px] border border-line bg-surface-sunken px-2 py-1.5">
+              <div className="flex items-center gap-1" aria-hidden>
+                {documentColours.map((hex) => (
+                  <span
+                    key={hex}
+                    className="h-4 w-4 rounded-full border border-black/10"
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </div>
+              <p className="text-[9.5px] leading-snug text-ink-muted">
+                Adds these {documentColours.join(', ')} to the prompt. The picture may not match them exactly.
+              </p>
+            </div>
+          )}
 
           <div className="space-y-1">
-            <span className="text-meta text-ink-body">Style reference picture</span>
+            <span className="text-meta text-ink-body">Style reference picture (Gemini only)</span>
             <div className="flex items-center gap-1.5">
               {referenceSrc && (
                 <img
                   src={referenceSrc}
                   alt="Style reference"
-                  className="h-10 w-10 rounded-[7px] border border-line object-cover"
+                  className={`h-10 w-10 rounded-[7px] border border-line object-cover ${
+                    referenceSupported ? '' : 'opacity-40'
+                  }`}
                 />
               )}
-              <label className="flex cursor-pointer items-center rounded-[8px] border border-line bg-surface px-2 py-1.5 text-2xs font-bold text-accent-ink hover:bg-accent-soft">
+              <label
+                aria-disabled={!referenceSupported}
+                title={
+                  referenceSupported
+                    ? 'Add a picture for Gemini to use as a style reference'
+                    : 'Select the Gemini Cloud model first'
+                }
+                className={`flex min-h-[36px] items-center rounded-[8px] border border-line px-2 py-1.5 text-2xs font-bold ${
+                  referenceSupported
+                    ? 'cursor-pointer bg-surface text-accent-ink hover:bg-accent-soft'
+                    : 'cursor-not-allowed bg-surface-sunken text-ink-faint'
+                }`}
+              >
                 <input
                   type="file"
                   accept="image/*"
+                  disabled={!referenceSupported}
                   className="hidden"
                   onChange={(e) => {
                     onReferenceFile(e.target.files?.[0] ?? null);
@@ -217,12 +254,27 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
                 <button
                   type="button"
                   onClick={onClearReference}
-                  className="rounded-[8px] border border-line bg-surface px-2 py-1.5 text-2xs font-bold text-ink-muted hover:bg-surface-sunken cursor-pointer"
+                  className="min-h-[36px] rounded-[8px] border border-line bg-surface px-2 py-1.5 text-2xs font-bold text-ink-muted hover:bg-surface-sunken cursor-pointer"
                 >
                   Clear
                 </button>
               )}
             </div>
+            {referenceSrc && !referenceSupported ? (
+              <p
+                role="status"
+                className="rounded-[8px] border border-amber-300 bg-amber-50 px-2 py-1.5 text-[9.5px] leading-snug text-amber-900"
+              >
+                The reference picture is ignored with this engine. Only Gemini uses a reference picture.
+                Switch the Cloud model to Gemini, or clear the reference.
+              </p>
+            ) : (
+              <p className="text-[9.5px] leading-snug text-ink-muted">
+                {referenceSupported
+                  ? 'Gemini reads the picture itself as a style reference.'
+                  : 'Reference pictures work only with the Gemini Cloud model.'}
+              </p>
+            )}
           </div>
         </Section>
 

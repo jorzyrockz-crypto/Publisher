@@ -907,6 +907,8 @@ export async function generateCloudAIImage(
     useDocumentColours?: boolean;
     colourHints?: string[];
     referenceStyle?: boolean;
+    /** Reference picture for engines that read one. Puter's text-to-image path does not. */
+    referenceImage?: string;
   }
 ): Promise<GeneratedImageResult> {
   // Assembled by the shared composer, so the string "Your Own AI" copies is exactly what is sent here — minus the
@@ -989,6 +991,36 @@ export async function generateCloudAIImage(
   }
 }
 
+/**
+ * Read an image src (data URL or same-origin/blob URL) into the inline part Gemini expects.
+ * A reference the engine cannot read throws, so the studio reports it instead of quietly
+ * sending a prompt that asks to match a picture the model never received.
+ */
+async function referenceImagePart(
+  src?: string
+): Promise<{ mimeType: string; data: string } | null> {
+  if (!src) return null;
+  let dataUrl = src;
+  if (!src.startsWith('data:')) {
+    try {
+      const res = await fetch(src);
+      if (!res.ok) throw new Error('REFERENCE_UNREADABLE');
+      const blob = await res.blob();
+      dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('REFERENCE_UNREADABLE'));
+        reader.readAsDataURL(blob);
+      });
+    } catch {
+      throw new Error('REFERENCE_UNREADABLE');
+    }
+  }
+  const match = /^data:(image\/[\w.+-]+);base64,(.+)$/.exec(dataUrl);
+  if (!match) throw new Error('REFERENCE_UNREADABLE');
+  return { mimeType: match[1], data: match[2] };
+}
+
 export async function generateGeminiAIImage(
   prompt: string,
   options: {
@@ -1001,6 +1033,7 @@ export async function generateGeminiAIImage(
     useDocumentColours?: boolean;
     colourHints?: string[];
     referenceStyle?: boolean;
+    referenceImage?: string;
   },
   apiKey: string
 ): Promise<GeneratedImageResult> {
@@ -1018,6 +1051,12 @@ export async function generateGeminiAIImage(
 
   const modelsToTry = ['gemini-2.5-flash-image', 'gemini-3.1-flash-image'];
   let lastError = 'Gemini image generation failed';
+  // Gemini is the one engine here that reads a reference picture, so it receives the image itself as an
+  // inline part — not only the prompt clause that asks for its treatment.
+  const referencePart = await referenceImagePart(options.referenceImage);
+  const promptParts = referencePart
+    ? [{ inlineData: referencePart }, { text: fullPrompt }]
+    : [{ text: fullPrompt }];
 
   for (const model of modelsToTry) {
     const res = await fetch(
@@ -1028,7 +1067,7 @@ export async function generateGeminiAIImage(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: fullPrompt }] }],
+          contents: [{ parts: promptParts }],
           generationConfig: { responseModalities: ['TEXT', 'IMAGE'] },
         }),
       }
@@ -1149,6 +1188,8 @@ export async function generateAIHordeImage(
     useDocumentColours?: boolean;
     colourHints?: string[];
     referenceStyle?: boolean;
+    /** Not read by AI Horde: its text-to-image path has no image input. */
+    referenceImage?: string;
   }
 ): Promise<GeneratedImageResult> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('OFFLINE');
@@ -1305,6 +1346,8 @@ export async function generateHybridAIImage(
     useDocumentColours?: boolean;
     colourHints?: string[];
     referenceStyle?: boolean;
+    /** A reference picture for engines that read one (Gemini). */
+    referenceImage?: string;
   }
 ): Promise<GeneratedImageResult> {
   if (options.mode === 'procedural') {

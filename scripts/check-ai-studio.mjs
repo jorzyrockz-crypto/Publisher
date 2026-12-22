@@ -747,6 +747,74 @@ check(
   'composed.full'
 );
 
+/* ── 9b. a style reference picture travels only when the engine can read it ─────────── */
+
+/*
+ * "Restyle this picture" puts the picture in the style-reference slot, but only Gemini receives the picture itself.
+ * The studio must not ask the model to match a picture it never got: the prompt clause and the inline picture both
+ * follow `referenceActive`, and a set reference on any other model is shown as an amber warning with a way to
+ * Options. Options disables its reference buttons when Gemini is not the model and says why. An unreadable
+ * reference fails loudly instead of silently dropping the picture.
+ */
+/*
+ * These checks read the raw files on purpose. `stripComments` treats the glob in `accept="image/*"` as the
+ * start of a block comment and eats the Options sheet down to the next closing marker, so the stripped copy
+ * has no reference controls left in it. The strings below are unique enough that a comment cannot satisfy
+ * them by accident.
+ */
+const promptBuilder = read('src/utils/aiPromptBuilder.ts');
+check(
+  'a reference picture is active only when Gemini is the model',
+  /const referenceActive = Boolean\(referenceSrc\) && cloudModel === 'gemini'/.test(modal),
+  'referenceActive'
+);
+check(
+  'the prompt clause follows the same active state',
+  (modal.match(/referenceStyle: referenceActive/g) ?? []).length >= 2 && /if \(input\.referenceStyle\)/.test(promptBuilder),
+  'referenceStyle'
+);
+check(
+  'only the active reference picture is sent to the generator',
+  /referenceImage: referenceActive \? referenceSrc \?\? undefined : undefined/.test(modal) &&
+    /inlineData: referencePart/.test(styles) &&
+    /referenceImagePart\(options\.referenceImage\)/.test(styles),
+  'referenceImage'
+);
+const refBannerStart = modal.indexOf('referenceSrc && !referenceActive');
+const refBanner = refBannerStart === -1 ? '' : modal.slice(refBannerStart, refBannerStart + 1100);
+check(
+  'a reference that will not travel shows an amber warning banner with Open Options',
+  refBannerStart !== -1 &&
+    /role="status"/.test(refBanner) &&
+    /Style reference picture is ignored: only the Gemini Cloud model uses it\./.test(refBanner) &&
+    /Open Options/.test(refBanner) &&
+    /setOptionsOpen\(true\)/.test(refBanner),
+  'reference warning banner'
+);
+check(
+  'Options receives Gemini as the only reference-capable model',
+  /referenceSupported=\{cloudModel === 'gemini'\}/.test(modal) &&
+    /aria-disabled=\{!referenceSupported\}/.test(options) &&
+    /disabled=\{!referenceSupported\}/.test(options),
+  'referenceSupported'
+);
+check(
+  'Options says a reference is ignored on another engine and offers Clear',
+  /referenceSrc && !referenceSupported/.test(options) &&
+    /The reference picture is ignored with this engine\. Only Gemini uses a reference picture\./.test(options) &&
+    /referenceSrc \? 'Replace reference' : 'Add reference image'/.test(options) &&
+    /onClick=\{onClearReference\}/.test(options),
+  'Options reference note'
+);
+check(
+  'an unreadable reference fails loudly and the studio explains it',
+  /throw new Error\('REFERENCE_UNREADABLE'\)/.test(styles) &&
+    /if \(!src\) return null;/.test(styles) &&
+    /code === 'REFERENCE_UNREADABLE'/.test(modal) &&
+    /could not be read/.test(modal),
+  'REFERENCE_UNREADABLE'
+);
+
 /* ── 10. every Tools-card tone is legible in the dark ───────────────────────────────── */
 
 /*

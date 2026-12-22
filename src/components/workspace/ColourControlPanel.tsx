@@ -25,7 +25,7 @@ import {
 } from '../../utils/colorCollections';
 import { recolorSvgDataUri } from '../../utils/svgRecolor';
 import type { ColorTarget } from '../../utils/documentPalette';
-import type { ShapeColourRole, StickerColourRole, TextColourRole } from '../../types/colourControl';
+import type { ImageColourRole, ShapeColourRole, StickerColourRole, TextColourRole } from '../../types/colourControl';
 import type {
   ImageElement,
   PageBackgroundGradient,
@@ -172,6 +172,25 @@ const shapeRolesFor = (shape: ShapeElement, current: ShapeColourRole) => {
     }
   }).map((role) => (role.id === 'fill' && fillType === 'linear-gradient' ? { ...role, label: 'Start' } : role));
 };
+
+/** Which field each picture role writes. One table, like the shape, text and sticker ones. */
+const IMAGE_COLOUR_FIELD: Record<ImageColourRole, keyof ImageElement> = {
+  frame: 'borderArtColor',
+  accent: 'borderArtColor2',
+  border: 'borderColor',
+  shadow: 'shadowColor',
+  duotoneDark: 'duotoneDark',
+  duotoneLight: 'duotoneLight',
+};
+
+/** The new picture roles appear as tabs only when that look is on; frame and accent stay as before. */
+const imageRolesFor = (image: ImageElement, current: ImageColourRole) =>
+  IMAGE_COLOUR_ROLES.filter(({ id }) => {
+    if (id === current) return true;
+    if (id === 'shadow') return Boolean(image.shadow);
+    if (id === 'duotoneDark' || id === 'duotoneLight') return Boolean(image.duotoneOn);
+    return true;
+  });
 
 const STICKER_ROLES = [
   { id: 'outline', label: 'Outline', glyph: '▢' },
@@ -458,6 +477,13 @@ export const ColourControlPanel: React.FC = () => {
     const text = element as TextElement;
     const config = resolveWordArtConfig(text);
     const key = request.key;
+    // A glow colour on a style with no glow yet would change nothing on screen, so it brings a 12 px glow
+    // with it; the same rule a text stroke colour follows when it brings a width.
+    const colourWrite = (hex: string) =>
+      wordArtConfigPatch(text, {
+        ...wordArtColourPatch(key, hex),
+        ...(key === 'glowColor' && (config.glowBlur ?? 0) <= 0 ? { glowBlur: 12 } : {}),
+      });
     return (
       <SmartColourPanel
         {...gesture}
@@ -465,7 +491,7 @@ export const ColourControlPanel: React.FC = () => {
         target="fill"
         onPick={(hex, role) =>
           updateElement(text.id, {
-            ...wordArtConfigPatch(text, wordArtColourPatch(key, hex)),
+            ...colourWrite(hex),
             // The WordArt colours live in the config blob, and the theme's roles do not name a blob field, so a
             // WordArt colour is always bespoke: it writes the hex and leaves the theme alone.
             themeField: undefined,
@@ -475,7 +501,7 @@ export const ColourControlPanel: React.FC = () => {
         // preset writes `fillMode`, both stops and the angle in one patch. Every other key is a single colour.
         collections={curated({
           paint: wordArtPaint(config as unknown as Record<string, unknown>),
-          solid: (hex) => wordArtConfigPatch(text, wordArtColourPatch(key, hex)),
+          solid: (hex) => colourWrite(hex),
           gradient: (preset) => wordArtConfigPatch(text, wordArtGradientPatch(preset)),
           write: (patch) => updateElement(text.id, { ...(patch as Partial<TextElement>), themeField: undefined }),
         })}
@@ -552,29 +578,47 @@ export const ColourControlPanel: React.FC = () => {
 
   if (request.kind === 'image') {
     const image = element as ImageElement;
-    const field = request.role === 'accent' ? 'borderArtColor2' : 'borderArtColor';
+    const role = request.role;
+    const field = IMAGE_COLOUR_FIELD[role];
+    const fallback: Record<ImageColourRole, string> = {
+      frame: '#ffffff',
+      accent: '#4f46e5',
+      border: '#cbd5e1',
+      shadow: '#0f172a',
+      duotoneDark: '#1e1b4b',
+      duotoneLight: '#fde68a',
+    };
+    const shown = String((image[field] as string | undefined) || fallback[role]);
+    const tabs = imageRolesFor(image, role);
+    // A colour on a picture that is switched off brings what paints it, so a pick is never invisible.
+    const patchFor = (hex: string): Partial<ImageElement> => {
+      if (role === 'border') return { borderColor: hex, ...(image.borderWidth ? {} : { borderWidth: 1 }) };
+      if (role === 'shadow') return { shadowColor: hex, ...(image.shadow ? {} : { shadow: true }) };
+      if (role === 'duotoneDark' || role === 'duotoneLight') return { [field]: hex, duotoneOn: true } as Partial<ImageElement>;
+      return { [field]: hex } as Partial<ImageElement>;
+    };
     return (
       <SmartColourPanel
         {...gesture}
-        value={String((image[field] as string | undefined) || (request.role === 'accent' ? '#4f46e5' : '#ffffff'))}
-        // A frame sits around a picture, so it is judged against paper, not against ink.
-        target="background"
-        roles={IMAGE_COLOUR_ROLES}
-        role={request.role}
-        onRole={(role) =>
+        value={shown}
+        // A frame sits around a picture and an outline is a ring, so both are judged against paper; the others are fills.
+        target={role === 'frame' || role === 'accent' || role === 'border' ? 'background' : 'fill'}
+        roles={tabs.length > 1 ? tabs : undefined}
+        role={role}
+        onRole={(next) =>
           openColourControl({
             ...request,
-            role: role as typeof request.role,
-            label: `${IMAGE_COLOUR_ROLES.find((r) => r.id === role)?.label ?? role} colour`,
+            role: next as typeof request.role,
+            label: `${IMAGE_COLOUR_ROLES.find((r) => r.id === next)?.label ?? next} colour`,
           })
         }
-        // A BorderArt colour is artwork, not document ink: it never follows the scheme.
-        onPick={(hex) => updateElement(image.id, { [field]: hex } as Partial<ImageElement>)}
+        // Picture colours are artwork, not document ink: they never follow the scheme.
+        onPick={(hex) => updateElement(image.id, patchFor(hex))}
         collections={curated({
           paint: {},
           surface: pagePaper,
-          solid: (hex) => ({ [field]: hex }),
-          // `borderArtColor` is not a theme field, so there is no link to clear — the array is empty on purpose and
+          solid: (hex) => patchFor(hex) as Record<string, unknown>,
+          // None of these fields is a theme field, so there is no link to clear — the array is empty on purpose and
           // the write still goes through one path, so a picture behaves like everything else here.
           write: elementWrite(image, []),
         })}

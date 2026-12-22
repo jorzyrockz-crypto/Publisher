@@ -15,8 +15,8 @@ import {
 import { usePublisher } from '../../context/PublisherContext';
 import { WORD_ART_GALLERY_STYLES, WORD_ART_STYLES, resolveWordArtConfig, wordArtHasOverrides } from '../../utils/wordArt';
 import { wordArtConfigPatch, wordArtPresetPatch } from '../../utils/wordArtConfigWrite';
-import { captureSavedStyle } from '../../utils/savedStyles';
 import { WordArtPresetGrid } from '../common/WordArtPresetGrid';
+import { SaveLookButton } from '../workspace/SaveLookButton';
 import type { TextElement, WordArtCustomConfig, WordArtCurveType } from '../../types/publisher';
 import type { WordArtColourKey } from '../../types/colourControl';
 
@@ -131,7 +131,6 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
     beginInteraction,
     endInteraction,
     textControlSection,
-    saveSavedStyle,
   } = usePublisher();
 
   // One drag, one undo step: the flag keeps a keyboard nudge and a pointer drag from opening two.
@@ -196,15 +195,15 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
     updateElement(selected.id, wordArtPresetPatch(styleId));
   };
 
-  const curveTypes: { value: WordArtCurveType; label: string; Icon: typeof Spline }[] = [
-    { value: 'none', label: 'None', Icon: AlignCenter },
-    { value: 'arch-up', label: 'Arch Up', Icon: Spline },
-    { value: 'arch-down', label: 'Arch Down', Icon: RotateCcw },
-    { value: 'wave', label: 'Wave', Icon: Waves },
-    { value: 'circle', label: 'Circle', Icon: Circle },
-    { value: 'angle', label: 'Angle', Icon: Triangle },
-    { value: 'rise', label: 'Rise', Icon: TrendingUp },
-    { value: 'flag', label: 'Flag', Icon: Flag },
+  const curveTypes: { value: WordArtCurveType; label: string; Icon: typeof Spline; hint: string }[] = [
+    { value: 'none', label: 'None', Icon: AlignCenter, hint: 'Flat text' },
+    { value: 'arch-up', label: 'Arch Up', Icon: Spline, hint: 'Bends the line upward' },
+    { value: 'arch-down', label: 'Arch Down', Icon: RotateCcw, hint: 'Bends the line downward' },
+    { value: 'wave', label: 'Wave', Icon: Waves, hint: 'Ripples the line once' },
+    { value: 'circle', label: 'Circle', Icon: Circle, hint: 'Wraps the words into a full ring' },
+    { value: 'angle', label: 'Angle', Icon: Triangle, hint: 'Tightens the bend at the ends' },
+    { value: 'rise', label: 'Rise', Icon: TrendingUp, hint: 'Climbs in a straight line' },
+    { value: 'flag', label: 'Flag', Icon: Flag, hint: 'Ripples the line twice' },
   ];
 
   return (
@@ -280,28 +279,19 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
           </div>
 
           <ColorRow
-            label={config.fillMode === 'gradient' ? 'Color 1' : 'Face colour'}
+            label={config.fillMode === 'gradient' ? 'Colour 1' : 'Face colour'}
             value={config.fillColor1}
             elementId={selected.id}
             colourKey="fillColor1"
           />
           {config.fillMode === 'gradient' && (
             <>
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() =>
-                    apply({
-                      fillColor1: config.fillColor2,
-                      fillColor2: config.fillColor1,
-                    })
-                  }
-                  className="text-[10.5px] font-semibold text-[#5c4bb8] hover:underline cursor-pointer"
-                  title="Swap Color 1 and Color 2"
-                >
-                  ⇄ Swap colors
-                </button>
-              </div>
+              <ColorRow
+                label="Colour 2"
+                value={config.fillColor2}
+                elementId={selected.id}
+                colourKey="fillColor2"
+              />
               <div className="grid grid-cols-2 gap-1 p-1 rounded-[10px] border border-[#e5e9ee] bg-[#f8fafb]">
                 {(['linear', 'radial'] as const).map((kind) => {
                   const active = (config.fillGradientType ?? 'linear') === kind;
@@ -311,7 +301,7 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
                       type="button"
                       onClick={() => apply({ fillGradientType: kind })}
                       aria-pressed={active}
-                      className={`h-7 rounded-[7px] text-[11px] font-semibold transition cursor-pointer ${
+                      className={`h-8 rounded-[7px] text-[11.5px] font-semibold transition cursor-pointer ${
                         active
                           ? 'bg-white text-[#5c4bb8] shadow-2xs ring-1 ring-[#d3c9f9]'
                           : 'text-[#4a5661] hover:text-[#161a22]'
@@ -322,18 +312,30 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
                   );
                 })}
               </div>
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() =>
+                    apply({
+                      fillColor1: config.fillColor2,
+                      fillColor2: config.fillColor1,
+                    })
+                  }
+                  className="min-h-[28px] px-1 text-[10.5px] font-semibold text-[#5c4bb8] hover:underline cursor-pointer"
+                  title="Swap Colour 1 and Colour 2"
+                >
+                  ⇄ Swap colours
+                </button>
+              </div>
               <ColorRow
-                label="Color 2"
-                value={config.fillColor2}
-                elementId={selected.id}
-                colourKey="fillColor2"
-              />
-              <ColorRow
-                label="Color 3 · mid"
-                value={config.fillColor3 ?? config.fillColor1}
+                label="Mid stop"
+                value={
+                  config.fillColor3 ??
+                  'repeating-linear-gradient(45deg,#e5e9ee,#e5e9ee 2px,#ffffff 2px,#ffffff 4px)'
+                }
                 elementId={selected.id}
                 colourKey="fillColor3"
-                hint="The middle stop of the ramp"
+                hint="Optional middle colour. A hatched swatch means no middle stop is set."
               />
               {(config.fillGradientType ?? 'linear') === 'linear' && (
                 <SliderRow
@@ -383,16 +385,7 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
             onEnd={endDrag}
             onChange={liveValue('outerStrokeWidth')}
           />
-          <button
-            type="button"
-            onClick={() => {
-              const saved = captureSavedStyle(selected);
-              if (saved) saveSavedStyle(saved);
-            }}
-            className="w-full rounded-[8px] border border-[#d3c9f9] bg-[#f4f2ff] px-2 py-2 text-[11px] font-semibold text-[#5c4bb8] hover:bg-[#e9e2fd] cursor-pointer"
-          >
-            Save WordArt look
-          </button>
+          <SaveLookButton element={selected} />
         </div>
       )}
 
@@ -469,6 +462,7 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
             value={config.glowColor ?? '#facc15'}
             elementId={selected.id}
             colourKey="glowColor"
+            hint="Picking a glow colour turns on a glow at 12 px when no glow is set."
           />
           <SliderRow
             label="Glow blur"
@@ -491,7 +485,7 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
         <div className="space-y-2.5">
           <span className={SECTION_LABEL}>Shape</span>
           <div className="grid grid-cols-2 gap-1.5">
-            {curveTypes.map(({ value, label, Icon }) => {
+            {curveTypes.map(({ value, label, Icon, hint }) => {
               const active = config.curveType === value;
               return (
                 <button
@@ -500,13 +494,17 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
                   onClick={() =>
                     apply({
                       curveType: value,
-                      // Picking a shape at amount 0 would look like nothing happened; give it a bend.
-                      ...(value !== 'none' && config.curveAmount === 0
-                        ? { curveAmount: value === 'circle' ? 100 : 35 }
-                        : {}),
+                      // A circle is a full ring, so it always takes the full amount. Any other shape keeps
+                      // the amount already set, and gets a visible bend when none is set yet.
+                      ...(value === 'circle'
+                        ? { curveAmount: 100 }
+                        : value !== 'none' && config.curveAmount === 0
+                          ? { curveAmount: 35 }
+                          : {}),
                     })
                   }
                   aria-pressed={active}
+                  title={hint}
                   className={`h-9 rounded-[9px] flex items-center justify-center gap-1.5 text-[11.5px] font-semibold border transition cursor-pointer ${
                     active
                       ? 'bg-[#efeafd] border-[#d3c9f9] text-[#5c4bb8]'
@@ -532,8 +530,9 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
           />
           <p className="text-[10.5px] leading-snug text-[#9aa4af]">
             <Sparkles size={10} className="inline -mt-0.5 mr-1" />
-            Arch bends the line; Wave ripples it. A wrapped headline curves line by line, so the words keep
-            their breaks.
+            Arch bends the line up or down. Wave ripples it once. Circle wraps the words into a full ring.
+            Angle tightens the bend, Rise climbs in a straight line, and Flag ripples twice. A wrapped
+            headline curves line by line, so the words keep their breaks.
           </p>
         </div>
       )}

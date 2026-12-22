@@ -75,6 +75,10 @@ export interface FilterEffectDefinition {
 /** Default preset intensity, in percent. */
 export const EFFECT_STRENGTH_DEFAULT = 100;
 
+/** The shared test image behind every Style chip and saved-style picture swatch. */
+export const STYLE_PREVIEW_BACKGROUND =
+  'linear-gradient(135deg,#38bdf8 0%,#fbbf24 38%,#f472b6 68%,#7c3aed 100%)';
+
 /** Stored intensity of the picture's current preset, or 100 for a legacy document. */
 export function effectStrengthOf(image: Partial<ImageElement>): number {
   return typeof image.effectStrength === 'number' ? image.effectStrength : EFFECT_STRENGTH_DEFAULT;

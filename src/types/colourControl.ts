@@ -59,11 +59,21 @@ export type ShapeColourRole =
  * frame draws with. They are separate roles because they are separate fields, and because framing a batch is
  * usually "same accent, different frames".
  */
-export type ImageColourRole = 'frame' | 'accent';
+export type ImageColourRole =
+  | 'frame'
+  | 'accent'
+  | 'border'
+  | 'shadow'
+  | 'duotoneDark'
+  | 'duotoneLight';
 
 export const IMAGE_COLOUR_ROLES: { id: ImageColourRole; label: string; glyph: string }[] = [
   { id: 'frame', label: 'Frame', glyph: '▢' },
   { id: 'accent', label: 'Accent', glyph: '◈' },
+  { id: 'border', label: 'Outline', glyph: '▤' },
+  { id: 'shadow', label: 'Shadow', glyph: '◐' },
+  { id: 'duotoneDark', label: 'Duotone shadow', glyph: '◑' },
+  { id: 'duotoneLight', label: 'Duotone light', glyph: '◒' },
 ];
 
 /**
@@ -119,6 +129,8 @@ export const ROLE_LABELS: Record<
   accent: 'Accent',
   outline: 'Outline',
   ring: 'Ring',
+  duotoneDark: 'Duotone shadow',
+  duotoneLight: 'Duotone light',
 };
 
 /**

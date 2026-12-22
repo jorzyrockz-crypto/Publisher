@@ -141,6 +141,10 @@ export const AIImageModal: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
+  // Gemini is the only engine here that receives the picture itself. Other engines get text only, so the
+  // reference clause is added only when the picture actually travels with the request.
+  const referenceActive = Boolean(referenceSrc) && cloudModel === 'gemini';
+
   /* ── the surface ──────────────────────────────────────────────────────────────────────── */
   const [activeTab, setActiveTab] = useState<'explore' | 'mine'>('explore');
   /**
@@ -220,7 +224,7 @@ export const AIImageModal: React.FC = () => {
     styleStrength,
     useDocumentColours,
     colourHints,
-    referenceStyle: Boolean(referenceSrc),
+    referenceStyle: referenceActive,
   });
 
   /* ── engine, look and variation handlers (the clamps live here, not in effects) ───────── */
@@ -396,7 +400,8 @@ export const AIImageModal: React.FC = () => {
             styleStrength,
             useDocumentColours,
             colourHints,
-            referenceStyle: Boolean(referenceSrc),
+            referenceStyle: referenceActive,
+            referenceImage: referenceActive ? referenceSrc ?? undefined : undefined,
           })
         )
       );
@@ -443,7 +448,9 @@ export const AIImageModal: React.FC = () => {
                   ? 'Puter answered without an image. Try again, or use Backdrop Studio for offline art.'
                   : code === 'Request timed out'
                     ? 'Cloud AI took too long. Try again, or use Backdrop Studio for offline art.'
-                    : code
+                    : code === 'REFERENCE_UNREADABLE'
+                      ? 'The style reference picture could not be read. Remove it or pick another picture, then try again.'
+                      : code
         );
       }
     } finally {
@@ -774,6 +781,26 @@ export const AIImageModal: React.FC = () => {
           />
         </div>
 
+        {/* A reference picture that will not travel is said out loud, not dropped silently. */}
+        {referenceSrc && !referenceActive && (
+          <div
+            role="status"
+            className="mx-5 mt-1 flex shrink-0 items-center gap-2 rounded-[10px] border border-amber-300 bg-amber-50 px-3 py-1.5 text-[10px] leading-snug text-amber-900"
+          >
+            <span className="min-w-0 flex-1">
+              Style reference picture is ignored: only the Gemini Cloud model uses it. Switch to Gemini, or
+              clear the reference.
+            </span>
+            <button
+              type="button"
+              onClick={() => setOptionsOpen(true)}
+              className="shrink-0 rounded-[7px] border border-amber-300 bg-white px-2 py-1 text-[10px] font-bold text-amber-900 hover:bg-amber-100 cursor-pointer"
+            >
+              Open Options
+            </button>
+          </div>
+        )}
+
         {/* Tabs and the count. Underlined rather than boxed: the gallery below is the page, not a tab panel. */}
         <div className="flex shrink-0 items-center gap-4 border-b border-[#eef1f5] px-5 pt-2">
           {(
@@ -895,9 +922,11 @@ export const AIImageModal: React.FC = () => {
             onStyleStrengthChange={setStyleStrength}
             useDocumentColours={useDocumentColours}
             onUseDocumentColoursChange={setUseDocumentColours}
+            documentColours={colourHints}
             referenceSrc={referenceSrc}
             onReferenceFile={handleReferenceFile}
             onClearReference={() => setReferenceSrc(null)}
+            referenceSupported={cloudModel === 'gemini'}
             composedPrompt={composed.full}
           />
         </div>
