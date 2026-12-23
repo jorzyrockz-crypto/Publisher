@@ -1,6 +1,15 @@
 import React, { useState } from 'react';
-import { wordArtPaint, type WordArtCategory, type WordArtOption } from '../../utils/wordArt';
+import {
+  WORDART_REFERENCE_SIZE,
+  WORDART_TILE_GLYPH_BOX,
+  wordArtBackdropLayers,
+  wordArtPaint,
+  wordArtPlatePlacement,
+  type WordArtCategory,
+  type WordArtOption,
+} from '../../utils/wordArt';
 import type { WordArtStyle } from '../../types/publisher';
+import { WordArtPlate } from './WordArtPlate';
 
 type FilterTab = 'all' | WordArtCategory;
 
@@ -49,6 +58,12 @@ export const WordArtPresetGrid: React.FC<{
       {list.map((style) => {
         const active = style.id === activeId;
         const paint = wordArtPaint(style.id);
+        // The plate is part of what a style *is*: a brush swipe sold as "Sunshine Brush Swipe" that
+        // previews as plain blue script is a broken promise. Same geometry as the editor and the
+        // exporter — only the glyph box differs, so the plate is stretched to the preview word.
+        const plate = paint?.backdrop
+          ? wordArtBackdropLayers(paint.backdrop, WORDART_TILE_GLYPH_BOX, WORDART_REFERENCE_SIZE)
+          : undefined;
         const lockup = size === 'modal' ? paint?.lockup : undefined;
         const tile =
           size === 'modal'
@@ -80,15 +95,25 @@ export const WordArtPresetGrid: React.FC<{
             title={style.label}
             className={tile}
           >
-            <span
-              className={`font-extrabold leading-tight overflow-visible ${style.className} ${
-                size === 'modal'
-                  ? 'text-xl font-black max-w-full whitespace-nowrap'
-                  : 'text-[15px]'
-              }`}
-              data-text="WordArt"
-            >
-              WordArt
+            <span className="relative inline-flex items-center justify-center max-w-full">
+              {plate && (
+                <WordArtPlate
+                  plate={plate}
+                  uid={`tile-${style.id}`}
+                  marker={`tile-${style.id}`}
+                  style={wordArtPlatePlacement(plate.box, WORDART_TILE_GLYPH_BOX)}
+                />
+              )}
+              <span
+                className={`relative font-extrabold leading-tight overflow-visible ${style.className} ${
+                  size === 'modal'
+                    ? 'text-xl font-black max-w-full whitespace-nowrap'
+                    : 'text-[15px]'
+                }`}
+                data-text="WordArt"
+              >
+                WordArt
+              </span>
             </span>
             {lockup && (
               <span

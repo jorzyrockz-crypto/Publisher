@@ -925,7 +925,6 @@ html {
   background: linear-gradient(180deg, #2563eb 0%, #1e3a8a 50%, #0f172a 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #facc15;
 }
 
 .wordart-brush-blush {
@@ -934,14 +933,12 @@ html {
   background: linear-gradient(180deg, #e11d48 0%, #be123c 50%, #881337 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #fbcfe8;
 }
 
 .wordart-pill-highlight {
   font-weight: 900;
   font-family: 'Plus Jakarta Sans', sans-serif;
   color: #1e1b4b;
-  --wordart-backdrop: #e0e7ff;
 }
 
 .wordart-eco-champion {
@@ -1009,7 +1006,6 @@ html {
   background: linear-gradient(180deg, #ffffff 0%, #fef3c7 70%, #fde68a 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #78350f;
   filter:
     drop-shadow(0.028em 0.056em 0.056em rgba(42, 20, 6, 0.75));
 }
@@ -1020,7 +1016,6 @@ html {
   background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 55%, #dcfce7 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #14532d;
 }
 
 .wordart-forest-script-sticker {
@@ -1101,7 +1096,6 @@ html {
   background: linear-gradient(180deg, #27272a 0%, #18181b 55%, #09090b 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #fef3c7;
 }
 
 .wordart-folklore-wood {
@@ -1113,7 +1107,6 @@ html {
   paint-order: stroke fill;
   position: relative;
   z-index: 0;
-  --wordart-backdrop: #78350f;
   filter:
     drop-shadow(0em 0.056em 0.083em rgba(69, 26, 3, 0.65));
 }
@@ -1209,7 +1202,6 @@ html {
   background: linear-gradient(180deg, #ffffff 0%, #fffbeb 50%, #fef3c7 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #c2410c;
   filter:
     drop-shadow(0em 0.028em 0.056em rgba(67, 20, 7, 0.45));
 }
@@ -1274,7 +1266,6 @@ html {
   background: linear-gradient(180deg, #fef3c7 0%, #fbbf24 50%, #b45309 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #0f766e;
   filter:
     drop-shadow(0em 0.028em 0.056em rgba(24, 24, 27, 0.4));
 }

@@ -77,6 +77,9 @@ change covers four exports.
 - **Pixel parity**: a harness rendered six cases twice — DOM on the left, `renderPageModelToCanvas` on the
   right — preset plate, recoloured + 1.6×, hidden, `block` two-line, `line` two-line, and a 120 px headline.
   Every plate matched in colour, size and position.
+- **In the running app**: nine tiles carry a plate and the other forty do not — Sunshine Brush Swipe, Pastel
+  Blush Ribbon, Pastel Pill Highlight, Rustic Wood Plank, Forest Ribbon Banner, Parchment Brush Script,
+  Folklore Wood Sign, Storytime Ribbon, Champs Gold Ribbon — each rendering the exporter's own path strings.
 - **In the running app**: the chip appears on Sunshine Brush Swipe and **not** after switching the same
   element to Rainbow Gradient; the plate measures 135 px → 145 px with the size slider; hiding drops it to 0
   and restoring brings it back; a two-line headline goes 2 plates → **1** on *Whole block* → 2 on *Each line*.
@@ -96,14 +99,17 @@ change covers four exports.
 - **Image-backed plates.** Async loading inside the export path for a look the procedural layers already give.
 - **Element bounds / bleed.** Plates overflow their frame exactly like rims and keylines already do;
   touching geometry would move every existing document.
-- **Gallery tile previews.** Tiles still show the style's colour, not its path. Worth doing — the same
-  commands can be baked into a data-URI — but it is tile work, not backdrop work.
+- ~~Gallery tile previews.~~ **Built** (`WordArtPlate`, shared by the editor and `WordArtPresetGrid`). The
+  stylesheet's `--wordart-backdrop` variable went with it: it was emitted for a tile preview that never
+  existed, and no rule ever read it.
 
 ## 5. Follow-ups
 
 1. A **What's New** entry for the release after this one (release copy is authored per release, so it was
    not edited here).
-2. Gallery tiles: bake `pathCommandToSvg` into a data-URI so a tile shows the plate it paints.
-3. `wordArtCarriesContrast(style)` still answers from the *style*; with a hidden plate a rim-carrying style
+2. `wordArtCarriesContrast(style)` still answers from the *style*; with a hidden plate a rim-carrying style
    keeps its contrast, but a plate-only style should stop claiming separation. Cheap to fold in when the
    design pass is next touched.
+3. The `dark` tile flag is a hand-set list of 19 styles. Most are light-on-transparent paint that needs a dark
+   swatch ground; a few metals may not. Worth deriving it from the paint's luminance instead of maintaining a
+   list — a swatch decision, not a document one.

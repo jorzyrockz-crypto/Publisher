@@ -783,6 +783,33 @@ export function resolveWordArtBackdrop(el: TextElement): WordArtBackdrop | undef
 }
 
 /**
+ * The glyph box a gallery tile previews a plate on: one word at the 72 px reference, wide enough for
+ * the sample text. The tile stretches the plate to fit its own word, so only the proportions matter.
+ */
+export const WORDART_TILE_GLYPH_BOX = { x: 0, y: 0, width: 240, height: 72 };
+
+/**
+ * Where a padded plate box sits relative to the glyph box, as CSS percentages.
+ *
+ * A tile cannot measure its word before it paints, and a plate is only padding around that word — so
+ * the padded box is expressed as an inset of the glyph box and the SVG stretches into it. Same
+ * proportions as the editor, which is the whole point of previewing it.
+ */
+export function wordArtPlatePlacement(
+  padded: { x: number; y: number; width: number; height: number },
+  glyph: { x: number; y: number; width: number; height: number }
+): { left: string; top: string; width: string; height: string } {
+  const pct = (value: number, base: number) =>
+    `${Math.round((value / (base || 1)) * 10000) / 100}%`;
+  return {
+    left: pct(padded.x - glyph.x, glyph.width),
+    top: pct(padded.y - glyph.y, glyph.height),
+    width: pct(padded.width, glyph.width),
+    height: pct(padded.height, glyph.height),
+  };
+}
+
+/**
  * One plate around every line of a headline, for `backdropScope: 'block'`.
  *
  * The union is grown by nothing: the layer builder pads it, exactly as it pads a single line box, so
@@ -2365,11 +2392,6 @@ export function buildWordArtCssRule(style: WordArtStyle, className = `wordart-${
     // Canvas paints the outline behind the fill; without this the DOM paints it
     // on top and the two renderers disagree about how thick the letters look.
     lines.push('  paint-order: stroke fill;');
-  }
-  if (paint.backdrop) {
-    // The DOM paints the swipe as an SVG layer (see ElementRenderer); the class only carries the
-    // colour so a preview tile shows the highlight without mounting the SVG.
-    lines.push(`  --wordart-backdrop: ${paint.backdrop.color};`);
   }
   // The keyline ring goes down first. CSS applies drop-shadow filters in list order, each to the
   // output of the last, so a hairline ring listed *after* a blurred cast shadow gets stamped around

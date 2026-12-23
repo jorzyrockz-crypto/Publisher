@@ -62,6 +62,9 @@ to 9 px.
 PAINT[style]  ──resolveWordArtPaint(el)──▶  WordArtPaint  ──┬─▶ wordArtCss  → DOM (ElementRenderer)
                   (preset + deltas)                         ├─▶ wordArtSpec → canvas (canvasRenderer → PNG/PDF)
                                                             └─▶ textEffectBleed → the box grows to hold it
+
+wordArtBackdropLayers(backdrop, box, fontSize) ──▶ WordArtPlate ──┬─▶ the editor (`WordArtBackdrops`)
+                                                                 └─▶ the gallery tile (`WordArtPresetGrid`)
 ```
 
 `wordArtCss(style, paint)` and `wordArtSpec(style, paint)` take an optional resolved paint; called without one
@@ -106,6 +109,11 @@ Two things are worth knowing:
 - **Padding is authored at the 72 px reference**, like every other width in a paint spec, and resolved as
   `padding × spread × fontSize / 72`. At 72 px the plate is exactly the one the preset was drawn with; a
   140 px title gets a plate that tracks its type instead of a 24 px gutter meant for a caption.
+- **The gallery tile mounts the same plate.** `WordArtPresetGrid` renders `WordArtPlate` behind its
+  sample word for every style that has a backdrop, so "Sunshine Brush Swipe" previews with its yellow
+  swipe instead of as plain blue script. The tile cannot measure its word before painting, so the
+  padded box is expressed as an inset of the glyph box (`wordArtPlatePlacement`) and the SVG stretches
+  into it — the proportions are the editor's, and the paths are literally the same `d` strings.
 - **Both painters take their geometry from `wordArtBackdropLayers`.** The DOM builds one `<svg>` per line
   box (or one around the union for `block`), the exporter replays the same `M`/`L`/`Q` commands through
   `drawBrushBackdrop` — including the per-layer gradient, stroke, tilt and alpha. A cubic would paint in
@@ -165,3 +173,5 @@ while it moves, and `endInteraction()` on release, which closes exactly one hist
 - No browser here: the gate checks markup, arithmetic, paint objects and layout, not pixels on screen.
 - A plate is never *added* to a style, and its shape is the preset's own — no shape picker. The size slider
   moves the whole plate, not its corner radius.
+- A tile previews a plate at the 72 px reference, stretched to the sample word. A plate whose shape depends
+  on the word's proportions (a ribbon with tails) will read slightly wider on a long word in the document.

@@ -23,9 +23,11 @@ import {
   resolveWordArtConfig,
   resolveWordArtPaint,
   unionBackdropBox,
+  WORDART_TILE_GLYPH_BOX,
   wordArtBackdropLayers,
   wordArtHasBackdrop,
   wordArtPaint,
+  wordArtPlatePlacement,
 } from '../src/utils/wordArt.ts';
 import { WORDART_COLOUR_KEYS } from '../src/types/colourControl.ts';
 
@@ -39,6 +41,9 @@ const check = (name, condition, detail = '') => {
 };
 
 const BOX = { x: 40, y: 100, width: 420, height: 96 };
+
+/** A CSS percentage against its expected value, allowing the two-decimal rounding it is written at. */
+const place_ok = (given, expected) => Math.abs(parseFloat(given) - Math.round(expected * 100) / 100) < 0.011;
 
 /** Every style that was drawn with a plate, and the plate it was drawn with. */
 const PLATE_STYLES = [
@@ -210,7 +215,40 @@ check('block: every line sits inside it', lines.every((line) =>
   line.y + line.height <= blockPlate.box.y + blockPlate.box.height
 ));
 
-// ── 5. Wiring: the keys exist and both painters read the resolved backdrop ──────────────────────
+// ── 5. The gallery tile previews the plate it is selling ───────────────────────────────────────
+// The tile is stretched to a preview word rather than measured, so the padded box is expressed as an
+// inset of the glyph box; the proportions are the editor's.
+const tilePlate = wordArtBackdropLayers('brush-sunshine', WORDART_TILE_GLYPH_BOX, WORDART_REFERENCE_SIZE);
+const placement = wordArtPlatePlacement(tilePlate.box, WORDART_TILE_GLYPH_BOX);
+const insetX = ((tilePlate.box.x - WORDART_TILE_GLYPH_BOX.x) / WORDART_TILE_GLYPH_BOX.width) * 100;
+const insetY = ((tilePlate.box.y - WORDART_TILE_GLYPH_BOX.y) / WORDART_TILE_GLYPH_BOX.height) * 100;
+check('tile: the plate starts left of the word', place_ok(placement.left, insetX), placement.left);
+check('tile: the plate starts above the word', place_ok(placement.top, insetY), placement.top);
+check(
+  'tile: the plate is wider than the word',
+  place_ok(placement.width, (tilePlate.box.width / WORDART_TILE_GLYPH_BOX.width) * 100),
+  placement.width
+);
+check(
+  'tile: the plate is taller than the word',
+  place_ok(placement.height, (tilePlate.box.height / WORDART_TILE_GLYPH_BOX.height) * 100),
+  placement.height
+);
+check(
+  'tile: the plate covers the word on both axes',
+  parseFloat(placement.left) <= 0 &&
+    parseFloat(placement.top) <= 0 &&
+    parseFloat(placement.left) + parseFloat(placement.width) >= 100 &&
+    parseFloat(placement.top) + parseFloat(placement.height) >= 100
+);
+// Every plate style must resolve geometry for the tile, and no other style may.
+for (const style of WORD_ART_STYLES) {
+  const backdrop = wordArtPaint(style.id)?.backdrop;
+  const tile = backdrop ? wordArtBackdropLayers(backdrop, WORDART_TILE_GLYPH_BOX, WORDART_REFERENCE_SIZE) : undefined;
+  check(`tile ${style.id}: a plate exactly where the style has one`, Boolean(tile) === Boolean(backdrop));
+}
+
+// ── 6. Wiring: the keys exist and both painters read the resolved backdrop ──────────────────────
 for (const key of ['backdropHidden', 'backdropColor', 'backdropSpread', 'backdropScope']) {
   check(`config key ${key} is registered`, WORD_ART_CONFIG_KEYS.includes(key));
   check(`config key ${key} resolved by the seed`, seeded[key] !== undefined || key === 'backdropHidden');
@@ -245,8 +283,55 @@ const bar = readFileSync('src/components/canvas/WordArtActionBar.tsx', 'utf8');
 check('bar: the chip opens the section', /open\('wordart-backdrop'\)/.test(bar));
 check('bar: the chip only exists where a plate does', /wordArtHasBackdrop\(element\.wordArtStyle\)/.test(bar));
 
+const plateComponent = readFileSync('src/components/common/WordArtPlate.tsx', 'utf8');
+check('one plate renderer, shared', /data-wordart-backdrop/.test(plateComponent));
+check('the plate keeps its gradient ramps', /wa-plate-grad-/.test(plateComponent));
+check('the plate is stretched into the caller\'s box', /preserveAspectRatio="none"/.test(plateComponent));
+
+const grid = readFileSync('src/components/common/WordArtPresetGrid.tsx', 'utf8');
+check('tile: shows the plate', /<WordArtPlate/.test(grid));
+check('tile: only where the style has one', /paint\?\.backdrop/.test(grid));
+check('tile: positioned from the shared proportions', /wordArtPlatePlacement\(plate\.box, WORDART_TILE_GLYPH_BOX\)/.test(grid));
+check('tile: the word paints over the plate', /className=\{`relative font-extrabold/.test(grid));
+
+const editorPlate = readFileSync('src/components/canvas/ElementRenderer.tsx', 'utf8');
+check('editor: uses the same plate renderer', /<WordArtPlate/.test(editorPlate));
+check('editor: passes the element as the marker', /marker=\{element\.id\}/.test(editorPlate));
+
+// The stylesheet used to carry a colour variable no rule ever read. The tile paints real paths now,
+// so a dead variable would be a promise nothing keeps.
+check('no dead --wordart-backdrop variable in the generator', !/--wordart-backdrop/.test(readFileSync('src/utils/wordArt.ts', 'utf8')));
+check('no dead --wordart-backdrop variable in the stylesheet', !/--wordart-backdrop/.test(readFileSync('src/index.css', 'utf8')));
+
 const controls = readFileSync('src/constants/textControls.ts', 'utf8');
 check('the section is registered with a title', /'wordart-backdrop': 'Backdrop'/.test(controls));
+
+// ── 7. Rendered: the gallery really mounts the plate, with the geometry the canvas would paint ───
+{
+  const { createServer } = await import('vite');
+  const React = (await import('react')).default;
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+  try {
+    const { WordArtPresetGrid } = await server.ssrLoadModule('/src/components/common/WordArtPresetGrid.tsx');
+    const html = renderToStaticMarkup(
+      React.createElement(WordArtPresetGrid, { styles: WORD_ART_STYLES, onPick: () => {}, size: 'rail' })
+    );
+    const markers = html.match(/data-wordart-backdrop="tile-[a-z0-9-]+"/g) ?? [];
+    check('rendered grid: nine tiles carry a plate', markers.length === 9, String(markers.length));
+    for (const [id] of PLATE_STYLES) {
+      check(`rendered grid: ${id} previews its plate`, markers.includes(`data-wordart-backdrop="tile-${id}"`));
+    }
+    // The tile paints the same paths the exporter would — a stretched box, not different artwork.
+    const tileGeometry = wordArtBackdropLayers('brush-sunshine', WORDART_TILE_GLYPH_BOX, WORDART_REFERENCE_SIZE);
+    for (const layer of tileGeometry.layers) {
+      check('rendered grid: the tile paints the exporter\'s path', html.includes(layer.d));
+    }
+    check('rendered grid: a style with no plate mounts nothing', !html.includes('tile-rainbow'));
+  } finally {
+    await server.close();
+  }
+}
 
 console.log(
   failures === 0 ? `wordart backdrop: ${total}/${total} checks passed` : `${failures} FAILURES of ${total}`
