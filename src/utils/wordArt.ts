@@ -497,40 +497,66 @@ export type WordArtPathCommand =
  * SVG string would force the canvas side to depend on `Path2D`, which is not global in every
  * runtime — and without it, the highlight silently degrades to a rectangle.
  */
+/**
+ * A brush stroke: one loaded sweep, not a torn strip.
+ *
+ * The silhouette is a quadratic through the bristle points rather than a line between them — a brush
+ * drags its edge, it does not cut it — and the two ends taper out of the box like a lifted stroke. The
+ * offsets are fixed numbers, not `Math.random()`: the editor and the export must paint the identical
+ * shape, and a rerender must not twitch.
+ */
 export function brushSwipeCommands(width: number, height: number): WordArtPathCommand[] {
   const hw = width / 2;
   const hh = height / 2;
-  // Bristle offsets, as a fraction of the stroke height. Fixed numbers, not `Math.random()`: the
-  // editor and the export must paint the identical shape, and a rerender must not twitch.
-  const top = [0.06, -0.1, 0.12, -0.02, 0.14, -0.08, 0.1, 0];
-  const bottom = [-0.08, 0.06, -0.14, 0.02, -0.1, 0.08, -0.04, 0];
+  const top = [0.05, -0.09, 0.11, -0.03, 0.13, -0.07, 0.09, -0.01];
+  const bottom = [-0.05, 0.06, -0.11, 0.02, -0.09, 0.07, -0.03, 0.01];
   const steps = top.length - 1;
-  const commands: WordArtPathCommand[] = [];
+  const inset = width * 0.035;
+  const span = width - inset * 2;
+  const xAt = (i: number) => -hw + inset + (span * i) / steps;
+  const topPoints = top.map((offset, i) => ({ x: xAt(i), y: -hh + hh * offset }));
+  const bottomPoints = [...bottom]
+    .map((offset, i) => ({ x: xAt(i), y: hh + hh * offset }))
+    .reverse();
 
-  // The stroke starts a little inside the box and swells as it travels — the pressed start of a
-  // loaded brush, not a clipped rectangle edge.
-  commands.push({ c: 'M', x: -hw + width * 0.02, y: -hh + hh * top[0] });
-  for (let i = 1; i <= steps; i += 1) {
-    commands.push({
-      c: 'L',
-      x: -hw + (width * i) / steps,
-      y: -hh + hh * top[i],
-    });
-  }
-  // Right-hand tail: lifts up and thins out past the box, then hooks back.
-  commands.push({ c: 'L', x: hw + hh * 0.5, y: -hh * 0.5 });
-  commands.push({ c: 'L', x: hw + hh * 0.18, y: hh * 0.16 });
-  commands.push({ c: 'L', x: hw - width * 0.01, y: hh + hh * bottom[0] });
-  for (let i = 1; i <= steps; i += 1) {
-    commands.push({
-      c: 'L',
-      x: -hw + (width * (steps - i)) / steps,
-      y: hh + hh * bottom[i],
-    });
-  }
-  commands.push({ c: 'L', x: -hw - hh * 0.4, y: hh * 0.4 });
-  commands.push({ c: 'L', x: -hw - hh * 0.1, y: -hh * 0.2 });
+  const commands: WordArtPathCommand[] = [{ c: 'M', x: topPoints[0].x, y: topPoints[0].y }];
+  appendSmoothEdge(commands, topPoints);
+
+  // The right-hand tail: out past the box, round the tip, and back in under the stroke.
+  const tipX = hw + hh * 0.42;
+  commands.push({ c: 'Q', cx: hw - width * 0.01, cy: -hh * 0.62, x: tipX, y: -hh * 0.1 });
+  commands.push({ c: 'Q', cx: tipX + hh * 0.06, cy: hh * 0.3, x: hw - width * 0.01, y: hh * 0.34 });
+  commands.push({ c: 'L', x: bottomPoints[0].x, y: bottomPoints[0].y });
+  appendSmoothEdge(commands, bottomPoints);
+
+  // The left end: a dry start, hooking back up to where the stroke began.
+  commands.push({ c: 'Q', cx: -hw - hh * 0.26, cy: hh * 0.12, x: -hw - hh * 0.04, y: -hh * 0.04 });
+  commands.push({ c: 'Q', cx: -hw - hh * 0.12, cy: -hh * 0.4, x: topPoints[0].x, y: topPoints[0].y });
   return commands;
+}
+
+/**
+ * Append a quadratic edge from the current point through `points`.
+ *
+ * Each segment ends halfway to the next point with that point as its control, which is the standard
+ * way to run a curve through a list of samples: the stroke touches every sample and bends between
+ * them, instead of cornering on each one.
+ */
+function appendSmoothEdge(
+  commands: WordArtPathCommand[],
+  points: { x: number; y: number }[]
+): void {
+  for (let i = 1; i < points.length - 1; i += 1) {
+    commands.push({
+      c: 'Q',
+      cx: points[i].x,
+      cy: points[i].y,
+      x: (points[i].x + points[i + 1].x) / 2,
+      y: (points[i].y + points[i + 1].y) / 2,
+    });
+  }
+  const last = points[points.length - 1];
+  commands.push({ c: 'L', x: last.x, y: last.y });
 }
 
 /** A pill (stadium) outline: straight runs with quarter-turn corners. */
@@ -573,7 +599,9 @@ export function ribbonBannerCommands(width: number, height: number): WordArtPath
 
 /**
  * A hand-cut plank: no two edges quite parallel, the right end longer than the left, the bottom
- * sagging. Straight commands only — a plank sawn by a person is irregular, not bezier-smooth.
+ * sagging. Straight commands only — a plank sawn by a person is irregular, not bezier-smooth. Its
+ * depth comes from the paint (a thickness shadow, a lit top lip, a knot), not from rounding the sawn
+ * corners: easing them turned the board into a bar of soap.
  */
 export function woodPlankCommands(width: number, height: number): WordArtPathCommand[] {
   const hw = width / 2;
@@ -677,28 +705,96 @@ export function wordArtBackdropLayers(
   };
 
   if (backdrop.type === 'ribbon-banner') {
-    const commands = ribbonBannerCommands(padded.width, padded.height);
+    const band = ribbonBannerCommands(padded.width, padded.height);
+    const d = pathCommandToSvg(band);
+    const hw = padded.width / 2;
+    const hh = padded.height / 2;
+    const notch = hh * 0.7;
+    // Where a tail meets the band the fabric turns away from the light. Two dark wedges under the
+    // band's lower corners are the whole difference between cloth and cut paper.
+    const fold = (sign: 1 | -1): WordArtPathCommand[] => [
+      { c: 'M', x: sign * (hw + notch), y: hh },
+      { c: 'L', x: sign * hw, y: hh },
+      { c: 'L', x: sign * hw, y: hh * 0.12 },
+    ];
+    const topRule: WordArtPathCommand[] = [
+      { c: 'M', x: -hw - notch + 2, y: -hh + 1.2 },
+      { c: 'L', x: hw + notch - 2, y: -hh + 1.2 },
+    ];
+    const leftFold = fold(-1);
+    const rightFold = fold(1);
     return {
       fill: backdrop.color,
       box: padded,
-      layers: [{ commands, d: pathCommandToSvg(commands), dy: 0, tilt: 0, alpha: 1 }],
+      layers: [
+        {
+          commands: band,
+          d,
+          // Cloth catches light at the top and sinks at the bottom; a flat fill reads as tape.
+          gradient: {
+            angle: 180,
+            stops: [
+              { offset: 0, color: lerpHex(backdrop.color, '#ffffff', 0.18) },
+              { offset: 0.55, color: backdrop.color },
+              { offset: 1, color: lerpHex(backdrop.color, '#000000', 0.24) },
+            ],
+          },
+          dy: 0,
+          tilt: 0,
+          alpha: 1,
+        },
+        {
+          commands: leftFold,
+          d: pathCommandToSvg(leftFold),
+          fill: lerpHex(backdrop.color, '#0b0b0b', 0.45),
+          dy: 0,
+          tilt: 0,
+          alpha: 0.48,
+        },
+        {
+          commands: rightFold,
+          d: pathCommandToSvg(rightFold),
+          fill: lerpHex(backdrop.color, '#0b0b0b', 0.45),
+          dy: 0,
+          tilt: 0,
+          alpha: 0.48,
+        },
+        {
+          commands: topRule,
+          d: pathCommandToSvg(topRule),
+          stroke: { color: 'rgba(255,255,255,0.26)', width: 1.3 },
+          dy: 0,
+          tilt: 0,
+          alpha: 1,
+        },
+      ],
     };
   }
 
   if (backdrop.type === 'wood-plank') {
     const plank = woodPlankCommands(padded.width, padded.height);
+    const d = pathCommandToSvg(plank);
+    const hw = padded.width / 2;
+    const hh = padded.height / 2;
+    const bite = Math.max(2, Math.min(6, hh * 0.12));
+    // The lip nearest the eye catches the light — drawn *inside* the rim, following the sawn edge.
+    const lip: WordArtPathCommand[] = [
+      { c: 'M', x: -hw + bite * 1.9, y: -hh + bite * 0.5 + 2.6 },
+      { c: 'L', x: hw - bite * 1.5, y: -hh + 2.6 },
+    ];
     const layers: WordArtBackdropLayer[] = [
+      // A board has thickness: a dark copy a couple of pixels lower reads as its edge.
+      { commands: plank, d, fill: 'rgba(24, 10, 2, 0.32)', dy: 2.4, tilt: 0, alpha: 1 },
       {
         commands: plank,
-        d: pathCommandToSvg(plank),
-        // Light at the top edge, the backdrop's own tone through the middle, shadow at the bottom —
-        // the same three-stop ramp the CSS preview used to fake with a linear-gradient.
+        d,
+        // Light along the top lip, the backdrop's own tone through the middle, shadow at the foot.
         gradient: {
           angle: 180,
           stops: [
-            { offset: 0, color: '#92400e' },
-            { offset: 0.5, color: backdrop.color },
-            { offset: 1, color: '#451a03' },
+            { offset: 0, color: lerpHex(backdrop.color, '#f0b26b', 0.5) },
+            { offset: 0.45, color: backdrop.color },
+            { offset: 1, color: lerpHex(backdrop.color, '#1a0b02', 0.5) },
           ],
         },
         dy: 0,
@@ -706,21 +802,43 @@ export function wordArtBackdropLayers(
         alpha: 1,
       },
     ];
-    for (let index = 0; index < 4; index += 1) {
-      const grain = woodGrainCommands(padded.width, padded.height, index);
+    for (let index = 0; index < 3; index += 1) {
+      const grain = woodGrainCommands(padded.width, padded.height, index, 3);
       layers.push({
         commands: grain,
         d: pathCommandToSvg(grain),
-        stroke: { color: 'rgba(42, 16, 4, 0.35)', width: 1.5 },
+        stroke: { color: 'rgba(42, 16, 4, 0.34)', width: 1.4 },
         dy: 0,
         tilt: 0,
         alpha: 1,
       });
     }
+    // One knot. Straight grain alone reads as a chocolate bar.
+    const knot: WordArtPathCommand[] = [
+      { c: 'M', x: hw * 0.3, y: -hh * 0.16 },
+      { c: 'Q', cx: hw * 0.44, cy: hh * 0.12, x: hw * 0.26, y: hh * 0.3 },
+      { c: 'Q', cx: hw * 0.12, cy: hh * 0.08, x: hw * 0.3, y: -hh * 0.16 },
+    ];
+    layers.push({
+      commands: knot,
+      d: pathCommandToSvg(knot),
+      stroke: { color: 'rgba(42, 16, 4, 0.44)', width: 1.6 },
+      dy: 0,
+      tilt: 0,
+      alpha: 1,
+    });
+    layers.push({
+      commands: lip,
+      d: pathCommandToSvg(lip),
+      stroke: { color: 'rgba(255, 226, 179, 0.36)', width: 2 },
+      dy: 0,
+      tilt: 0,
+      alpha: 1,
+    });
     layers.push({
       commands: plank,
-      d: pathCommandToSvg(plank),
-      stroke: { color: '#451a03', width: 2 },
+      d,
+      stroke: { color: '#2b1405', width: 2 },
       dy: 0,
       tilt: 0,
       alpha: 1,
@@ -729,13 +847,41 @@ export function wordArtBackdropLayers(
   }
 
   if (backdrop.type === 'pastel-pill') {
+    const commands = pillCommands(padded.width, padded.height);
+    const d = pillPath(padded.width, padded.height);
     return {
       fill: backdrop.color,
       box: padded,
       layers: [
+        // The pill sits on the page: the same stadium, nudged down and tinted, is its shadow.
         {
-          commands: pillCommands(padded.width, padded.height),
-          d: pillPath(padded.width, padded.height),
+          commands,
+          d,
+          fill: lerpHex(backdrop.color, '#1e1b4b', 0.6),
+          dy: 2.6,
+          tilt: 0,
+          alpha: 0.14,
+        },
+        {
+          commands,
+          d,
+          gradient: {
+            angle: 180,
+            stops: [
+              { offset: 0, color: lerpHex(backdrop.color, '#ffffff', 0.55) },
+              { offset: 0.6, color: backdrop.color },
+              { offset: 1, color: lerpHex(backdrop.color, '#1e1b4b', 0.12) },
+            ],
+          },
+          dy: 0,
+          tilt: 0,
+          alpha: 1,
+        },
+        // A bright hairline inside the rim is what makes a pill read as a sticker.
+        {
+          commands,
+          d,
+          stroke: { color: 'rgba(255,255,255,0.8)', width: 1.3 },
           dy: 0,
           tilt: 0,
           alpha: 1,

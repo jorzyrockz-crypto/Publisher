@@ -90,6 +90,25 @@ change covers four exports.
 
 ---
 
+## 3b. The artwork pass
+
+The first build shipped the presets' plates *as they were* — jagged brush polygons, a flat pill, flat
+ribbons, flat planks. On white at 46 px they read as cut paper. The geometry pass (same layer contract, so
+no painter needed a change) gives each one depth:
+
+| plate | before | after |
+|---|---|---|
+| brush swipe | 8 straight segments with bristle jitter, blocky ends | a quadratic through the same samples, tapered dry start and a lifted tail |
+| ribbon | one flat fill, swallowtail outline | fabric ramp (light top → deep foot), a fold wedge under each tail, a lit top hairline |
+| wood plank | flat dark box, four thin grain lines | thickness shadow beneath, lit inner lip, a knot, warmer ramp, same sawn silhouette |
+| pastel pill | flat stadium | soft under-shadow, vertical ramp, bright inner rim |
+
+Easing the plank's sawn corners was tried and reverted in the same pass: it turned the board into a bar of
+soap. Depth belongs in the paint, not in the silhouette.
+
+**This is a deliberate visual change** to the nine backdrop styles on every document that uses them — plate
+geometry and shading only. Their faces, rims, colours and keylines are untouched.
+
 ## 4. Deliberately not done
 
 - **New plate kinds** (`wash`, `plate`, `tape`, `torn-paper`): art, not wiring. They were the centre of the

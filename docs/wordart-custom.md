@@ -114,6 +114,12 @@ Two things are worth knowing:
   swipe instead of as plain blue script. The tile cannot measure its word before painting, so the
   padded box is expressed as an inset of the glyph box (`wordArtPlatePlacement`) and the SVG stretches
   into it — the proportions are the editor's, and the paths are literally the same `d` strings.
+- **A plate's depth is layers, not filters.** A brush swipe is a quadratic through its bristle points with
+  tapered ends; a ribbon gets a fabric ramp, a fold wedge under each tail and a lit top edge; a plank gets a
+  thickness shadow, an inner top lip and a knot; a pill gets a soft under-shadow and a bright inner rim. All
+  of it is `M`/`L`/`Q` plus per-layer fill, gradient, stroke, `dy` and `alpha` — the same contract the canvas
+  replay already understands, so the editor, the tile and every export get the depth for free, and the
+  shapes stay deterministic (a rerender cannot twitch a swipe).
 - **Both painters take their geometry from `wordArtBackdropLayers`.** The DOM builds one `<svg>` per line
   box (or one around the union for `block`), the exporter replays the same `M`/`L`/`Q` commands through
   `drawBrushBackdrop` — including the per-layer gradient, stroke, tilt and alpha. A cubic would paint in
