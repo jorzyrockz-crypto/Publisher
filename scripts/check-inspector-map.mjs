@@ -525,14 +525,21 @@ check(
   'columns and indent change the wrap; growing the frame by a guess would disagree with the canvas handles'
 );
 check(
-  'the Edit drawer shows typography for a selected text box',
-  /mode === 'selection' && bodyText && <TypographyPanel/.test(EDIT_PANEL),
+  'the Edit drawer shows typography for every selected text box, WordArt included',
+  /mode === 'selection' && textBox && <TypographyPanel/.test(EDIT_PANEL),
   ''
 );
+// One type stack serves both kinds of text. What keeps it from being a rival to the five WordArt sections is
+// the gating inside the panel: a preset's fill/gradient and required weight override every write the Style,
+// Fill and Weight controls make, so those cards are absent from a headline's stack instead of dead on arrival.
 check(
-  'a WordArt headline keeps the WordArt panel',
-  /!\(primary as TextElement\)\.isWordArt/.test(EDIT_PANEL),
-  'five WordArt sections already exist; a second, plainer type block would be a rival'
+  'WordArt shares the type stack minus the cards its paint owns',
+  EDIT_PANEL.includes("isWordArt ? 'WordArt' : 'Typography'") &&
+    /const wordArt = Boolean\(text\.isWordArt\)/.test(TYPO_PANEL) &&
+    /\{!wordArt && \(\s*<Card\s+title="Style"/.test(TYPO_PANEL) &&
+    /\{!wordArt && \(\s*<Card\s+title="Fill"/.test(TYPO_PANEL) &&
+    /\{!wordArt && \(\s*<label/.test(TYPO_PANEL),
+  "the five WordArt sections stay the paint's home; the shared panel must not offer face or weight writes nothing honours"
 );
 check(
   'the Text pane has a typography section of its own',

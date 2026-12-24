@@ -524,16 +524,11 @@ export const DesignerEditPanel: React.FC = () => {
   /** A table and a QR have no other home: the drawer is the only place they can be edited. */
   const table = primary?.type === 'table' ? (primary as TableElement) : null;
   /**
-   * Typography for the selected text box. A WordArt headline is text too, but its look is the WordArt panel's
-   * business — five sections of it, two buttons away — so this block is for ordinary text and stops where the
-   * bar already is.
-   */
-  const bodyText =
-    primary?.type === 'text' && !(primary as TextElement).isWordArt ? (primary as TextElement) : null;
-  /**
-   * Effects, curve and frame go to *every* text box, a WordArt headline included — the Inspector's Effects tab
-   * did, and a headline can wear an outline or sit in a coloured box like any other text. (The panel drops its
-   * own Curve card for a headline, which has a Curve section of its own.)
+   * Every text box, a WordArt headline included. Effects, curve and frame go here — the Inspector's Effects tab
+   * did, and a headline can wear an outline or sit in a coloured box like any other text (the panel drops its
+   * own Curve card for a headline, which has a Curve section of its own). The typography stack mounts from the
+   * same selection: `TypographyPanel` gates off the cards a preset's paint would override (Style, Fill, Weight),
+   * so one panel serves both kinds of text and the five WordArt sections stay the paint's home.
    */
   const textBox = primary?.type === 'text' ? (primary as TextElement) : null;
   const qr = primary?.type === 'qr' ? (primary as QRElement) : null;
@@ -1032,7 +1027,7 @@ export const DesignerEditPanel: React.FC = () => {
       <React.Suspense fallback={null}>
         {mode === 'selection' && picture && <PicturePanel image={picture} />}
         {mode === 'selection' && sticker && <StickerPanel sticker={sticker} />}
-        {mode === 'selection' && bodyText && <TypographyPanel text={bodyText} />}
+        {mode === 'selection' && textBox && <TypographyPanel text={textBox} />}
         {mode === 'selection' && textBox && <TextEffectsPanel text={textBox} />}
         {mode === 'selection' && table && <TablePanel table={table} />}
         {mode === 'selection' && qr && <QrPanel qr={qr} />}

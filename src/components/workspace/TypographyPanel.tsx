@@ -17,11 +17,15 @@ import type { TextElement } from '../../types/publisher';
  * columns, lists, hyphenation. Only the font family and the colour had moved (to this drawer's Text pane and the
  * Smart Colour panel). Now the whole block is here, one press from the selection.
  *
- * Two deliberate splits:
+ * Three deliberate splits:
  *
  *   · **What the contextual bar already does stays out.** Bold / italic / underline, the alignments and the size
  *     stepper are on the bar, which is visible at the same time as this panel — duplicating them would be two
  *     controls a user has to reconcile. The drawer is for what the bar has no room for.
+ *   · **WordArt shares this panel, minus what its paint owns.** The drawer mounts it for every text selection,
+ *     but a preset always overrides the face and the weight — a fill or gradient on every style, a required
+ *     `paint.weight` on all of them (`docs/plans/wordart-typography.md`) — so the Style card, the Fill card
+ *     and the Weight select gate themselves off for a headline instead of offering writes nothing honours.
  *   · **What changes the *measure* goes through `resizeTextBox`.** Going from one column to three, or adding an
  *     indent, changes how the words wrap — so the box has to be re-fitted with the same arithmetic the side
  *     handles use, not grown by a guess. `docs/edit-panel.md` calls this the difference between moving and
@@ -111,27 +115,33 @@ export const TypographyPanel: React.FC<{ text: TextElement; mode?: 'full' | 'sty
   const role = inferFontRole(text);
   const roleWord = ROLE_LABEL[role].toLowerCase();
   const canSpread = role !== 'fixed' && !text.locked;
+  // The element says what it is; the paint's own cards (Style, Fill, Weight) stay out of a WordArt stack —
+  // the preset's fill/gradient and required weight would override every write they make.
+  const wordArt = Boolean(text.isWordArt);
 
   return (
     <div className="space-y-3">
       {/* `styles` is the Text pane's share: what the contextual bar cannot do, and nothing it already does. */}
       <Card title="Weight & size" hint="Size also has a stepper on the text bar, above the canvas.">
-        <div className="grid grid-cols-2 gap-1.5">
-          <label className="min-w-0">
-            <span className="mb-0.5 block text-[10px] font-semibold text-[#4a5661]">Weight</span>
-            <select
-              value={weight}
-              onChange={(event) => patch({ fontWeight: event.target.value as TextElement['fontWeight'] })}
-              aria-label="Font weight"
-              className="h-7 w-full cursor-pointer rounded-[7px] border border-[#e5e9ee] bg-white px-1.5 text-[11px] font-semibold text-[#161a22] outline-none"
-            >
-              {WEIGHTS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className={`grid ${wordArt ? 'grid-cols-1' : 'grid-cols-2'} gap-1.5`}>
+          {/* A preset forces its own weight (a required `paint.weight`), so the select would change nothing. */}
+          {!wordArt && (
+            <label className="min-w-0">
+              <span className="mb-0.5 block text-[10px] font-semibold text-[#4a5661]">Weight</span>
+              <select
+                value={weight}
+                onChange={(event) => patch({ fontWeight: event.target.value as TextElement['fontWeight'] })}
+                aria-label="Font weight"
+                className="h-7 w-full cursor-pointer rounded-[7px] border border-[#e5e9ee] bg-white px-1.5 text-[11px] font-semibold text-[#161a22] outline-none"
+              >
+                {WEIGHTS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="min-w-0">
             <span className="mb-0.5 block text-[10px] font-semibold text-[#4a5661]">Size</span>
             <span className="flex items-center gap-1">
@@ -200,7 +210,9 @@ export const TypographyPanel: React.FC<{ text: TextElement; mode?: 'full' | 'sty
       {mode === 'full' && (
         <>
           {/* The Character tab's head, migrated from the Inspector's text card: the kit's looks, the
-              reset, and the spread — nothing the contextual bar already does. */}
+              reset, and the spread — nothing the contextual bar already does. A WordArt preset owns its
+              face and weight, so the card stays out of a headline's stack. */}
+          {!wordArt && (
           <Card
             title="Style"
             hint="Quick looks bound to the active brand kit; Clear puts the box back to plain body text."
@@ -349,6 +361,7 @@ export const TypographyPanel: React.FC<{ text: TextElement; mode?: 'full' | 'sty
               </FloatingDropdown>
             </div>
           </Card>
+          )}
 
           {/* Case, script position, strikethrough and OpenType — the rest of the Character tab. Bold,
               italic and underline stay on the bar; this panel never grows a second copy of them. */}
@@ -471,7 +484,9 @@ export const TypographyPanel: React.FC<{ text: TextElement; mode?: 'full' | 'sty
           </Card>
 
           {/* Text fill: solid, a two-stop ramp, or none — the gradient stops and angle lived in the
-              Inspector; Smart Colour owns the plain colour and the highlight. */}
+              Inspector; Smart Colour owns the plain colour and the highlight. A WordArt face is its preset's
+              Fill & Stroke section (every style paints a fill or a gradient of its own), never this card. */}
+          {!wordArt && (
           <Card title="Fill" hint="Solid, a two-stop ramp, or no fill at all — with no fill the stroke carries the letters.">
             <div className="flex gap-1">
               {(['solid', 'gradient', 'none'] as const).map((mode) => {
@@ -568,6 +583,7 @@ export const TypographyPanel: React.FC<{ text: TextElement; mode?: 'full' | 'sty
               </div>
             )}
           </Card>
+          )}
 
           <Card title="Paragraph">
             <div className="grid grid-cols-4 gap-1">

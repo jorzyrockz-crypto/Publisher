@@ -188,6 +188,14 @@ while it moves, and `endInteraction()` on release, which closes exactly one hist
 `fitTextBoxToEffects` into the transient patch, because a transient write skips the document's geometry pass — a
 16 px block would otherwise be clipped by its box until the pointer came up.
 
+Alongside these five sections the drawer mounts the same **type stack** plain text gets (`TypographyPanel`):
+spacing, case and OpenType, paragraph (alignment, lists, first-line indent, hyphenation, columns, vertical
+align), tab stops and drop cap all write fields the shared render path honours, and the cap wears its own
+ramp so a drop cap on a gradient style matches the exporter instead of painting flat. The cards whose writes
+a preset would override stand down rather than sit there dead: **Style** and **Fill** (every style paints its
+own fill or gradient, owned here by Fill & Stroke) and the **Weight** select (a required `paint.weight` on
+all of them). Plan and audit: `docs/plans/wordart-typography.md`.
+
 ## Honest limits
 
 - The four shadow controls describe **one** shadow. A style built from a stack keeps the stack and gains this one;

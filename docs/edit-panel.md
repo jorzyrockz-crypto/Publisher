@@ -9,7 +9,7 @@ It has a subject now: **the thing you have selected**, and it changes to match.
 | Selection | Drawer | What it holds |
 | --- | --- | --- |
 | nothing | **Page** | page size, orientation, margins, page fill; the seamless background pattern (catalogue, ink, tile size, strength, weight, angle); the master page (pick, edit, hide); rulers, grid, snap, select/pan; the four view modes |
-| one element | **Selection** | name, lock, hide; X / Y / W / H and rotation as numbers; opacity; arrange ×4; duplicate, delete; align to the page ×6; and the editing that fits the kind — typography and colour for text, the five WordArt sections for a headline, the crop / mask / style / tone / finish cards for a picture (`PicturePanel.tsx`), a table's themes and rows (`TablePanel.tsx`), a QR's content and colours (`QrPanel.tsx`), and for ordinary text the typography block (`TypographyPanel.tsx`) |
+| one element | **Selection** | name, lock, hide; X / Y / W / H and rotation as numbers; opacity; arrange ×4; duplicate, delete; align to the page ×6; and the editing that fits the kind — typography and colour for text, the five WordArt sections for a headline, the crop / mask / style / tone / finish cards for a picture (`PicturePanel.tsx`), a table's themes and rows (`TablePanel.tsx`), a QR's content and colours (`QrPanel.tsx`), and the typography block (`TypographyPanel.tsx`) for any text box, WordArt included — a headline's preset owns its Style, Fill and Weight, so those three stand down while the rest of the stack shares |
 | several | **Arrange** | align ×6, distribute across/down (three or more), group, ungroup, boolean ops when they are all shapes, lock/unlock all, duplicate, delete |
 
 The title in the drawer header says which: *Page*, *Selection* or *Arrange*.
@@ -78,9 +78,12 @@ Inspector once its replacement is in and used:
    lists, first-line indent, columns and gap, hyphenation, shrink-to-fit. It is in the Edit drawer for a
    selected text box and as a **Letters** section in the Text pane. Three deliberate splits: bold / italic /
    underline and the size stepper stay on the contextual bar (visible at the same time, so a second control
-   would be two things to reconcile); a WordArt headline keeps the five WordArt sections; and any change that
-   moves the measure — columns, gap, indent, size — goes through `resizeTextBox`, so the frame is re-measured
-   with the handles' own arithmetic rather than grown by a guess. Text effects followed it (step 8).
+   would be two things to reconcile); a WordArt headline shares this stack too — the drawer mounts it for any
+   text selection, while the five WordArt sections keep the paint and the Style, Fill and Weight cards stand
+   down for a headline (a preset's fill/gradient and its required weight would override every write those
+   make, so showing them would be controls that change nothing — `docs/plans/wordart-typography.md`); and any
+   change that moves the measure — columns, gap, indent, size — goes through `resizeTextBox`, so the frame is
+   re-measured with the handles' own arithmetic rather than grown by a guess. Text effects followed it (step 8).
 6. **Done:** shapes → `ShapePanel`: the eighteen catalogue glyphs in one grid, the twelve Quick styles preset
    gallery (`utils/shapePresets.ts`, see below), solid (or no
    fill) / gradient / pattern paint, outline width and dash, drop shadow, outer glow (colour and size), corner

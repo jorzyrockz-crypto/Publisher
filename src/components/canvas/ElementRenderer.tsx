@@ -883,6 +883,17 @@ const TextRenderer: React.FC<{
             whiteSpace: 'pre',
             ...strokeStyle,
             textShadow: paint.cssShadow || undefined,
+            // The cap wears its own face, never an inherited one: a gradient style's letters are painted
+            // per box from `faceGradient`, and the cap sits outside those spans — in `baseColor` it would
+            // come out flat (or transparent) while the line behind it wears the preset's ramp. The canvas
+            // painter has always filled the cap with the same `fillStyle` as the run, so this is parity.
+            ...(faceGradient && !paint.fillTransparent
+              ? gradientStyle(
+                  boxes[0],
+                  boxes[0].x - layout.dropCap.x,
+                  boxes[0].y - (offset + layout.dropCap.y)
+                )
+              : {}),
           }}
         >
           {layout.dropCap.char}
