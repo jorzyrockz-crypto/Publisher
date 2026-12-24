@@ -537,7 +537,7 @@ check(
 );
 check(
   '…with its wording taken from the shared capability, not retyped',
-  /import \{ IMPORT_LABEL \} from '\.\.\/\.\.\/utils\/pubConverter'/.test(topbar),
+  /import \{[^}]*IMPORT_LABEL[^}]*\} from '\.\.\/\.\.\/utils\/pubConverter'/.test(topbar),
   'a palette that retypes the label will disagree with the picker the first time either changes'
 );
 check('…which opens the one importer rather than a second file picker', topbar.includes("'import-file': () => openBackstage('open')"));

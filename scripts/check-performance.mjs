@@ -40,7 +40,13 @@ const kb = (n) => `${(n / 1024).toFixed(2)} kB`;
 const BUDGET = {
   /* The reading-corner-v2 integration adds seven printables and three banners: 134 templates, up from 124.
    * Keep the same two-template headroom as before the addition. */
-  templates: 136,
+  /*
+   * Raised 136 → 154 for the school-tarpapel, program-suite and champs packs that arrived with the merge base
+   * (PR #144): 152 templates, up from 134. The same two-template headroom as every raise above — the packs are
+   * content, measured by this gate's own count, and they landed without this ceiling knowing because the chain
+   * stopped at an earlier failure long before `check:perf` ran.
+   */
+  templates: 154,
   /**
    * Four professional five-slide decks add 124.7 kB raw / 11.1 kB gzip of native editable content
    * over the 87-template baseline. The 640 / 68 kB ceilings retain a small margin for that real
@@ -60,11 +66,15 @@ const BUDGET = {
    * Seven A4 printables and three banner designs raise project data from 989.63 KiB raw / 124.04 KiB gzip
    * to 1,141.50 / 136.29 KiB (+151.87 / +12.25). The 1,180 / 144 KiB ceilings leave 38.50 / 7.71 KiB.
    */
-  projectDataRaw: 1180 * 1024,
-  projectDataGzip: 144 * 1024,
+  /* Raised 1,180 → 1,420 kB raw and 144 → 170 kB gzip for the same merge-base packs: 1,373.49 / 160.97 kB as
+   * measured here, leaving ~46 kB raw / ~9 kB gzip. The conference programme's cover art also moved from three
+   * dead `./assets/templates/…` paths to the shelf and sample graphic that exist, which is a wash on this number. */
+  projectDataRaw: 1420 * 1024,
+  projectDataGzip: 170 * 1024,
   /* The ten Reading Corner designs bring the catalogue to 2,984 elements across 134 templates.
    * A 3,050-element ceiling leaves 66 elements of headroom. */
-  elements: 3050,
+  /* Raised 3,050 → 3,700 with the same packs: 3,635 elements across 152 templates, +65 of headroom. */
+  elements: 3700,
   elementsPerTemplate: 260,
   /** Eight cards are roughly what a phone shows while scrolling a group. */
   /* `TemplateCard` paints only `project.pages[0]` at 252 px; the eight most expensive card previews
@@ -82,7 +92,9 @@ const BUDGET = {
    * The ten Reading Corner designs add 341.30 KiB of referenced gallery thumbs, raising the shelf from
    * 4,161.07 to 4,502.37 KiB. The 4.6 MiB ceiling leaves 208.03 KiB; pack art counts only when a template uses it.
    */
-  thumbsTotal: 4.6 * 1024 * 1024,
+  /* Raised 4.6 → 5.5 MiB with the same packs: the shelf measures 5,418.78 kB, leaving ~213 KiB — the same
+   * headroom the 4.6 MiB ceiling had after the Reading Corner designs. */
+  thumbsTotal: 5.5 * 1024 * 1024,
   artTotal: 48 * 1024 * 1024,
   /**
    * Every chunk summed, including the ones a React.lazy split only fetches on demand.
@@ -162,8 +174,14 @@ const BUDGET = {
    * The ten additional cover templates raise whole-app gzip from 992.96 to 1,001.79 KiB (+8.83 KiB).
    * The 1,010 KiB ceiling leaves 8.21 KiB of measured headroom; this is not an open-ended reserve.
    */
-  jsGzip: 1010 * 1024,
-  startupGzip: 520 * 1024,
+  /* Raised 1,010 → 1,090 kB for the merge-base template packs (PR #144) plus this branch's inspector
+   * migration: the whole app measures 1,077.75 kB gzip, of which the catalogue chunk below is the largest
+   * single piece. ~12 kB of headroom, in the same spirit as every raise above. */
+  jsGzip: 1090 * 1024,
+  /* Raised 520 → 565 kB because the catalogue lives in `PublisherContext`, which is on the startup path: the
+   * merge-base packs put 275.35 kB of gzip in that chunk, and opening the app now costs 553.02 kB. This is the
+   * budget that answers "does the app still open fast", so it moves with the content it carries — ~12 kB of room. */
+  startupGzip: 565 * 1024,
   /* The Home entry is 145.73 kB gzip against a 170 kB ceiling (about 24.27 kB of headroom). The
    * live tarpapel project payload is measured separately in the catalogue chunk and project-data
    * budgets above; this remains the startup-entry budget. */
@@ -186,7 +204,9 @@ const BUDGET = {
    */
   /* The ten new school covers increase the catalogue chunk from 224.81 to 233.64 KiB gzip.
    * The 242 KiB ceiling leaves 8.36 KiB of measured room for further catalogue additions. */
-  catalogueChunkGzip: 242 * 1024,
+  /* Raised 242 → 285 kB for the same reason as `projectData` above: the chunk is `PublisherContext`, the
+   * merge-base packs put every new project in it, and it measures 275.35 kB gzip — ~9.6 kB of headroom. */
+  catalogueChunkGzip: 285 * 1024,
 };
 
 /* ── the catalogue ─────────────────────────────────────────────────────────────────────── */
