@@ -490,7 +490,7 @@ check(
 
 const TYPO_COVERAGE = [
   ['weight', /aria-label="Font weight"/],
-  ['size', /aria-label="Font size"/],
+  ['size', /label="Size"[\s\S]{0,120}title="Font size"/],
   ['leading', /title="Line height"/],
   ['tracking', /title="Letter spacing"/],
   ['word spacing', /label="Word space"/],

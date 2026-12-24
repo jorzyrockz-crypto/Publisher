@@ -122,11 +122,11 @@ export const TypographyPanel: React.FC<{ text: TextElement; mode?: 'full' | 'sty
   return (
     <div className="space-y-3">
       {/* `styles` is the Text pane's share: what the contextual bar cannot do, and nothing it already does. */}
-      <Card title="Weight & size" hint="Size also has a stepper on the text bar, above the canvas.">
-        <div className={`grid ${wordArt ? 'grid-cols-1' : 'grid-cols-2'} gap-1.5`}>
+      <Card title="Weight & size" hint="Size also has a stepper on the text bar, above the canvas; double-click puts it back to 16.">
+        <div className="space-y-2">
           {/* A preset forces its own weight (a required `paint.weight`), so the select would change nothing. */}
           {!wordArt && (
-            <label className="min-w-0">
+            <label className="block">
               <span className="mb-0.5 block text-[10px] font-semibold text-[#4a5661]">Weight</span>
               <select
                 value={weight}
@@ -142,23 +142,19 @@ export const TypographyPanel: React.FC<{ text: TextElement; mode?: 'full' | 'sty
               </select>
             </label>
           )}
-          <label className="min-w-0">
-            <span className="mb-0.5 block text-[10px] font-semibold text-[#4a5661]">Size</span>
-            <span className="flex items-center gap-1">
-              <input
-                type="number"
-                min={6}
-                max={600}
-                value={Math.round(text.fontSize)}
-                onChange={(event) =>
-                  remeasure({ fontSize: Math.max(6, Math.min(600, Number(event.target.value) || 12)) })
-                }
-                aria-label="Font size"
-                className="h-7 w-full rounded-[7px] border border-[#e5e9ee] bg-white px-1.5 text-center text-[11px] font-semibold tabular-nums text-[#161a22] outline-none"
-              />
-              <span className="text-[10px] text-[#9aa4af]">px</span>
-            </span>
-          </label>
+          {/* A slider like every other magnitude in this panel, not a typed number: the bar's stepper is
+              there for the exact value. It re-measures, because a size change changes what fits on a line. */}
+          <Slider
+            label="Size"
+            title="Font size"
+            value={Math.round(text.fontSize)}
+            min={6}
+            max={600}
+            step={1}
+            format={(value) => `${Math.round(value)}px`}
+            resetTo={16}
+            onChange={(fontSize) => remeasure({ fontSize })}
+          />
         </div>
       </Card>
 

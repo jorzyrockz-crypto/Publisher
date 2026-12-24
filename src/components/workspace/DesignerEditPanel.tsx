@@ -175,8 +175,9 @@ const Group: React.FC<{ title: string; children: React.ReactNode; hint?: string 
  * bar does:
  *
  *   · **nothing selected → Page** — geometry, master page, guides and grid, the view;
- *   · **one thing selected → Selection** — position and size as numbers, arrange, align to the page,
- *     lock and hide, plus the editing that belongs to that kind of thing;
+ *   · **one thing selected → Selection** — lock and hide, then the editing that belongs to that kind of
+ *     thing first (the type navigation and the kind's own panel lead: customization is why the drawer
+ *     opened), then colour, then position and size as numbers, arrange and align to the page;
  *   · **several → Arrange** — align, distribute, group, and boolean ops when they are all shapes.
  *
  * The old drawer was called "Page & Design" and held page geometry, a view switch and two buttons that
@@ -539,9 +540,11 @@ export const DesignerEditPanel: React.FC = () => {
    */
   const shape = primary?.type === 'shape' ? (primary as ShapeElement) : null;
 
-  const selectionSection = primary && (
-    <>
-      <Group title={primary.type === 'image' ? (sticker ? 'Sticker selected' : 'Picture selected') : primary.type === 'text' ? 'Text selected' : `${primary.type.charAt(0).toUpperCase() + primary.type.slice(1)} selected`}>
+  /**
+   * What is selected: its name, lock and hide. First, because everything below is about *it*.
+   */
+  const selectionIdentity = primary && (
+    <Group title={primary.type === 'image' ? (sticker ? 'Sticker selected' : 'Picture selected') : primary.type === 'text' ? 'Text selected' : `${primary.type.charAt(0).toUpperCase() + primary.type.slice(1)} selected`}>
         <div className="flex items-center justify-between gap-1.5">
           <span className="text-[11.5px] font-semibold text-[#161a22] truncate">
             {primary.type === 'text'
@@ -569,7 +572,55 @@ export const DesignerEditPanel: React.FC = () => {
             </button>
           </div>
         </div>
-      </Group>
+    </Group>
+  );
+
+  const selectionSection = primary && (
+    <>
+      {/* Colour for the thing in hand. Shapes used to mean opening the right-hand Inspector; this is
+          the same palette, in the drawer, one button per role the element actually has. */}
+      {(isText || primary?.type === 'shape') && (
+        <Group
+          title="Colour"
+          hint="Document-aware suggestions, recent colours and an eyedropper."
+        >
+          <div className="grid grid-cols-2 gap-1">
+            {[
+              { id: 'fill', label: isText ? 'Text' : 'Fill', swatch: (primary as unknown as Record<string, string>)?.[isText ? 'color' : 'fillColor'] },
+              {
+                id: isText ? 'highlight' : 'stroke',
+                label: isText ? 'Highlight' : 'Frame',
+                swatch: (primary as unknown as Record<string, string>)?.[isText ? 'backgroundColor' : 'strokeColor'],
+              },
+              ...(isText && !isWordArt
+                ? [{ id: 'stroke', label: 'Stroke', swatch: (primary as unknown as Record<string, string>)?.textStrokeColor }]
+                : []),
+            ].map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => {
+                  if (!primary) return;
+                  const label = `${option.label} colour`;
+                  openColourControl(
+                    isText
+                      ? { kind: 'text', elementId: primary.id, role: option.id as TextColourRole, label }
+                      : { kind: 'shape', elementId: primary.id, role: option.id as ShapeColourRole, label }
+                  );
+                }}
+                className={`${pill(false)} flex items-center justify-center gap-1.5`}
+                title={`${option.label} colour — smart colours`}
+              >
+                <span
+                  className="w-3 h-3 rounded-full border border-black/15 flex-shrink-0"
+                  style={{ backgroundColor: option.swatch || '#ffffff' }}
+                />
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </Group>
+      )}
 
       <Group title="Position & size">
         <div className="grid grid-cols-2 gap-1.5">
@@ -737,126 +788,88 @@ export const DesignerEditPanel: React.FC = () => {
         </div>
       </Group>
 
-      {/* Colour for the thing in hand. Shapes used to mean opening the right-hand Inspector; this is
-          the same palette, in the drawer, one button per role the element actually has. */}
-      {(isText || primary?.type === 'shape') && (
-        <Group
-          title="Colour"
-          hint="Document-aware suggestions, recent colours and an eyedropper."
-        >
-          <div className="grid grid-cols-2 gap-1">
-            {[
-              { id: 'fill', label: isText ? 'Text' : 'Fill', swatch: (primary as unknown as Record<string, string>)?.[isText ? 'color' : 'fillColor'] },
-              {
-                id: isText ? 'highlight' : 'stroke',
-                label: isText ? 'Highlight' : 'Frame',
-                swatch: (primary as unknown as Record<string, string>)?.[isText ? 'backgroundColor' : 'strokeColor'],
-              },
-              ...(isText && !isWordArt
-                ? [{ id: 'stroke', label: 'Stroke', swatch: (primary as unknown as Record<string, string>)?.textStrokeColor }]
-                : []),
-            ].map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => {
-                  if (!primary) return;
-                  const label = `${option.label} colour`;
-                  openColourControl(
-                    isText
-                      ? { kind: 'text', elementId: primary.id, role: option.id as TextColourRole, label }
-                      : { kind: 'shape', elementId: primary.id, role: option.id as ShapeColourRole, label }
-                  );
-                }}
-                className={`${pill(false)} flex items-center justify-center gap-1.5`}
-                title={`${option.label} colour — smart colours`}
-              >
-                <span
-                  className="w-3 h-3 rounded-full border border-black/15 flex-shrink-0"
-                  style={{ backgroundColor: option.swatch || '#ffffff' }}
-                />
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </Group>
-      )}
 
-      {(isText || isWordArt) && (
-        <Group title={isWordArt ? 'WordArt' : 'Typography'}>
-          <div className="grid grid-cols-2 gap-1">
-            <button
-              type="button"
-              onClick={() => openTextControl('type')}
-              className={`${pill(textControlSection === 'type')} flex items-center justify-center gap-1`}
-              title="Fonts for this box"
-            >
-              <Type size={11} /> Font
-            </button>
-            <button
-              type="button"
-              onClick={() => openTextControl('letters')}
-              className={`${pill(textControlSection === 'letters')} flex items-center justify-center gap-1`}
-              title="Weight, size, leading and tracking"
-            >
-              <Type size={11} /> Letters
-            </button>
-            <button
-              type="button"
-              onClick={() => openTextControl('colour')}
-              className={`${pill(textControlSection === 'colour')} flex items-center justify-center gap-1`}
-              title="Text colour"
-            >
-              <Palette size={11} /> Colour
-            </button>
-            <button
-              type="button"
-              onClick={() => openTextControl('textbox')}
-              className={`${pill(textControlSection === 'textbox')} flex items-center justify-center gap-1`}
-              title="Alignment, columns, padding, drop cap & fitting"
-            >
-              <SquareDashed size={11} /> Text Box
-            </button>
-            {isWordArt && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => openTextControl('wordart-fill')}
-                  className={`${pill(textControlSection === 'wordart-fill')} flex items-center justify-center gap-1`}
-                  title="Fill & stroke"
-                >
-                  <Palette size={11} /> Fill &amp; stroke
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openTextControl('wordart-effects')}
-                  className={`${pill(textControlSection === 'wordart-effects')} flex items-center justify-center gap-1`}
-                  title="3D & shadow"
-                >
-                  <SquareDashed size={11} /> 3D
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openTextControl('wordart-curve')}
-                  className={`${pill(textControlSection === 'wordart-curve')} flex items-center justify-center gap-1`}
-                  title="Curve"
-                >
-                  <Spline size={11} /> Curve
-                </button>
-                <button
-                  type="button"
-                  onClick={() => openTextControl('wordart-presets')}
-                  className={`${pill(textControlSection === 'wordart-presets')} flex items-center justify-center gap-1`}
-                  title="WordArt presets"
-                >
-                  <Combine size={11} /> Presets
-                </button>
-              </>
-            )}
-          </div>
-        </Group>
-      )}
     </>
+  );
+
+  /**
+   * The type navigation: Font / Letters / Colour / Text Box — and a headline's own four sections.
+   */
+  const selectionNav = primary && (
+    (isText || isWordArt) && (
+      <Group title={isWordArt ? 'WordArt' : 'Typography'}>
+        <div className="grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            onClick={() => openTextControl('type')}
+            className={`${pill(textControlSection === 'type')} flex items-center justify-center gap-1`}
+            title="Fonts for this box"
+          >
+            <Type size={11} /> Font
+          </button>
+          <button
+            type="button"
+            onClick={() => openTextControl('letters')}
+            className={`${pill(textControlSection === 'letters')} flex items-center justify-center gap-1`}
+            title="Weight, size, leading and tracking"
+          >
+            <Type size={11} /> Letters
+          </button>
+          <button
+            type="button"
+            onClick={() => openTextControl('colour')}
+            className={`${pill(textControlSection === 'colour')} flex items-center justify-center gap-1`}
+            title="Text colour"
+          >
+            <Palette size={11} /> Colour
+          </button>
+          <button
+            type="button"
+            onClick={() => openTextControl('textbox')}
+            className={`${pill(textControlSection === 'textbox')} flex items-center justify-center gap-1`}
+            title="Alignment, columns, padding, drop cap & fitting"
+          >
+            <SquareDashed size={11} /> Text Box
+          </button>
+          {isWordArt && (
+            <>
+              <button
+                type="button"
+                onClick={() => openTextControl('wordart-fill')}
+                className={`${pill(textControlSection === 'wordart-fill')} flex items-center justify-center gap-1`}
+                title="Fill & stroke"
+              >
+                <Palette size={11} /> Fill &amp; stroke
+              </button>
+              <button
+                type="button"
+                onClick={() => openTextControl('wordart-effects')}
+                className={`${pill(textControlSection === 'wordart-effects')} flex items-center justify-center gap-1`}
+                title="3D & shadow"
+              >
+                <SquareDashed size={11} /> 3D
+              </button>
+              <button
+                type="button"
+                onClick={() => openTextControl('wordart-curve')}
+                className={`${pill(textControlSection === 'wordart-curve')} flex items-center justify-center gap-1`}
+                title="Curve"
+              >
+                <Spline size={11} /> Curve
+              </button>
+              <button
+                type="button"
+                onClick={() => openTextControl('wordart-presets')}
+                className={`${pill(textControlSection === 'wordart-presets')} flex items-center justify-center gap-1`}
+                title="WordArt presets"
+              >
+                <Combine size={11} /> Presets
+              </button>
+            </>
+          )}
+        </div>
+      </Group>
+    )
   );
 
   /* ── Several ──────────────────────────────────────────────────────────────────────────── */
@@ -1021,7 +1034,10 @@ export const DesignerEditPanel: React.FC = () => {
       </div>
 
       {mode === 'page' && pageSection}
-      {mode === 'selection' && selectionSection}
+      {/* Selection reads: what it is, then its own tools — the type navigation and the kind's panel —
+          then colour, then the placement every element shares. Customization first, geometry second. */}
+      {mode === 'selection' && selectionIdentity}
+      {mode === 'selection' && selectionNav}
       {/* One suspend for all of them: each panel is its own chunk, and a null fallback keeps the drawer from
           flashing a spinner under the selection header while a 4 kB chunk arrives. */}
       <React.Suspense fallback={null}>
@@ -1033,6 +1049,7 @@ export const DesignerEditPanel: React.FC = () => {
         {mode === 'selection' && qr && <QrPanel qr={qr} />}
         {mode === 'selection' && shape && <ShapePanel shape={shape} />}
       </React.Suspense>
+      {mode === 'selection' && selectionSection}
       {mode === 'arrange' && arrangeSection}
       <React.Suspense fallback={null}>
         {mode === 'arrange' && batchImages && <BatchPicturePanel images={batchImages} />}

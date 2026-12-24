@@ -106,6 +106,19 @@ for (const action of ['bringToFront', 'bringForward', 'sendBackward', 'sendToBac
 for (const alignment of ['left', 'center', 'right', 'top', 'middle', 'bottom']) {
   check(`align to page offers ${alignment}`, panel.includes(`alignSelected('${alignment}')`));
 }
+// The drawer leads with what the selection is *for*: its name, then its own tools — the type navigation
+// and the kind's panel — then colour, then the placement blocks every element shares. Customization
+// first; X/Y/W/H, arrange and align are the second thought, not the headline.
+check(
+  'customization leads: identity, nav, the kind panel, then placement',
+  /mode === 'selection' && selectionIdentity[\s\S]{0,400}mode === 'selection' && selectionNav[\s\S]{0,3000}mode === 'selection' && selectionSection/.test(
+    panel
+  )
+);
+check(
+  'colour sits with the customization, above the numbers',
+  panel.indexOf('title="Colour"') < panel.indexOf('title="Position & size"')
+);
 
 /**
  * A move is not a resize. Setting X must not run the text-measure path — that path hands the width to the
