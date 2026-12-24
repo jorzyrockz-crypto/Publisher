@@ -127,6 +127,14 @@ Two things are worth knowing:
   of it is `M`/`L`/`Q` plus per-layer fill, gradient, stroke, `dy` and `alpha` — the same contract the canvas
   replay already understands, so the editor, the tile and every export get the depth for free, and the
   shapes stay deterministic (a rerender cannot twitch a swipe).
+- **The letters sit where CSS puts them, and the plate is measured from the same anchor.** The run span
+  centres its type in the *line* box — `top: line.y`, `height: line.height` — which is CSS's own half-leading.
+  Anchoring that box at `line.textTop` instead (the em-box top, which has already applied the half-leading)
+  applied it a second time and dropped every run `(lineHeight - fontSize) / 2` px too low: on an all-caps
+  headline that read as bottom alignment inside the plate, a band of empty wood above the letters and almost
+  none under the baseline. The SVG keyline measures from `textTop` with `runBaseline(font, size)` — no line
+  height to re-add — and the face ramp spans `lineGlyphBoxes`, the box the canvas ramps over, so fill,
+  keyline and export share one baseline.
 - **Both painters take their geometry from `wordArtBackdropLayers`.** The DOM builds one `<svg>` per line
   box (or one around the union for `block`), the exporter replays the same `M`/`L`/`Q` commands through
   `drawBrushBackdrop` — including the per-layer gradient, stroke, tilt and alpha. A cubic would paint in

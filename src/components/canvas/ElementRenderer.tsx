@@ -672,7 +672,12 @@ const TextRenderer: React.FC<{
               position: 'absolute',
               left: run.x,
               // Taller by the same amount both ways: the type is centred in this box, so it stays put.
-              top: offset + line.textTop + run.baselineShift - runPadBlock,
+              // The box is the *line* box: `line.textTop` is the em-box top — it already carries the
+              // half-leading — so centring in [textTop, line.height] would apply the half-leading a
+              // second time and drop every run (lineHeight - fontSize) px too low. The plate below is
+              // authored from `textTop`, so the letters slid down out of their own backdrop: a band of
+              // empty wood above them and almost none under the baseline.
+              top: offset + line.y + run.baselineShift - runPadBlock,
               height: line.height + runPadBlock * 2,
               display: 'inline-flex',
               alignItems: 'center',
@@ -687,9 +692,13 @@ const TextRenderer: React.FC<{
                 : {}),
               ...(withEffects && !isSpace
                 ? gradientStyle(
-                    { width: lineBox.width, height: line.height },
+                    // The glyph box, not the line box: the canvas ramps over `lineGlyphBoxes`, and a
+                    // ramp spanning `line.height` stretched the stops past the letters.
+                    { width: lineBox.width, height: lineBox.height },
                     lineBox.x - run.x + runPad,
-                    runPadBlock
+                    // The span now starts at the line top, so walk back down to the glyph box's own
+                    // top — giving back the half-leading and any baseline shift on the way.
+                    lineBox.y - (offset + line.y + run.baselineShift) + runPadBlock
                   )
                 : {}),
               ...(withEffects ? strokeStyle : {}),
@@ -786,7 +795,10 @@ const TextRenderer: React.FC<{
                   offset +
                   line.textTop +
                   run.baselineShift +
-                  runBaseline(buildFontString(element, run.fontSize), run.fontSize, line.height)
+                  // Anchored at `textTop` (the em-box top), so the default `lineHeight === size`:
+                  // passing the line's height here would add the half-leading the anchor already
+                  // carries, and the keyline would hang below the fill it outlines.
+                  runBaseline(buildFontString(element, run.fontSize), run.fontSize)
                 }
                 strokeWidth={widthEm * run.fontSize}
                 style={textStyle(run.fontSize)}

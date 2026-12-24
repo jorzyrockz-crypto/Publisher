@@ -284,7 +284,9 @@ try {
           const gradientBox = localBox
             ? { ...localBox, x: el.x + localBox.x, y: el.y + localBox.y }
             : undefined;
-          const baseline = top + line.textTop + runBaseline(buildFontString(el, size), size, line.height);
+          // `textTop` is the em-box top (half-leading applied), so the bare metrics — the line's
+          // height here would count the half-leading twice and sit the preview below the app.
+          const baseline = top + line.textTop + runBaseline(buildFontString(el, size), size);
           for (const run of line.runs) {
             if (!run.text || run.kind === 'space' || run.kind === 'leader') continue;
             /*

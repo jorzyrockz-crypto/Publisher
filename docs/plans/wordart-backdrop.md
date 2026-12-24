@@ -125,6 +125,28 @@ The tile and the page drew visibly different strokes for the same preset. Two ca
 The plate box height is `fontSize` (what `lineGlyphBoxes` gives the page), not the span's line box: the line
 box is ~25 % taller, and padding around it produced a plate visibly fatter than a headline's.
 
+## 3d. The baseline pass
+
+The plate was right and the letters were wrong. The run span centred its type in a box anchored at
+`line.textTop` — the em-box top, half-leading already applied — but sized `line.height`, so the
+half-leading was counted twice and every run sat `(lineHeight - fontSize) / 2` px too low (7.6 px at
+38 px type with the 1.4 default). All-caps text exposed it: 25 px of plate above the letters, 4 px below.
+
+Three anchors now agree, the way the canvas painter always had them:
+
+| what | anchor |
+|---|---|
+| run span (fill, gradient clip, highlight) | `top: line.y`, `height: line.height` — the line box, CSS's own |
+| SVG keyline / rim / extrusion | `textTop + runBaseline(font, size)` — em-box top, no second half-leading |
+| face ramp | `lineGlyphBoxes` — the glyph box `createAngledGradient` gets |
+
+The canvas was already correct (`textBaseline: 'top'` at `textTop` sets the em box there), so exports did
+not move — the editor moved up to meet them. Measured on the plank repro: 25/4 px above/below the letters
+became 15/14, and a keylined style (Eco Champion Gold) keeps its outline glued to the fill.
+
+`preview-tarpapel` mirrored the old arithmetic and was corrected with it; the tarpapel gate already
+computed the right baseline, which is how the mirror was caught.
+
 ## 4. Deliberately not done
 
 - **New plate kinds** (`wash`, `plate`, `tape`, `torn-paper`): art, not wiring. They were the centre of the
