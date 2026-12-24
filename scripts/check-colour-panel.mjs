@@ -87,7 +87,7 @@ const types = read('src/types/colourControl.ts');
 for (const kind of ['page-fill', 'page-pattern-ink', 'shape', 'text', 'wordart', 'sticker', 'artwork', 'image']) {
   check(`the request can name a ${kind}`, types.includes(`kind: '${kind}'`));
 }
-check('the eight WordArt colour keys are enumerated once', WORDART_COLOUR_KEYS.length === 8);
+check('the nine WordArt colour keys are enumerated once', WORDART_COLOUR_KEYS.length === 9 && new Set(WORDART_COLOUR_KEYS).size === 9);
 const rail = read('src/components/canvas/WordArtRailPanel.tsx');
 for (const key of WORDART_COLOUR_KEYS) {
   check(`the WordArt panel points a row at ${key}`, rail.includes(`colourKey="${key}"`));
@@ -179,7 +179,7 @@ const publisherTypes = read('src/types/publisher.ts');
 const textInterface = publisherTypes.slice(publisherTypes.indexOf('export interface TextElement'));
 const textFields = textInterface.slice(0, textInterface.indexOf('\n}\n'));
 const sameSet = (a, b) => a.length === b.length && a.every((item) => b.includes(item));
-check('text has six colour roles', textRoleIds.length === 6, textRoleIds.join(', '));
+check('text has seven colour roles', textRoleIds.length === 7, textRoleIds.join(', '));
 check('every text colour role has a tab', sameSet(textTabIds, textRoleIds), `${textTabIds.join(',')} vs ${textRoleIds.join(',')}`);
 check('every text colour role is in the field table', sameSet(textMapped.map((m) => m.role), textRoleIds), textMapped.map((m) => m.role).join(','));
 check('…each one writing a field of its own', new Set(textMapped.map((m) => m.field)).size === textMapped.length, textMapped.map((m) => `${m.role}→${m.field}`).join(', '));
@@ -189,8 +189,9 @@ check(
   textMapped.map((m) => `${m.role}→${m.field}`).join(', ')
 );
 check('the text field is chosen from the table, not guessed from the role name', host.includes('TEXT_COLOUR_FIELD[role]'));
-// A tab per role would be six 57 px tabs on a plain heading — and an Effect tab on plain text, or a Shadow tab
-// under Neon, a swatch that changes nothing. The panel offers the roles a box is wearing.
+// A tab per role would be seven 57 px tabs on a plain heading — and an Effect tab on plain text, or a Shadow tab
+// under Neon, a swatch that changes nothing. The panel offers the roles a box is wearing (the ramp's far end only
+// while the fill is a ramp).
 check(
   'the Effect, Shadow and Border tabs appear only on a box that wears them',
   host.includes('textEffectUsesAccent(effect)') && host.includes("effect === 'shadow'") && host.includes('Boolean(text.borderWidth)')
@@ -331,7 +332,11 @@ check(
 // Every role is a button somewhere a person can reach: the Colour group names the bar's three, the Effects card
 // and the Frame card name the rest. A role with no button is a tab you can only land on by switching.
 const textEffects = read('src/components/workspace/TextEffectsPanel.tsx');
-const hasDrawerButton = (role) => textEffects.includes(`role="${role}"`) || edit.includes(`'${role}'`);
+// The Typography panel's Fill card buttons the ramp's two stops (step 12 of docs/edit-panel.md), so it counts as
+// a home for a role as surely as the Effects and Frame cards do.
+const typography = read('src/components/workspace/TypographyPanel.tsx');
+const hasDrawerButton = (role) =>
+  textEffects.includes(`role="${role}"`) || edit.includes(`'${role}'`) || typography.includes(`'${role}'`);
 check(
   'every text colour role has a button in the drawer',
   textRoleIds.length > 0 && textRoleIds.every(hasDrawerButton),

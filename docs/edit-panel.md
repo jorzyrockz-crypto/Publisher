@@ -171,7 +171,21 @@ Inspector once its replacement is in and used:
    the PNG/PDF exporter all still read `backgroundPattern` directly, so this moved controls and not pixels.
    `check:inspector-map` moved the row from `owns` to `moved`, `check:colour-panel` gained the new kind at both
    ends, and `check:page-patterns` holds the behaviour.
-12. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
+12. **Done — retired:** the last of the Inspector's own cards. The **Character/Paragraph long tail** crossed to
+   `TypographyPanel` — quick styles bound to the active brand kit with their reset, universal type (make every
+   box like this one), case, script position, strikethrough, kerning and ligatures, the gradient fill, vertical
+   frame alignment, tab stops and drop cap — all behind the Typography panel's full mode. **Blend mode** and a
+   **clip status row** (for a text box, a table, a QR or a sticker, whose own panels cannot undo a clip) went to
+   the drawer's Selection mode. The **PNG export** for a selection that is not all pictures and **diagram
+   auto-connect** went to `BatchArrangePanel` — the Picture panel already offers export for a run of pictures,
+   so the arrange copy stands down (`!allPictures`) rather than doubling the button. Then the Inspector's text
+   card, the multi card and the common geometry block are **deleted**: each had been reduced to duplicates
+   (`check:inspector-map` had been failing them for a while) or to controls the contextual bar already had.
+   The panel that used to be 4,357 lines keeps only the page's print pre-flight and brand-board conversion, and
+   the picture's print resolution and Smart Recolour. `check:inspector-map` regenerated against the new truth:
+   the three cards are `retired`, the text card's two-tab bar probe flipped to *gone*, and the Typography,
+   Arrange and drawer panels each gained coverage pins for what crossed.
+13. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 ### Quick styles — twelve presets, data only
 

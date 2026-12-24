@@ -3605,7 +3605,8 @@ html.dark .bg-\[\#ffe4e7\]:not([data-paper-canvas="true"] *),
 html.dark .bg-\[\#fff1f2\]:not([data-paper-canvas="true"] *),
 html.dark .bg-\[\#fdecea\]:not([data-paper-canvas="true"] *),
 html.dark .bg-\[\#fff5f6\]:not([data-paper-canvas="true"] *),
-html.dark .bg-\[\#fff5f5\]:not([data-paper-canvas="true"] *) {
+html.dark .bg-\[\#fff5f5\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#fff5f4\]:not([data-paper-canvas="true"] *) {
   background-color: #2f1d25 !important;
 }
 

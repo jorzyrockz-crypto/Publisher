@@ -29,6 +29,7 @@ import {
   Palette,
   RotateCw,
   Ruler,
+  Scissors,
   SendToBack,
   SlidersHorizontal,
   Spline,
@@ -620,6 +621,57 @@ export const DesignerEditPanel: React.FC = () => {
             />
           </label>
         </div>
+        {/* Blend mode: the one property of the old geometry block that had no home on the left. The bar
+            cannot carry it (it is not a per-bar verb like bold), and the Inspector copy goes with the
+            block this replaces — one control, one place. */}
+        <label className="flex items-center gap-2" title="Blend mode">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-[#9aa4af] w-10 flex-shrink-0">
+            Blend
+          </span>
+          <select
+            value={primary.blendMode || 'normal'}
+            onChange={(e) =>
+              patchPrimary({
+                blendMode: e.target.value as
+                  | 'normal'
+                  | 'multiply'
+                  | 'screen'
+                  | 'overlay'
+                  | 'darken',
+              })
+            }
+            aria-label="Blend mode"
+            className="h-7 flex-1 min-w-0 rounded-[7px] border border-[#e5e9ee] bg-white px-1.5 text-[11px] font-semibold capitalize text-[#161a22] outline-none cursor-pointer"
+          >
+            <option value="normal">Normal</option>
+            <option value="multiply">Multiply</option>
+            <option value="screen">Screen</option>
+            <option value="overlay">Overlay</option>
+            <option value="darken">Darken</option>
+          </select>
+        </label>
+        {/* A clip set by the batch tools needs somewhere to be undone for one element: a shape undoes it
+            in ShapePanel and a picture in PicturePanel, so this row is for the rest. */}
+        {primary.clipPathD && primary.type !== 'shape' && (primary.type !== 'image' || Boolean(sticker)) && (
+          <div className="flex items-center justify-between rounded-[9px] border border-[#d3c9f9] bg-[#efeafd] px-2 py-1.5">
+            <span className="flex items-center gap-1 text-[10px] font-semibold text-[#5c4bb8]">
+              <Scissors size={11} /> Clipped to a shape
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                patchPrimary({
+                  clipPathD: undefined,
+                  clipBaseWidth: undefined,
+                  clipBaseHeight: undefined,
+                })
+              }
+              className="text-[10px] font-bold text-[#5c4bb8] hover:text-[#b42318]"
+            >
+              Remove
+            </button>
+          </div>
+        )}
       </Group>
 
       <Group title="Arrange">
