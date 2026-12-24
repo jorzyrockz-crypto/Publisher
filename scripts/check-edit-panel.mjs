@@ -149,6 +149,10 @@ check(
   rail.includes('selectedElementIds.length === 0 ? \'Page\'') && rail.includes("? 'Selection'") && rail.includes(": 'Arrange'")
 );
 check('the Edit drawer is the wide one — it holds numbers', /activeDrawer === 'edit' \|\|/.test(rail));
+check(
+  'a WordArt selection — the one with no default panel — opens this drawer',
+  /if \(!singleSelectionKey \|\| singleSelectionKey === previous\) return;[\s\S]{0,240}setActiveDrawer\('edit'\)/.test(rail)
+);
 
 // ── The two surfaces it is not ─────────────────────────────────────────────────────────────────
 check('the advanced Inspector is a deliberate link', panel.includes("setRightPanelTab('inspector')") && panel.includes('Advanced'));

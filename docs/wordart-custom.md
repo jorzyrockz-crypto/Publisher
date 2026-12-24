@@ -144,8 +144,12 @@ Two things are worth knowing:
 
 ## The bar: nested vs direct
 
-Selecting one WordArt box shows the WordArt bar and nothing else — no generic Bold/Underline row, and no panel
-opening by itself. The split is deliberate:
+Selecting one WordArt box shows the WordArt bar and nothing else — no generic Bold/Underline row, and no
+section panel opening by itself. The bar never opens the rail; **selection** does: a box that *becomes* the
+selection hands the drawer the Edit pane, because a WordArt has no default panel to open — unless a nested
+panel is already standing in for it, which lives in the Edit pane too. The edge is the selection itself:
+choosing another pane while the box stays selected is not overwritten, and a box that turns WordArt under an
+unchanged selection (a preset applied from the gallery) leaves the gallery alone. The split is deliberate:
 
 - **nested** (preset pill, Font, Fill & Stroke with its colour dot, 3D & Shadow, Curve) *navigate*: they open the
   Designer Rail on that section, and close it again if it is already open there. They change nothing themselves.

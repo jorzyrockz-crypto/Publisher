@@ -14,6 +14,12 @@ It has a subject now: **the thing you have selected**, and it changes to match.
 
 The title in the drawer header says which: *Page*, *Selection* or *Arrange*.
 
+One selection opens it by itself: **a WordArt headline.** It is the one kind with no default panel — the
+WordArt bar owns its sections and opens them on demand — so a selection that becomes a single WordArt box
+hands the drawer the Edit pane (`DesignerToolRail`). A nested panel already open at that moment wins, since
+it lives in this pane too; and only the selection edge acts, so picking another pane while the box stays
+selected, or closing a panel later, leaves the drawer where the user put it.
+
 - **Panel:** [`DesignerEditPanel.tsx`](../src/components/workspace/DesignerEditPanel.tsx)
 - **Host:** [`DesignerToolRail.tsx`](../src/components/workspace/DesignerToolRail.tsx) — `pane === 'edit'`
 - **Gates:** `npm run check:edit-panel` (68 checks) and `npm run check:page-patterns` (34, the pattern card's

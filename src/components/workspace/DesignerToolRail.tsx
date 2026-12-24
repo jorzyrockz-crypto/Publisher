@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { WORD_ART_GALLERY_STYLES } from '../../utils/wordArt';
 import { wordArtPresetPatch } from '../../utils/wordArtConfigWrite';
@@ -224,6 +224,34 @@ export const DesignerToolRail: React.FC = () => {
   useEffect(() => {
     if (wordArtPanelOpen && !wordArtSelectionIsWordArt) closeTextControl();
   }, [wordArtPanelOpen, wordArtSelectionIsWordArt, closeTextControl]);
+
+  /**
+   * A WordArt box has no default panel — the bar opens its five sections on demand — so selecting
+   * one used to leave the drawer wherever it already was. The Edit drawer follows the selection, so
+   * a selection that becomes a single WordArt box hands it the Edit pane (the box's numbers,
+   * arrange, and the sections themselves), unless a nested panel is already standing in for it:
+   * that panel lives in the Edit pane too, so the drawer is already where it needs to be. Only the
+   * edge acts — re-selecting from another pane, or a panel closing later, leaves the drawer where
+   * the user put it, and a box that merely *becomes* WordArt under an unchanged selection (a preset
+   * applied from the gallery) does not rip the gallery out from under the next click.
+   */
+  const singleSelectionKey = selectedElementIds.length === 1 ? selectedElementIds[0] : null;
+  const lastSelectionKeyRef = useRef<string | null>(singleSelectionKey);
+  useEffect(() => {
+    const previous = lastSelectionKeyRef.current;
+    lastSelectionKeyRef.current = singleSelectionKey;
+    if (!singleSelectionKey || singleSelectionKey === previous) return;
+    if (!wordArtSelectionIsWordArt) return;
+    if (textControlSection || collageControlSection || colourControl) return;
+    setActiveDrawer('edit');
+    setDrawerOpen(true);
+  }, [
+    singleSelectionKey,
+    wordArtSelectionIsWordArt,
+    textControlSection,
+    collageControlSection,
+    colourControl,
+  ]);
 
   const mainRailItems: Array<{
     id: DesignerDrawerTab;
