@@ -101,7 +101,15 @@ export type WordArtStyle =
   // 3 painted texture WordArt styles (editable text with procedural pigment/brush/chalk fills).
   | 'watercolor-wash'
   | 'acrylic-brush'
-  | 'chalk-crayon';
+  | 'chalk-crayon'
+  // 6 Buwan ng Wika heritage styles, drawn for the August celebration: maroon-and-gold serif,
+  // bamboo ochre, the flag's tricolour, Inabel teal, Lora's metallic kalayaan gold and Capiz pearl.
+  | 'wika-maroon-gold'
+  | 'wika-bamboo-ochre'
+  | 'wika-tricolor-fiesta'
+  | 'wika-inabel-teal'
+  | 'wika-kalayaan-gold'
+  | 'wika-capiz-pearl';
 
 /** The opening shapes, from the one list the renderers read. */
 export type ImageMaskShape = (typeof IMAGE_MASK_SHAPES)[number];
@@ -238,6 +246,20 @@ export interface WordArtCustomConfig {
   curveType?: WordArtCurveType;
   /** Curve strength on the same 0–100 scale as the Curve control. */
   curveAmount?: number;
+  /**
+   * Hide the plate the preset paints behind the letters.
+   *
+   * A backdrop is part of a preset's artwork, not something a headline can be given: only the styles
+   * that were drawn with one offer these keys (`wordArtHasBackdrop`). Everything here recolours,
+   * resizes or removes that plate — it never adds one.
+   */
+  backdropHidden?: boolean;
+  /** The plate's colour; unset keeps the preset's own. */
+  backdropColor?: string;
+  /** Multiplier on the preset's authored padding: 0.5 is tight, 2 is generous. */
+  backdropSpread?: number;
+  /** One plate per line, or one banner around the whole headline. */
+  backdropScope?: 'line' | 'block';
 }
 
 export interface TextElement extends BaseElement {

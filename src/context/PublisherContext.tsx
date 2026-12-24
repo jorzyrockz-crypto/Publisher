@@ -483,6 +483,23 @@ export interface PublisherContextType {
   addElement: (element: PublisherElement) => void;
   addElementsBatch: (elements: PublisherElement[]) => void;
   /**
+   * Insert layers that arrive **already grouped**, as one history step.
+   *
+   * A Title Lockup is six layers — a kicker, the WordArt, a ribbon, a name — that only mean anything
+   * together. Inserting them and then calling `addElementsToGroup` would be two commits, so Undo would
+   * take the folder away and leave the artwork, and one more Undo would remove the lockup. The
+   * contract is one gesture: one Undo removes the whole lockup, folder included.
+   *
+   * The elements carry their own `groupId` (see `utils/titleLockupBuild.ts`); this writes the matching
+   * folder entry in the same commit, through `commitElementsAndGroups`, which is also the funnel that
+   * lets a text box make room for its paint and its words. The new group is left selected, so it
+   * drags and resizes as one unit immediately.
+   */
+  insertElementGroup: (
+    elements: PublisherElement[],
+    group: { id: string; name: string; color?: string }
+  ) => void;
+  /**
    * Import a file's pages into the document, in **one** history entry.
    *
    * Every import is one gesture — a teacher chose a file and pressed Import — so it must not arrive as forty undo
@@ -3255,6 +3272,40 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [isEditingMaster, masterPages, activeMasterId, project, activePage, currentElements, commitProject]
   );
 
+  /**
+   * Insert a pre-grouped set of layers as one undo step.
+   *
+   * The stacking order is the array's own order: a lockup is authored back to front, so the sun rays
+   * are behind the ribbon without the caller having to invent z-indexes. `commitElementsAndGroups`
+   * writes the elements and the folder together — one `commitProject`, one history entry — and it is
+   * the same funnel `groupSelected` uses, so a lockup folder behaves exactly like one made by hand.
+   */
+  const insertElementGroup = useCallback(
+    (elements: PublisherElement[], group: { id: string; name: string; color?: string }) => {
+      if (elements.length === 0) return;
+      const baseZ = currentElements.reduce((acc, el) => Math.max(acc, el.zIndex), 0);
+      const withZ = elements.map((el, index) => ({ ...el, zIndex: baseZ + 1 + index }));
+      const groups = project.elementGroups ?? [];
+      const nextGroups = groups.some((existing) => existing.id === group.id)
+        ? groups.map((existing) =>
+            existing.id === group.id
+              ? { ...existing, name: group.name, color: group.color ?? existing.color }
+              : existing
+          )
+        : [
+            ...groups,
+            {
+              id: group.id,
+              name: group.name,
+              color: group.color ?? nextGroupColor(groups),
+            },
+          ];
+      commitElementsAndGroups([...currentElements, ...withZ], nextGroups);
+      setSelectedElementIds(withZ.map((el) => el.id));
+    },
+    [currentElements, project.elementGroups, commitElementsAndGroups]
+  );
+
   const addElementsToGroup = useCallback(
     (elementIds: string[], groupId?: string) => {
       if (elementIds.length === 0) return;
@@ -4382,6 +4433,7 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
         addElement,
         addElementsBatch,
+        insertElementGroup,
         importPages,
         updateElement,
         updateElementsBatch,

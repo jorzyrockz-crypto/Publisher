@@ -9,10 +9,16 @@ It has a subject now: **the thing you have selected**, and it changes to match.
 | Selection | Drawer | What it holds |
 | --- | --- | --- |
 | nothing | **Page** | page size, orientation, margins, page fill; the seamless background pattern (catalogue, ink, tile size, strength, weight, angle); the master page (pick, edit, hide); rulers, grid, snap, select/pan; the four view modes |
-| one element | **Selection** | name, lock, hide; X / Y / W / H and rotation as numbers; opacity; arrange ×4; duplicate, delete; align to the page ×6; and the editing that fits the kind — typography and colour for text, the five WordArt sections for a headline, the crop / mask / style / tone / finish cards for a picture (`PicturePanel.tsx`), a table's themes and rows (`TablePanel.tsx`), a QR's content and colours (`QrPanel.tsx`), and for ordinary text the typography block (`TypographyPanel.tsx`) |
+| one element | **Selection** | name, lock, hide first; then the editing that fits the kind, because that is why the drawer opened — the type navigation and the typography block (`TypographyPanel.tsx`) for any text box, WordArt included (a headline's preset owns its Style, Fill and Weight, so those three stand down while the rest of the stack shares), the five WordArt sections for a headline, the crop / mask / style / tone / finish cards for a picture (`PicturePanel.tsx`), a table's themes and rows (`TablePanel.tsx`), a QR's content and colours (`QrPanel.tsx`); then Colour; then the placement every element shares — X / Y / W / H and rotation as numbers, opacity, arrange ×4, duplicate, delete, align to the page ×6 |
 | several | **Arrange** | align ×6, distribute across/down (three or more), group, ungroup, boolean ops when they are all shapes, lock/unlock all, duplicate, delete |
 
 The title in the drawer header says which: *Page*, *Selection* or *Arrange*.
+
+One selection opens it by itself: **a WordArt headline.** It is the one kind with no default panel — the
+WordArt bar owns its sections and opens them on demand — so a selection that becomes a single WordArt box
+hands the drawer the Edit pane (`DesignerToolRail`). A nested panel already open at that moment wins, since
+it lives in this pane too; and only the selection edge acts, so picking another pane while the box stays
+selected, or closing a panel later, leaves the drawer where the user put it.
 
 - **Panel:** [`DesignerEditPanel.tsx`](../src/components/workspace/DesignerEditPanel.tsx)
 - **Host:** [`DesignerToolRail.tsx`](../src/components/workspace/DesignerToolRail.tsx) — `pane === 'edit'`
@@ -72,9 +78,12 @@ Inspector once its replacement is in and used:
    lists, first-line indent, columns and gap, hyphenation, shrink-to-fit. It is in the Edit drawer for a
    selected text box and as a **Letters** section in the Text pane. Three deliberate splits: bold / italic /
    underline and the size stepper stay on the contextual bar (visible at the same time, so a second control
-   would be two things to reconcile); a WordArt headline keeps the five WordArt sections; and any change that
-   moves the measure — columns, gap, indent, size — goes through `resizeTextBox`, so the frame is re-measured
-   with the handles' own arithmetic rather than grown by a guess. Text effects followed it (step 8).
+   would be two things to reconcile); a WordArt headline shares this stack too — the drawer mounts it for any
+   text selection, while the five WordArt sections keep the paint and the Style, Fill and Weight cards stand
+   down for a headline (a preset's fill/gradient and its required weight would override every write those
+   make, so showing them would be controls that change nothing — `docs/plans/wordart-typography.md`); and any
+   change that moves the measure — columns, gap, indent, size — goes through `resizeTextBox`, so the frame is
+   re-measured with the handles' own arithmetic rather than grown by a guess. Text effects followed it (step 8).
 6. **Done:** shapes → `ShapePanel`: the eighteen catalogue glyphs in one grid, the twelve Quick styles preset
    gallery (`utils/shapePresets.ts`, see below), solid (or no
    fill) / gradient / pattern paint, outline width and dash, drop shadow, outer glow (colour and size), corner
@@ -165,7 +174,21 @@ Inspector once its replacement is in and used:
    the PNG/PDF exporter all still read `backgroundPattern` directly, so this moved controls and not pixels.
    `check:inspector-map` moved the row from `owns` to `moved`, `check:colour-panel` gained the new kind at both
    ends, and `check:page-patterns` holds the behaviour.
-12. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
+12. **Done — retired:** the last of the Inspector's own cards. The **Character/Paragraph long tail** crossed to
+   `TypographyPanel` — quick styles bound to the active brand kit with their reset, universal type (make every
+   box like this one), case, script position, strikethrough, kerning and ligatures, the gradient fill, vertical
+   frame alignment, tab stops and drop cap — all behind the Typography panel's full mode. **Blend mode** and a
+   **clip status row** (for a text box, a table, a QR or a sticker, whose own panels cannot undo a clip) went to
+   the drawer's Selection mode. The **PNG export** for a selection that is not all pictures and **diagram
+   auto-connect** went to `BatchArrangePanel` — the Picture panel already offers export for a run of pictures,
+   so the arrange copy stands down (`!allPictures`) rather than doubling the button. Then the Inspector's text
+   card, the multi card and the common geometry block are **deleted**: each had been reduced to duplicates
+   (`check:inspector-map` had been failing them for a while) or to controls the contextual bar already had.
+   The panel that used to be 4,357 lines keeps only the page's print pre-flight and brand-board conversion, and
+   the picture's print resolution and Smart Recolour. `check:inspector-map` regenerated against the new truth:
+   the three cards are `retired`, the text card's two-tab bar probe flipped to *gone*, and the Typography,
+   Arrange and drawer panels each gained coverage pins for what crossed.
+13. **Last:** the print and colour checks → a `Print` section, or the Backstage where export already lives.
 
 ### Quick styles — twelve presets, data only
 

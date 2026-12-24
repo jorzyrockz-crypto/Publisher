@@ -3,6 +3,7 @@ import {
   AlignCenter,
   Circle,
   Flag,
+  Layers,
   RotateCcw,
   Sparkles,
   Spline,
@@ -13,7 +14,13 @@ import {
   Waves,
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
-import { WORD_ART_GALLERY_STYLES, WORD_ART_STYLES, resolveWordArtConfig, wordArtHasOverrides } from '../../utils/wordArt';
+import {
+  WORD_ART_GALLERY_STYLES,
+  WORD_ART_STYLES,
+  resolveWordArtConfig,
+  wordArtHasBackdrop,
+  wordArtHasOverrides,
+} from '../../utils/wordArt';
 import { wordArtConfigPatch, wordArtPresetPatch } from '../../utils/wordArtConfigWrite';
 import { WordArtPresetGrid } from '../common/WordArtPresetGrid';
 import { SaveLookButton } from '../workspace/SaveLookButton';
@@ -534,6 +541,96 @@ export const WordArtRailPanel: React.FC<{ variant?: 'pane' | 'card' }> = ({ vari
             Angle tightens the bend, Rise climbs in a straight line, and Flag ripples twice. A wrapped
             headline curves line by line, so the words keep their breaks.
           </p>
+        </div>
+      )}
+
+      {section === 'wordart-backdrop' && (
+        <div className="space-y-2.5">
+          <span className={SECTION_LABEL}>Plate behind the letters</span>
+          {wordArtHasBackdrop(selected.wordArtStyle) ? (
+            <>
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { hidden: false, label: 'Plate on', hint: 'Paint the plate the preset was drawn with' },
+                  { hidden: true, label: 'No plate', hint: 'Letters only — the preset’s artwork stays, its plate goes' },
+                ].map(({ hidden, label, hint }) => {
+                  const active = Boolean(config.backdropHidden) === hidden;
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => apply({ backdropHidden: hidden })}
+                      aria-pressed={active}
+                      title={hint}
+                      className={`h-9 rounded-[9px] flex items-center justify-center gap-1.5 text-[11.5px] font-semibold border transition cursor-pointer ${
+                        active
+                          ? 'bg-[#efeafd] border-[#d3c9f9] text-[#5c4bb8]'
+                          : 'bg-[#f8fafb] border-[#e5e9ee] text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+              <ColorRow
+                label="Plate colour"
+                value={config.backdropColor}
+                elementId={selected.id}
+                colourKey="backdropColor"
+                hint="The ground the letters sit on — the preset's own colour unless you change it"
+              />
+              <SliderRow
+                label="Plate size"
+                value={config.backdropSpread}
+                min={0.5}
+                max={2}
+                step={0.05}
+                suffix="×"
+                disabled={config.backdropHidden}
+                onStart={startDrag}
+                onEnd={endDrag}
+                onChange={liveValue('backdropSpread')}
+              />
+              <div className="grid grid-cols-2 gap-1.5">
+                {[
+                  { scope: 'line' as const, label: 'Each line', hint: 'One plate per line — how the presets are drawn' },
+                  { scope: 'block' as const, label: 'Whole block', hint: 'One banner behind every line of the headline' },
+                ].map(({ scope, label, hint }) => {
+                  const active = (config.backdropScope ?? 'line') === scope;
+                  return (
+                    <button
+                      key={scope}
+                      type="button"
+                      onClick={() => apply({ backdropScope: scope })}
+                      aria-pressed={active}
+                      title={hint}
+                      disabled={config.backdropHidden}
+                      className={`h-9 rounded-[9px] flex items-center justify-center gap-1.5 text-[11.5px] font-semibold border transition ${
+                        active
+                          ? 'bg-[#efeafd] border-[#d3c9f9] text-[#5c4bb8] cursor-pointer'
+                          : 'bg-[#f8fafb] border-[#e5e9ee] text-[#4a5661] hover:bg-[#f4f2ff] hover:text-[#5c4bb8] cursor-pointer'
+                      } ${config.backdropHidden ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[10.5px] leading-snug text-[#9aa4af]">
+                <Layers size={10} className="inline -mt-0.5 mr-1" />
+                A plate is part of a preset&apos;s artwork, so it is only offered on the styles drawn with one.
+                The size follows the headline&apos;s type size, and both painters use the same numbers — the
+                editor, the PNG and the PDF.
+              </p>
+            </>
+          ) : (
+            <p className="text-[11px] leading-snug text-[#6a7682]">
+              {preset?.label ?? 'This preset'} paints no plate behind its letters, so there is nothing here to
+              recolour. Rims, keylines and shadows in Fill &amp; Stroke and 3D &amp; Shadow still separate the
+              words from the page.
+            </p>
+          )}
         </div>
       )}
 

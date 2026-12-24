@@ -17,6 +17,7 @@ import {
   rimNeedsOwnLayer,
   strokeCss,
   wordArtCss,
+  wordArtFaceGradientCss,
   wordArtPaint,
   wordArtRimWidth,
   wordArtShadowChain,
@@ -412,7 +413,7 @@ check(
 );
 check(
   'the gradient compensates for that padding',
-  renderer.includes('box.x - x + padX') && renderer.includes('boxes[lineIndex] ?? boxes[0], runPad'),
+  renderer.includes('lineBox.x - run.x + runPad'),
   'background-origin is the padding box; the position has to give the padding back'
 );
 // A curved glyph span is centred by `translate(-50%, -50%)`, so a negative margin would shift the
@@ -426,6 +427,28 @@ check(
   curveBranch.includes('paddingInline') && !curveBranch.includes('marginInline'),
   'a translate(-50%) span would move by the padding'
 );
+// Curved letters each see the word's ramp through their own small box. A ramp sized `100% 100%` is one
+// letter wide, so moving it to the letter's place in the word left nothing behind the letter: the rim
+// was painted and the face was not.
+check(
+  'the ramp is sized in pixels, not to the letter it is on',
+  !renderer.includes("backgroundSize: '100% 100%'") && renderer.includes('wordArtFaceGradientCss('),
+  'a per-letter ramp slides out of a curved glyph and the fill disappears'
+);
+check(
+  'a curved glyph takes its ramp from the arc, measured centre to centre',
+  /gradientStyle\(boxes\[0\], boxes\[0\]\.x - char\.x, boxes\[0\]\.y - \(offset \+ char\.y\), true\)/.test(curveBranch),
+  'expected the arc box offset from the glyph centre'
+);
+{
+  const ramp = { angle: 90, stops: [{ offset: 0, color: '#f00' }, { offset: 1, color: '#00f' }] };
+  const bled = wordArtFaceGradientCss(ramp, 300, 80, 50);
+  check(
+    'a bled ramp keeps its stops on the box',
+    bled === 'linear-gradient(90deg, #f00 50px, #00f 350px)',
+    bled
+  );
+}
 check(
   'a space run still clips its fixed width',
   renderer.includes("overflow: isSpace ? 'hidden' : undefined"),

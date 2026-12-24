@@ -135,11 +135,17 @@ for (const template of TEMPLATE_DEFINITIONS) {
         );
       }
 
-      // A word wider than the box is clipped no matter how tall the box is.
-      for (const line of lines) {
-        if (measure(line, size, letterspacing, factor) > el.width - pad * 2 + 1) {
-          failures.push(`${where}: line "${line.slice(0, 32)}" is wider than the ${el.width - pad * 2}px box`);
-          break;
+      // A word wider than the box is clipped no matter how tall the box is — for a plain text box, whose
+      // renderer sets `overflow: hidden`. Word art is exempt here for the same reason it is above: its renderer
+      // sets `overflow: visible` and paints the glyphs at the box's own size, so a single-word title that runs
+      // past the handle paints past it, centred, instead of breaking into chunks (a single word cannot wrap).
+      // The margin test above still holds — the box itself has to sit on the paper.
+      if (!el.isWordArt) {
+        for (const line of lines) {
+          if (measure(line, size, letterspacing, factor) > el.width - pad * 2 + 1) {
+            failures.push(`${where}: line "${line.slice(0, 32)}" is wider than the ${el.width - pad * 2}px box`);
+            break;
+          }
         }
       }
     }

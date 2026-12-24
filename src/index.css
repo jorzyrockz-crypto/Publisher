@@ -248,17 +248,6 @@ html {
 
 /* WordArt styles — generated from src/utils/wordArt.ts by scripts/wordart-css.ts.
    Do not edit by hand: run `npm run wordart:css`. */
-/* WordArt styles — generated from src/utils/wordArt.ts by scripts/wordart-css.ts.
-   Do not edit by hand: run `npm run wordart:css`. */
-/* WordArt styles — generated from src/utils/wordArt.ts by scripts/wordart-css.ts.
-   Do not edit by hand: run `npm run wordart:css`. */
-/* WordArt styles — generated from src/utils/wordArt.ts by scripts/wordart-css.ts.
-   Do not edit by hand: run `npm run wordart:css`. */
-[class*="wordart-"],
-[class*="wordart-"]::after {
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-}
 .wordart-gold3d {
   font-weight: 800;
   font-family: 'Playfair Display', serif;
@@ -936,7 +925,6 @@ html {
   background: linear-gradient(180deg, #2563eb 0%, #1e3a8a 50%, #0f172a 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #facc15;
 }
 
 .wordart-brush-blush {
@@ -945,14 +933,12 @@ html {
   background: linear-gradient(180deg, #e11d48 0%, #be123c 50%, #881337 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #fbcfe8;
 }
 
 .wordart-pill-highlight {
   font-weight: 900;
   font-family: 'Plus Jakarta Sans', sans-serif;
   color: #1e1b4b;
-  --wordart-backdrop: #e0e7ff;
 }
 
 .wordart-eco-champion {
@@ -1020,7 +1006,6 @@ html {
   background: linear-gradient(180deg, #ffffff 0%, #fef3c7 70%, #fde68a 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #78350f;
   filter:
     drop-shadow(0.028em 0.056em 0.056em rgba(42, 20, 6, 0.75));
 }
@@ -1031,7 +1016,6 @@ html {
   background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 55%, #dcfce7 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #14532d;
 }
 
 .wordart-forest-script-sticker {
@@ -1112,7 +1096,6 @@ html {
   background: linear-gradient(180deg, #27272a 0%, #18181b 55%, #09090b 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #fef3c7;
 }
 
 .wordart-folklore-wood {
@@ -1124,7 +1107,6 @@ html {
   paint-order: stroke fill;
   position: relative;
   z-index: 0;
-  --wordart-backdrop: #78350f;
   filter:
     drop-shadow(0em 0.056em 0.083em rgba(69, 26, 3, 0.65));
 }
@@ -1220,7 +1202,6 @@ html {
   background: linear-gradient(180deg, #ffffff 0%, #fffbeb 50%, #fef3c7 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #c2410c;
   filter:
     drop-shadow(0em 0.028em 0.056em rgba(67, 20, 7, 0.45));
 }
@@ -1285,7 +1266,6 @@ html {
   background: linear-gradient(180deg, #fef3c7 0%, #fbbf24 50%, #b45309 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  --wordart-backdrop: #0f766e;
   filter:
     drop-shadow(0em 0.028em 0.056em rgba(24, 24, 27, 0.4));
 }
@@ -1551,6 +1531,164 @@ html {
   filter:
     drop-shadow(0em 0em 0.042em rgba(254, 249, 195, 0.32))
     drop-shadow(0.014em 0.028em 0em rgba(15, 23, 42, 0.45));
+}
+
+.wordart-wika-maroon-gold {
+  font-weight: 800;
+  font-family: 'Playfair Display', serif;
+  letter-spacing: -0.012em;
+  line-height: 1.04;
+  color: #fef3c7;
+  -webkit-text-fill-color: #fef3c7;
+  -webkit-text-stroke: 0.083em #fef3c7;
+  paint-order: stroke fill;
+  position: relative;
+  z-index: 0;
+  filter:
+    drop-shadow(0.022em 0em 0 #d97706)
+    drop-shadow(0.016em 0.016em 0 #d97706)
+    drop-shadow(0em 0.022em 0 #d97706)
+    drop-shadow(-0.016em 0.016em 0 #d97706)
+    drop-shadow(-0.022em 0em 0 #d97706)
+    drop-shadow(-0.016em -0.016em 0 #d97706)
+    drop-shadow(0em -0.022em 0 #d97706)
+    drop-shadow(0.016em -0.016em 0 #d97706)
+    drop-shadow(0.014em 0.028em 0em rgba(68, 32, 12, 0.26))
+    drop-shadow(0em 0.069em 0.125em rgba(68, 32, 12, 0.22));
+}
+
+.wordart-wika-maroon-gold::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(160deg, #991b1b 0%, #7f1d1d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+.wordart-wika-bamboo-ochre {
+  font-weight: 700;
+  font-family: 'Fredoka', sans-serif;
+  letter-spacing: -0.005em;
+  line-height: 1.03;
+  color: #fffbeb;
+  -webkit-text-fill-color: #fffbeb;
+  -webkit-text-stroke: 0.25em #fffbeb;
+  paint-order: stroke fill;
+  position: relative;
+  z-index: 0;
+  filter:
+    drop-shadow(0em 0.028em 0em #451a03)
+    drop-shadow(0em 0.028em 0em #451a03)
+    drop-shadow(0em 0.028em 0em #451a03)
+    drop-shadow(0em 0.083em 0.139em rgba(69, 26, 3, 0.24));
+}
+
+.wordart-wika-bamboo-ochre::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(168deg, #fbbf24 0%, #d97706 52%, #b45309 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+.wordart-wika-tricolor-fiesta {
+  font-weight: 700;
+  font-family: 'Fredoka', sans-serif;
+  letter-spacing: -0.005em;
+  line-height: 1.03;
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+  -webkit-text-stroke: 0.194em #ffffff;
+  paint-order: stroke fill;
+  position: relative;
+  z-index: 0;
+  filter:
+    drop-shadow(0em 0.069em 0.125em rgba(15, 23, 42, 0.34));
+}
+
+.wordart-wika-tricolor-fiesta::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, #0038a8 0%, #fcd116 50%, #ce1126 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+.wordart-wika-inabel-teal {
+  font-weight: 700;
+  font-family: 'Fredoka', sans-serif;
+  letter-spacing: -0.005em;
+  line-height: 1.03;
+  color: #fef3c7;
+  -webkit-text-fill-color: #fef3c7;
+  -webkit-text-stroke: 0.194em #fef3c7;
+  paint-order: stroke fill;
+  position: relative;
+  z-index: 0;
+  filter:
+    drop-shadow(0em 0.056em 0.111em rgba(180, 83, 9, 0.34))
+    drop-shadow(0.014em 0.014em 0em rgba(69, 26, 3, 0.22));
+}
+
+.wordart-wika-inabel-teal::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  background: linear-gradient(165deg, #0f766e 0%, #115e59 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  pointer-events: none;
+}
+
+.wordart-wika-kalayaan-gold {
+  font-weight: 700;
+  font-family: 'Lora', sans-serif;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  background: linear-gradient(132deg, #fef08a 0%, #f59e0b 46%, #b45309 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.031em #451a03;
+  paint-order: stroke fill;
+  filter:
+    drop-shadow(0em 0.028em 0.056em rgba(69, 26, 3, 0.4))
+    drop-shadow(0em 0em 0.222em rgba(245, 158, 11, 0.22));
+}
+
+.wordart-wika-capiz-pearl {
+  font-weight: 800;
+  font-family: 'Playfair Display', serif;
+  letter-spacing: -0.008em;
+  line-height: 1.04;
+  background: linear-gradient(180deg, #ffffff 0%, #fef3c7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0.019em #d97706;
+  paint-order: stroke fill;
+  filter:
+    drop-shadow(0em 0.069em 0.139em rgba(56, 43, 32, 0.42));
 }
 /* end WordArt styles */
 
@@ -3467,7 +3605,8 @@ html.dark .bg-\[\#ffe4e7\]:not([data-paper-canvas="true"] *),
 html.dark .bg-\[\#fff1f2\]:not([data-paper-canvas="true"] *),
 html.dark .bg-\[\#fdecea\]:not([data-paper-canvas="true"] *),
 html.dark .bg-\[\#fff5f6\]:not([data-paper-canvas="true"] *),
-html.dark .bg-\[\#fff5f5\]:not([data-paper-canvas="true"] *) {
+html.dark .bg-\[\#fff5f5\]:not([data-paper-canvas="true"] *),
+html.dark .bg-\[\#fff5f4\]:not([data-paper-canvas="true"] *) {
   background-color: #2f1d25 !important;
 }
 

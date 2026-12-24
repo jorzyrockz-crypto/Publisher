@@ -289,8 +289,8 @@ check(
 
 // ── The buttons: each draws the mirror it makes ──────────────────────────────────────────────────────────────
 // Flip H mirrors across a vertical axis and Flip V across a horizontal one. lucide 1.x kept the old names
-// (`FlipHorizontal2`, `FlipVertical2`) as aliases for the *opposite* pictures, so for as long as the bar and the Inspector
-// have had a pair, the left-right button drew a top-bottom mirror. The glyphs are asked for by what they draw, and the
+// (`FlipHorizontal2`, `FlipVertical2`) as aliases for the *opposite* pictures, so for as long as the bar and the
+// Inspector had a pair of buttons, the left-right one drew a top-bottom mirror. The Inspector's pair went in step 12. The glyphs are asked for by what they draw, and the
 // icon data is read so a release that moves a picture fails here instead of shipping the wrong one.
 {
   const iconPaths = async (name) =>
@@ -328,9 +328,9 @@ check(
   const forV = buttons.filter(({ body }) => /\bflipV\s*:/.test(body) && !/\bflipH\s*:/.test(body));
   const places = (list) => [...new Set(list.map(({ file }) => file.replace('src/components/', '')))].sort();
   check(
-    'the buttons that write a flip are the ones known: the canvas bar, the Inspector, the sticker panel and the collage builder',
-    JSON.stringify(places(forH)) === JSON.stringify(['modals/CollageModal.tsx', 'sidebar/PropertiesPanel.tsx', 'workspace/DesignerContextBar.tsx', 'workspace/StickerPanel.tsx']) &&
-      JSON.stringify(places(forV)) === JSON.stringify(['sidebar/PropertiesPanel.tsx', 'workspace/DesignerContextBar.tsx', 'workspace/StickerPanel.tsx']) &&
+    'the buttons that write a flip are the ones known: the canvas bar, the sticker panel and the collage builder — the Inspector\u2019s copy went with step 12 of docs/edit-panel.md',
+    JSON.stringify(places(forH)) === JSON.stringify(['modals/CollageModal.tsx', 'workspace/DesignerContextBar.tsx', 'workspace/StickerPanel.tsx']) &&
+      JSON.stringify(places(forV)) === JSON.stringify(['workspace/DesignerContextBar.tsx', 'workspace/StickerPanel.tsx']) &&
       buttons.length === forH.length + forV.length,
     `H: ${places(forH).join(', ')} · V: ${places(forV).join(', ')} · ${buttons.length} buttons`
   );

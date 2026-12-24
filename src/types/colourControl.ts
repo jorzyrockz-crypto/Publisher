@@ -9,7 +9,8 @@ export type WordArtColourKey =
   | 'outerStrokeColor'
   | 'extrusionColor'
   | 'shadowColor'
-  | 'glowColor';
+  | 'glowColor'
+  | 'backdropColor';
 
 export const WORDART_COLOUR_KEYS: WordArtColourKey[] = [
   'fillColor1',
@@ -20,6 +21,7 @@ export const WORDART_COLOUR_KEYS: WordArtColourKey[] = [
   'extrusionColor',
   'shadowColor',
   'glowColor',
+  'backdropColor',
 ];
 
 /**
@@ -34,7 +36,12 @@ export const WORDART_COLOUR_KEYS: WordArtColourKey[] = [
  * `textEffectColor`, which a Shadow with a `shadowColor` of its own never reads — a swatch that looks live and
  * changes nothing. The same lesson as the shape roles below.
  */
-export type TextColourRole = 'fill' | 'highlight' | 'stroke' | 'effect' | 'shadow' | 'border';
+/**
+ * `gradientEnd` is the second stop of a two-stop ramp (`textGradientColor2`) — the same story as the shape's
+ * `gradientEnd`: a field of its own, so a role of its own, and never pointed at `fill` where a pick would write
+ * `color` and move the wrong end of the ramp.
+ */
+export type TextColourRole = 'fill' | 'highlight' | 'stroke' | 'effect' | 'shadow' | 'border' | 'gradientEnd';
 /**
  * `fill` and `stroke` are the paint and the frame and are what a shape's own colour card offers. `patternInk`,
  * `patternGround` and `label` are the other colours a shape can carry — a pattern's ink, the ground beneath it,

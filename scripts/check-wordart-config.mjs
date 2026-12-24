@@ -545,12 +545,25 @@ check(
   'the WordArt branch returns before the generic text bar is reachable',
   context.indexOf('return <WordArtActionBar') < context.indexOf('<TextActionBar />')
 );
-check('selecting a WordArt box does not open any panel', !/WordArtActionBar[\s\S]{0,80}openTextControl/.test(context));
+// The bar itself opens no section on selection — that much is unchanged. What selection *does* open
+// is the Edit drawer, and only that: see the rail pins in §7.
+check('the WordArt branch of the bar opens no section by itself', !/WordArtActionBar[\s\S]{0,80}openTextControl/.test(context));
 
 // ── 7. The rail panel ───────────────────────────────────────────────────────────────────────────
 const rail = read('src/components/workspace/DesignerToolRail.tsx');
 check('the rail renders the WordArt panel for its sections', rail.includes('<WordArtRailPanel'));
 check('the rail closes the panel when the selection stops being WordArt', rail.includes('if (wordArtPanelOpen && !wordArtSelectionIsWordArt) closeTextControl();'));
+// A WordArt box has no default panel to open, so selection itself hands the drawer the Edit pane —
+// on the edge only, so a panel closing or another pane being chosen does not drag it back.
+check(
+  'selecting a WordArt box hands the drawer its Edit pane, on the selection edge only',
+  /if \(!singleSelectionKey \|\| singleSelectionKey === previous\) return;\s*if \(!wordArtSelectionIsWordArt\) return;/.test(rail) &&
+    /setActiveDrawer\('edit'\);\s*setDrawerOpen\(true\);/.test(rail)
+);
+check(
+  'a panel already standing in for the box keeps the drawer as it is',
+  rail.includes('if (textControlSection || collageControlSection || colourControl) return;')
+);
 const panel = read('src/components/canvas/WordArtRailPanel.tsx');
 const range = (label, min, max) => {
   const at = panel.indexOf(`label="${label}"`);

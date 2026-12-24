@@ -149,8 +149,8 @@ const canvasArea = strip(readFileSync('src/components/canvas/CanvasArea.tsx', 'u
 
 check(
   'the canvas installs a non-passive wheel listener',
-  /useNonPassiveWheel\(\s*containerRef/.test(canvasArea),
-  'no useNonPassiveWheel(containerRef, …) in CanvasArea'
+  /useNonPassiveWheel\(\s*workspaceRef/.test(canvasArea),
+  'no useNonPassiveWheel(workspaceRef, …) in CanvasArea'
 );
 check(
   'and a non-passive touch listener for the pinch',

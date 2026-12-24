@@ -116,16 +116,16 @@ await act(async () => {
 
 check(
   'every style still renders (legacy colourways are kept, not deleted)',
-  WORD_ART_STYLES.length === 67,
+  WORD_ART_STYLES.length === 73,
   `${WORD_ART_STYLES.length} registered`
 );
 check(
   'the gallery offers every usable style, curated first and the rest under More',
   WORD_ART_GALLERY_STYLES.length === WORD_ART_STYLES.length &&
-    WORD_ART_GALLERY_STYLES.filter((s) => s.category !== 'school').length === 15 &&
+    WORD_ART_GALLERY_STYLES.filter((s) => s.category !== 'school').length === 21 &&
     WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'school').length ===
-      WORD_ART_STYLES.length - 15,
-  `${WORD_ART_GALLERY_STYLES.length} offered of ${WORD_ART_STYLES.length}`
+      WORD_ART_STYLES.length - 21,
+  `${WORD_ART_GALLERY_STYLES.length} offered of ${WORD_ART_STYLES.length}, 21 curated`
 );
 check(
   'every usable preset is in the gallery and still has a paint spec',
@@ -133,12 +133,13 @@ check(
   `${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'school').length} styles in the More group`
 );
 check(
-  'curated gallery categories match Editorial (3), Bold (4), Playful (5), Painted (3)',
+  'curated gallery categories match Editorial (3), Bold (4), Playful (5), Painted (3), Heritage (6)',
   WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'editorial').length === 3 &&
     WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'bold').length === 4 &&
     WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'playful').length === 5 &&
-    WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'painted').length === 3,
-  `editorial=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'editorial').length}, bold=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'bold').length}, playful=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'playful').length}, painted=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'painted').length}`
+    WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'painted').length === 3 &&
+    WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'heritage').length === 6,
+  `editorial=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'editorial').length}, bold=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'bold').length}, playful=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'playful').length}, painted=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'painted').length}, heritage=${WORD_ART_GALLERY_STYLES.filter((s) => s.category === 'heritage').length}`
 );
 check(
   'every gallery style is a real registered style',
@@ -342,8 +343,8 @@ check(
     window.document.querySelectorAll('[data-wordart-panel="wordart-presets"] [role="tab"]')
   ).map((node) => node.textContent?.trim());
   check(
-    'the picker renders the All / Editorial / Bold / Playful / Painted / More filter pill bar',
-    filterTabs.join(',') === 'All,Editorial,Bold,Playful,Painted,More',
+    'the picker renders the All / Editorial / Bold / Playful / Painted / Heritage / More pill bar',
+    filterTabs.join(',') === 'All,Editorial,Bold,Playful,Painted,Heritage,More',
     filterTabs.join(', ')
   );
 

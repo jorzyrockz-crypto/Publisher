@@ -36,8 +36,8 @@ import {
 import { EXPORT_MAX_SIDE, getStylizedCanvas } from './lineArtFilter';
 import { isStickerImage, stickerPaint } from './stickerStyle';
 import { placeholderFrameInk, placeholderOpening } from './placeholderCatalog';
-import { resolveWordArtPaint, wordArtShadowChain, wordArtSpec } from './wordArt';
-import { renderWordArtCanvas } from './wordArtCanvas';
+import { resolveWordArtPaint, unionBackdropBox, wordArtShadowChain, wordArtSpec } from './wordArt';
+import { drawBrushBackdrop, renderWordArtCanvas } from './wordArtCanvas';
 import type { WordArtPass } from './wordArtCanvas';
 import { ensureFontsReady } from '../constants/fonts';
 
@@ -324,6 +324,16 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
           box: boxes[index] ?? boxes[0],
         }));
 
+    // One plate for the whole headline, when the box asks for it: painted here so the per-line pass
+    // can skip its own, and padded by the same layer builder as a single line box.
+    const blockPlate =
+      el.wordArtConfig?.backdropScope === 'block' && boxes.length > 1
+        ? unionBackdropBox(boxes)
+        : undefined;
+    if (blockPlate && spec.backdrop) {
+      drawBrushBackdrop(ctx, blockPlate, spec.backdrop, 1, layout.fontSize);
+    }
+
     lineEntries.forEach(({ text: lineText, box }, lineIndex) => {
       const lineUnits = units.filter(
         (unit) => unit.lineIndex === (layout.curve ? 0 : lineIndex)
@@ -340,6 +350,7 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
         },
         {
           fontSize: layout.fontSize,
+          skipBackdrop: Boolean(blockPlate),
           paint: (pass: WordArtPass) =>
             drawUnits({
               units: lineUnits,

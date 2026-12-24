@@ -279,10 +279,15 @@ const borders = pieces.filter((piece) => matchesPieceQuery(piece.asset, 'border'
 check('a word from the art finds pieces', sea.length >= 2, `${sea.length} for "sea"`);
 check('Christmas Motifs pieces are indexed and searchable', parol.length >= 3, `${parol.length} for "parol"`);
 check('and a word from the manifest tags finds them too', corner.length >= 1, `${corner.length} for "corner"`);
+// "border" is a layer word: every frame answers it whether or not its label or tags say so, because no manifest
+// tags a piece with what it is. The query may also reach stickers that honestly carry a "border" tag (the Buwan
+// ng Wika side rails and corner pieces do) — what must hold is that the layer word alone gets a reader every
+// frame, which is the clause `matchesPieceQuery` exists for.
+const frames = pieces.filter((piece) => piece.asset.layer === 'frame');
 check(
   'a layer word finds that layer, because no manifest tags a piece with what it is',
-  borders.length > 0 && borders.every((piece) => piece.asset.layer === 'frame'),
-  `${borders.length} frames for "border"`
+  frames.length > 0 && frames.every((piece) => matchesPieceQuery(piece.asset, 'border')) && borders.length >= frames.length,
+  `${borders.length} matches for "border", ${frames.length} frames, ${frames.filter((piece) => matchesPieceQuery(piece.asset, 'border')).length} of them reached by the layer word`
 );
 check('an empty query matches everything, as an index must', matchesPieceQuery(pieces[0].asset, '   '));
 

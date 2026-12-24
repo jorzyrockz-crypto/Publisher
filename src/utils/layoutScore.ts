@@ -1,6 +1,6 @@
 import type { Page, PublisherElement, TextElement } from '../types/publisher';
 import { contrastRatio } from './documentPalette';
-import { wordArtBackdropColor, wordArtCarriesContrast } from './wordArt';
+import { resolveWordArtBackdrop, wordArtCarriesContrast } from './wordArt';
 
 /**
  * A designer's eye, written down.
@@ -342,10 +342,9 @@ function scoreContrast(
   textElements.forEach((el) => {
     // A backdrop style paints its own ground under the letters — a cream ribbon, a plank, a swipe.
     // Judging the type against the photograph behind it would call a legible banner illegible.
-    const painted =
-      (el as { isWordArt?: boolean }).isWordArt && el.wordArtStyle
-        ? wordArtBackdropColor(el.wordArtStyle)
-        : undefined;
+    // Read from the element, not the style: a box may recolour its plate or hide it, and a hidden
+    // plate means the type is on the photograph again and must be judged there.
+    const painted = resolveWordArtBackdrop(el)?.color;
     // A style with a rim supplies its own separation: judging sage type against the photograph it
     // sits on ignores the cream border that is the whole reason it reads. Same rule the design
     // pass uses, so the two cannot disagree about whether a lockup is legible.

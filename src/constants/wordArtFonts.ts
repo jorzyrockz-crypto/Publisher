@@ -29,7 +29,7 @@ export function wordArtFace(style: WordArtStyle | undefined): WordArtFace | unde
   // painted weight would wrap the same words into different lines.
   return {
     family,
-    weight: paint?.weight === '800' ? '800' : '900',
+    weight: paint?.weight === '800' ? '800' : paint?.weight === '700' ? 'bold' : '900',
     italic: paint?.italic,
   };
 }

@@ -102,8 +102,8 @@ export const DesignerContextBar: React.FC = () => {
    *
    * It replaces the generic text bar rather than sitting beside it: a headline wearing a 3D gold
    * extrusion does not need Bold and Underline, and the two rows of pills would say the same thing in
-   * two vocabularies. The bar it swaps in owns the direct actions and hands the rest to the rail — and
-   * it never opens the rail by itself (`docs/wordart-custom.md`).
+   * two vocabularies. The bar it swaps in owns the direct actions and hands the rest to the rail — the
+   * bar itself never opens the rail; *selection* does, in `DesignerToolRail` (`docs/wordart-custom.md`).
    */
   if (selectedElements.length === 1 && primary?.type === 'text' && primary.isWordArt) {
     return <WordArtActionBar element={primary} />;

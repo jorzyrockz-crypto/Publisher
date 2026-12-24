@@ -70,6 +70,7 @@ const TEXT_ROLES = [
   { id: 'effect', label: 'Effect', glyph: '✦' },
   { id: 'shadow', label: 'Shadow', glyph: '◐' },
   { id: 'border', label: 'Border', glyph: '▢' },
+  { id: 'gradientEnd', label: 'End', glyph: '◨' },
 ] as const;
 
 /** Which field each text role writes. One table, for the same reason as the shape one: a role can never point at a field it does not own. */
@@ -80,6 +81,7 @@ const TEXT_COLOUR_FIELD: Record<TextColourRole, keyof TextElement> = {
   effect: 'textEffectColor',
   shadow: 'shadowColor',
   border: 'borderColor',
+  gradientEnd: 'textGradientColor2',
 };
 
 /**
@@ -101,6 +103,10 @@ const textRolesFor = (text: TextElement, current: TextColourRole) => {
         return effect === 'shadow';
       case 'border':
         return Boolean(text.borderWidth);
+      case 'gradientEnd':
+        // The far end exists only while the fill is a ramp — a tab that writes a field nothing draws is the
+        // failure this panel exists to avoid.
+        return text.textFillType === 'gradient';
       default:
         return true;
     }
@@ -115,6 +121,7 @@ const TEXT_ROLE_TITLE: Record<TextColourRole, string> = {
   effect: 'Effect colour',
   shadow: 'Shadow colour',
   border: 'Border colour',
+  gradientEnd: 'Gradient end',
 };
 
 const SHAPE_ROLES = [
@@ -250,6 +257,7 @@ const TEXT_TARGET: Record<TextColourRole, ColorTarget> = {
   effect: 'fill',
   shadow: 'fill',
   border: 'stroke',
+  gradientEnd: 'fill',
 };
 
 /**
@@ -728,6 +736,8 @@ export const ColourControlPanel: React.FC = () => {
       effect: textEffectSwatch(text),
       shadow: text.shadowColor || textEffectSwatch(text),
       border: text.borderColor || '#000000',
+      // The renderer's own fallback for an unset second stop (ElementRenderer's faceGradient).
+      gradientEnd: text.textGradientColor2 || '#6e56cf',
     };
     return (
       <SmartColourPanel

@@ -146,18 +146,24 @@ check('the banner renders a picture', Boolean(img));
  */
 const currentBanners = (() => {
   const source = require('node:fs').readFileSync('src/constants/whatsNewRelease.ts', 'utf8');
-  // `const GROUPS_<release> = [GROUPS_A, GROUPS_B]` sits directly above CURRENT_RELEASE; each name is defined above
-  // with its own image, so the banners are those definitions' images in the order the release lists them.
+  // The release's groups sit directly above CURRENT_RELEASE. Two shapes have existed there: the current one holds
+  // the group objects themselves (`const GROUPS_<release>: WhatsNewGroup[] = [{ image: ... }]`), the older one
+  // listed group names (`const GROUPS_<release> = [GROUPS_A, GROUPS_B]`) defined above with their own image. Read
+  // whichever is present — a parser pinned to the old shape found no banners the moment the file grew its type
+  // annotation, and the check went red for a reason that had nothing to do with the art.
   const listAt = source.indexOf('export const CURRENT_RELEASE');
-  const list = /const (GROUPS_[A-Z0-9_]+) = \[([^\]]*)\]/.exec(
-    source.slice(source.lastIndexOf('const GROUPS_', listAt), listAt)
-  );
+  const declAt = source.lastIndexOf('const GROUPS_', listAt);
+  if (declAt < 0) return [];
+  const decl = source.slice(declAt, listAt);
+  const inline = [...decl.matchAll(/image: '\.\/whats-new\/([^']+)'/g)].map((m) => m[1]);
+  if (inline.length) return inline;
+  const list = /const (GROUPS_[A-Z0-9_]+)(?::[^=]+)? = \[([^\]]*)\]/.exec(decl);
   if (!list) return [];
   return list[2]
     .split(',')
     .map((name) => name.trim())
     .filter(Boolean)
-    .map((name) => new RegExp(`const ${name}: WhatsNewGroup = \\{[\\s\\S]*?image: '\\./whats-new/([^']+)'`).exec(source))
+    .map((name) => new RegExp(`const ${name}: WhatsNewGroup = \\{[\\s\\S]*?image: '\\.\/whats-new\/([^']+)'`).exec(source))
     .map((match) => match?.[1])
     .filter(Boolean);
 })();

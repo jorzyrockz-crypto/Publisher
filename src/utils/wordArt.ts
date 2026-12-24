@@ -5,7 +5,14 @@ import type { TextElement, WordArtCustomConfig, WordArtCurveType, WordArtStyle }
  * renderer, so a style can never be offered without a class to paint it (the
  * bug that left "Emerald 3D Block" and "Deep Blue" as plain text).
  */
-export type WordArtCategory = 'editorial' | 'bold' | 'playful' | 'painted' | 'school';
+export type WordArtCategory =
+  | 'editorial'
+  | 'bold'
+  | 'playful'
+  | 'painted'
+  /** Buwan ng Wika: the six heritage title styles, and the chip that filters to them. */
+  | 'heritage'
+  | 'school';
 
 export type WordArtTexture = 'watercolor' | 'acrylic' | 'chalk';
 
@@ -210,11 +217,46 @@ export const WORD_ART_STYLES: WordArtOption[] = [
   { id: 'watercolor-wash', label: 'Watercolor Wash', className: 'wordart-watercolor-wash' },
   { id: 'acrylic-brush', label: 'Acrylic Brush', className: 'wordart-acrylic-brush' },
   { id: 'chalk-crayon', label: 'Chalk & Crayon', className: 'wordart-chalk-crayon', dark: true },
+  // Buwan ng Wika: six heritage title styles. Gold and pearl are painted on the dark tile because
+  // their faces are the light element — the same reason `dual-neon-glow` and `chalk-crayon` are.
+  {
+    id: 'wika-maroon-gold',
+    label: 'Wika Maroon & Gold',
+    className: 'wordart-wika-maroon-gold',
+  },
+  {
+    id: 'wika-bamboo-ochre',
+    label: 'Wika Bamboo Ochre',
+    className: 'wordart-wika-bamboo-ochre',
+  },
+  {
+    id: 'wika-tricolor-fiesta',
+    label: 'Wika Tricolor Fiesta',
+    className: 'wordart-wika-tricolor-fiesta',
+  },
+  {
+    id: 'wika-inabel-teal',
+    label: 'Wika Inabel Teal',
+    className: 'wordart-wika-inabel-teal',
+  },
+  {
+    id: 'wika-kalayaan-gold',
+    label: 'Wika Kalayaan Gold',
+    className: 'wordart-wika-kalayaan-gold',
+    dark: true,
+  },
+  {
+    id: 'wika-capiz-pearl',
+    label: 'Wika Capiz Pearl',
+    className: 'wordart-wika-capiz-pearl',
+    dark: true,
+  },
 ];
 
 /**
- * Curated set of visible presets kept in the picker gallery (12 total):
- * 3 Editorial + 4 Bold + 5 Playful (Die-Cut Sticker + 4 distinct retained classics).
+ * Curated set of visible presets kept in the picker gallery (21 total):
+ * 3 Editorial + 4 Bold + 5 Playful (Die-Cut Sticker + 4 distinct retained classics)
+ * + 3 Painted + 6 Heritage (Buwan ng Wika).
  * All other legacy presets remain registered and fully renderable for saved documents.
  */
 const CURATED_GALLERY_CATEGORIES: Partial<Record<WordArtStyle, WordArtCategory>> = {
@@ -237,6 +279,13 @@ const CURATED_GALLERY_CATEGORIES: Partial<Record<WordArtStyle, WordArtCategory>>
   'watercolor-wash': 'painted',
   'acrylic-brush': 'painted',
   'chalk-crayon': 'painted',
+  // Heritage (6: the Buwan ng Wika title styles, one chip of their own)
+  'wika-maroon-gold': 'heritage',
+  'wika-bamboo-ochre': 'heritage',
+  'wika-tricolor-fiesta': 'heritage',
+  'wika-inabel-teal': 'heritage',
+  'wika-kalayaan-gold': 'heritage',
+  'wika-capiz-pearl': 'heritage',
 };
 
 for (const style of WORD_ART_STYLES) {
@@ -307,7 +356,17 @@ export interface WordArtBackdrop {
   paddingX?: number;
   /** …and vertically. */
   paddingY?: number;
+  /**
+   * Multiplier a box's overrides put on the authored padding — absent or 1 is the preset's own.
+   *
+   * Kept on the backdrop rather than folded into `paddingX` so the layer builder is still the one
+   * place that turns a backdrop into geometry, and a gate can assert what `spread` does to the box.
+   */
+  spread?: number;
 }
+
+/** The type size every paint spec's pixel widths are authored at (see `strokeCss`). */
+export const WORDART_REFERENCE_SIZE = 72;
 
 export interface WordArtGhostOffset {
   /** Offset in em relative to fontSize (e.g. 0.06 = +0.06em). */
@@ -338,8 +397,15 @@ export interface WordArtLockup {
 }
 
 export interface WordArtPaint {
-  /** The style forces a heavier weight than the document's. */
-  weight: '800' | '900';
+  /**
+   * The style forces a heavier weight than the document's.
+   *
+   * `700` is the exception that proves the rule: Fredoka is a family whose own Bold *is* 700, and
+   * asking it for 800 makes the browser synthesise a smear instead of using the drawn face. A style
+   * names a weight that exists (see `check:wordart`), so the six heritage styles set in Fredoka say
+   * 700 and the serif ones say 800.
+   */
+  weight: '700' | '800' | '900';
   /** Some styles are only right in italic (synthwave, liquid metal). */
   italic?: boolean;
   /** Display-appropriate letter-spacing in em (e.g. -0.03 for tight headlines). */
@@ -431,40 +497,79 @@ export type WordArtPathCommand =
  * SVG string would force the canvas side to depend on `Path2D`, which is not global in every
  * runtime — and without it, the highlight silently degrades to a rectangle.
  */
+/**
+ * A brush stroke: one loaded sweep, not a torn strip.
+ *
+ * Two rules keep the *same brush* across words of different length, which is what makes a gallery
+ * preview honest about the page:
+ *
+ *  · the silhouette is a quadratic through the bristle samples — a brush drags its edge, it does not
+ *    cut it — and the ends taper out past the box like a lifted stroke;
+ *  · bristles are spaced by the stroke's **height**, not by a fixed count. A long word gets more of
+ *    the same wobble instead of the same wobble stretched thin, so "HI" and "HEADLINE" are painted
+ *    by the same brush rather than by a short one and a smeared one.
+ *
+ * The wobble is a deterministic sum of sines, not `Math.random()`: the editor and the export must
+ * paint the identical shape, and a rerender must not twitch.
+ */
 export function brushSwipeCommands(width: number, height: number): WordArtPathCommand[] {
   const hw = width / 2;
   const hh = height / 2;
-  // Bristle offsets, as a fraction of the stroke height. Fixed numbers, not `Math.random()`: the
-  // editor and the export must paint the identical shape, and a rerender must not twitch.
-  const top = [0.06, -0.1, 0.12, -0.02, 0.14, -0.08, 0.1, 0];
-  const bottom = [-0.08, 0.06, -0.14, 0.02, -0.1, 0.08, -0.04, 0];
-  const steps = top.length - 1;
-  const commands: WordArtPathCommand[] = [];
+  const aspect = width / Math.max(1, height);
+  const steps = Math.max(6, Math.min(30, Math.round(aspect * 2.6)));
+  const bristle = (index: number, phase: number) =>
+    Math.sin(index * 2.31 + phase) * 0.66 + Math.sin(index * 5.17 + phase * 1.7) * 0.34;
+  const inset = width * 0.035;
+  const span = width - inset * 2;
+  const xAt = (index: number) => -hw + inset + (span * index) / steps;
+  const topPoints = Array.from({ length: steps + 1 }, (_, index) => ({
+    x: xAt(index),
+    y: -hh + hh * (0.02 + 0.1 * bristle(index, 0.4)),
+  }));
+  const bottomPoints = Array.from({ length: steps + 1 }, (_, index) => ({
+    x: xAt(index),
+    y: hh - hh * (0.02 + 0.1 * bristle(index, 2.1)),
+  })).reverse();
 
-  // The stroke starts a little inside the box and swells as it travels — the pressed start of a
-  // loaded brush, not a clipped rectangle edge.
-  commands.push({ c: 'M', x: -hw + width * 0.02, y: -hh + hh * top[0] });
-  for (let i = 1; i <= steps; i += 1) {
-    commands.push({
-      c: 'L',
-      x: -hw + (width * i) / steps,
-      y: -hh + hh * top[i],
-    });
-  }
-  // Right-hand tail: lifts up and thins out past the box, then hooks back.
-  commands.push({ c: 'L', x: hw + hh * 0.5, y: -hh * 0.5 });
-  commands.push({ c: 'L', x: hw + hh * 0.18, y: hh * 0.16 });
-  commands.push({ c: 'L', x: hw - width * 0.01, y: hh + hh * bottom[0] });
-  for (let i = 1; i <= steps; i += 1) {
-    commands.push({
-      c: 'L',
-      x: -hw + (width * (steps - i)) / steps,
-      y: hh + hh * bottom[i],
-    });
-  }
-  commands.push({ c: 'L', x: -hw - hh * 0.4, y: hh * 0.4 });
-  commands.push({ c: 'L', x: -hw - hh * 0.1, y: -hh * 0.2 });
+  const commands: WordArtPathCommand[] = [{ c: 'M', x: topPoints[0].x, y: topPoints[0].y }];
+  appendSmoothEdge(commands, topPoints);
+
+  // The right-hand tail: out past the box, round the tip, and back in under the stroke. Its reach is
+  // a fraction of the stroke's height — a brush lifts the same distance whatever the word's length.
+  const tipX = hw + hh * 0.42;
+  commands.push({ c: 'Q', cx: hw - width * 0.01, cy: -hh * 0.62, x: tipX, y: -hh * 0.1 });
+  commands.push({ c: 'Q', cx: tipX + hh * 0.06, cy: hh * 0.3, x: hw - width * 0.01, y: hh * 0.34 });
+  commands.push({ c: 'L', x: bottomPoints[0].x, y: bottomPoints[0].y });
+  appendSmoothEdge(commands, bottomPoints);
+
+  // The left end: a dry start, hooking back up to where the stroke began.
+  commands.push({ c: 'Q', cx: -hw - hh * 0.26, cy: hh * 0.12, x: -hw - hh * 0.04, y: -hh * 0.04 });
+  commands.push({ c: 'Q', cx: -hw - hh * 0.12, cy: -hh * 0.4, x: topPoints[0].x, y: topPoints[0].y });
   return commands;
+}
+
+/**
+ * Append a quadratic edge from the current point through `points`.
+ *
+ * Each segment ends halfway to the next point with that point as its control, which is the standard
+ * way to run a curve through a list of samples: the stroke touches every sample and bends between
+ * them, instead of cornering on each one.
+ */
+function appendSmoothEdge(
+  commands: WordArtPathCommand[],
+  points: { x: number; y: number }[]
+): void {
+  for (let i = 1; i < points.length - 1; i += 1) {
+    commands.push({
+      c: 'Q',
+      cx: points[i].x,
+      cy: points[i].y,
+      x: (points[i].x + points[i + 1].x) / 2,
+      y: (points[i].y + points[i + 1].y) / 2,
+    });
+  }
+  const last = points[points.length - 1];
+  commands.push({ c: 'L', x: last.x, y: last.y });
 }
 
 /** A pill (stadium) outline: straight runs with quarter-turn corners. */
@@ -507,7 +612,9 @@ export function ribbonBannerCommands(width: number, height: number): WordArtPath
 
 /**
  * A hand-cut plank: no two edges quite parallel, the right end longer than the left, the bottom
- * sagging. Straight commands only — a plank sawn by a person is irregular, not bezier-smooth.
+ * sagging. Straight commands only — a plank sawn by a person is irregular, not bezier-smooth. Its
+ * depth comes from the paint (a thickness shadow, a lit top lip, a knot), not from rounding the sawn
+ * corners: easing them turned the board into a bar of soap.
  */
 export function woodPlankCommands(width: number, height: number): WordArtPathCommand[] {
   const hw = width / 2;
@@ -582,8 +689,9 @@ export interface WordArtBackdropLayer {
  * fill, and one or three layers. Returns undefined when the style has no backdrop or no box.
  */
 export function wordArtBackdropLayers(
-  style: WordArtStyle | undefined,
-  box: { x: number; y: number; width: number; height: number } | undefined
+  source: WordArtStyle | WordArtBackdrop | undefined,
+  box: { x: number; y: number; width: number; height: number } | undefined,
+  fontSize = WORDART_REFERENCE_SIZE
 ):
   | {
       fill: string;
@@ -591,11 +699,17 @@ export function wordArtBackdropLayers(
       layers: WordArtBackdropLayer[];
     }
   | undefined {
-  const backdrop = wordArtPaint(style)?.backdrop;
+  const backdrop =
+    typeof source === 'string' ? wordArtPaint(source as WordArtStyle)?.backdrop : source;
   if (!backdrop || !box) return undefined;
 
-  const padX = backdrop.paddingX ?? 24;
-  const padY = backdrop.paddingY ?? 10;
+  // Authored at the 72 px reference, like every other width in a paint spec, so the plate tracks the
+  // type instead of staying 24 px on a 140 px headline and swallowing a 40 px caption. At 72 px the
+  // ratio is 1 and this is exactly the plate the presets were drawn with.
+  const typeRatio = (fontSize || WORDART_REFERENCE_SIZE) / WORDART_REFERENCE_SIZE;
+  const spread = backdrop.spread ?? 1;
+  const padX = (backdrop.paddingX ?? 24) * spread * typeRatio;
+  const padY = (backdrop.paddingY ?? 10) * spread * typeRatio;
   const padded = {
     x: box.x - padX,
     y: box.y - padY,
@@ -604,28 +718,96 @@ export function wordArtBackdropLayers(
   };
 
   if (backdrop.type === 'ribbon-banner') {
-    const commands = ribbonBannerCommands(padded.width, padded.height);
+    const band = ribbonBannerCommands(padded.width, padded.height);
+    const d = pathCommandToSvg(band);
+    const hw = padded.width / 2;
+    const hh = padded.height / 2;
+    const notch = hh * 0.7;
+    // Where a tail meets the band the fabric turns away from the light. Two dark wedges under the
+    // band's lower corners are the whole difference between cloth and cut paper.
+    const fold = (sign: 1 | -1): WordArtPathCommand[] => [
+      { c: 'M', x: sign * (hw + notch), y: hh },
+      { c: 'L', x: sign * hw, y: hh },
+      { c: 'L', x: sign * hw, y: hh * 0.12 },
+    ];
+    const topRule: WordArtPathCommand[] = [
+      { c: 'M', x: -hw - notch + 2, y: -hh + 1.2 },
+      { c: 'L', x: hw + notch - 2, y: -hh + 1.2 },
+    ];
+    const leftFold = fold(-1);
+    const rightFold = fold(1);
     return {
       fill: backdrop.color,
       box: padded,
-      layers: [{ commands, d: pathCommandToSvg(commands), dy: 0, tilt: 0, alpha: 1 }],
+      layers: [
+        {
+          commands: band,
+          d,
+          // Cloth catches light at the top and sinks at the bottom; a flat fill reads as tape.
+          gradient: {
+            angle: 180,
+            stops: [
+              { offset: 0, color: lerpHex(backdrop.color, '#ffffff', 0.18) },
+              { offset: 0.55, color: backdrop.color },
+              { offset: 1, color: lerpHex(backdrop.color, '#000000', 0.24) },
+            ],
+          },
+          dy: 0,
+          tilt: 0,
+          alpha: 1,
+        },
+        {
+          commands: leftFold,
+          d: pathCommandToSvg(leftFold),
+          fill: lerpHex(backdrop.color, '#0b0b0b', 0.45),
+          dy: 0,
+          tilt: 0,
+          alpha: 0.48,
+        },
+        {
+          commands: rightFold,
+          d: pathCommandToSvg(rightFold),
+          fill: lerpHex(backdrop.color, '#0b0b0b', 0.45),
+          dy: 0,
+          tilt: 0,
+          alpha: 0.48,
+        },
+        {
+          commands: topRule,
+          d: pathCommandToSvg(topRule),
+          stroke: { color: 'rgba(255,255,255,0.26)', width: 1.3 },
+          dy: 0,
+          tilt: 0,
+          alpha: 1,
+        },
+      ],
     };
   }
 
   if (backdrop.type === 'wood-plank') {
     const plank = woodPlankCommands(padded.width, padded.height);
+    const d = pathCommandToSvg(plank);
+    const hw = padded.width / 2;
+    const hh = padded.height / 2;
+    const bite = Math.max(2, Math.min(6, hh * 0.12));
+    // The lip nearest the eye catches the light — drawn *inside* the rim, following the sawn edge.
+    const lip: WordArtPathCommand[] = [
+      { c: 'M', x: -hw + bite * 1.9, y: -hh + bite * 0.5 + 2.6 },
+      { c: 'L', x: hw - bite * 1.5, y: -hh + 2.6 },
+    ];
     const layers: WordArtBackdropLayer[] = [
+      // A board has thickness: a dark copy a couple of pixels lower reads as its edge.
+      { commands: plank, d, fill: 'rgba(24, 10, 2, 0.32)', dy: 2.4, tilt: 0, alpha: 1 },
       {
         commands: plank,
-        d: pathCommandToSvg(plank),
-        // Light at the top edge, the backdrop's own tone through the middle, shadow at the bottom —
-        // the same three-stop ramp the CSS preview used to fake with a linear-gradient.
+        d,
+        // Light along the top lip, the backdrop's own tone through the middle, shadow at the foot.
         gradient: {
           angle: 180,
           stops: [
-            { offset: 0, color: '#92400e' },
-            { offset: 0.5, color: backdrop.color },
-            { offset: 1, color: '#451a03' },
+            { offset: 0, color: lerpHex(backdrop.color, '#f0b26b', 0.5) },
+            { offset: 0.45, color: backdrop.color },
+            { offset: 1, color: lerpHex(backdrop.color, '#1a0b02', 0.5) },
           ],
         },
         dy: 0,
@@ -633,21 +815,43 @@ export function wordArtBackdropLayers(
         alpha: 1,
       },
     ];
-    for (let index = 0; index < 4; index += 1) {
-      const grain = woodGrainCommands(padded.width, padded.height, index);
+    for (let index = 0; index < 3; index += 1) {
+      const grain = woodGrainCommands(padded.width, padded.height, index, 3);
       layers.push({
         commands: grain,
         d: pathCommandToSvg(grain),
-        stroke: { color: 'rgba(42, 16, 4, 0.35)', width: 1.5 },
+        stroke: { color: 'rgba(42, 16, 4, 0.34)', width: 1.4 },
         dy: 0,
         tilt: 0,
         alpha: 1,
       });
     }
+    // One knot. Straight grain alone reads as a chocolate bar.
+    const knot: WordArtPathCommand[] = [
+      { c: 'M', x: hw * 0.3, y: -hh * 0.16 },
+      { c: 'Q', cx: hw * 0.44, cy: hh * 0.12, x: hw * 0.26, y: hh * 0.3 },
+      { c: 'Q', cx: hw * 0.12, cy: hh * 0.08, x: hw * 0.3, y: -hh * 0.16 },
+    ];
+    layers.push({
+      commands: knot,
+      d: pathCommandToSvg(knot),
+      stroke: { color: 'rgba(42, 16, 4, 0.44)', width: 1.6 },
+      dy: 0,
+      tilt: 0,
+      alpha: 1,
+    });
+    layers.push({
+      commands: lip,
+      d: pathCommandToSvg(lip),
+      stroke: { color: 'rgba(255, 226, 179, 0.36)', width: 2 },
+      dy: 0,
+      tilt: 0,
+      alpha: 1,
+    });
     layers.push({
       commands: plank,
-      d: pathCommandToSvg(plank),
-      stroke: { color: '#451a03', width: 2 },
+      d,
+      stroke: { color: '#2b1405', width: 2 },
       dy: 0,
       tilt: 0,
       alpha: 1,
@@ -656,13 +860,41 @@ export function wordArtBackdropLayers(
   }
 
   if (backdrop.type === 'pastel-pill') {
+    const commands = pillCommands(padded.width, padded.height);
+    const d = pillPath(padded.width, padded.height);
     return {
       fill: backdrop.color,
       box: padded,
       layers: [
+        // The pill sits on the page: the same stadium, nudged down and tinted, is its shadow.
         {
-          commands: pillCommands(padded.width, padded.height),
-          d: pillPath(padded.width, padded.height),
+          commands,
+          d,
+          fill: lerpHex(backdrop.color, '#1e1b4b', 0.6),
+          dy: 2.6,
+          tilt: 0,
+          alpha: 0.14,
+        },
+        {
+          commands,
+          d,
+          gradient: {
+            angle: 180,
+            stops: [
+              { offset: 0, color: lerpHex(backdrop.color, '#ffffff', 0.55) },
+              { offset: 0.6, color: backdrop.color },
+              { offset: 1, color: lerpHex(backdrop.color, '#1e1b4b', 0.12) },
+            ],
+          },
+          dy: 0,
+          tilt: 0,
+          alpha: 1,
+        },
+        // A bright hairline inside the rim is what makes a pill read as a sticker.
+        {
+          commands,
+          d,
+          stroke: { color: 'rgba(255,255,255,0.8)', width: 1.3 },
           dy: 0,
           tilt: 0,
           alpha: 1,
@@ -695,6 +927,62 @@ export function wordArtBackdropColor(style?: WordArtStyle): string | undefined {
 
 export function wordArtHasBackdrop(style?: WordArtStyle): boolean {
   return Boolean(wordArtPaint(style)?.backdrop);
+}
+
+/**
+ * The plate an element actually paints: the preset's own, with the box's overrides folded in.
+ *
+ * A backdrop is artwork, not an option — a style either carries one or it does not, and this returns
+ * `undefined` for the forty styles that do not, whatever the box says. The fold itself lives in
+ * `resolveWordArtPaint` so the DOM, the exporter and this helper cannot disagree about it.
+ */
+export function resolveWordArtBackdrop(el: TextElement): WordArtBackdrop | undefined {
+  if (!el.isWordArt) return undefined;
+  return resolveWordArtPaint(el)?.backdrop;
+}
+
+/**
+ * The glyph box a gallery tile previews a plate on: one word at the 72 px reference, wide enough for
+ * the sample text. The tile stretches the plate to fit its own word, so only the proportions matter.
+ */
+export const WORDART_TILE_GLYPH_BOX = { x: 0, y: 0, width: 240, height: 72 };
+
+/**
+ * Where a padded plate box sits relative to the glyph box, as CSS percentages.
+ *
+ * A tile cannot measure its word before it paints, and a plate is only padding around that word — so
+ * the padded box is expressed as an inset of the glyph box and the SVG stretches into it. Same
+ * proportions as the editor, which is the whole point of previewing it.
+ */
+export function wordArtPlatePlacement(
+  padded: { x: number; y: number; width: number; height: number },
+  glyph: { x: number; y: number; width: number; height: number }
+): { left: string; top: string; width: string; height: string } {
+  const pct = (value: number, base: number) =>
+    `${Math.round((value / (base || 1)) * 10000) / 100}%`;
+  return {
+    left: pct(padded.x - glyph.x, glyph.width),
+    top: pct(padded.y - glyph.y, glyph.height),
+    width: pct(padded.width, glyph.width),
+    height: pct(padded.height, glyph.height),
+  };
+}
+
+/**
+ * One plate around every line of a headline, for `backdropScope: 'block'`.
+ *
+ * The union is grown by nothing: the layer builder pads it, exactly as it pads a single line box, so
+ * a two-line title on `block` is one banner with the same gutter as a one-line title.
+ */
+export function unionBackdropBox(
+  boxes: ReadonlyArray<{ x: number; y: number; width: number; height: number }>
+): { x: number; y: number; width: number; height: number } {
+  if (!boxes.length) return { x: 0, y: 0, width: 0, height: 0 };
+  const left = Math.min(...boxes.map((box) => box.x));
+  const top = Math.min(...boxes.map((box) => box.y));
+  const right = Math.max(...boxes.map((box) => box.x + box.width));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
+  return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
@@ -1920,6 +2208,188 @@ const PAINT: Partial<Record<WordArtStyle, WordArtPaint>> = {
       sampleKicker: 'CHALKBOARD ART',
     },
   },
+  // ---- 6 Buwan ng Wika heritage styles (the August title looks) --------------------------------
+  /*
+   * A celebration title has to survive a cream parchment, a maroon certificate and a school tarpapel
+   * — often printed on a school's inkjet, at one metre. So every one of these is drawn around a hard
+   * rim: the face carries the colour, the rim carries the contrast, and the shadow is the warm
+   * umber of the paper rather than a grey drop shadow.
+   *
+   * The two light faces (kalayaan gold, capiz pearl) are flagged `dark` in the catalogue, because a
+   * pale face on a white tile is the same failure the gallery already knew: the swatch looks empty
+   * and the style looks broken.
+   */
+  'wika-maroon-gold': {
+    fontFamily: 'Playfair Display',
+    weight: '800',
+    letterSpacingEm: -0.012,
+    lineHeight: 1.04,
+    gradient: {
+      angle: 160,
+      stops: [
+        { offset: 0, color: '#991b1b' },
+        { offset: 1, color: '#7f1d1d' },
+      ],
+    },
+    // Cream rim inside, ochre keyline outside: the pair that makes a maroon title read on cream
+    // parchment without turning into a white outline.
+    stroke: { width: 3, color: '#fef3c7' },
+    heavyStroke: true,
+    outline: { width: 1.6, color: '#d97706' },
+    shadows: [
+      { dx: 1, dy: 2, blur: 0, color: 'rgba(68, 32, 12, 0.26)' },
+      { dx: 0, dy: 5, blur: 9, color: 'rgba(68, 32, 12, 0.22)' },
+    ],
+    lockup: {
+      kickerFamily: 'DM Sans',
+      kickerWeight: '700',
+      kickerTrackingEm: 0.22,
+      kickerUppercase: true,
+      scaleRatio: 4.2,
+      sampleKicker: 'PAMBANSANG',
+    },
+  },
+  'wika-bamboo-ochre': {
+    fontFamily: 'Fredoka',
+    weight: '700',
+    letterSpacingEm: -0.005,
+    lineHeight: 1.03,
+    gradient: {
+      angle: 168,
+      stops: [
+        { offset: 0, color: '#fbbf24' },
+        { offset: 0.52, color: '#d97706' },
+        { offset: 1, color: '#b45309' },
+      ],
+    },
+    // A thick cream contour (9 px at the 72 px reference) and a hard umber 3D step under it: the
+    // proportion of the bamboo-and-abaca sign, not a soft glow.
+    stroke: { width: 9, color: '#fffbeb' },
+    heavyStroke: true,
+    extrusion: { steps: 3, dx: 0, dy: 2, startColor: '#451a03', endColor: '#451a03' },
+    shadows: [{ dx: 0, dy: 6, blur: 10, color: 'rgba(69, 26, 3, 0.24)' }],
+    lockup: {
+      kickerFamily: 'Fredoka',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.16,
+      kickerUppercase: true,
+      scaleRatio: 3.8,
+      sampleKicker: 'WIKA AT KULTURA',
+    },
+  },
+  'wika-tricolor-fiesta': {
+    fontFamily: 'Fredoka',
+    weight: '700',
+    letterSpacingEm: -0.005,
+    lineHeight: 1.03,
+    // Horizontal on purpose: a ramp that runs left to right is the flag, and it is also the only
+    // direction in which three saturated stops stay separate instead of muddying in the middle.
+    gradient: {
+      angle: 90,
+      stops: [
+        { offset: 0, color: '#0038a8' },
+        { offset: 0.5, color: '#fcd116' },
+        { offset: 1, color: '#ce1126' },
+      ],
+    },
+    stroke: { width: 7, color: '#ffffff' },
+    heavyStroke: true,
+    shadows: [{ dx: 0, dy: 5, blur: 9, color: 'rgba(15, 23, 42, 0.34)' }],
+    lockup: {
+      kickerFamily: 'Fredoka',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.16,
+      kickerUppercase: true,
+      scaleRatio: 3.8,
+      sampleKicker: 'WIKANG PAMBANSA',
+    },
+  },
+  'wika-inabel-teal': {
+    fontFamily: 'Fredoka',
+    weight: '700',
+    letterSpacingEm: -0.005,
+    lineHeight: 1.03,
+    gradient: {
+      angle: 165,
+      stops: [
+        { offset: 0, color: '#0f766e' },
+        { offset: 1, color: '#115e59' },
+      ],
+    },
+    stroke: { width: 7, color: '#fef3c7' },
+    heavyStroke: true,
+    // The shadow is the weave's own gold, not a neutral: Inabel's crimson-and-gold floats on teal,
+    // and a grey shadow under a teal face reads as dirt on the paper.
+    shadows: [
+      { dx: 0, dy: 4, blur: 8, color: 'rgba(180, 83, 9, 0.34)' },
+      { dx: 1, dy: 1, blur: 0, color: 'rgba(69, 26, 3, 0.22)' },
+    ],
+    lockup: {
+      kickerFamily: 'Fredoka',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.16,
+      kickerUppercase: true,
+      scaleRatio: 3.9,
+      sampleKicker: 'SULOK NG WIKA',
+    },
+  },
+  'wika-kalayaan-gold': {
+    fontFamily: 'Lora',
+    // Lora ships 400 and 700 here; 700 is its Bold, and a synthesised 800 would smear the serifs
+    // the style is drawn around.
+    weight: '700',
+    letterSpacingEm: 0.01,
+    lineHeight: 1.05,
+    // Light-to-deep gold with the highlight near the top third, where a foil catches the light, and
+    // a burnt-ochre foot so the letters keep their shape on a dark certificate.
+    gradient: {
+      angle: 132,
+      stops: [
+        { offset: 0, color: '#fef08a' },
+        { offset: 0.46, color: '#f59e0b' },
+        { offset: 1, color: '#b45309' },
+      ],
+    },
+    // A crisp, dark umber outline rather than a white rim: gold on a maroon ground needs a keyline
+    // that separates it from the paper, and white would read as a sticker.
+    stroke: { width: 2.2, color: '#451a03' },
+    shadows: [{ dx: 0, dy: 2, blur: 4, color: 'rgba(69, 26, 3, 0.4)' }],
+    // The glow is amber and low: a foil glints, it does not neon.
+    bloom: [{ blur: 16, color: 'rgba(245, 158, 11, 0.22)' }],
+    lockup: {
+      kickerFamily: 'Lora',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.2,
+      kickerUppercase: true,
+      scaleRatio: 4.0,
+      sampleKicker: 'TAUNANG PAGDIRIWANG',
+    },
+  },
+  'wika-capiz-pearl': {
+    fontFamily: 'Playfair Display',
+    weight: '800',
+    letterSpacingEm: -0.008,
+    lineHeight: 1.04,
+    gradient: {
+      angle: 180,
+      stops: [
+        { offset: 0, color: '#ffffff' },
+        { offset: 1, color: '#fef3c7' },
+      ],
+    },
+    // One gold hairline, 1.4 px at the reference: enough to give a white face its edge on a dark
+    // ground, thin enough that it never turns into a second typeface.
+    stroke: { width: 1.4, color: '#d97706' },
+    shadows: [{ dx: 0, dy: 5, blur: 10, color: 'rgba(56, 43, 32, 0.42)' }],
+    lockup: {
+      kickerFamily: 'Playfair Display',
+      kickerWeight: '600',
+      kickerTrackingEm: 0.2,
+      kickerUppercase: true,
+      scaleRatio: 4.2,
+      sampleKicker: 'PALATUNTUNAN',
+    },
+  },
 };
 
 /** Paint instructions for a style, or undefined for plain text. */
@@ -2081,11 +2551,6 @@ export function buildWordArtCssRule(style: WordArtStyle, className = `wordart-${
     // Canvas paints the outline behind the fill; without this the DOM paints it
     // on top and the two renderers disagree about how thick the letters look.
     lines.push('  paint-order: stroke fill;');
-  }
-  if (paint.backdrop) {
-    // The DOM paints the swipe as an SVG layer (see ElementRenderer); the class only carries the
-    // colour so a preview tile shows the highlight without mounting the SVG.
-    lines.push(`  --wordart-backdrop: ${paint.backdrop.color};`);
   }
   // The keyline ring goes down first. CSS applies drop-shadow filters in list order, each to the
   // output of the last, so a hairline ring listed *after* a blurred cast shadow gets stamped around
@@ -2312,7 +2777,7 @@ export function glintStarPath(glint: WordArtGlint): string {
     .join(' ') + ' Z';
 }
 
-export function wordArtWeight(style?: WordArtStyle): '800' | '900' | undefined {
+export function wordArtWeight(style?: WordArtStyle): '700' | '800' | '900' | undefined {
   return wordArtPaint(style)?.weight;
 }
 
@@ -2535,7 +3000,7 @@ export interface WordArtCss {
   rimStroke?: { css: string; color: string };
   /** The second keyline, if the style has one — the renderer paints it as a silhouette layer. */
   outline?: { width: number; color: string };
-  fontWeight?: '800' | '900';
+  fontWeight?: '700' | '800' | '900';
   color?: string;
   /** `linear-gradient(...)` value, already ordered. */
   backgroundImage?: string;
@@ -2573,6 +3038,37 @@ export function rimNeedsOwnLayer(paint?: WordArtPaint): boolean {
   const rim = wordArtRimWidth(paint);
   const fat = Boolean(paint.heavyStroke) || rim >= 3;
   return fat && Boolean(paint.gradient);
+}
+
+/**
+ * A face ramp laid over a `width` × `height` box, as an image that runs `bleed` px past it on every
+ * side. The stops are in pixels so the colours land exactly where they would on the bare box; the bleed
+ * only extends the end colours, the way a canvas gradient does outside its own line.
+ */
+export function wordArtFaceGradientCss(
+  gradient: WordArtGradient,
+  width: number,
+  height: number,
+  bleed = 0
+): string {
+  const px = (value: number) => `${Math.round(value * 100) / 100}px`;
+  const stopsOver = (length: number, start = 0) =>
+    [...gradient.stops]
+      .sort((a, b) => a.offset - b.offset)
+      .map((stop) => `${stop.color} ${px(start + stop.offset * length)}`)
+      .join(', ');
+
+  if (gradient.type === 'radial') {
+    // `circle at 50% 42%` of the box, out to its farthest corner — as `wordArtCss` writes it.
+    const radius = Math.hypot(width * 0.5, height * 0.58);
+    return `radial-gradient(circle at ${px(bleed + width * 0.5)} ${px(bleed + height * 0.42)}, ${stopsOver(radius)})`;
+  }
+
+  const rad = (gradient.angle * Math.PI) / 180;
+  const sin = Math.abs(Math.sin(rad));
+  const cos = Math.abs(Math.cos(rad));
+  // The bleed lengthens the CSS gradient line by this much at each end.
+  return `linear-gradient(${gradient.angle}deg, ${stopsOver(width * sin + height * cos, bleed * (sin + cos))})`;
 }
 
 export function wordArtCss(style?: WordArtStyle, resolved?: WordArtPaint): WordArtCss {
@@ -2644,6 +3140,9 @@ export type ResolvedWordArtConfig = Required<WordArtCustomConfig>;
 
 const FALLBACK_FILL = '#111827';
 
+/** What the plate row shows for a style that paints no plate — the panel never offers one there. */
+const FALLBACK_BACKDROP_COLOR = '#fff8e1';
+
 /** Every key `WordArtCustomConfig` may carry — used to know whether a box has been customised. */
 export const WORD_ART_CONFIG_KEYS = [
   'fillMode',
@@ -2667,6 +3166,10 @@ export const WORD_ART_CONFIG_KEYS = [
   'glowBlur',
   'curveType',
   'curveAmount',
+  'backdropHidden',
+  'backdropColor',
+  'backdropSpread',
+  'backdropScope',
 ] as const satisfies readonly (keyof WordArtCustomConfig)[];
 
 /** True when the box carries at least one override — which is what makes `Reset` worth showing. */
@@ -2765,6 +3268,10 @@ export function resolveWordArtConfig(el: TextElement): ResolvedWordArtConfig {
         : curve.curveType,
     curveAmount:
       legacyCurve !== 0 ? Math.min(100, Math.abs(legacyCurve)) : curve.curveAmount,
+    backdropHidden: false,
+    backdropColor: paint?.backdrop?.color ?? FALLBACK_BACKDROP_COLOR,
+    backdropSpread: 1,
+    backdropScope: 'line',
   };
 
   const resolved = { ...seeded } as ResolvedWordArtConfig;
@@ -2921,6 +3428,25 @@ export function resolveWordArtPaint(el: TextElement): WordArtPaint | undefined {
       ...(base.bloom ?? []),
       { blur: Math.max(0, Math.min(40, cfg.glowBlur)), color: cfg.glowColor ?? resolved.glowColor },
     ];
+  }
+
+  // ── Backdrop: recolour the plate, resize it, or hide it ──────────────────────────────────────
+  // Never add one: `base.backdrop` is the preset's artwork, and a style drawn without a plate has
+  // nothing here to recolour. This is the fold the DOM, the exporter and `resolveWordArtBackdrop` all
+  // read, so the panel cannot recolour a plate the canvas keeps painting in the preset's colour.
+  if (cfg.backdropHidden || cfg.backdropColor !== undefined || cfg.backdropSpread !== undefined) {
+    if (cfg.backdropHidden) {
+      next.backdrop = undefined;
+    } else if (base.backdrop) {
+      next.backdrop = {
+        ...base.backdrop,
+        color: cfg.backdropColor ?? base.backdrop.color,
+        spread:
+          cfg.backdropSpread !== undefined
+            ? Math.max(0.5, Math.min(2, cfg.backdropSpread))
+            : base.backdrop.spread,
+      };
+    }
   }
 
   return next;

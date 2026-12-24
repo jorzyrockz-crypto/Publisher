@@ -6,7 +6,7 @@ import {
   wordArtRimWidth,
 } from './wordArt';
 import type { WordArtStyle } from '../types/publisher';
-import type { WordArtGlint, WordArtSpec, WordArtTexture } from './wordArt';
+import type { WordArtBackdrop, WordArtGlint, WordArtSpec, WordArtTexture } from './wordArt';
 
 /**
  * One painting pass over a line of WordArt. The caller decides *how* the text
@@ -66,6 +66,11 @@ export interface WordArtCanvasOptions {
   paint?: (pass: WordArtPass) => void;
   /** Override the sparkle geometry (the DOM overlay uses the same list). */
   glints?: WordArtGlint[];
+  /**
+   * Skip the plate, because the caller already painted one for the whole headline
+   * (`backdropScope: 'block'`). Without it a two-line title would stack two banners.
+   */
+  skipBackdrop?: boolean;
 }
 
 const PAINTED_PATTERN_CACHE = new Map<WordArtTexture, HTMLCanvasElement>();
@@ -229,11 +234,13 @@ export function createAngledGradient(
 export function drawBrushBackdrop(
   ctx: CanvasRenderingContext2D,
   box: { x: number; y: number; width: number; height: number },
-  style: WordArtStyle | undefined,
-  scale = 1
+  source: WordArtStyle | WordArtBackdrop | undefined,
+  scale = 1,
+  fontSize = RIM_REFERENCE_SIZE
 ): void {
-  const backdrop = wordArtBackdropLayers(style, box);
+  const backdrop = wordArtBackdropLayers(source, box, fontSize);
   if (!backdrop) return;
+  const typeRatio = (fontSize || RIM_REFERENCE_SIZE) / RIM_REFERENCE_SIZE;
   const { box: padded, layers, fill } = backdrop;
   const cx = padded.x + padded.width / 2;
   const cy = padded.y + padded.height / 2;
@@ -259,7 +266,8 @@ export function drawBrushBackdrop(
       // Grain and plank borders: stroke the same outline the DOM strokes, at the backdrop's own
       // geometry (already in element pixels, so only the export scale multiplies it).
       ctx.strokeStyle = layer.stroke.color;
-      ctx.lineWidth = layer.stroke.width * scale;
+      // Grain and plank borders are authored at the 72 px reference too, so they thicken with the type.
+      ctx.lineWidth = layer.stroke.width * scale * typeRatio;
       ctx.lineCap = 'round';
       ctx.stroke();
     } else {
@@ -345,7 +353,9 @@ export function renderWordArtCanvas(
 
   // 0. The painted highlight goes down first — under every shadow, because it is ink on the page,
   // not part of the lettering.
-  drawBrushBackdrop(ctx, line.box, spec.id, scale);
+  if (!options.skipBackdrop) {
+    drawBrushBackdrop(ctx, line.box, spec.backdrop, scale, options.fontSize ?? RIM_REFERENCE_SIZE);
+  }
 
   // The paint specs are authored at a 72 px letter, so everything soft in them — the cast shadow,
   // the authored shadows, the bloom, the extrusion depth — is a *fraction of the type*, not a fixed

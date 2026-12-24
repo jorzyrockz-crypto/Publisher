@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { usePublisher } from '../../context/PublisherContext';
 import { WORD_ART_GALLERY_STYLES } from '../../utils/wordArt';
 import { wordArtPresetPatch } from '../../utils/wordArtConfigWrite';
@@ -31,6 +31,11 @@ import {
 // rather than in the editor shell.
 const DesignerCollagePanel = React.lazy(() =>
   import('./DesignerCollagePanel').then((m) => ({ default: m.DesignerCollagePanel }))
+);
+// The Buwan ng Wika lockups carry six full-size previews, each drawn by the canvas renderer. They
+// are wanted by the Text drawer's second tab and by nobody else, so they load with that tab.
+const TitleLockupsPane = React.lazy(() =>
+  import('../common/TitleLockupsPane').then((m) => ({ default: m.TitleLockupsPane }))
 );
 import {
   Wand2,
@@ -98,6 +103,12 @@ export const DesignerToolRail: React.FC = () => {
   // First run opens on Edit — page size, margins, view mode and the studio panels — because that is
   // the drawer a newcomer needs before the Text one can do anything useful.
   const [activeDrawer, setActiveDrawer] = useState<DesignerDrawerTab>('edit');
+  /**
+   * Which half of the Text drawer's preset area is open: the WordArt styles, or the ready-made title
+   * lockups. Not a drawer and not a tab of its own — the Text drawer is where a person is already
+   * adding type, and both answers belong in it.
+   */
+  const [textPane, setTextPane] = useState<'wordart' | 'lockups'>('wordart');
   // Uploads live on the rail, which stays mounted, so switching drawers no longer throws
   // the library away — and they are stored on the device, so a reload does not either.
   const [uploads, setUploads] = useState<MediaUpload[]>([]);
@@ -213,6 +224,34 @@ export const DesignerToolRail: React.FC = () => {
   useEffect(() => {
     if (wordArtPanelOpen && !wordArtSelectionIsWordArt) closeTextControl();
   }, [wordArtPanelOpen, wordArtSelectionIsWordArt, closeTextControl]);
+
+  /**
+   * A WordArt box has no default panel — the bar opens its five sections on demand — so selecting
+   * one used to leave the drawer wherever it already was. The Edit drawer follows the selection, so
+   * a selection that becomes a single WordArt box hands it the Edit pane (the box's numbers,
+   * arrange, and the sections themselves), unless a nested panel is already standing in for it:
+   * that panel lives in the Edit pane too, so the drawer is already where it needs to be. Only the
+   * edge acts — re-selecting from another pane, or a panel closing later, leaves the drawer where
+   * the user put it, and a box that merely *becomes* WordArt under an unchanged selection (a preset
+   * applied from the gallery) does not rip the gallery out from under the next click.
+   */
+  const singleSelectionKey = selectedElementIds.length === 1 ? selectedElementIds[0] : null;
+  const lastSelectionKeyRef = useRef<string | null>(singleSelectionKey);
+  useEffect(() => {
+    const previous = lastSelectionKeyRef.current;
+    lastSelectionKeyRef.current = singleSelectionKey;
+    if (!singleSelectionKey || singleSelectionKey === previous) return;
+    if (!wordArtSelectionIsWordArt) return;
+    if (textControlSection || collageControlSection || colourControl) return;
+    setActiveDrawer('edit');
+    setDrawerOpen(true);
+  }, [
+    singleSelectionKey,
+    wordArtSelectionIsWordArt,
+    textControlSection,
+    collageControlSection,
+    colourControl,
+  ]);
 
   const mainRailItems: Array<{
     id: DesignerDrawerTab;
@@ -456,41 +495,86 @@ export const DesignerToolRail: React.FC = () => {
                         </button>
                       </div>
 
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-[#4a5661]">
-                            {selectedTextElement ? 'Apply Style Preset' : 'Text & WordArt Styles'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setIsWordArtModalOpen(true)}
-                            className="text-[11px] font-semibold text-[#6e56cf] hover:underline cursor-pointer"
-                          >
-                            AI Ideas →
-                          </button>
-                        </div>
-                        <WordArtPresetGrid
-                          styles={WORD_ART_GALLERY_STYLES}
-                          activeId={selectedTextElement?.wordArtStyle}
-                          onPick={(styleId) => {
-                            // Same write as the rail panel and the ideas modal — this one used to keep the
-                            // old preset's overrides, so a 3D depth set on one style followed you to the
-                            // next. See `wordArtPresetPatch`.
-                            if (selectedTextElement) {
-                              updateElement(selectedTextElement.id, wordArtPresetPatch(styleId));
-                            } else {
-                              addTextBox({
-                                text: 'HEADLINE',
-                                fontSize: 38,
-                                fontWeight: 'bold',
-                                ...wordArtPresetPatch(styleId),
-                                width: 360,
-                                height: 84,
-                              });
-                            }
-                          }}
-                        />
+                      {/* The two ways to dress a title, in the place the styles already lived:
+                          WordArt paints one line, a lockup inserts the whole block. Same purple as
+                          `Add a heading` and the active filter pill, because it is the same kind of
+                          choice. */}
+                      <div
+                        role="tablist"
+                        aria-label="Text presets"
+                        className="flex items-center gap-0.5 rounded-[10px] border border-[#e5e9ee] bg-[#f8fafb] p-0.5"
+                        data-text-pane-toggle="true"
+                      >
+                        {(
+                          [
+                            { id: 'wordart', label: 'WordArt' },
+                            { id: 'lockups', label: 'Title Lockups' },
+                          ] as const
+                        ).map((option) => {
+                          const selected = textPane === option.id;
+                          return (
+                            <button
+                              key={option.id}
+                              type="button"
+                              role="tab"
+                              aria-selected={selected}
+                              onClick={() => setTextPane(option.id)}
+                              className={`h-7 flex-1 rounded-[8px] text-[11px] font-semibold transition cursor-pointer ${
+                                selected
+                                  ? 'bg-[#6e56cf] text-white shadow-xs'
+                                  : 'text-[#4a5661] hover:text-[#161a22]'
+                              }`}
+                            >
+                              {option.label}
+                            </button>
+                          );
+                        })}
                       </div>
+
+                      {textPane === 'wordart' ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-semibold text-[#4a5661]">
+                              {selectedTextElement ? 'Apply Style Preset' : 'Text & WordArt Styles'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setIsWordArtModalOpen(true)}
+                              className="text-[11px] font-semibold text-[#6e56cf] hover:underline cursor-pointer"
+                            >
+                              AI Ideas →
+                            </button>
+                          </div>
+                          <WordArtPresetGrid
+                            styles={WORD_ART_GALLERY_STYLES}
+                            activeId={selectedTextElement?.wordArtStyle}
+                            onPick={(styleId) => {
+                              // Same write as the rail panel and the ideas modal — this one used to keep the
+                              // old preset's overrides, so a 3D depth set on one style followed you to the
+                              // next. See `wordArtPresetPatch`.
+                              if (selectedTextElement) {
+                                updateElement(selectedTextElement.id, wordArtPresetPatch(styleId));
+                              } else {
+                                addTextBox({
+                                  text: 'HEADLINE',
+                                  fontSize: 38,
+                                  fontWeight: 'bold',
+                                  ...wordArtPresetPatch(styleId),
+                                  width: 360,
+                                  height: 84,
+                                });
+                              }
+                            }}
+                          />
+                        </div>
+                      ) : (
+                        /* The card stack carries its own header (`Title Lockups`) and its own
+                           All / Buwan ng Wika chips; `AI Ideas →` stays with the WordArt half,
+                           because it opens the WordArt idea picker. */
+                        <React.Suspense fallback={null}>
+                          <TitleLockupsPane />
+                        </React.Suspense>
+                      )}
                     </>
                   )}
                 </div>

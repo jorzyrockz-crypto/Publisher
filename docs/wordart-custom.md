@@ -9,7 +9,8 @@ Now a preset is a **seed** and the box carries the differences.
   [`src/utils/wordArt.ts`](../src/utils/wordArt.ts).
 - **The bar:** [`WordArtActionBar.tsx`](../src/components/canvas/WordArtActionBar.tsx).
 - **The panel:** [`WordArtRailPanel.tsx`](../src/components/canvas/WordArtRailPanel.tsx).
-- **The gate:** `npm run check:wordart-config` (487 checks).
+- **The gates:** `npm run check:wordart-config` (826 checks) and `npm run check:wordart-backdrop`
+  (314 checks, the plate behind the letters).
 
 ## The data, and why it is deltas
 
@@ -27,6 +28,10 @@ not a snapshot of the preset.
 | `extrusionDepth` / `extrusionAngle` / `extrusionColor` | the 3D block: depth in px, direction in degrees (0° right, 90° down), and the colour of its far end |
 | `shadowColor` / `shadowBlur` / `shadowOffsetX` / `shadowOffsetY` | the cast shadow / glow, with independent horizontal and vertical offsets |
 | `curveType` / `curveAmount` | `none`, `arch-up`, `arch-down`, `wave`; amount on the Curve control's 0–100 scale |
+| `backdropHidden` | hide the plate the preset paints behind its letters |
+| `backdropColor` | the plate's colour; unset keeps the preset's own |
+| `backdropSpread` | multiplier on the plate's authored padding, 0.5–2 |
+| `backdropScope` | `line` (one plate per line, how the presets are drawn) or `block` (one banner around the headline) |
 
 A box with no `wordArtConfig` paints from the preset object itself — not a copy — so every existing document
 looks exactly as it did. `Reset` and *Reset to preset* delete the object, which is the whole undo.
@@ -57,6 +62,9 @@ to 9 px.
 PAINT[style]  ──resolveWordArtPaint(el)──▶  WordArtPaint  ──┬─▶ wordArtCss  → DOM (ElementRenderer)
                   (preset + deltas)                         ├─▶ wordArtSpec → canvas (canvasRenderer → PNG/PDF)
                                                             └─▶ textEffectBleed → the box grows to hold it
+
+wordArtBackdropLayers(backdrop, box, fontSize) ──▶ WordArtPlate ──┬─▶ the editor (`WordArtBackdrops`)
+                                                                 └─▶ the gallery tile (`WordArtPresetGrid`)
 ```
 
 `wordArtCss(style, paint)` and `wordArtSpec(style, paint)` take an optional resolved paint; called without one
@@ -88,10 +96,60 @@ line rather than stacking its rows on one crest.
 The legacy inspector's arc slider still works: touching it clears `curveType`/`curveAmount`, because a named shape
 would outrank it and a control that does nothing is a control that lies.
 
+## The plate behind the letters
+
+Nine of the gallery styles are drawn with a plate: a brush swipe, a pastel pill, a wood plank, a ribbon
+banner. It is **artwork, not an option** — `wordArtHasBackdrop(style)` decides whether the Backdrop
+controls exist at all, and `resolveWordArtBackdrop(el)` returns nothing for the other forty styles however
+the box is configured. The four keys above therefore recolour, resize or remove that plate; they cannot
+add one.
+
+Two things are worth knowing:
+
+- **Padding is authored at the 72 px reference**, like every other width in a paint spec, and resolved as
+  `padding × spread × fontSize / 72`. At 72 px the plate is exactly the one the preset was drawn with; a
+  140 px title gets a plate that tracks its type instead of a 24 px gutter meant for a caption.
+- **The gallery tile mounts the same plate.** `WordArtPresetGrid` renders `WordArtPlatePreview` behind
+  its sample word for every style that has a backdrop, so "Sunshine Brush Swipe" previews with its yellow
+  swipe instead of as plain blue script.
+- **The tile authors the plate for the word it measured.** A fixed reference box stretched onto a short
+  sample word squashed the silhouette by up to a fifth, so the tile showed a different stroke from the one
+  the page paints — the complaint behind "preview vs output". The preview measures its own word
+  (`offsetWidth`, re-measured by a `ResizeObserver` when a web font lands), authors the geometry for that
+  box at the tile's type size, and expresses the position as an inset of the span (`wordArtPlatePlacement`).
+  The box is `width × fontSize`, the same rule `lineGlyphBoxes` uses on the page; the span's *line* box is
+  about 25 % taller than the type, and padding around it drew a fatter plate than any headline gets.
+  Server-rendered markup (no measurement yet) still falls back to `WORDART_TILE_GLYPH_BOX`, so the first
+  paint has a plate rather than bare text.
+- **A plate's depth is layers, not filters.** A brush swipe is a quadratic through its bristle points with
+  tapered ends; a ribbon gets a fabric ramp, a fold wedge under each tail and a lit top edge; a plank gets a
+  thickness shadow, an inner top lip and a knot; a pill gets a soft under-shadow and a bright inner rim. All
+  of it is `M`/`L`/`Q` plus per-layer fill, gradient, stroke, `dy` and `alpha` — the same contract the canvas
+  replay already understands, so the editor, the tile and every export get the depth for free, and the
+  shapes stay deterministic (a rerender cannot twitch a swipe).
+- **The letters sit where CSS puts them, and the plate is measured from the same anchor.** The run span
+  centres its type in the *line* box — `top: line.y`, `height: line.height` — which is CSS's own half-leading.
+  Anchoring that box at `line.textTop` instead (the em-box top, which has already applied the half-leading)
+  applied it a second time and dropped every run `(lineHeight - fontSize) / 2` px too low: on an all-caps
+  headline that read as bottom alignment inside the plate, a band of empty wood above the letters and almost
+  none under the baseline. The SVG keyline measures from `textTop` with `runBaseline(font, size)` — no line
+  height to re-add — and the face ramp spans `lineGlyphBoxes`, the box the canvas ramps over, so fill,
+  keyline and export share one baseline.
+- **Both painters take their geometry from `wordArtBackdropLayers`.** The DOM builds one `<svg>` per line
+  box (or one around the union for `block`), the exporter replays the same `M`/`L`/`Q` commands through
+  `drawBrushBackdrop` — including the per-layer gradient, stroke, tilt and alpha. A cubic would paint in
+  the editor and vanish from the PNG, which is why the command subset is checked. For `block` scope the
+  exporter paints the union plate once and passes `skipBackdrop` to the per-line pass, so a two-line
+  title never stacks two banners.
+
 ## The bar: nested vs direct
 
-Selecting one WordArt box shows the WordArt bar and nothing else — no generic Bold/Underline row, and no panel
-opening by itself. The split is deliberate:
+Selecting one WordArt box shows the WordArt bar and nothing else — no generic Bold/Underline row, and no
+section panel opening by itself. The bar never opens the rail; **selection** does: a box that *becomes* the
+selection hands the drawer the Edit pane, because a WordArt has no default panel to open — unless a nested
+panel is already standing in for it, which lives in the Edit pane too. The edge is the selection itself:
+choosing another pane while the box stays selected is not overwritten, and a box that turns WordArt under an
+unchanged selection (a preset applied from the gallery) leaves the gallery alone. The split is deliberate:
 
 - **nested** (preset pill, Font, Fill & Stroke with its colour dot, 3D & Shadow, Curve) *navigate*: they open the
   Designer Rail on that section, and close it again if it is already open there. They change nothing themselves.
@@ -116,8 +174,11 @@ the alignment group and the destructive buttons are `flex-shrink-0` and stay who
 
 ## The panel
 
-Four sections in the rail, one at a time, reading the resolved config and writing one key each:
-`Presets` · `Fill & Stroke` · `3D & Shadow` · `Curve`, plus *Reset to preset* at the bottom.
+Five sections in the rail, one at a time, reading the resolved config and writing one key each:
+`Presets` · `Fill & Stroke` · `3D & Shadow` · `Curve` · `Backdrop`, plus *Reset to preset* at the bottom.
+`Backdrop` is only reachable from the styles that carry a plate — the bar's chip is not rendered on the
+others — and it explains itself on the styles that do not, rather than offering a control that would do
+nothing.
 
 Picking a preset replaces `wordArtStyle`, applies the typeface that style was drawn for, and **clears the
 overrides** — a new seed, not the old seed's paint on a new style.
@@ -127,6 +188,14 @@ while it moves, and `endInteraction()` on release, which closes exactly one hist
 `fitTextBoxToEffects` into the transient patch, because a transient write skips the document's geometry pass — a
 16 px block would otherwise be clipped by its box until the pointer came up.
 
+Alongside these five sections the drawer mounts the same **type stack** plain text gets (`TypographyPanel`):
+spacing, case and OpenType, paragraph (alignment, lists, first-line indent, hyphenation, columns, vertical
+align), tab stops and drop cap all write fields the shared render path honours, and the cap wears its own
+ramp so a drop cap on a gradient style matches the exporter instead of painting flat. The cards whose writes
+a preset would override stand down rather than sit there dead: **Style** and **Fill** (every style paints its
+own fill or gradient, owned here by Fill & Stroke) and the **Weight** select (a required `paint.weight` on
+all of them). Plan and audit: `docs/plans/wordart-typography.md`.
+
 ## Honest limits
 
 - The four shadow controls describe **one** shadow. A style built from a stack keeps the stack and gains this one;
@@ -135,3 +204,8 @@ while it moves, and `endInteraction()` on release, which closes exactly one hist
   colour therefore re-derives the ramp — writing the depth alone does not.
 - `wave` is a sine on one period per row; it is not a free-form path.
 - No browser here: the gate checks markup, arithmetic, paint objects and layout, not pixels on screen.
+- A plate is never *added* to a style, and its shape is the preset's own — no shape picker. The size slider
+  moves the whole plate, not its corner radius.
+- A tile previews the plate for its *sample* word, so a shape tied to the word's proportions (a brush swipe's
+  bristle spacing, a ribbon's tails) reads longer on a long headline. The stroke, the padding ratio and the
+  ends are the document's own — only the word's length differs.

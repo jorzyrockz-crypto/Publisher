@@ -54,12 +54,18 @@ import {
 } from '../../utils/placeholderCatalog';
 import {
   glintStarPath,
+  resolveWordArtBackdrop,
   resolveWordArtPaint,
+  unionBackdropBox,
   wordArtOutlineStrokeCss,
   wordArtBackdropLayers,
   wordArtCss,
+  wordArtFaceGradientCss,
   wordArtGlints,
+  wordArtTextureDataUri,
 } from '../../utils/wordArt';
+import type { WordArtGradient } from '../../utils/wordArt';
+import { WordArtPlate } from '../common/WordArtPlate';
 import { useImageAspect } from '../../hooks/useImageAspect';
 import { useFontsReady } from '../../hooks/useFontsReady';
 import { cssFontFamily } from '../../utils/textLayout';
@@ -197,88 +203,40 @@ export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
 const WordArtBackdrops: React.FC<{
   element: TextElement;
   boxes: GlyphBox[];
-}> = ({ element, boxes }) => (
-  <>
-    {boxes.map((box, index) => {
-      const backdrop = element.isWordArt
-        ? wordArtBackdropLayers(element.wordArtStyle, box)
-        : undefined;
-      if (!backdrop) return null;
-      const { box: padded, layers, fill } = backdrop;
-      return (
-        <svg
-          key={`wa-backdrop-${index}`}
-          aria-hidden
-          data-wordart-backdrop={element.id}
-          viewBox={`0 0 ${padded.width} ${padded.height}`}
-          style={{
-            position: 'absolute',
-            left: padded.x,
-            top: padded.y,
-            width: padded.width,
-            height: padded.height,
-            overflow: 'visible',
-            pointerEvents: 'none',
-          }}
-        >
-          {layers.some((layer) => layer.gradient) && (
-            <defs>
-              {layers.map((layer, layerIndex) => {
-                if (!layer.gradient) return null;
-                // Same angled vector the exporter builds with `createLinearGradient`.
-                const rad = ((layer.gradient.angle - 90) * Math.PI) / 180;
-                const dx = Math.cos(rad) / 2;
-                const dy = Math.sin(rad) / 2;
-                return (
-                  <linearGradient
-                    key={`wa-backdrop-grad-${index}-${layerIndex}`}
-                    id={`wa-backdrop-grad-${element.id}-${index}-${layerIndex}`}
-                    x1={0.5 - dx}
-                    y1={0.5 - dy}
-                    x2={0.5 + dx}
-                    y2={0.5 + dy}
-                  >
-                    {[...layer.gradient.stops]
-                      .sort((a, b) => a.offset - b.offset)
-                      .map((stop) => (
-                        <stop
-                          key={`${stop.offset}-${stop.color}`}
-                          offset={stop.offset}
-                          stopColor={stop.color}
-                        />
-                      ))}
-                  </linearGradient>
-                );
-              })}
-            </defs>
-          )}
-          {layers.map((layer, layerIndex) => (
-            <path
-              key={`wa-backdrop-${index}-${layerIndex}`}
-              d={layer.d}
-              // A stroke-only layer (wood grain, plank border) must not be filled, exactly like
-              // the exporter's `stroke()` branch.
-              fill={
-                layer.stroke
-                  ? 'none'
-                  : layer.gradient
-                    ? `url(#wa-backdrop-grad-${element.id}-${index}-${layerIndex})`
-                    : (layer.fill ?? fill)
-              }
-              fillOpacity={layer.alpha}
-              stroke={layer.stroke?.color}
-              strokeWidth={layer.stroke?.width}
-              strokeLinecap={layer.stroke ? 'round' : undefined}
-              transform={`translate(${padded.width / 2} ${padded.height / 2 + layer.dy}) rotate(${
-                (layer.tilt * 180) / Math.PI
-              })`}
-            />
-          ))}
-        </svg>
-      );
-    })}
-  </>
-);
+}> = ({ element, boxes }) => {
+  // The plate belongs to the preset — `resolveWordArtBackdrop` returns nothing for a style that never
+  // had one — and the box may recolour it, resize it or hide it.
+  const plate = resolveWordArtBackdrop(element);
+  if (!plate) return null;
+  // `block` scope is one banner around the whole headline: a two-line title, one plate.
+  const painted =
+    element.wordArtConfig?.backdropScope === 'block' && boxes.length > 1
+      ? [unionBackdropBox(boxes)]
+      : boxes;
+  return (
+    <>
+      {painted.map((box, index) => {
+        const backdrop = wordArtBackdropLayers(plate, box, element.fontSize);
+        if (!backdrop) return null;
+        const { box: padded } = backdrop;
+        return (
+          <WordArtPlate
+            key={`wa-backdrop-${index}`}
+            plate={backdrop}
+            uid={`${element.id}-${index}`}
+            marker={element.id}
+            style={{
+              left: padded.x,
+              top: padded.y,
+              width: padded.width,
+              height: padded.height,
+            }}
+          />
+        );
+      })}
+    </>
+  );
+};
 
 const TextRenderer: React.FC<{
   element: TextElement;
@@ -508,14 +466,18 @@ const TextRenderer: React.FC<{
 
   const paint = buildTextEffectPainter(element);
 
-  const gradientCss =
-    waCss.backgroundImage ||
+  // The face's ramp as data rather than as `waCss.backgroundImage`: every letter is painted from its own
+  // background box, so the ramp has to be placed (and sized) per glyph box — see `gradientStyle`.
+  const faceGradient: WordArtGradient | undefined =
+    waPaint?.gradient ??
     (paint.gradient || element.textFillType === 'gradient'
-      ? `linear-gradient(${
-          paint.gradient?.angle ?? element.textGradientAngle ?? 90
-        }deg, ${paint.gradient?.from ?? element.color}, ${
-          paint.gradient?.to ?? element.textGradientColor2 ?? '#6e56cf'
-        })`
+      ? {
+          angle: paint.gradient?.angle ?? element.textGradientAngle ?? 90,
+          stops: [
+            { offset: 0, color: paint.gradient?.from ?? element.color },
+            { offset: 1, color: paint.gradient?.to ?? element.textGradientColor2 ?? '#6e56cf' },
+          ],
+        }
       : undefined);
 
   /**
@@ -599,24 +561,45 @@ const TextRenderer: React.FC<{
       )
     : [];
 
-  // The gradient is clipped to the line's glyph box, exactly like the exporter
-  // measures it, so a horizon stop lands at the same height in both.
-  //
-  // `padX` is the horizontal padding a WordArt run carries so a swash can paint inside its own
-  // background box (see `runPad` below): `background-origin` is the *padding* box, so the image
-  // origin moves left with the box and the position has to move back by the same amount.
-  const gradientStyle = (x: number, y: number, box: GlyphBox, padX = 0): React.CSSProperties =>
-    gradientCss
-      ? {
-          backgroundImage: gradientCss,
-          backgroundRepeat: 'no-repeat',
-          backgroundSize: '100% 100%',
-          backgroundPosition: `${-(box.x - x + padX)}px ${-(box.y - y)}px`,
-          WebkitBackgroundClip: 'text',
-          backgroundClip: 'text',
-          color: 'transparent',
-        }
-      : {};
+  /**
+   * One ramp across the whole word, seen through each letter's own background box.
+   *
+   * The image is `box` — the line, or the whole arc — plus a bleed on every side in which the end
+   * colours carry on, so a swash or a descender that leans out of the box is still inked. It is sized
+   * in pixels: a `100% 100%` image is only as big as the letter it is on, and offsetting that by the
+   * letter's place in the word pushed it clean out of the letter, which left curved type with a rim
+   * and no face.
+   *
+   * `dx`/`dy` place the box's corner in the span: from the span's own corner, or — `centred`, for a
+   * curved glyph, whose span is centred on its point — from the span's centre.
+   */
+  const gradientStyle = (
+    box: { width: number; height: number },
+    dx: number,
+    dy: number,
+    centred = false
+  ): React.CSSProperties => {
+    if (!faceGradient) return {};
+    const bleed = layout.fontSize * 2;
+    const place = (inset: number) => {
+      // `50%` centres the image on the span whatever the span measures; the rest is centre to centre.
+      const at = (offsetPx: number, size: number) =>
+        centred ? `calc(50% + ${offsetPx + size / 2}px)` : `${offsetPx - inset}px`;
+      return `${at(dx, box.width)} ${at(dy, box.height)}`;
+    };
+    const size = (inset: number) => `${box.width + inset * 2}px ${box.height + inset * 2}px`;
+    const face = wordArtFaceGradientCss(faceGradient, box.width, box.height, bleed);
+    const texture = waPaint?.texture;
+    return {
+      backgroundImage: texture ? `url("${wordArtTextureDataUri(texture)}"), ${face}` : face,
+      backgroundRepeat: texture ? 'repeat, no-repeat' : 'no-repeat',
+      backgroundSize: texture ? `${size(0)}, ${size(bleed)}` : size(bleed),
+      backgroundPosition: texture ? `${place(0)}, ${place(bleed)}` : place(bleed),
+      WebkitBackgroundClip: 'text',
+      backgroundClip: 'text',
+      color: 'transparent',
+    };
+  };
 
   /**
    * A WordArt run is given a little horizontal padding so its own background box is wider than its
@@ -626,6 +609,9 @@ const TextRenderer: React.FC<{
    * the same size puts the box back exactly where it was, so the glyphs do not move.
    */
   const RUN_PAD_EM = 0.2;
+  /** The same room above and below: script ascenders and descenders leave a one-line box too. */
+  const RUN_PAD_BLOCK_EM = 0.5;
+  const padsBlock = element.isWordArt && Boolean(faceGradient);
 
   /**
    * The face — and the glitch slices, which are copies of it. The keyline and the rim are not
@@ -650,9 +636,14 @@ const TextRenderer: React.FC<{
               // Padding only, no negative margin: this span is centred by `translate(-50%)`, which
               // would move by the padding and put the glyph off its own rim.
               ...(element.isWordArt
-                ? { paddingInline: `${RUN_PAD_EM}em` }
+                ? {
+                    paddingInline: `${RUN_PAD_EM}em`,
+                    paddingBlock: padsBlock ? `${RUN_PAD_BLOCK_EM}em` : undefined,
+                  }
                 : {}),
-              ...(withEffects ? gradientStyle(char.x, offset + char.y, boxes[0]) : {}),
+              ...(withEffects
+                ? gradientStyle(boxes[0], boxes[0].x - char.x, boxes[0].y - (offset + char.y), true)
+                : {}),
               ...(withEffects ? strokeStyle : {}),
               textShadow: withEffects ? glyphShadow : undefined,
             }}
@@ -668,6 +659,8 @@ const TextRenderer: React.FC<{
         if (!run.text) return null;
         const isSpace = run.kind === 'space';
         const runPad = element.isWordArt && !isSpace ? RUN_PAD_EM * run.fontSize : 0;
+        const runPadBlock = padsBlock && !isSpace ? RUN_PAD_BLOCK_EM * run.fontSize : 0;
+        const lineBox = boxes[lineIndex] ?? boxes[0];
         const highlight =
           withEffects && element.highlightColor && run.kind !== 'marker'
             ? element.highlightColor
@@ -678,8 +671,14 @@ const TextRenderer: React.FC<{
             style={{
               position: 'absolute',
               left: run.x,
-              top: offset + line.textTop + run.baselineShift,
-              height: line.height,
+              // Taller by the same amount both ways: the type is centred in this box, so it stays put.
+              // The box is the *line* box: `line.textTop` is the em-box top — it already carries the
+              // half-leading — so centring in [textTop, line.height] would apply the half-leading a
+              // second time and drop every run (lineHeight - fontSize) px too low. The plate below is
+              // authored from `textTop`, so the letters slid down out of their own backdrop: a band of
+              // empty wood above them and almost none under the baseline.
+              top: offset + line.y + run.baselineShift - runPadBlock,
+              height: line.height + runPadBlock * 2,
               display: 'inline-flex',
               alignItems: 'center',
               fontSize: `${run.fontSize}px`,
@@ -692,7 +691,15 @@ const TextRenderer: React.FC<{
                 ? { paddingInline: `${RUN_PAD_EM}em`, marginInline: `-${RUN_PAD_EM}em` }
                 : {}),
               ...(withEffects && !isSpace
-                ? gradientStyle(run.x, offset + line.textTop, boxes[lineIndex] ?? boxes[0], runPad)
+                ? gradientStyle(
+                    // The glyph box, not the line box: the canvas ramps over `lineGlyphBoxes`, and a
+                    // ramp spanning `line.height` stretched the stops past the letters.
+                    { width: lineBox.width, height: lineBox.height },
+                    lineBox.x - run.x + runPad,
+                    // The span now starts at the line top, so walk back down to the glyph box's own
+                    // top — giving back the half-leading and any baseline shift on the way.
+                    lineBox.y - (offset + line.y + run.baselineShift) + runPadBlock
+                  )
                 : {}),
               ...(withEffects ? strokeStyle : {}),
               textShadow: withEffects ? glyphShadow : undefined,
@@ -788,7 +795,10 @@ const TextRenderer: React.FC<{
                   offset +
                   line.textTop +
                   run.baselineShift +
-                  runBaseline(buildFontString(element, run.fontSize), run.fontSize, line.height)
+                  // Anchored at `textTop` (the em-box top), so the default `lineHeight === size`:
+                  // passing the line's height here would add the half-leading the anchor already
+                  // carries, and the keyline would hang below the fill it outlines.
+                  runBaseline(buildFontString(element, run.fontSize), run.fontSize)
                 }
                 strokeWidth={widthEm * run.fontSize}
                 style={textStyle(run.fontSize)}
@@ -873,6 +883,17 @@ const TextRenderer: React.FC<{
             whiteSpace: 'pre',
             ...strokeStyle,
             textShadow: paint.cssShadow || undefined,
+            // The cap wears its own face, never an inherited one: a gradient style's letters are painted
+            // per box from `faceGradient`, and the cap sits outside those spans — in `baseColor` it would
+            // come out flat (or transparent) while the line behind it wears the preset's ramp. The canvas
+            // painter has always filled the cap with the same `fillStyle` as the run, so this is parity.
+            ...(faceGradient && !paint.fillTransparent
+              ? gradientStyle(
+                  boxes[0],
+                  boxes[0].x - layout.dropCap.x,
+                  boxes[0].y - (offset + layout.dropCap.y)
+                )
+              : {}),
           }}
         >
           {layout.dropCap.char}

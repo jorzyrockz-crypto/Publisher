@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
-import { wordArtPaint, type WordArtCategory, type WordArtOption } from '../../utils/wordArt';
+import {
+  wordArtPaint,
+  type WordArtCategory,
+  type WordArtOption,
+} from '../../utils/wordArt';
 import type { WordArtStyle } from '../../types/publisher';
+import { WordArtPlatePreview } from './WordArtPlate';
 
 type FilterTab = 'all' | WordArtCategory;
 
@@ -10,6 +15,10 @@ const FILTER_TABS: { id: FilterTab; label: string }[] = [
   { id: 'bold', label: 'Bold' },
   { id: 'playful', label: 'Playful' },
   { id: 'painted', label: 'Painted' },
+  // Buwan ng Wika's six heritage styles get a chip rather than a place at the end of `More`: in
+  // August a teacher is looking *for* them, and a chip is the difference between finding a style and
+  // scrolling past it.
+  { id: 'heritage', label: 'Heritage' },
   { id: 'school', label: 'More' },
 ];
 
@@ -45,6 +54,12 @@ export const WordArtPresetGrid: React.FC<{
       {list.map((style) => {
         const active = style.id === activeId;
         const paint = wordArtPaint(style.id);
+        // The plate is part of what a style *is*: a brush swipe sold as "Sunshine Brush Swipe" that
+        // previews as plain blue script is a broken promise. `WordArtPlatePreview` measures the sample
+        // word and authors the geometry for it, so the tile paints the page's stroke, not a stretched
+        // likeness of it.
+        const backdrop = paint?.backdrop;
+        const tileFontSize = size === 'modal' ? 20 : 15;
         const lockup = size === 'modal' ? paint?.lockup : undefined;
         const tile =
           size === 'modal'
@@ -76,16 +91,23 @@ export const WordArtPresetGrid: React.FC<{
             title={style.label}
             className={tile}
           >
-            <span
-              className={`font-extrabold leading-tight overflow-visible ${style.className} ${
-                size === 'modal'
-                  ? 'text-xl font-black max-w-full whitespace-nowrap'
-                  : 'text-[15px]'
-              }`}
-              data-text="WordArt"
+            <WordArtPlatePreview
+              backdrop={backdrop}
+              uid={`tile-${style.id}`}
+              marker={backdrop ? `tile-${style.id}` : undefined}
+              fontSize={tileFontSize}
             >
-              WordArt
-            </span>
+              <span
+                className={`relative font-extrabold leading-tight overflow-visible ${style.className} ${
+                  size === 'modal'
+                    ? 'text-xl font-black max-w-full whitespace-nowrap'
+                    : 'text-[15px]'
+                }`}
+                data-text="WordArt"
+              >
+                WordArt
+              </span>
+            </WordArtPlatePreview>
             {lockup && (
               <span
                 className="mt-1 text-[7.5px] leading-none truncate max-w-full px-1.5 py-0.5 rounded-full"

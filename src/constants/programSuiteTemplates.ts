@@ -1,5 +1,6 @@
 import type { ImageElement, Page, PublisherElement, QRElement, ShapeElement, TableElement, TextElement } from '../types/publisher';
 import type { TemplateDefinition } from './templates';
+import { SAMPLE_GRAPHICS } from './sampleGraphics';
 
 const W = 816;
 const H = 1056;
@@ -296,9 +297,12 @@ const conference: ProgramSpec = {
   id: 'prog-office-conference', name: 'Corporate Conference & Seminar Program', shortName: 'ANNUAL SUMMIT 2026',
   description: 'Four-page summit programme with keynote spotlight, morning agenda, afternoon tracks, venue information, and check-in details.',
   color: '#0f766e', dark: '#0f172a', accent: '#f59e0b', paper: '#f8fafc', display: 'Space Grotesk', body: 'Inter', layout: 'conference',
-  coverArt: './assets/templates/abstract-violet-flow.jpg', coverAlt: 'Abstract flowing conference artwork',
-  emblem: './assets/templates/architecture-light.jpg', emblemAlt: 'Modern architectural detail',
-  secondaryArt: './assets/templates/speaker-stage.jpg', secondaryAlt: 'Speaker on a conference stage',
+  // The generated-artwork shelf lives at `./templates/…` (see `generatedArtwork.ts`), not under `./assets/templates/…`,
+  // which never existed — two of these three pointed at a path with no files behind it, and the third at a picture that
+  // was never generated at all. The keynote detail is the sample graphic of the same name the gallery already ships.
+  coverArt: './templates/abstract-violet-flow.jpg', coverAlt: 'Abstract flowing conference artwork',
+  emblem: './templates/architecture-light.jpg', emblemAlt: 'Modern architectural detail',
+  secondaryArt: SAMPLE_GRAPHICS.find((g) => g.id === 'speaker-stage')?.src ?? '', secondaryAlt: 'Speaker on a conference stage',
   detailArt: './assets/cliparts/school/clip-div-minimal-black.png', detailAlt: 'Minimal divider artwork',
   coverKicker: 'LEADERSHIP  ·  INNOVATION  ·  IMPACT', title: 'Ideas Into\nAction', subtitle: 'The people, practices, and possibilities shaping what comes next.', date: 'DECEMBER 12, 2026  ·  8:30 AM', venue: 'Harbour Conference Centre\nCebu City',
   page2Title: 'Morning Agenda', messageTitle: 'TIME  ·  SESSION  ·  ROOM',

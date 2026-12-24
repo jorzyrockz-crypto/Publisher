@@ -145,7 +145,10 @@ export function fontVerticalMetrics(font: string): { ascent: number; descent: nu
  * Both painters set `line-height: 1` and centre the em box in a box of `lineHeight`: the
  * half-leading is `(lineHeight - size) / 2`, and within the line box the baseline sits at
  * `(size + ascent - descent) / 2`. Pass `lineHeight === size` for a bare glyph span (curved text,
- * where the box is centred on the glyph).
+ * where the box is centred on the glyph) — and for any anchor at `line.textTop`, which is the
+ * *em-box* top and has therefore already applied the half-leading once. Passing the line's height
+ * to those anchors adds it a second time and lands the run `(lineHeight - size) / 2` too low,
+ * which is how the backdrop ended up with a band of empty plate above the letters.
  */
 export function runBaseline(font: string, size: number, lineHeight = size): number {
   const { ascent, descent } = fontVerticalMetrics(font);

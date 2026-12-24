@@ -102,40 +102,39 @@ const CASES = [
   {
     id: 'multi',
     element: 'Several selected',
-    range: [472, 968],
+    // Step 12 of docs/edit-panel.md finished the cut. Everything this card drew already had a home on the
+    // left — the batch panels drew the crop / filter / frame / export / opacity / clip half, the drawer's
+    // Arrange mode the group / align / merge half — so the card is deleted rather than trimmed. The two
+    // things that had *no* home went across with it: the PNG export for a selection that is not all
+    // pictures (BatchPicturePanel already offers it for those), and diagram auto-connect.
+    retired: 'Multi-Picture Tools',
+    range: null,
     probe: 'Multi-Picture Tools',
-    owns: [
-      'Export selection as a transparent PNG',
-      'Batch crop-all-to-ratio',
-      'Batch BorderArt (frame, accent, width, mat)',
-      'Batch filter & effect presets',
-      'The visible layer list with opacity and order',
-      'Group opacity as one slider',
-      'Clip to shape',
-      'Blend mode',
-    ],
+    owns: [],
     moved: [
       'Align & distribute inside the selection',
       'Group / ungroup',
       'Union · combine · subtract · intersect',
       'Duplicate · delete · lock · hide',
       'Bring forward / send backward',
+      'Batch crop-all-to-ratio, one filter, one BorderArt (Picture panel)',
+      'Export selection as a transparent PNG (Picture panel; Arrange for the rest)',
+      'Group opacity as one slider',
+      'Clip to shape',
+      'Diagram auto-connect (Arrange panel)',
     ],
   },
   {
     id: 'page',
     element: 'Page (nothing selected)',
-    range: [957, 994],
+    range: [344, 396],
     probe: 'PagePrintCheck',
-    // Only what the drawer should not own: the print pre-flight, brand kit management, and the gradient library.
-    // Size, orientation, margin presets, fill and the seamless pattern are the drawer's now — this card used to
-    // repeat all four beside it, which is what the screenshot that prompted this change showed. The pattern moved
-    // last: `PagePatternCard` in Edit ▸ Page, the Inspector block deleted rather than copied.
-    owns: [
-      'Background gradient swatches',
-      'Active brand kit card (apply / detach)',
-      'Print resolution check',
-    ],
+    // What the drawer and its panels should not own: the print pre-flight (beside the sheet, where a
+    // pre-flight belongs) and the brand-board conversion. Size, orientation, margin presets, fill and the
+    // seamless pattern are the drawer's now — this card used to repeat all four beside it, which is what the
+    // screenshot that prompted this change showed. The background gradient library lives in the Smart Colour
+    // panel's page fill and the brand kit in the Brand drawer, so neither is claimed here any more.
+    owns: ['Print resolution check', 'Convert to Multi-Size Brand Board'],
     moved: [
       'Page size',
       'Orientation',
@@ -149,24 +148,16 @@ const CASES = [
   {
     id: 'text',
     element: 'Text',
-    range: [1171, 2172],
+    // Step 12: the Character and Paragraph long tail crossed to `TypographyPanel` — quick styles and the
+    // reset, universal type, case, script position, strikethrough, kerning and ligatures, the gradient
+    // fill, vertical frame alignment, tab stops and drop cap — which emptied the card. What it used to
+    // *duplicate* (weight, size, spacing, alignment, lists, indent, columns) had crossed in step 3, and
+    // the bar still owns bold, italic and underline, so there was nothing left to keep: the card is
+    // deleted, not trimmed.
+    retired: 'Adobe Pro',
+    range: null,
     probe: 'Tab stops with leaders',
-    // What is left is the Character and Paragraph tabs' long tail. The third tab, Effects, is deleted — about 490
-    // lines — and everything it wrote is in `TextEffectsPanel`; the coverage check below holds it to that.
-    owns: [
-      'Character / Paragraph switcher',
-      'Quick styles bound to the brand kit',
-      'Universal type (make every box like this one)',
-      'Case & OpenType toggles, small caps, ordinals',
-      'Underline / strikethrough, script position',
-      'Text fill as gradient',
-      'Vertical frame alignment',
-      'Tab stops with leaders',
-      'Drop cap',
-    ],
-    // Step 3: the typography block. The bar keeps bold/italic/underline, the alignments and the size stepper —
-    // duplicating a control that is on screen at the same time would be two things to reconcile.
-    // Step 6, text part three: the Effects tab — the ten looks, curve, the WordArt row, shadow, and the frame.
+    owns: [],
     moved: [
       'Font family (Text pane)',
       'Text colour, highlight, stroke (Smart Colour panel)',
@@ -182,6 +173,15 @@ const CASES = [
       'WordArt style (a row that opens the existing pickers)',
       'Text drop shadow, blur and colour',
       'Frame inset, highlight, border and corner radius',
+      'Quick Styles bound to the brand kit, and Clear formatting',
+      'Universal type (make every box like this one)',
+      'Case: all caps, small caps, title case, lowercase',
+      'Kerning and ligatures',
+      'Strikethrough and script position (super / sub) — the bar keeps underline',
+      'Text fill as gradient (stops and angle)',
+      'Vertical frame alignment',
+      'Tab stops with leaders',
+      'Drop cap',
     ],
   },
   {
@@ -242,7 +242,7 @@ const CASES = [
   {
     id: 'image',
     element: 'Picture',
-    range: [2013, 2191],
+    range: [397, 566],
     probe: 'PrintResolution element',
     owns: [
       'Print resolution at the placed size',
@@ -308,11 +308,15 @@ const CASES = [
   {
     id: 'common',
     element: 'Any selection',
-    range: [2192, 2344],
+    // Step 12: blend mode crossed to the drawer's Selection mode — the one property of this block the
+    // drawer did not already have. A clip status row went with it (for a kind whose own panel cannot undo
+    // a clip), and what remained — opacity, rotation, flip, lock, the X/Y/W/H readout — is the drawer's
+    // geometry group and the contextual bar's own buttons, so the block is deleted rather than duplicated.
+    retired: 'Transform & Opacity',
+    range: null,
     probe: 'Blend Mode',
-    // Step 5: opacity and layer order are here now; blend mode and rotation stay.
-    owns: ['Blend mode'],
-    moved: ['Opacity slider', 'Rotation & flip', 'Lock', 'Clip to shape', 'Layer order'],
+    owns: [],
+    moved: ['Opacity slider', 'Rotation & flip', 'Lock', 'Clip to shape', 'Layer order', 'Blend mode'],
   },
 ];
 
@@ -486,7 +490,7 @@ check(
 
 const TYPO_COVERAGE = [
   ['weight', /aria-label="Font weight"/],
-  ['size', /aria-label="Font size"/],
+  ['size', /label="Size"[\s\S]{0,120}title="Font size"/],
   ['leading', /title="Line height"/],
   ['tracking', /title="Letter spacing"/],
   ['word spacing', /label="Word space"/],
@@ -498,6 +502,19 @@ const TYPO_COVERAGE = [
   ['column gap', /columnGap/],
   ['hyphenation', /aria-label="Hyphenate"/],
   ['shrink to fit', /aria-label="Shrink to fit"/],
+  // Step 12 — the Character/Paragraph long tail that crossed with the text card's retirement.
+  ['quick styles', /Apply this look to all/],
+  ['clear formatting', /Clear formatting: back to plain body text/],
+  ['universal type', /applyTypographyUniversally\(/],
+  ['case buttons', /All Caps \(TT\)/],
+  ['small caps', /Small Caps/],
+  ['script position', /Superscript \(raised, smaller\)/],
+  ['strikethrough', /aria-label="Strikethrough"/],
+  ['kerning and ligatures', /aria-label="Kerning"[\s\S]{0,1600}aria-label="Ligatures"/],
+  ['gradient fill', /textGradientAngle/],
+  ['vertical frame alignment', /Vertical align/],
+  ['tab stops', /aria-label="Tab stop"/],
+  ['drop cap', /aria-label="Drop cap"/],
 ];
 for (const [label, pattern] of TYPO_COVERAGE) {
   check(`the typography panel covers ${label}`, pattern.test(TYPO_PANEL), label);
@@ -508,14 +525,21 @@ check(
   'columns and indent change the wrap; growing the frame by a guess would disagree with the canvas handles'
 );
 check(
-  'the Edit drawer shows typography for a selected text box',
-  /mode === 'selection' && bodyText && <TypographyPanel/.test(EDIT_PANEL),
+  'the Edit drawer shows typography for every selected text box, WordArt included',
+  /mode === 'selection' && textBox && <TypographyPanel/.test(EDIT_PANEL),
   ''
 );
+// One type stack serves both kinds of text. What keeps it from being a rival to the five WordArt sections is
+// the gating inside the panel: a preset's fill/gradient and required weight override every write the Style,
+// Fill and Weight controls make, so those cards are absent from a headline's stack instead of dead on arrival.
 check(
-  'a WordArt headline keeps the WordArt panel',
-  /!\(primary as TextElement\)\.isWordArt/.test(EDIT_PANEL),
-  'five WordArt sections already exist; a second, plainer type block would be a rival'
+  'WordArt shares the type stack minus the cards its paint owns',
+  EDIT_PANEL.includes("isWordArt ? 'WordArt' : 'Typography'") &&
+    /const wordArt = Boolean\(text\.isWordArt\)/.test(TYPO_PANEL) &&
+    /\{!wordArt && \(\s*<Card\s+title="Style"/.test(TYPO_PANEL) &&
+    /\{!wordArt && \(\s*<Card\s+title="Fill"/.test(TYPO_PANEL) &&
+    /\{!wordArt && \(\s*<label/.test(TYPO_PANEL),
+  "the five WordArt sections stay the paint's home; the shared panel must not offer face or weight writes nothing honours"
 );
 check(
   'the Text pane has a typography section of its own',
@@ -588,9 +612,27 @@ for (const [label, pattern] of [
   ['opacity for the whole selection', /Group opacity/],
   ['layer order', /bringToFront/],
   ['clip to a shape', /clipToShape/],
+  // Step 12: the two things the Inspector's multi card owned that no panel on the left had.
+  ['export for a selection that is not all pictures', /exportSelectionToPng\(/],
+  ['diagram auto-connect', /autoConnectSelectedShapes\(/],
 ]) {
   check(`the arrange panel offers ${label}`, pattern.test(BATCH_ARRANGE), label);
 }
+check(
+  'the batch picture panel still exports a run of pictures, so the arrange copy stays out of its way',
+  /exportSelectionToPng\(/.test(BATCH_PICTURE) && /allPictures/.test(BATCH_ARRANGE),
+  'two export buttons on one selection is the duplicate this map exists to end'
+);
+check(
+  'the drawer offers blend mode for a single selection',
+  /aria-label="Blend mode"/.test(EDIT_PANEL),
+  'the last property of the old geometry block to cross'
+);
+check(
+  'the drawer undoes a clip for a kind whose own panel cannot',
+  /clipPathD: undefined/.test(EDIT_PANEL),
+  'a clip set by the batch tools had only the Inspector to be undone in'
+);
 check(
   'group opacity is one batch write too',
   /for \(const element of selection\) map\[element\.id\]/.test(BATCH_ARRANGE),
@@ -972,8 +1014,8 @@ const EFFECTS_TAB_GONE = [
 ];
 check(
   'the Inspector’s text card has no Effects tab, and none of its pieces came back',
-  EFFECTS_TAB_GONE.every((needle) => !PANEL.includes(needle)) && /grid-cols-2[^\n]*\n\s*\{\(\s*\[\s*\{ id: 'character'/.test(PANEL),
-  `still there: ${EFFECTS_TAB_GONE.filter((needle) => PANEL.includes(needle)).join(', ') || 'the two-tab bar is missing'}`
+  EFFECTS_TAB_GONE.every((needle) => !PANEL.includes(needle)) && !/grid-cols-2[^\n]*\n\s*\{\(\s*\[\s*\{ id: 'character'/.test(PANEL),
+  `still there: ${EFFECTS_TAB_GONE.filter((needle) => PANEL.includes(needle)).join(', ') || 'the two-tab bar is still standing'}`
 );
 
 /* ── step 10: stickers ─────────────────────────────────────────────────────────────── */
@@ -1116,12 +1158,12 @@ const render = () => {
   );
   lines.push('in the drawer must still be there by symbol. Edit the script, not this file.');
   lines.push('');
-  lines.push('The short version: **tables, QR codes, shapes and stickers are done — the drawer owns them outright.** Pictures');
-  lines.push('have a home now (crop, mask, style, tone, finish); what is left on the right is sheet-scale and gesture');
-  lines.push('work. Text has its typography, effects, curve and frame on the left; the Inspector keeps only a long tail of');
-  lines.push('Character and Paragraph extras (case and OpenType, tab stops, drop cap, gradient fill). A sticker has its own');
-  lines.push('panel on the left, and its Inspector card is gone. The page and plain objects are covered by the left');
-  lines.push('drawer already.');
+  lines.push('The short version: **tables, QR codes, shapes, stickers, text and the multi-selection geometry block are');
+  lines.push('done — the drawer owns them outright.** Pictures have a home now (crop, mask, style, tone, finish), the');
+  lines.push('Character and Paragraph extras live in the Typography panel, blend mode and a clip row in the drawer’s');
+  lines.push('Selection mode, and export and diagram connect in the Arrange panel. What is left on the right is');
+  lines.push('sheet-scale and gesture work: the page’s print pre-flight and brand board, and a picture’s print resolution');
+  lines.push('and Smart Recolour. Everything else a beginner might reach for has a control on the left.');
   lines.push('');
 
   lines.push('## Where each section should live');
@@ -1157,14 +1199,14 @@ const render = () => {
   lines.push(row('element', 'drawer alone?', 'what sends you right anyway'));
   lines.push(row('---', '---', '---'));
   const verdict = [
-    ['Page', 'yes, for setup', 'gradients, patterns, brand kit card, per-side margins'],
-    ['Text', 'mostly — typography, effects, curve and frame are here', 'case/OpenType, script, gradient fill, tab stops, drop cap, quick styles, universal type'],
+    ['Page', 'yes — size, orientation, margins, fill, pattern', 'print pre-flight and the brand-board conversion'],
+    ['Text', 'yes — typography, effects, curve, frame, case, tabs and drop cap are all here', 'nothing — the Inspector card is retired; the bar keeps bold, italic and underline'],
     ['Shape', 'yes — geometry, paint, outline, shadow, glow, label, diagram steps', 'nothing — the Inspector card is retired, and the canvas bar’s Effects button opens the drawer'],
     ['Picture', 'source, crop, mask, fit/zoom/pan, outline, BorderArt, style, tone, shadow', 'print resolution, Smart Recolour'],
     ['Table', 'yes', 'nothing — the Inspector card is retired'],
     ['QR', 'yes', 'nothing — the Inspector card is retired, size and position are the drawer’s too'],
     ['Sticker', 'yes — outline and ring, finish, peel and flip, artwork colours, background removal', 'nothing — the Inspector card is retired, and the canvas bar’s Sticker button opens the drawer'],
-    ['Several', 'arrange, batch crop / filter / frame, opacity, layer order', 'blend, batch tone sliders, diagram connect'],
+    ['Several', 'arrange, batch crop / filter / frame, opacity, layer order, blend, diagram connect, PNG export', 'nothing — the Inspector card is retired'],
   ];
   for (const [element, alone, why] of verdict) lines.push(row(element, alone, why));
   lines.push('');
@@ -1226,15 +1268,27 @@ const render = () => {
   lines.push('   `check:inspector-map` holds every sticker field to a control in the drawer, and holds the card gone. The');
   lines.push('   canvas bar’s Sticker button opens the panel, and so does a Remove BG that fails on a sticker.');
   lines.push('');
+  lines.push('8. ~~**The last of the Inspector**~~ — **done** (`TypographyPanel.tsx`, `DesignerEditPanel.tsx`,');
+  lines.push('   `BatchArrangePanel.tsx`): the Character/Paragraph long tail crossed first — quick styles bound to the');
+  lines.push('   brand kit with their reset, universal type, case, script position, strikethrough, kerning and');
+  lines.push('   ligatures, the gradient fill, vertical frame alignment, tab stops and drop cap, all in the Typography');
+  lines.push('   panel. Then blend mode and a clip status row for a kind whose own panel cannot undo a clip, in the');
+  lines.push('   drawer’s Selection mode; and the PNG export for a selection that is not all pictures (the Picture');
+  lines.push('   panel already offers it for those) plus diagram auto-connect, in the Arrange panel. With that the');
+  lines.push('   text card, the multi card and the common geometry block are deleted rather than trimmed — each had');
+  lines.push('   been reduced to either duplicates or empty — leaving the page card’s print pre-flight and brand board,');
+  lines.push('   and the picture card’s print resolution and Smart Recolour, as the whole of the right-hand panel.');
+  lines.push('');
 
   lines.push('## Deliberately not moving');
   lines.push('');
   lines.push('· **Print resolution and the CMYK pre-flight** — they are about the sheet, and the sheet is what the right side is beside.');
   lines.push('· **Smart Recolour** — it remains in the Inspector until it is wired into the shared Smart Colour panel.');
   lines.push('· **Design ideas** — a suggestion surface, not a property one.');
-  lines.push('· **The Inspector itself** — it stays as the long tail. The goal is that a beginner never *needs* it,');
-  lines.push('  not that it disappears: `check:colour-panel` already ratchets its swatch popovers downward, and this');
-  lines.push('  map is the same instrument for the rest.');
+  lines.push('· **The Inspector itself** — it stays, thinned to the sheet’s own business: print pre-flight, brand');
+  lines.push('  board, Smart Recolour, design ideas. The goal is that a beginner never *needs* it, not that it');
+  lines.push('  disappears: `check:colour-panel` already ratchets its swatch popovers downward, and this map is the');
+  lines.push('  same instrument for the rest.');
   lines.push('');
   return lines.join('\n');
 };
