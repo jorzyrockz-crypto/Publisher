@@ -1,15 +1,11 @@
 import React, { useState } from 'react';
 import {
-  WORDART_REFERENCE_SIZE,
-  WORDART_TILE_GLYPH_BOX,
-  wordArtBackdropLayers,
   wordArtPaint,
-  wordArtPlatePlacement,
   type WordArtCategory,
   type WordArtOption,
 } from '../../utils/wordArt';
 import type { WordArtStyle } from '../../types/publisher';
-import { WordArtPlate } from './WordArtPlate';
+import { WordArtPlatePreview } from './WordArtPlate';
 
 type FilterTab = 'all' | WordArtCategory;
 
@@ -59,11 +55,11 @@ export const WordArtPresetGrid: React.FC<{
         const active = style.id === activeId;
         const paint = wordArtPaint(style.id);
         // The plate is part of what a style *is*: a brush swipe sold as "Sunshine Brush Swipe" that
-        // previews as plain blue script is a broken promise. Same geometry as the editor and the
-        // exporter — only the glyph box differs, so the plate is stretched to the preview word.
-        const plate = paint?.backdrop
-          ? wordArtBackdropLayers(paint.backdrop, WORDART_TILE_GLYPH_BOX, WORDART_REFERENCE_SIZE)
-          : undefined;
+        // previews as plain blue script is a broken promise. `WordArtPlatePreview` measures the sample
+        // word and authors the geometry for it, so the tile paints the page's stroke, not a stretched
+        // likeness of it.
+        const backdrop = paint?.backdrop;
+        const tileFontSize = size === 'modal' ? 20 : 15;
         const lockup = size === 'modal' ? paint?.lockup : undefined;
         const tile =
           size === 'modal'
@@ -95,15 +91,12 @@ export const WordArtPresetGrid: React.FC<{
             title={style.label}
             className={tile}
           >
-            <span className="relative inline-flex items-center justify-center max-w-full">
-              {plate && (
-                <WordArtPlate
-                  plate={plate}
-                  uid={`tile-${style.id}`}
-                  marker={`tile-${style.id}`}
-                  style={wordArtPlatePlacement(plate.box, WORDART_TILE_GLYPH_BOX)}
-                />
-              )}
+            <WordArtPlatePreview
+              backdrop={backdrop}
+              uid={`tile-${style.id}`}
+              marker={backdrop ? `tile-${style.id}` : undefined}
+              fontSize={tileFontSize}
+            >
               <span
                 className={`relative font-extrabold leading-tight overflow-visible ${style.className} ${
                   size === 'modal'
@@ -114,7 +107,7 @@ export const WordArtPresetGrid: React.FC<{
               >
                 WordArt
               </span>
-            </span>
+            </WordArtPlatePreview>
             {lockup && (
               <span
                 className="mt-1 text-[7.5px] leading-none truncate max-w-full px-1.5 py-0.5 rounded-full"

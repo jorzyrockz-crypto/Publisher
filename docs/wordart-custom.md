@@ -109,11 +109,18 @@ Two things are worth knowing:
 - **Padding is authored at the 72 px reference**, like every other width in a paint spec, and resolved as
   `padding × spread × fontSize / 72`. At 72 px the plate is exactly the one the preset was drawn with; a
   140 px title gets a plate that tracks its type instead of a 24 px gutter meant for a caption.
-- **The gallery tile mounts the same plate.** `WordArtPresetGrid` renders `WordArtPlate` behind its
-  sample word for every style that has a backdrop, so "Sunshine Brush Swipe" previews with its yellow
-  swipe instead of as plain blue script. The tile cannot measure its word before painting, so the
-  padded box is expressed as an inset of the glyph box (`wordArtPlatePlacement`) and the SVG stretches
-  into it — the proportions are the editor's, and the paths are literally the same `d` strings.
+- **The gallery tile mounts the same plate.** `WordArtPresetGrid` renders `WordArtPlatePreview` behind
+  its sample word for every style that has a backdrop, so "Sunshine Brush Swipe" previews with its yellow
+  swipe instead of as plain blue script.
+- **The tile authors the plate for the word it measured.** A fixed reference box stretched onto a short
+  sample word squashed the silhouette by up to a fifth, so the tile showed a different stroke from the one
+  the page paints — the complaint behind "preview vs output". The preview measures its own word
+  (`offsetWidth`, re-measured by a `ResizeObserver` when a web font lands), authors the geometry for that
+  box at the tile's type size, and expresses the position as an inset of the span (`wordArtPlatePlacement`).
+  The box is `width × fontSize`, the same rule `lineGlyphBoxes` uses on the page; the span's *line* box is
+  about 25 % taller than the type, and padding around it drew a fatter plate than any headline gets.
+  Server-rendered markup (no measurement yet) still falls back to `WORDART_TILE_GLYPH_BOX`, so the first
+  paint has a plate rather than bare text.
 - **A plate's depth is layers, not filters.** A brush swipe is a quadratic through its bristle points with
   tapered ends; a ribbon gets a fabric ramp, a fold wedge under each tail and a lit top edge; a plank gets a
   thickness shadow, an inner top lip and a knot; a pill gets a soft under-shadow and a bright inner rim. All
@@ -179,5 +186,6 @@ while it moves, and `endInteraction()` on release, which closes exactly one hist
 - No browser here: the gate checks markup, arithmetic, paint objects and layout, not pixels on screen.
 - A plate is never *added* to a style, and its shape is the preset's own — no shape picker. The size slider
   moves the whole plate, not its corner radius.
-- A tile previews a plate at the 72 px reference, stretched to the sample word. A plate whose shape depends
-  on the word's proportions (a ribbon with tails) will read slightly wider on a long word in the document.
+- A tile previews the plate for its *sample* word, so a shape tied to the word's proportions (a brush swipe's
+  bristle spacing, a ribbon's tails) reads longer on a long headline. The stroke, the padding ratio and the
+  ends are the document's own — only the word's length differs.

@@ -109,6 +109,22 @@ soap. Depth belongs in the paint, not in the silhouette.
 **This is a deliberate visual change** to the nine backdrop styles on every document that uses them — plate
 geometry and shading only. Their faces, rims, colours and keylines are untouched.
 
+## 3c. The fidelity pass
+
+The tile and the page drew visibly different strokes for the same preset. Two causes, both fixed:
+
+- **Bristle count was fixed.** `brushSwipeCommands` placed eight samples whatever the plate's width, so a
+  212 px swipe got the same eight wobbles as a 64 px one: the page read as a flat lift, the tile as a jagged
+  splat. Bristles are now spaced by the stroke's *height*, not counted — `steps = clamp(round(aspect × 2.6),
+  6, 30)` — so the wobble wavelength is proportional to the plate on both surfaces.
+- **The tile stretched a fixed box.** It authored the plate for `WORDART_TILE_GLYPH_BOX` (240 × 72, aspect
+  3.08) and stretched it onto a word whose padded box was aspect 2.57 — a 20 % squash, and the plank's
+  bites, the ribbon's folds and the swipe's tail were all distorted with it. `WordArtPlatePreview` now
+  measures its word and authors the geometry for that box at the tile's own type size.
+
+The plate box height is `fontSize` (what `lineGlyphBoxes` gives the page), not the span's line box: the line
+box is ~25 % taller, and padding around it produced a plate visibly fatter than a headline's.
+
 ## 4. Deliberately not done
 
 - **New plate kinds** (`wash`, `plate`, `tape`, `torn-paper`): art, not wiring. They were the centre of the

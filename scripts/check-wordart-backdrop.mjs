@@ -289,10 +289,18 @@ check('the plate keeps its gradient ramps', /wa-plate-grad-/.test(plateComponent
 check('the plate is stretched into the caller\'s box', /preserveAspectRatio="none"/.test(plateComponent));
 
 const grid = readFileSync('src/components/common/WordArtPresetGrid.tsx', 'utf8');
-check('tile: shows the plate', /<WordArtPlate/.test(grid));
+check('tile: shows the plate', /<WordArtPlatePreview/.test(grid));
 check('tile: only where the style has one', /paint\?\.backdrop/.test(grid));
-check('tile: positioned from the shared proportions', /wordArtPlatePlacement\(plate\.box, WORDART_TILE_GLYPH_BOX\)/.test(grid));
 check('tile: the word paints over the plate', /className=\{`relative font-extrabold/.test(grid));
+
+// The preview measures its word and authors the plate for it: a fixed reference box stretched onto the
+// word squashed the silhouette by up to a fifth, which is exactly what "preview vs output" was.
+const preview = readFileSync('src/components/common/WordArtPlate.tsx', 'utf8');
+check('tile: the plate is authored for the measured word', /wordArtBackdropLayers\(backdrop, \{ x: 0, y: 0, width: glyph\.width, height: glyph\.height \}, fontSize\)/.test(preview));
+check('tile: the glyph box is the type size, like a line box', /const glyph = layout \? \{ width: layout\.width, height: fontSize \}/.test(preview));
+check('tile: the type follows the tile, not a constant', /fontSize: number/.test(preview) && /fontSize=\{tileFontSize\}/.test(grid));
+check('tile: a late font is measured again', /ResizeObserver/.test(preview));
+check('tile: server markup still has a plate', /WORDART_TILE_GLYPH_BOX, WORDART_REFERENCE_SIZE\)/.test(preview));
 
 const editorPlate = readFileSync('src/components/canvas/ElementRenderer.tsx', 'utf8');
 check('editor: uses the same plate renderer', /<WordArtPlate/.test(editorPlate));

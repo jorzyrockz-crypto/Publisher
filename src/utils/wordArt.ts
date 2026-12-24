@@ -500,29 +500,42 @@ export type WordArtPathCommand =
 /**
  * A brush stroke: one loaded sweep, not a torn strip.
  *
- * The silhouette is a quadratic through the bristle points rather than a line between them — a brush
- * drags its edge, it does not cut it — and the two ends taper out of the box like a lifted stroke. The
- * offsets are fixed numbers, not `Math.random()`: the editor and the export must paint the identical
- * shape, and a rerender must not twitch.
+ * Two rules keep the *same brush* across words of different length, which is what makes a gallery
+ * preview honest about the page:
+ *
+ *  · the silhouette is a quadratic through the bristle samples — a brush drags its edge, it does not
+ *    cut it — and the ends taper out past the box like a lifted stroke;
+ *  · bristles are spaced by the stroke's **height**, not by a fixed count. A long word gets more of
+ *    the same wobble instead of the same wobble stretched thin, so "HI" and "HEADLINE" are painted
+ *    by the same brush rather than by a short one and a smeared one.
+ *
+ * The wobble is a deterministic sum of sines, not `Math.random()`: the editor and the export must
+ * paint the identical shape, and a rerender must not twitch.
  */
 export function brushSwipeCommands(width: number, height: number): WordArtPathCommand[] {
   const hw = width / 2;
   const hh = height / 2;
-  const top = [0.05, -0.09, 0.11, -0.03, 0.13, -0.07, 0.09, -0.01];
-  const bottom = [-0.05, 0.06, -0.11, 0.02, -0.09, 0.07, -0.03, 0.01];
-  const steps = top.length - 1;
+  const aspect = width / Math.max(1, height);
+  const steps = Math.max(6, Math.min(30, Math.round(aspect * 2.6)));
+  const bristle = (index: number, phase: number) =>
+    Math.sin(index * 2.31 + phase) * 0.66 + Math.sin(index * 5.17 + phase * 1.7) * 0.34;
   const inset = width * 0.035;
   const span = width - inset * 2;
-  const xAt = (i: number) => -hw + inset + (span * i) / steps;
-  const topPoints = top.map((offset, i) => ({ x: xAt(i), y: -hh + hh * offset }));
-  const bottomPoints = [...bottom]
-    .map((offset, i) => ({ x: xAt(i), y: hh + hh * offset }))
-    .reverse();
+  const xAt = (index: number) => -hw + inset + (span * index) / steps;
+  const topPoints = Array.from({ length: steps + 1 }, (_, index) => ({
+    x: xAt(index),
+    y: -hh + hh * (0.02 + 0.1 * bristle(index, 0.4)),
+  }));
+  const bottomPoints = Array.from({ length: steps + 1 }, (_, index) => ({
+    x: xAt(index),
+    y: hh - hh * (0.02 + 0.1 * bristle(index, 2.1)),
+  })).reverse();
 
   const commands: WordArtPathCommand[] = [{ c: 'M', x: topPoints[0].x, y: topPoints[0].y }];
   appendSmoothEdge(commands, topPoints);
 
-  // The right-hand tail: out past the box, round the tip, and back in under the stroke.
+  // The right-hand tail: out past the box, round the tip, and back in under the stroke. Its reach is
+  // a fraction of the stroke's height — a brush lifts the same distance whatever the word's length.
   const tipX = hw + hh * 0.42;
   commands.push({ c: 'Q', cx: hw - width * 0.01, cy: -hh * 0.62, x: tipX, y: -hh * 0.1 });
   commands.push({ c: 'Q', cx: tipX + hh * 0.06, cy: hh * 0.3, x: hw - width * 0.01, y: hh * 0.34 });
