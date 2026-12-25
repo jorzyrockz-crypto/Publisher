@@ -489,7 +489,7 @@ check(
 /* ── step 3: typography ──────────────────────────────────────────────────────────────── */
 
 const TYPO_COVERAGE = [
-  ['weight', /aria-label="Font weight"/],
+  ['weight', /aria-?label="Font weight"|ariaLabel="Font weight"/],
   ['size', /label="Size"[\s\S]{0,120}title="Font size"/],
   ['leading', /title="Line height"/],
   ['tracking', /title="Letter spacing"/],
@@ -538,7 +538,7 @@ check(
     /const wordArt = Boolean\(text\.isWordArt\)/.test(TYPO_PANEL) &&
     /\{!wordArt && \(\s*<Card\s+title="Style"/.test(TYPO_PANEL) &&
     /\{!wordArt && \(\s*<Card\s+title="Fill"/.test(TYPO_PANEL) &&
-    /\{!wordArt && \(\s*<label/.test(TYPO_PANEL),
+    /\{!wordArt && \(\s*<(?:label|div)/.test(TYPO_PANEL),
   "the five WordArt sections stay the paint's home; the shared panel must not offer face or weight writes nothing honours"
 );
 check(
@@ -625,7 +625,7 @@ check(
 );
 check(
   'the drawer offers blend mode for a single selection',
-  /aria-label="Blend mode"/.test(EDIT_PANEL),
+  /aria-label="Blend mode"|ariaLabel="Blend mode"/.test(EDIT_PANEL),
   'the last property of the old geometry block to cross'
 );
 check(
@@ -684,7 +684,7 @@ const SHAPE_COVERAGE = [
   ['pattern type', /PATTERN_CATALOG\.map/],
   ['pattern scale and strength', /label="Tile size"[\s\S]{0,400}label="Strength"/],
   ['clearing the pattern ground', /aria-label="Clear pattern ground"/],
-  ['corner radius', /label="Corner radius"/],
+  ['corner radius', /label="Corner radius"|title="Corner radius"/],
   ['the six corner styles', /CORNER_STYLES\.map/],
   ['per-corner control', /Set each corner/],
   ['stroke width', /label="Width"/],
@@ -900,7 +900,7 @@ const TEXT_EFFECTS_COVERAGE = [
   ['clearing the highlight', /aria-label="Clear highlight"/],
   ['border colour', /role="border"/],
   ['border width', /label="Border width"/],
-  ['corner radius', /label="Corner radius"/],
+  ['corner radius', /label="Corner radius"|title="Corner radius"/],
 ];
 for (const [label, pattern] of TEXT_EFFECTS_COVERAGE) {
   check(`the text effects panel covers ${label}`, pattern.test(TEXT_EFFECTS_PANEL), label);
@@ -997,7 +997,7 @@ check(
   'Inset is the user’s share of the padding, not the padding the effect needs',
   /text\.effectInset/.test(TEXT_EFFECTS_PANEL) &&
     /\(text\.padding \?\? 8\) - room/.test(TEXT_EFFECTS_PANEL) &&
-    /patch\(\{ padding: inset \+ room \}\)/.test(TEXT_EFFECTS_PANEL),
+    /padding: inset \+ room/.test(TEXT_EFFECTS_PANEL),
   'a box fitted to its effect keeps the effect’s room inside padding; writing raw padding moves the letters into it'
 );
 

@@ -114,26 +114,61 @@ function drawPolygonMask(
 
 function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
   const { width, height } = el;
-  if (el.backgroundColor && el.backgroundColor !== 'transparent') {
-    ctx.fillStyle = el.backgroundColor;
-    if (el.borderRadius) {
+  const maxR = Math.min(width, height) / 2;
+  const clampedR = el.borderRadius ? Math.min(el.borderRadius, maxR) : 0;
+  const hasBoxBg =
+    (Boolean(el.backgroundColor) && el.backgroundColor !== 'transparent') ||
+    (el.boxFillType === 'linear-gradient' && Boolean(el.boxGradientColor2));
+
+  if (hasBoxBg) {
+    ctx.save();
+    if (el.boxShadow) {
+      const blur = el.boxShadowBlur ?? 18;
+      ctx.shadowColor = el.boxShadowColor || 'rgba(15, 23, 42, 0.14)';
+      ctx.shadowBlur = blur;
+      ctx.shadowOffsetX = blur === 0 ? 3 : 0;
+      ctx.shadowOffsetY = blur === 0 ? 4 : 6;
+    } else if (el.boxGlow) {
+      ctx.shadowColor = el.boxGlowColor || '#38bdf8';
+      ctx.shadowBlur = el.boxGlowSize ?? 12;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+    }
+    if (el.boxFillType === 'linear-gradient' && el.backgroundColor && el.boxGradientColor2) {
+      ctx.fillStyle = createLinearGrad(
+        ctx,
+        width,
+        height,
+        el.boxGradientAngle ?? 135,
+        el.backgroundColor,
+        el.boxGradientColor2
+      );
+    } else {
+      ctx.fillStyle = el.backgroundColor || 'transparent';
+    }
+    if (clampedR > 0) {
       ctx.beginPath();
-      ctx.roundRect(0, 0, width, height, el.borderRadius);
+      ctx.roundRect(0, 0, width, height, clampedR);
       ctx.fill();
     } else {
       ctx.fillRect(0, 0, width, height);
     }
+    ctx.restore();
   }
   if (el.borderWidth && el.borderStyle !== 'none') {
+    ctx.save();
     ctx.strokeStyle = el.borderColor || '#000000';
     ctx.lineWidth = el.borderWidth;
-    if (el.borderRadius) {
+    if (el.borderStyle === 'dashed') ctx.setLineDash([8, 4]);
+    else if (el.borderStyle === 'dotted') ctx.setLineDash([3, 3]);
+    if (clampedR > 0) {
       ctx.beginPath();
-      ctx.roundRect(0, 0, width, height, el.borderRadius);
+      ctx.roundRect(0, 0, width, height, clampedR);
       ctx.stroke();
     } else {
       ctx.strokeRect(0, 0, width, height);
     }
+    ctx.restore();
   }
 
   // A WordArt style can carry an arc (0.15 = a gentle smile); the element's own Curve control wins,
@@ -156,7 +191,7 @@ function drawTextElement(ctx: CanvasRenderingContext2D, el: TextElement) {
   // that were complete on screen. Explicit clip-to-shape paths are applied by the page renderer.
   if (!el.isWordArt) {
     ctx.beginPath();
-    if (el.borderRadius) ctx.roundRect(0, 0, width, height, el.borderRadius);
+    if (clampedR > 0) ctx.roundRect(0, 0, width, height, clampedR);
     else ctx.rect(0, 0, width, height);
     ctx.clip();
   }
@@ -1069,6 +1104,24 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
         ctx.shadowOffsetY = finish === 'puffy' ? 8 : 5;
       }
       ctx.drawImage(paint, dx, dy, drawW, drawH);
+      // Glossy sticker finish: diagonal specular sheen masked to the sticker's alpha so export matches DOM.
+      if (finish === 'glossy' && drawW > 2 && drawH > 2) {
+        const sheen = document.createElement('canvas');
+        sheen.width = Math.max(1, Math.round(drawW));
+        sheen.height = Math.max(1, Math.round(drawH));
+        const shCtx = sheen.getContext('2d');
+        if (shCtx) {
+          shCtx.drawImage(paint, 0, 0, sheen.width, sheen.height);
+          shCtx.globalCompositeOperation = 'source-atop';
+          const grad = shCtx.createLinearGradient(0, 0, sheen.width * 0.75, sheen.height * 0.75);
+          grad.addColorStop(0, 'rgba(255,255,255,0.42)');
+          grad.addColorStop(0.32, 'rgba(255,255,255,0.12)');
+          grad.addColorStop(0.48, 'rgba(255,255,255,0)');
+          shCtx.fillStyle = grad;
+          shCtx.fillRect(0, 0, sheen.width, sheen.height);
+          ctx.drawImage(sheen, dx, dy, drawW, drawH);
+        }
+      }
       ctx.restore();
     } else {
       ctx.drawImage(paint, dx, dy, drawW, drawH);
@@ -1522,6 +1575,9 @@ export async function renderPageModelToCanvas(
     if (el.type === 'connector') continue;
     ctx.save();
     ctx.globalAlpha = el.opacity !== undefined ? el.opacity : 1;
+    if (el.blendMode && el.blendMode !== 'normal') {
+      ctx.globalCompositeOperation = el.blendMode;
+    }
     ctx.translate(el.x + el.width / 2, el.y + el.height / 2);
     if (el.rotation) ctx.rotate((el.rotation * Math.PI) / 180);
     // An image turns its own picture inside its frame (drawImageElement), so the frame, shadow and caption strip stay

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Crop, Eraser, ImageIcon, Loader2, RotateCw, Upload, Unlink } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
+import { ModernSelect } from '../common/ModernSelect';
 import { SaveLookButton } from './SaveLookButton';
 import {
   BORDER_ART_OPTIONS,
@@ -79,6 +80,7 @@ const TONES = [
   { label: 'Sepia', key: 'sepia', min: 0, max: 100, def: 0, unit: '%' },
   { label: 'Blur', key: 'blur', min: 0, max: 10, def: 0, unit: 'px' },
   { label: 'Hue', key: 'hueRotate', min: 0, max: 360, def: 0, unit: '°' },
+  { label: 'Invert', key: 'invert', min: 0, max: 100, def: 0, unit: '%' },
 ] as const;
 
 export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
@@ -93,6 +95,11 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
   } = usePublisher();
   const [cleaning, setCleaning] = React.useState(false);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const [bgOptionsOpen, setBgOptionsOpen] = React.useState(false);
+  const [bgMode, setBgMode] = React.useState<'flood' | 'color-key'>('flood');
+  const [bgTarget, setBgTarget] = React.useState<'auto' | 'white' | 'black'>('auto');
+  const [bgTolerance, setBgTolerance] = React.useState(28);
+  const [bgFeather, setBgFeather] = React.useState(1);
   const [customWidth, setCustomWidth] = React.useState('4');
   const [customHeight, setCustomHeight] = React.useState('5');
   const [customOpen, setCustomOpen] = React.useState(false);
@@ -166,7 +173,12 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
     setCleaning(true);
     setNotice(null);
     try {
-      const cleaned = await removeImageBackground(source, { mode: 'flood', targetColor: 'auto' });
+      const cleaned = await removeImageBackground(source, {
+        mode: bgMode,
+        targetColor: bgTarget,
+        tolerance: bgTolerance,
+        feather: bgFeather,
+      });
       // Same patch the Inspector writes: keep the original, mark it cleaned, and let the frame letterbox.
       updateElement(image.id, {
         originalSrc: image.originalSrc || image.src,
@@ -251,18 +263,95 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
             </div>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-1 border-t border-[#e5e9ee] pt-2">
-          <button type="button"
-            onClick={() => patch({ imageRotation: (((image.imageRotation ?? 0) + 90) % 360) as 0 | 90 | 180 | 270 })}
-            className={`${CHIP(false)} flex items-center justify-center gap-1`} title="Rotate the picture inside its frame">
-            <RotateCw size={11} /> Rotate
-          </button>
-          <button type="button" onClick={removeBackground} disabled={cleaning || !image.src}
-            className={`${CHIP(false)} flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed`}
-            title="Remove the picture's background">
-            {cleaning ? <Loader2 size={11} className="animate-spin" /> : <Eraser size={11} />}
-            {cleaning ? 'Cleaning…' : 'Remove bg'}
-          </button>
+        <div className="space-y-1.5 border-t border-[#e5e9ee] pt-2">
+          <div className="grid grid-cols-2 gap-1">
+            <button type="button"
+              onClick={() => patch({ imageRotation: (((image.imageRotation ?? 0) + 90) % 360) as 0 | 90 | 180 | 270 })}
+              className={`${CHIP(false)} flex items-center justify-center gap-1`} title="Rotate the picture inside its frame">
+              <RotateCw size={11} /> Rotate
+            </button>
+            <button type="button" onClick={removeBackground} disabled={cleaning || !image.src}
+              className={`${CHIP(false)} flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed`}
+              title="Remove the picture's background">
+              {cleaning ? <Loader2 size={11} className="animate-spin" /> : <Eraser size={11} />}
+              {cleaning ? 'Cleaning…' : 'Remove bg'}
+            </button>
+          </div>
+          {image.src && (
+            <div className="flex items-center justify-between gap-1">
+              <button
+                type="button"
+                onClick={() => setBgOptionsOpen((prev) => !prev)}
+                aria-expanded={bgOptionsOpen}
+                className="text-[10px] font-medium text-[#5c4bb8] hover:underline cursor-pointer"
+              >
+                {bgOptionsOpen ? 'Hide BG options' : 'BG removal options'}
+              </button>
+              {image.originalSrc && (
+                <button
+                  type="button"
+                  onClick={() => patch({ src: image.originalSrc, originalSrc: undefined, bgRemoved: false })}
+                  className="text-[10px] font-semibold text-[#4a5661] hover:text-[#5c4bb8] cursor-pointer"
+                >
+                  Restore original
+                </button>
+              )}
+            </div>
+          )}
+          {bgOptionsOpen && (
+            <div className="space-y-1.5 rounded-[8px] border border-[#e5e9ee] bg-[#f8fafb] p-2">
+              <div className="grid grid-cols-2 gap-1">
+                <ModernSelect
+                  ariaLabel="Background removal mode"
+                  value={bgMode}
+                  onChange={(value) => setBgMode(value as 'flood' | 'color-key')}
+                  options={[
+                    { value: 'flood', label: 'Edge flood' },
+                    { value: 'color-key', label: 'Color key' },
+                  ]}
+                />
+                <ModernSelect
+                  ariaLabel="Background target colour"
+                  value={bgTarget}
+                  onChange={(value) => setBgTarget(value as 'auto' | 'white' | 'black')}
+                  options={[
+                    { value: 'auto', label: 'Auto detect' },
+                    { value: 'white', label: 'White' },
+                    { value: 'black', label: 'Black' },
+                  ]}
+                />
+              </div>
+              <label className="block space-y-0.5 text-[9.5px] text-[#5b6673]">
+                <span className="flex justify-between">
+                  <span>Tolerance</span>
+                  <span className="tabular-nums">{bgTolerance}</span>
+                </span>
+                <input
+                  type="range"
+                  min={5}
+                  max={85}
+                  value={bgTolerance}
+                  onChange={(e) => setBgTolerance(Number(e.target.value))}
+                  className="w-full"
+                />
+              </label>
+              <label className="block space-y-0.5 text-[9.5px] text-[#5b6673]">
+                <span className="flex justify-between">
+                  <span>Edge feather</span>
+                  <span className="tabular-nums">{bgFeather}px</span>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={3}
+                  step={1}
+                  value={bgFeather}
+                  onChange={(e) => setBgFeather(Number(e.target.value))}
+                  className="w-full"
+                />
+              </label>
+            </div>
+          )}
         </div>
       </Card>
 
@@ -414,6 +503,35 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
       </Card>
 
       <Card title="Colour & tone" hint="Reset a slider to its default by double-clicking it.">
+        <div className="grid grid-cols-2 gap-1 pb-1">
+          <button
+            type="button"
+            onClick={() => patch({ brightness: 106, contrast: 112, saturate: 110 })}
+            className={CHIP(false)}
+            title="Subtle brightness, contrast and saturation boost"
+          >
+            Auto-enhance
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              patch({
+                brightness: 100,
+                contrast: 100,
+                saturate: 100,
+                grayscale: 0,
+                sepia: 0,
+                blur: 0,
+                hueRotate: 0,
+                invert: 0,
+              })
+            }
+            className={CHIP(false)}
+            title="Reset all tone sliders to defaults"
+          >
+            Reset tones
+          </button>
+        </div>
         {TONES.map((tone) => {
           const value = (image[tone.key as keyof ImageElement] as number | undefined) ?? tone.def;
           return (
@@ -635,6 +753,51 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
             </button>
           </div>
         )}
+        {image.src && (
+          <label className="block space-y-0.5">
+            <span className="text-[10px] font-medium text-[#4a5661]">Alt text</span>
+            <input
+              type="text"
+              value={image.alt ?? ''}
+              onChange={(event) => patch({ alt: event.target.value })}
+              placeholder="Describe this image for accessibility"
+              aria-label="Image alt text"
+              className="h-7 w-full rounded-[7px] border border-[#e5e9ee] bg-white px-2 text-[11px] text-[#161a22] outline-none focus:border-[#6e56cf]"
+            />
+          </label>
+        )}
+        {image.src && (
+          <button
+            type="button"
+            onClick={() =>
+              patch({
+                ...(image.originalSrc ? { src: image.originalSrc, originalSrc: undefined, bgRemoved: false } : {}),
+                brightness: 100,
+                contrast: 100,
+                saturate: 100,
+                grayscale: 0,
+                sepia: 0,
+                blur: 0,
+                hueRotate: 0,
+                invert: 0,
+                effectPreset: 'none',
+                duotoneOn: false,
+                halftone: 0,
+                posterize: 0,
+                vignette: 0,
+                imageScale: 1,
+                panX: 0,
+                panY: 0,
+                imageRotation: 0,
+                flipH: false,
+                flipV: false,
+              })
+            }
+            className={`${CHIP(false)} w-full`}
+          >
+            Reset all edits
+          </button>
+        )}
         {image.src && <button type="button" onClick={() => patch({ isSticker: true, effectPreset: 'sticker', stickerOutlineColor: '#ffffff', stickerOutlineWidth: 5, stickerFinish: 'matte', borderWidth: 0, borderArt: 'none', objectFit: 'contain' })} className={`${CHIP(false)} w-full`}>Make sticker</button>}
       </Card>
 
@@ -656,13 +819,16 @@ export const PicturePanel: React.FC<{ image: ImageElement }> = ({ image }) => {
       </Card>
 
       <Card title="BorderArt" hint="Decorative frames with adjustable colours, thickness and mat spacing.">
-        <select value={image.borderArt || 'none'} onChange={(event) => {
-          const style = event.target.value as BorderArtStyle;
-          const preset = BORDER_ART_OPTIONS.find((item) => item.id === style);
-          patch({ borderArt: style, borderArtColor: preset?.defaultColor || image.borderArtColor, borderArtColor2: preset?.defaultColor2 || image.borderArtColor2, borderArtPadding: preset?.defaultPadding ?? 6 });
-        }} className="h-8 w-full rounded-[7px] border border-[#e5e9ee] bg-white px-2 text-[11px]">
-          {BORDER_ART_OPTIONS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-        </select>
+        <ModernSelect
+          ariaLabel="BorderArt style"
+          value={image.borderArt || 'none'}
+          onChange={(value) => {
+            const style = value as BorderArtStyle;
+            const preset = BORDER_ART_OPTIONS.find((item) => item.id === style);
+            patch({ borderArt: style, borderArtColor: preset?.defaultColor || image.borderArtColor, borderArtColor2: preset?.defaultColor2 || image.borderArtColor2, borderArtPadding: preset?.defaultPadding ?? 6 });
+          }}
+          options={BORDER_ART_OPTIONS.map((item) => ({ value: item.id, label: item.label }))}
+        />
         {image.borderArt && image.borderArt !== 'none' && (
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-2">

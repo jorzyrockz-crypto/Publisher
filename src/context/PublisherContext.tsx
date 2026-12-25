@@ -94,7 +94,7 @@ import { DEFAULT_BRAND_KITS, mergeDefaultBrandKits, rebrandPageWithKit } from '.
 import { PAGE_SIZES } from '../constants/pageSizes';
 import { COLOR_SCHEMES } from '../constants/colorSchemes';
 import { applyDesignSurface, designStyleById, designStyleFont, designStylePalette } from '../constants/designStyles';
-import { savedStylePatch, savedStyleTargets, type SavedStyleScope } from '../utils/savedStyles';
+import { captureSavedStyle, savedStylePatch, savedStyleTargets, type SavedStyleScope } from '../utils/savedStyles';
 import { buildMasterPresetElements } from '../constants/masterPresets';
 import {
   DEFAULT_PRINT_SETTINGS,
@@ -320,6 +320,11 @@ export interface PublisherContextType {
   deleteSavedStyle: (styleId: string) => void;
   /** Applies a saved look to the selection, the same role, or all pages — one commit. */
   applySavedStyle: (styleId: string, scope: SavedStyleScope, sourceElementId?: string) => void;
+  /** Armed Format Painter style copied from a source element (null when inactive). */
+  formatPainterStyle: SavedStyle | null;
+  startFormatPainter: (sourceElement: PublisherElement) => void;
+  clearFormatPainter: () => void;
+  applyFormatPainter: (targetElementId: string) => boolean;
   /** Applies a palette + voice + surface design style, page or document wide — one commit. */
   applyDesignStyle: (styleId: string, scope?: 'page' | 'all') => void;
   setRulerVisible: (visible: boolean) => void;
@@ -2410,6 +2415,25 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     );
   }, []);
 
+  const [formatPainterStyle, setFormatPainterStyle] = useState<SavedStyle | null>(null);
+  const startFormatPainter = useCallback((sourceElement: PublisherElement) => {
+    const captured = captureSavedStyle(sourceElement);
+    if (!captured) {
+      setFormatPainterStyle(null);
+      return;
+    }
+    setFormatPainterStyle({ ...captured, id: '__format-painter__' });
+  }, []);
+  const clearFormatPainter = useCallback(() => setFormatPainterStyle(null), []);
+  useEffect(() => {
+    if (!formatPainterStyle) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFormatPainterStyle(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [formatPainterStyle]);
+
   const applySavedStyle = useCallback(
     (styleId: string, scope: SavedStyleScope, sourceElementId?: string) => {
       const kit =
@@ -4399,6 +4423,32 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         saveSavedStyle,
         deleteSavedStyle,
         applySavedStyle,
+        formatPainterStyle,
+        startFormatPainter,
+        clearFormatPainter,
+        applyFormatPainter: (targetElementId: string) => {
+          if (!formatPainterStyle) return false;
+          const target = activePage.elements.find((el) => el.id === targetElementId);
+          if (!target) {
+            setFormatPainterStyle(null);
+            return false;
+          }
+          const patch = savedStylePatch(formatPainterStyle, target);
+          setFormatPainterStyle(null);
+          if (!patch || Object.keys(patch).length === 0) return false;
+          const updatedPages = project.pages.map((pg, idx) =>
+            idx === project.activePageIndex
+              ? {
+                  ...pg,
+                  elements: pg.elements.map((el) =>
+                    el.id === targetElementId ? ({ ...el, ...patch } as PublisherElement) : el
+                  ),
+                }
+              : pg
+          );
+          commitProject({ ...project, pages: updatedPages });
+          return true;
+        },
         applyDesignStyle,
         setRulerVisible,
         setGuidesVisible,

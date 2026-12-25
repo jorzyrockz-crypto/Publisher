@@ -38,6 +38,8 @@ import {
   Ungroup,
   Combine,
   Crop,
+  RotateCw,
+  RotateCcw,
   Sticker,
   Eraser,
   ImagePlus,
@@ -49,6 +51,7 @@ import {
   Columns3,
   QrCode,
   ArrowLeftRight,
+  PaintRoller,
 } from 'lucide-react';
 
 
@@ -79,6 +82,9 @@ export const DesignerContextBar: React.FC = () => {
     deleteSelectedElements,
     toggleElementLock,
     swapPictureContents,
+    formatPainterStyle,
+    startFormatPainter,
+    clearFormatPainter,
   } = usePublisher();
 
   const replaceInputRef = useRef<HTMLInputElement>(null);
@@ -256,35 +262,85 @@ export const DesignerContextBar: React.FC = () => {
       {/* Single Image Controls (Microsoft Designer Image Pill Style) */}
       {isSingleImage && (
         <>
+          {/* Framing & transform (icon-only with hover tooltips) */}
           <button
             type="button"
-            onClick={() => updateElement(primary.id, { rotation: ((primary.rotation || 0) + 90) % 360 })}
-            className={labeledBtn()}
-            title="Rotate image 90° (open Picture panel to crop)"
+            onClick={openPicturePanel}
+            className={iconBtn()}
+            aria-label="Crop & framing"
+            title="Crop & framing (Edit panel)"
           >
-            <Crop size={14} />
-            <span>Rotate 90°</span>
+            <Crop size={15} />
           </button>
           <button
             type="button"
+            onClick={() => updateElement(primary.id, { rotation: ((primary.rotation || 0) + 90) % 360 })}
+            className={iconBtn()}
+            aria-label="Rotate 90°"
+            title="Rotate 90° clockwise"
+          >
+            <RotateCw size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const imgEl = primary as ImageElement;
+              updateElement(primary.id, {
+                ...(imgEl.originalSrc
+                  ? { src: imgEl.originalSrc, originalSrc: undefined, bgRemoved: false }
+                  : {}),
+                brightness: 100,
+                contrast: 100,
+                saturate: 100,
+                grayscale: 0,
+                sepia: 0,
+                blur: 0,
+                hueRotate: 0,
+                invert: 0,
+                effectPreset: 'none',
+                duotoneOn: false,
+                halftone: 0,
+                posterize: 0,
+                vignette: 0,
+                imageScale: 1,
+                panX: 0,
+                panY: 0,
+                imageRotation: 0,
+                rotation: 0,
+                flipH: false,
+                flipV: false,
+              });
+            }}
+            className={iconBtn()}
+            aria-label="Reset image"
+            title="Reset image (tones, crop, rotation & background)"
+          >
+            <RotateCcw size={15} />
+          </button>
+          <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5 flex-shrink-0" />
+          {/* Edit, cutout & replace */}
+          <button
+            type="button"
             onClick={isPicturePanelImage ? openPicturePanel : openStickerPanel}
-            className={labeledBtn(false)}
+            className={iconBtn(false)}
+            aria-label={isPicturePanelImage ? 'Picture adjustments' : 'Sticker options'}
             title={
-              isPicturePanelImage ? 'Open Picture Panel' : 'Sticker — outline, finish, colours and background, in the Edit panel'
+              isPicturePanelImage
+                ? 'Picture adjustments (Edit panel)'
+                : 'Sticker — outline, finish, colours and background'
             }
           >
-            {isPicturePanelImage ? <Images size={14} /> : <Sticker size={14} />}
-            <span>{isPicturePanelImage ? 'Picture' : 'Sticker'}</span>
+            {isPicturePanelImage ? <Images size={15} /> : <Sticker size={15} />}
           </button>
           <button
             type="button"
             onClick={handleRemoveBg}
             disabled={removingBg}
-            className={labeledBtn(false)}
-            title="Remove Image Background"
+            className={iconBtn(false)}
+            aria-label={removingBg ? 'Removing background' : 'Remove background'}
+            title={removingBg ? 'Removing background…' : 'Remove background'}
           >
-            {removingBg ? <Loader2 size={14} className="animate-spin" /> : <Eraser size={14} />}
-            <span>{removingBg ? 'Removing…' : 'Remove BG'}</span>
+            {removingBg ? <Loader2 size={15} className="animate-spin" /> : <Eraser size={15} />}
           </button>
           <input
             ref={replaceInputRef}
@@ -297,7 +353,8 @@ export const DesignerContextBar: React.FC = () => {
             type="button"
             onClick={() => replaceInputRef.current?.click()}
             className={iconBtn()}
-            title="Replace Image"
+            aria-label="Replace image"
+            title="Replace image"
           >
             <ImagePlus size={15} />
           </button>
@@ -565,6 +622,24 @@ export const DesignerContextBar: React.FC = () => {
       <button type="button" onClick={duplicateSelectedElements} className={iconBtn()} title="Duplicate">
         <Copy size={15} />
       </button>
+      {primary && (primary.type === 'text' || primary.type === 'image') && (
+        <button
+          type="button"
+          onClick={() => {
+            if (formatPainterStyle) clearFormatPainter();
+            else startFormatPainter(primary);
+          }}
+          aria-pressed={Boolean(formatPainterStyle)}
+          className={iconBtn(Boolean(formatPainterStyle))}
+          title={
+            formatPainterStyle
+              ? 'Format Painter active — click another element to apply (Esc to cancel)'
+              : 'Copy style (Format Painter) — click another element to apply'
+          }
+        >
+          <PaintRoller size={15} />
+        </button>
+      )}
       <button
         type="button"
         onClick={deleteSelectedElements}

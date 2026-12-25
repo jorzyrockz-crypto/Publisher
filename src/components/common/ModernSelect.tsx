@@ -18,7 +18,18 @@ export const ModernSelect: React.FC<{
   value: string;
   options: SelectOption[];
   onChange: (value: string) => void;
-}> = ({ ariaLabel, value, options, onChange }) => {
+  placement?: 'down' | 'up';
+  triggerClassName?: string;
+  menuClassName?: string;
+}> = ({
+  ariaLabel,
+  value,
+  options,
+  onChange,
+  placement = 'down',
+  triggerClassName = '',
+  menuClassName = 'w-[236px]',
+}) => {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const active = options.find((opt) => opt.value === value) ?? options[0];
@@ -37,7 +48,7 @@ export const ModernSelect: React.FC<{
           open
             ? 'border-accent bg-surface text-ink ring-2 ring-accent/15'
             : 'border-line-soft bg-surface-sunken/70 text-ink hover:border-accent-line hover:bg-surface'
-        }`}
+        } ${triggerClassName}`}
       >
         <span className="truncate">{active?.label ?? ''}</span>
         <ChevronDown
@@ -51,7 +62,8 @@ export const ModernSelect: React.FC<{
         isOpen={open}
         onClose={close}
         anchorRef={triggerRef}
-        className="w-[236px] max-h-[300px] overflow-y-auto overscroll-contain p-1.5 [scrollbar-width:thin] [scrollbar-color:var(--sp-accent-line)_transparent]"
+        placement={placement}
+        className={`${menuClassName} max-h-[300px] overflow-y-auto overscroll-contain p-1.5 [scrollbar-width:thin] [scrollbar-color:var(--sp-accent-line)_transparent]`}
       >
         <div role="listbox" aria-label={ariaLabel} className="space-y-0.5">
           {options.map((opt) => {

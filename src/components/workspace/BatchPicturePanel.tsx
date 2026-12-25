@@ -1,6 +1,7 @@
 import React from 'react';
 import { Columns2, Frame, Layers, Sparkles } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
+import { ModernSelect } from '../common/ModernSelect';
 import { exportSelectionToPng } from '../../utils/imageExport';
 import {
   BORDER_ART_OPTIONS,
@@ -135,10 +136,11 @@ export const BatchPicturePanel: React.FC<{ images: ImageElement[] }> = ({ images
       </Card>
 
       <Card title="Frame them all" hint="One BorderArt around every selected picture.">
-        <select
+        <ModernSelect
+          ariaLabel="BorderArt style for every picture"
           value={borderArt}
-          onChange={(event) => {
-            const style = event.target.value as ImageElement['borderArt'];
+          onChange={(value) => {
+            const style = value as ImageElement['borderArt'];
             const def = BORDER_ART_OPTIONS.find((option) => option.id === style);
             // Only an option the catalogue knows can be chosen; anything else would blank the frames.
             if (!def) return;
@@ -149,15 +151,8 @@ export const BatchPicturePanel: React.FC<{ images: ImageElement[] }> = ({ images
               borderArtPadding: def?.defaultPadding ?? 6,
             });
           }}
-          aria-label="BorderArt style for every picture"
-          className="h-7 w-full rounded-[7px] border border-[#e5e9ee] bg-white px-2 text-[11px] font-semibold text-[#4a5661] outline-none focus:border-[#b3a4f2]"
-        >
-          {BORDER_ART_OPTIONS.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          options={BORDER_ART_OPTIONS.map((option) => ({ value: option.id, label: option.label }))}
+        />
 
         {borderArt !== 'none' && (
           <>
@@ -190,6 +185,19 @@ export const BatchPicturePanel: React.FC<{ images: ImageElement[] }> = ({ images
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() =>
+                applyAll({
+                  borderArtColor: sample.borderArtColor || '#ffffff',
+                  borderArtColor2: sample.borderArtColor2 || '#4f46e5',
+                })
+              }
+              className={`${CHIP(false)} w-full text-[10px]`}
+              title="Copy the first picture's frame & accent colours to every selected picture"
+            >
+              Sync frame colours to all
+            </button>
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <div className="mb-0.5 flex justify-between text-[10px] font-semibold text-[#4a5661]">

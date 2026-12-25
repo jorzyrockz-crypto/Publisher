@@ -1,10 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlignCenter,
   AlignJustify,
   AlignLeft,
   AlignRight,
+  AlignVerticalJustifyCenter,
+  AlignVerticalJustifyEnd,
+  AlignVerticalJustifyStart,
   Bold,
+  Check,
+  ChevronDown,
   Italic,
   Minus,
   Plus,
@@ -33,6 +39,12 @@ const ALIGNMENTS = [
   { value: 'right', label: 'Align text right', Icon: AlignRight },
   { value: 'justify', label: 'Justify text to both edges', Icon: AlignJustify },
 ] satisfies Array<{ value: TextElement['textAlign']; label: string; Icon: typeof AlignLeft }>;
+
+const VERTICAL_ALIGNMENTS = [
+  { value: 'top', label: 'Top', Icon: AlignVerticalJustifyStart },
+  { value: 'middle', label: 'Middle', Icon: AlignVerticalJustifyCenter },
+  { value: 'bottom', label: 'Bottom', Icon: AlignVerticalJustifyEnd },
+] satisfies Array<{ value: NonNullable<TextElement['verticalAlign']>; label: string; Icon: typeof AlignVerticalJustifyStart }>;
 
 const MIN_SIZE = 8;
 /**
@@ -68,6 +80,31 @@ export const TextActionBar: React.FC = () => {
 
   /** While typing in the size field this holds the raw text; `null` means "show the selection". */
   const [sizeDraft, setSizeDraft] = useState<string | null>(null);
+  const [vAlignOpen, setVAlignOpen] = useState(false);
+  const [vAlignPos, setVAlignPos] = useState<{ top: number; left: number } | null>(null);
+  const vAlignBtnRef = useRef<HTMLButtonElement>(null);
+  const vAlignMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!vAlignOpen) return;
+    const close = () => setVAlignOpen(false);
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (vAlignBtnRef.current?.contains(target) || vAlignMenuRef.current?.contains(target)) return;
+      close();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', close);
+    };
+  }, [vAlignOpen]);
 
   if (!selection) return null;
   const { elements, primary, mixed } = selection;
@@ -85,6 +122,26 @@ export const TextActionBar: React.FC = () => {
   const isItalic = primary.fontStyle === 'italic';
   const isUnderline = primary.textDecoration === 'underline';
   const alignMixed = elements.some((el) => el.textAlign !== primary.textAlign);
+  const vAlignValue = primary.verticalAlign || 'top';
+  const vAlignMixed = elements.some((el) => (el.verticalAlign || 'top') !== vAlignValue);
+  const activeVAlign =
+    VERTICAL_ALIGNMENTS.find((opt) => opt.value === vAlignValue) ?? VERTICAL_ALIGNMENTS[0];
+  const ActiveVIcon = activeVAlign.Icon;
+
+  const toggleVAlignMenu = () => {
+    if (vAlignOpen) {
+      setVAlignOpen(false);
+      return;
+    }
+    const rect = vAlignBtnRef.current?.getBoundingClientRect();
+    if (rect) {
+      setVAlignPos({
+        top: rect.bottom + 6,
+        left: Math.min(rect.left, window.innerWidth - 168),
+      });
+    }
+    setVAlignOpen(true);
+  };
 
   const setSize = (next: number) => {
     const clamped = Math.max(MIN_SIZE, Math.min(MAX_SIZE, Math.round(next)));
@@ -249,6 +306,79 @@ export const TextActionBar: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Vertical alignment dropdown (portaled so overflow-x-auto on the toolbar never clips it) */}
+      <button
+        ref={vAlignBtnRef}
+        type="button"
+        onClick={toggleVAlignMenu}
+        aria-haspopup="menu"
+        aria-expanded={vAlignOpen}
+        aria-label={`Vertical alignment: ${vAlignMixed ? 'mixed' : activeVAlign.label}`}
+        title={`Vertical alignment (${vAlignMixed ? 'Mixed' : activeVAlign.label})`}
+        className={`h-10 px-2 rounded-[10px] flex items-center gap-1 border transition cursor-pointer active:scale-95 touch-manipulation flex-shrink-0 ${
+          vAlignOpen
+            ? 'border-[#6e56cf] bg-[#efeafd] text-[#5c4bb8]'
+            : 'border-[#e5e9ee] bg-[#f8fafb] text-[#4a5661] hover:bg-white hover:text-[#5c4bb8]'
+        }`}
+      >
+        <ActiveVIcon size={14} />
+        <ChevronDown size={12} className="opacity-70" />
+      </button>
+      {vAlignOpen &&
+        vAlignPos &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={vAlignMenuRef}
+            role="menu"
+            aria-label="Vertical alignment"
+            style={{ top: vAlignPos.top, left: vAlignPos.left }}
+            className="fixed z-[1200] w-[156px] rounded-[12px] border border-[#e5e9ee] bg-white p-1 shadow-[0_10px_30px_rgba(22,26,34,0.14)] select-none"
+          >
+            <div className="px-2 py-1 text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#6a7682]">
+              Vertical align
+            </div>
+            {VERTICAL_ALIGNMENTS.map(({ value, label, Icon }) => {
+              const active = !vAlignMixed && vAlignValue === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={active}
+                  onClick={() => {
+                    applyEach(() => ({ verticalAlign: value }));
+                    setVAlignOpen(false);
+                  }}
+                  className={`w-full h-9 px-2 rounded-[8px] flex items-center gap-2 text-[12px] font-medium transition cursor-pointer ${
+                    active
+                      ? 'bg-[#efeafd] text-[#5c4bb8]'
+                      : 'text-[#161a22] hover:bg-[#f4f2ff]'
+                  }`}
+                >
+                  <Icon size={14} />
+                  <span className="flex-1 text-left">{label}</span>
+                  {active && <Check size={13} />}
+                </button>
+              );
+            })}
+            <div className="my-1 h-[1px] bg-[#e5e9ee]" />
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                applyEach(() => ({ textAlign: 'center', verticalAlign: 'middle' }));
+                setVAlignOpen(false);
+              }}
+              className="w-full h-9 px-2 rounded-[8px] flex items-center gap-2 text-[12px] font-semibold text-[#5c4bb8] hover:bg-[#efeafd] transition cursor-pointer"
+            >
+              <AlignVerticalJustifyCenter size={14} />
+              <span className="flex-1 text-left">Center both</span>
+            </button>
+          </div>,
+          document.body
+        )}
 
       <div className="w-[1px] h-5 bg-[#e5e9ee] mx-0.5" />
     </>

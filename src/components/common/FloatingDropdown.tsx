@@ -11,6 +11,7 @@ interface FloatingDropdownProps {
   anchorRef: React.RefObject<HTMLElement | null>;
   children: React.ReactNode;
   className?: string;
+  placement?: 'down' | 'up';
 }
 
 export const FloatingDropdown: React.FC<FloatingDropdownProps> = ({
@@ -19,8 +20,12 @@ export const FloatingDropdown: React.FC<FloatingDropdownProps> = ({
   anchorRef,
   children,
   className = '',
+  placement = 'down',
 }) => {
-  const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [coords, setCoords] = useState<{ top?: number; bottom?: number; left: number }>({
+    top: 0,
+    left: 0,
+  });
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -33,10 +38,17 @@ export const FloatingDropdown: React.FC<FloatingDropdownProps> = ({
       // then convert. Its own width is layout, so it has to be scaled up to compare with the window.
       const scale = liveUiScale();
       const left = Math.min(rect.left, window.innerWidth - MENU_WIDTH * scale - 8 * scale);
-      setCoords({
-        top: toLayoutPx(rect.bottom + 6 * scale),
-        left: toLayoutPx(Math.max(8 * scale, left)),
-      });
+      if (placement === 'up') {
+        setCoords({
+          bottom: toLayoutPx(window.innerHeight - rect.top + 6 * scale),
+          left: toLayoutPx(Math.max(8 * scale, left)),
+        });
+      } else {
+        setCoords({
+          top: toLayoutPx(rect.bottom + 6 * scale),
+          left: toLayoutPx(Math.max(8 * scale, left)),
+        });
+      }
     };
 
     updatePosition();
@@ -68,7 +80,7 @@ export const FloatingDropdown: React.FC<FloatingDropdownProps> = ({
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, anchorRef, onClose]);
+  }, [isOpen, anchorRef, onClose, placement]);
 
   if (!isOpen) return null;
 
@@ -77,11 +89,12 @@ export const FloatingDropdown: React.FC<FloatingDropdownProps> = ({
       ref={menuRef}
       style={{
         position: 'fixed',
-        top: `${coords.top}px`,
+        ...(coords.top !== undefined ? { top: `${coords.top}px` } : {}),
+        ...(coords.bottom !== undefined ? { bottom: `${coords.bottom}px` } : {}),
         left: `${coords.left}px`,
         zIndex: 9999,
       }}
-      className={`bg-white border border-[#e5e9ee] shadow-[0_8px_28px_rgba(28,44,58,0.12)] rounded-[12px] animate-in fade-in zoom-in-95 duration-100 ${className}`}
+      className={`bg-surface border border-line shadow-[0_10px_32px_rgba(22,26,34,0.14)] rounded-[12px] animate-in fade-in zoom-in-95 duration-150 ${className}`}
     >
       {children}
     </div>,

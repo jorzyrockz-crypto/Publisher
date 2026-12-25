@@ -303,6 +303,9 @@ export function buildImageCssFilter(element: Partial<ImageElement>): string {
   if (element.hueRotate !== undefined && element.hueRotate !== 0) {
     filters.push(`hue-rotate(${element.hueRotate}deg)`);
   }
+  if (element.invert !== undefined && element.invert > 0) {
+    filters.push(`invert(${element.invert}%)`);
+  }
   if (element.effectPreset === 'retro-film') {
     filters.push('sepia(35%) contrast(112%) saturate(90%) brightness(102%)');
   } else if (element.effectPreset === 'duotone-pop') {
