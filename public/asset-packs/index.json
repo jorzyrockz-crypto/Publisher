@@ -1,0 +1,482 @@
+{
+  "version": 1,
+  "count": 36,
+  "totalAssets": 869,
+  "clipartCatalogUrl": "../assets/cliparts/school/catalog.json",
+  "packs": [
+    {
+      "packId": "arts-music-mapeh-v1",
+      "name": "Arts, Music & MAPEH",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 6,
+        "badge": 1
+      },
+      "manifestUrl": "./arts-music-mapeh-v1/manifest.json",
+      "previewThumb": "./arts-music-mapeh-v1/thumbs/art-sticker-tinikling-dancers.webp"
+    },
+    {
+      "packId": "brigada-eskwela-v1",
+      "name": "Brigada Eskwela & Bayanihan",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 6,
+        "badge": 1
+      },
+      "manifestUrl": "./brigada-eskwela-v1/manifest.json",
+      "previewThumb": "./brigada-eskwela-v1/thumbs/be-sticker-volunteers-painting.webp"
+    },
+    {
+      "packId": "buwan-ng-wika-v2",
+      "name": "Buwan ng Wika & Filipino Heritage",
+      "version": "1.10.0",
+      "count": 109,
+      "layers": {
+        "backdrop": 23,
+        "frame": 5,
+        "sticker": 79,
+        "badge": 2
+      },
+      "manifestUrl": "./buwan-ng-wika-v2/manifest.json",
+      "previewThumb": "./buwan-ng-wika-v2/thumbs/bw-sticker-sabayang-pagbigkas.webp"
+    },
+    {
+      "packId": "campus-leadership-press-v1",
+      "name": "Student Leadership & Campus Press",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 5,
+        "badge": 2
+      },
+      "manifestUrl": "./campus-leadership-press-v1/manifest.json",
+      "previewThumb": "./campus-leadership-press-v1/thumbs/clp-sticker-student-journalists.webp"
+    },
+    {
+      "packId": "champs-christmas-v1",
+      "name": "Christmas Motifs",
+      "version": "1.4.0",
+      "count": 26,
+      "layers": {
+        "backdrop": 4,
+        "frame": 7,
+        "sticker": 14,
+        "badge": 1
+      },
+      "manifestUrl": "./champs-christmas-v1/manifest.json",
+      "previewThumb": "./champs-christmas-v1/thumbs/sticker-parol-lantern.webp"
+    },
+    {
+      "packId": "champs-cultural-v1",
+      "name": "Local Cultural Motifs",
+      "version": "1.5.0",
+      "count": 28,
+      "layers": {
+        "backdrop": 4,
+        "frame": 6,
+        "sticker": 16,
+        "badge": 2
+      },
+      "manifestUrl": "./champs-cultural-v1/manifest.json",
+      "previewThumb": "./champs-cultural-v1/thumbs/sticker-banig-readers.webp"
+    },
+    {
+      "packId": "champs-underwater-v1",
+      "name": "Underwater Reading Reef",
+      "version": "1.5.0",
+      "count": 27,
+      "layers": {
+        "backdrop": 4,
+        "frame": 6,
+        "sticker": 15,
+        "badge": 2
+      },
+      "manifestUrl": "./champs-underwater-v1/manifest.json",
+      "previewThumb": "./champs-underwater-v1/thumbs/sticker-reading-turtle.webp"
+    },
+    {
+      "packId": "civic-un-history-v1",
+      "name": "United Nations & Philippine History",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 5,
+        "badge": 2
+      },
+      "manifestUrl": "./civic-un-history-v1/manifest.json",
+      "previewThumb": "./civic-un-history-v1/thumbs/civ-sticker-un-costume-kids.webp"
+    },
+    {
+      "packId": "classroom-human-actions-v1",
+      "name": "Student & Teacher Classroom Actions",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "sticker": 10
+      },
+      "manifestUrl": "./classroom-human-actions-v1/manifest.json",
+      "previewThumb": "./classroom-human-actions-v1/thumbs/human-classroom-students-reading-together.webp"
+    },
+    {
+      "packId": "deped-classroom-v1",
+      "name": "DepEd Classroom Corners & Charts",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 1,
+        "frame": 1,
+        "sticker": 7,
+        "badge": 1
+      },
+      "manifestUrl": "./deped-classroom-v1/manifest.json",
+      "previewThumb": "./deped-classroom-v1/thumbs/sticker-birthday-cake.webp"
+    },
+    {
+      "packId": "drrm-clinic-v1",
+      "name": "DRRM & School Health",
+      "version": "1.1.0",
+      "count": 20,
+      "layers": {
+        "backdrop": 3,
+        "frame": 3,
+        "sticker": 11,
+        "badge": 3
+      },
+      "manifestUrl": "./drrm-clinic-v1/manifest.json",
+      "previewThumb": "./drrm-clinic-v1/thumbs/drrm-sticker-duck-cover-hold.webp"
+    },
+    {
+      "packId": "eco-earth-day-v1",
+      "name": "Earth Day, Clean & Green & Zero-Waste",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 6,
+        "badge": 1
+      },
+      "manifestUrl": "./eco-earth-day-v1/manifest.json",
+      "previewThumb": "./eco-earth-day-v1/thumbs/eco-green-sticker-earth-hands.webp"
+    },
+    {
+      "packId": "reading-corner-v2",
+      "name": "Champs Reading Corner — Story, Space & Printables",
+      "version": "1.1.0",
+      "count": 15,
+      "layers": {
+        "backdrop": 1,
+        "frame": 2,
+        "sticker": 11,
+        "badge": 1
+      },
+      "manifestUrl": "./reading-corner-v2/manifest.json",
+      "previewThumb": "./reading-corner-v2/thumbs/rc-sticker-filipino-storybook-stack.webp"
+    },
+    {
+      "packId": "school-arts-actions-v1",
+      "name": "School Arts & MAPEH Actions",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "sticker": 10
+      },
+      "manifestUrl": "./school-arts-actions-v1/manifest.json",
+      "previewThumb": "./school-arts-actions-v1/thumbs/arts-action-painting-canvas.webp"
+    },
+    {
+      "packId": "school-campus-actions-v1",
+      "name": "School Campus Actions",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "sticker": 10
+      },
+      "manifestUrl": "./school-campus-actions-v1/manifest.json",
+      "previewThumb": "./school-campus-actions-v1/thumbs/campus-action-school-gate-welcome.webp"
+    },
+    {
+      "packId": "school-canteen-culinary-v1",
+      "name": "School Canteen & Filipino Culinary",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 6,
+        "badge": 1
+      },
+      "manifestUrl": "./school-canteen-culinary-v1/manifest.json",
+      "previewThumb": "./school-canteen-culinary-v1/thumbs/cul-sticker-pinggang-pinoy-meal.webp"
+    },
+    {
+      "packId": "school-clubs-digital-v1",
+      "name": "School Clubs, Journalism, Tech & Digital Citizenship",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 6,
+        "badge": 1
+      },
+      "manifestUrl": "./school-clubs-digital-v1/manifest.json",
+      "previewThumb": "./school-clubs-digital-v1/thumbs/clubs-sticker-press-camera.webp"
+    },
+    {
+      "packId": "school-community-actions-v1",
+      "name": "School Community & Service Actions",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "sticker": 10
+      },
+      "manifestUrl": "./school-community-actions-v1/manifest.json",
+      "previewThumb": "./school-community-actions-v1/thumbs/community-action-school-garden-planting.webp"
+    },
+    {
+      "packId": "school-community-characters-v1",
+      "name": "Parents & Community Characters",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "sticker": 10
+      },
+      "manifestUrl": "./school-community-characters-v1/manifest.json",
+      "previewThumb": "./school-community-characters-v1/thumbs/character-community-mother-tote.webp"
+    },
+    {
+      "packId": "school-early-grades-v1",
+      "name": "Kindergarten, Early Grades & Moving Up",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 6,
+        "badge": 1
+      },
+      "manifestUrl": "./school-early-grades-v1/manifest.json",
+      "previewThumb": "./school-early-grades-v1/thumbs/early-sticker-toy-blocks.webp"
+    },
+    {
+      "packId": "school-elementary-boys-v1",
+      "name": "Elementary Pupils — Boys",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "sticker": 10
+      },
+      "manifestUrl": "./school-elementary-boys-v1/manifest.json",
+      "previewThumb": "./school-elementary-boys-v1/thumbs/character-boy-backpack-wave.webp"
+    },
+    {
+      "packId": "school-elementary-girls-v1",
+      "name": "Elementary Pupils — Girls",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "sticker": 10
+      },
+      "manifestUrl": "./school-elementary-girls-v1/manifest.json",
+      "previewThumb": "./school-elementary-girls-v1/thumbs/character-girl-backpack-wave.webp"
+    },
+    {
+      "packId": "school-filipino-heritage-v1",
+      "name": "Buwan ng Wika, Independence Day & Heritage",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 6,
+        "badge": 1
+      },
+      "manifestUrl": "./school-filipino-heritage-v1/manifest.json",
+      "previewThumb": "./school-filipino-heritage-v1/thumbs/heritage-sticker-philippine-sun.webp"
+    },
+    {
+      "packId": "school-graduation-v1",
+      "name": "School Graduation & Honors",
+      "version": "1.0.0",
+      "count": 9,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 4,
+        "badge": 2
+      },
+      "manifestUrl": "./school-graduation-v1/manifest.json",
+      "previewThumb": "./school-graduation-v1/thumbs/grad-sticker-toga-cap-diploma.webp"
+    },
+    {
+      "packId": "school-nutrition-v1",
+      "name": "Nutrition Month & Healthy Habits",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 6,
+        "badge": 1
+      },
+      "manifestUrl": "./school-nutrition-v1/manifest.json",
+      "previewThumb": "./school-nutrition-v1/thumbs/nutrition-sticker-fruit-basket.webp"
+    },
+    {
+      "packId": "school-programs-v1",
+      "name": "School Programs",
+      "version": "1.0.0",
+      "count": 142,
+      "layers": {
+        "backdrop": 24,
+        "sticker": 77,
+        "frame": 20,
+        "badge": 21
+      },
+      "manifestUrl": "./school-programs-v1/manifest.json",
+      "previewThumb": "./school-programs-v1/thumbs/sticker-nutrition-month.webp"
+    },
+    {
+      "packId": "school-reading-literacy-v1",
+      "name": "Reading & Literacy",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 6,
+        "badge": 1
+      },
+      "manifestUrl": "./school-reading-literacy-v1/manifest.json",
+      "previewThumb": "./school-reading-literacy-v1/thumbs/rl-sticker-filipino-readers.webp"
+    },
+    {
+      "packId": "school-sports-actions-v1",
+      "name": "School Sports & Intramurals Actions",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "sticker": 10
+      },
+      "manifestUrl": "./school-sports-actions-v1/manifest.json",
+      "previewThumb": "./school-sports-actions-v1/thumbs/sport-action-relay-baton.webp"
+    },
+    {
+      "packId": "school-sports-v1",
+      "name": "Sports & Intramurals",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 6,
+        "badge": 1
+      },
+      "manifestUrl": "./school-sports-v1/manifest.json",
+      "previewThumb": "./school-sports-v1/thumbs/sp-sports-sticker-basketball-hoop.webp"
+    },
+    {
+      "packId": "school-stem-v1",
+      "name": "Science, Math & Robotics",
+      "version": "1.1.0",
+      "count": 20,
+      "layers": {
+        "backdrop": 3,
+        "frame": 3,
+        "sticker": 11,
+        "badge": 3
+      },
+      "manifestUrl": "./school-stem-v1/manifest.json",
+      "previewThumb": "./school-stem-v1/thumbs/stem-sticker-student-scientists.webp"
+    },
+    {
+      "packId": "school-teacher-characters-v1",
+      "name": "Teacher Characters — Male & Female",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "sticker": 10
+      },
+      "manifestUrl": "./school-teacher-characters-v1/manifest.json",
+      "previewThumb": "./school-teacher-characters-v1/thumbs/character-teacher-male-welcome-textbook.webp"
+    },
+    {
+      "packId": "school-teacher-life-actions-v1",
+      "name": "Teacher Life & School Events Actions",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "sticker": 10
+      },
+      "manifestUrl": "./school-teacher-life-actions-v1/manifest.json",
+      "previewThumb": "./school-teacher-life-actions-v1/thumbs/teacher-life-action-workshop-presenter.webp"
+    },
+    {
+      "packId": "school-valentines-v1",
+      "name": "Valentine's Day & Love",
+      "version": "1.1.0",
+      "count": 52,
+      "layers": {
+        "backdrop": 10,
+        "frame": 5,
+        "sticker": 35,
+        "badge": 2
+      },
+      "manifestUrl": "./school-valentines-v1/manifest.json",
+      "previewThumb": "./school-valentines-v1/thumbs/val-couple-divider-sampaguita-flourish.webp"
+    },
+    {
+      "packId": "school-welcome-pta-v1",
+      "name": "Back-to-School, PTA & Enrollment",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 6,
+        "badge": 1
+      },
+      "manifestUrl": "./school-welcome-pta-v1/manifest.json",
+      "previewThumb": "./school-welcome-pta-v1/thumbs/welcome-sticker-backpack.webp"
+    },
+    {
+      "packId": "storybook-reading-v1",
+      "name": "Story Kit",
+      "version": "1.8.0",
+      "count": 171,
+      "layers": {
+        "backdrop": 13,
+        "frame": 17,
+        "sticker": 138,
+        "badge": 3
+      },
+      "manifestUrl": "./storybook-reading-v1/manifest.json",
+      "previewThumb": "./storybook-reading-v1/thumbs/sticker-reading-kids.webp"
+    },
+    {
+      "packId": "teachers-day-v1",
+      "name": "Teachers' Day & Appreciation",
+      "version": "1.0.0",
+      "count": 10,
+      "layers": {
+        "backdrop": 2,
+        "frame": 1,
+        "sticker": 5,
+        "badge": 2
+      },
+      "manifestUrl": "./teachers-day-v1/manifest.json",
+      "previewThumb": "./teachers-day-v1/thumbs/td-sticker-filipino-teacher-class.webp"
+    }
+  ]
+}
