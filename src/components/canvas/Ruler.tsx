@@ -535,7 +535,9 @@ export const HorizontalRuler: React.FC<HorizontalRulerProps> = ({
             {tick.label !== undefined && (
               <span
                 className={`absolute top-0.5 text-[8.5px] font-mono font-medium pl-1 pointer-events-none whitespace-nowrap ${
-                  onPaper ? 'text-slate-500' : 'text-slate-400'
+                  onPaper
+                    ? 'text-slate-500 dark:text-slate-200'
+                    : 'text-slate-400 dark:text-slate-400'
                 }`}
                 style={{ left: `${x}px` }}
               >
@@ -651,7 +653,9 @@ export const VerticalRuler: React.FC<VerticalRulerProps> = ({
             {tick.label !== undefined && (
               <span
                 className={`absolute left-0.5 text-[8.5px] font-mono font-medium pointer-events-none whitespace-nowrap ${
-                  onPaper ? 'text-slate-500' : 'text-slate-400'
+                  onPaper
+                    ? 'text-slate-500 dark:text-slate-200'
+                    : 'text-slate-400 dark:text-slate-400'
                 }`}
                 style={{ top: `${y + 1}px` }}
               >

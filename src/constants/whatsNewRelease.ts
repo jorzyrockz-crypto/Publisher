@@ -1617,12 +1617,71 @@ const GROUPS_2026_12_26: WhatsNewGroup[] = [
   },
 ];
 
-export const CURRENT_RELEASE: WhatsNewRelease = {
-  id: CURRENT_RELEASE_ID,
-  label: CURRENT_RELEASE_LABEL,
+const RELEASE_2026_12_26: WhatsNewRelease = {
+  id: '2026.12.26',
+  label: 'December 2026 · Parents & Community',
   groups: GROUPS_2026_12_26,
   items: GROUPS_2026_12_26.flatMap((group) => group.items),
 };
 
+/* ------------------------------------------------------------------ *
+ * December 2026 · patch 27 — performance & social poster polish
+ * ------------------------------------------------------------------ */
+const GROUPS_2026_12_27: WhatsNewGroup[] = [
+  {
+    id: 'performance-and-stability',
+    title: 'Smoother editing & previews',
+    image: './whats-new/improvements-clay.webp',
+    imageAlt: 'A clay monitor, ruler and magnifying glass, with arrows growing the view to fit',
+    items: [
+      {
+        icon: 'zoom',
+        title: 'Faster autosave and smoother canvas gestures',
+        detail:
+          'Autosave now skips redundant workspace serialization when nothing changed, photo-pan drags commit as a single undo step instead of flooding history, and transient resize or rotate frames no longer force extra tab syncs.',
+      },
+      {
+        icon: 'type',
+        title: 'Accurate gradient print previews and contrast checks',
+        detail:
+          'Print Sheet Preview and template cards now render page gradients beneath patterns, Design Ideas measures text contrast against the page gradient instead of assuming white, and system fonts no longer trigger blocked Google Fonts requests.',
+      },
+      {
+        icon: 'layers',
+        title: 'Direct links into Kits & Clipart',
+        detail:
+          'Opening a Story Kit from Home now jumps straight to the Kits & Clipart tab inside the Stock drawer, and WordArt preset tiles skip layout observers when they do not use a backdrop plate.',
+      },
+    ],
+  },
+  {
+    id: 'social-polish-and-ui',
+    title: 'Social sizing & editor clarity',
+    image: './whats-new/look-clay.webp',
+    imageAlt: 'The StudioPress hummingbird in clay, beside its six palette colours',
+    items: [
+      {
+        icon: 'fit',
+        title: 'Instagram & Facebook 4:5 portrait size',
+        detail:
+          'Added the 1080 × 1350 px portrait preset alongside square posts, and updated page-size selectors and Multi-Size pickers to show readable dimensions instead of raw internal slugs.',
+      },
+      {
+        icon: 'palette',
+        title: 'Clearer toolbars, dark-mode contrast and Inspector pointers',
+        detail:
+          'Ruler labels and text-colour chips are easier to read in dark mode, the WordArt bar scrolls cleanly without crushing labels, the right Inspector points to the Edit drawer for moved controls, and Rotate 90° and Remove BG behave honestly.',
+      },
+    ],
+  },
+];
+
+export const CURRENT_RELEASE: WhatsNewRelease = {
+  id: CURRENT_RELEASE_ID,
+  label: CURRENT_RELEASE_LABEL,
+  groups: GROUPS_2026_12_27,
+  items: GROUPS_2026_12_27.flatMap((group) => group.items),
+};
+
 /** Newest first. Three deep is enough to keep this honest and reviewable. */
-export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_25, RELEASE_2026_12_24];
+export const RELEASE_HISTORY: WhatsNewRelease[] = [CURRENT_RELEASE, RELEASE_2026_12_26, RELEASE_2026_12_25];

@@ -202,6 +202,7 @@ export const PropertiesPanel: React.FC = () => {
     updateElement,
     setIsBrandBoardModalOpen,
     activeBrandKit,
+    requestStudioPanel,
   } = usePublisher();
   const elementsPool = isEditingMaster
     ? project.masterPage?.elements || []
@@ -572,6 +573,35 @@ export const PropertiesPanel: React.FC = () => {
             the migration exists to fix. The common geometry block that followed — opacity, rotation, blend —
             went the same way in step 9 of docs/edit-panel.md; what this panel still owns is print and brand
             diagnostics, beside the sheet where they belong. */}
+
+        {/* Text, Shape, Sticker, Table, QR and Multi-Select controls moved to the Edit drawer. Show a
+            direct pointer instead of leaving the Inspector body blank when one of those is selected. */}
+        {selectedElementIds.length > 0 &&
+          !(
+            selectedElement &&
+            selectedElement.type === 'image' &&
+            !isStickerImage(selectedElement as ImageElement)
+          ) && (
+          <InspectorCard className="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2.5 shadow-2xs">
+            <div className="font-bold text-slate-800 flex items-center justify-between pb-2 border-b border-slate-100">
+              <span>{selectionLabel} Controls</span>
+              <span className="text-[9.5px] font-semibold uppercase tracking-[0.06em] text-slate-400">
+                Moved
+              </span>
+            </div>
+            <p className="text-[11px] leading-snug text-slate-500">
+              Formatting, color, effects, and geometry controls for this selection live in the{' '}
+              <span className="font-semibold text-slate-700">Edit</span> drawer on the left.
+            </p>
+            <button
+              type="button"
+              onClick={() => requestStudioPanel('edit')}
+              className="w-full py-1.5 px-2.5 rounded-xl border border-[#d3c9f9] bg-[#efeafd] hover:bg-[#efeafd] text-[#5c4bb8] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <span>Open Edit Drawer</span>
+            </button>
+          </InspectorCard>
+        )}
 
       </div>
       )}

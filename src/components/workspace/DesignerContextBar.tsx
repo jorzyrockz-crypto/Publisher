@@ -207,12 +207,16 @@ export const DesignerContextBar: React.FC = () => {
     setRemovingBg(true);
     try {
       const cleaned = await removeImageBackground(imgEl.src);
-      updateElement(primary.id, { src: cleaned });
+      updateElement(primary.id, {
+        originalSrc: imgEl.originalSrc || imgEl.src,
+        src: cleaned,
+        bgRemoved: true,
+        objectFit: 'contain',
+      });
     } catch {
-      // The fallback is "where the fuller tools are". For a picture that is still the Inspector; a sticker's
-      // Inspector card is deleted, so for a sticker it is the Background card of its drawer panel.
+      // The fallback is "where the fuller tools are": Sticker panel for stickers, Picture panel for photos.
       if (isStickerImage(imgEl)) openDrawerEffects(STICKER_BACKGROUND_CARD);
-      else openInspector();
+      else openPicturePanel();
     } finally {
       setRemovingBg(false);
     }
@@ -256,10 +260,10 @@ export const DesignerContextBar: React.FC = () => {
             type="button"
             onClick={() => updateElement(primary.id, { rotation: ((primary.rotation || 0) + 90) % 360 })}
             className={labeledBtn()}
-            title="Rotate 90° (or open Inspector for Crop)"
+            title="Rotate image 90° (open Picture panel to crop)"
           >
             <Crop size={14} />
-            <span>Crop &amp; rotate</span>
+            <span>Rotate 90°</span>
           </button>
           <button
             type="button"

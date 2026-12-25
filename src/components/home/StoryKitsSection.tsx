@@ -81,8 +81,8 @@ export const StoryKitsSection: React.FC = () => {
   };
 
   const useKit = () => {
-    // Kits & Clipart now live inside the unified Stock drawer.
-    requestStudioPanel('stock');
+    // Open directly to the Kits & Clipart sub-tab inside the Stock drawer.
+    requestStudioPanel('stock', { subTab: 'kits' });
     openEditor();
   };
 

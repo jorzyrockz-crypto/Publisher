@@ -154,8 +154,8 @@ export interface PublisherContextType {
    * A request to show a Designer drawer — the shell's replacement for the old docked columns.
    * `serial` lets a second identical request re-open a drawer the user has closed.
    */
-  studioPanelRequest: { drawer: DesignerDrawerTab; serial: number } | null;
-  requestStudioPanel: (drawer: DesignerDrawerTab) => void;
+  studioPanelRequest: { drawer: DesignerDrawerTab; subTab?: string; serial: number } | null;
+  requestStudioPanel: (drawer: DesignerDrawerTab, options?: { subTab?: string }) => void;
   /** Called by the rail once it has honoured a request, so the drawer does not re-open next time. */
   clearStudioPanelRequest: () => void;
   isCollageModalOpen: boolean;
@@ -820,11 +820,17 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     Record<string, { past: DocumentProject[]; future: DocumentProject[] }>
   >({});
 
-  // Sync active project edits into workspaceTabs
+  const interactionSnapshotRef = useRef<DocumentProject | null>(null);
+
+  // Sync active project edits into workspaceTabs (skipped during transient gesture
+  // frames like resize/rotate/pan; `endInteraction` / `cancelInteraction` flushes once).
   useEffect(() => {
-    setWorkspaceTabs((prev) =>
-      prev.map((t) => (t.id === activeTabId ? { ...t, project, updatedAt: Date.now() } : t))
-    );
+    if (interactionSnapshotRef.current) return;
+    setWorkspaceTabs((prev) => {
+      const current = prev.find((t) => t.id === activeTabId);
+      if (current && current.project === project) return prev;
+      return prev.map((t) => (t.id === activeTabId ? { ...t, project, updatedAt: Date.now() } : t));
+    });
   }, [project, activeTabId]);
 
   // Debounced auto-save of every workspace tab. IndexedDB is the real store
@@ -1099,11 +1105,19 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // drawer twice still re-opens it.
   const [studioPanelRequest, setStudioPanelRequest] = useState<{
     drawer: DesignerDrawerTab;
+    subTab?: string;
     serial: number;
   } | null>(null);
-  const requestStudioPanel = useCallback((drawer: DesignerDrawerTab) => {
-    setStudioPanelRequest((prev) => ({ drawer, serial: (prev?.serial ?? 0) + 1 }));
-  }, []);
+  const requestStudioPanel = useCallback(
+    (drawer: DesignerDrawerTab, options?: { subTab?: string }) => {
+      setStudioPanelRequest((prev) => ({
+        drawer,
+        subTab: options?.subTab,
+        serial: (prev?.serial ?? 0) + 1,
+      }));
+    },
+    []
+  );
   const clearStudioPanelRequest = useCallback(() => setStudioPanelRequest(null), []);
   const [isCollageModalOpen, setIsCollageModalOpenState] = useState(false);
   const [collageControlSection, setCollageControlSection] = useState<CollageControlSection | null>(
@@ -1242,7 +1256,19 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Helper to commit a new project state with undo history
   const projectRef = useRef(project);
   projectRef.current = project;
-  const interactionSnapshotRef = useRef<DocumentProject | null>(null);
+
+  const syncActiveTabProject = useCallback(
+    (nextProject: DocumentProject) => {
+      setWorkspaceTabs((prev) => {
+        const current = prev.find((t) => t.id === activeTabId);
+        if (current && current.project === nextProject) return prev;
+        return prev.map((t) =>
+          t.id === activeTabId ? { ...t, project: nextProject, updatedAt: Date.now() } : t
+        );
+      });
+    },
+    [activeTabId]
+  );
 
   const beginInteraction = useCallback(() => {
     interactionSnapshotRef.current = projectRef.current;
@@ -1251,8 +1277,11 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const cancelInteraction = useCallback(() => {
     const snap = interactionSnapshotRef.current;
     interactionSnapshotRef.current = null;
-    if (snap) setProjectState(snap);
-  }, []);
+    if (snap) {
+      setProjectState(snap);
+      syncActiveTabProject(snap);
+    }
+  }, [syncActiveTabProject]);
 
   const endInteraction = useCallback(() => {
     const snap = interactionSnapshotRef.current;
@@ -1260,8 +1289,9 @@ export const PublisherProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (snap && snap !== projectRef.current) {
       setHistoryPast((past) => [...past.slice(-30), snap]);
       setHistoryFuture([]);
+      syncActiveTabProject(projectRef.current);
     }
-  }, []);
+  }, [syncActiveTabProject]);
 
   const commitProject = useCallback(
     (newProject: DocumentProject) => {

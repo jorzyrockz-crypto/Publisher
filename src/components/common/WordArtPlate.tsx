@@ -119,13 +119,10 @@ export const WordArtPlate: React.FC<{
  * first measurement (and when server-rendering) the reference box is used, so there is a plate in the
  * first paint rather than a flash of bare text.
  */
-export const WordArtPlatePreview: React.FC<{
-  /** Nothing to paint for a style without a plate — the component still runs its hooks. */
-  backdrop?: WordArtBackdrop;
-  /** Unique per instance, for gradient ids. */
+const MeasuredWordArtPlatePreview: React.FC<{
+  backdrop: WordArtBackdrop;
   uid: string;
   marker?: string;
-  /** The tile's type size: the plate's padding is proportional to it, exactly like the page's. */
   fontSize: number;
   children: React.ReactNode;
 }> = ({ backdrop, uid, marker, fontSize, children }) => {
@@ -152,8 +149,6 @@ export const WordArtPlatePreview: React.FC<{
     return () => observer.disconnect();
   }, []);
 
-  if (!backdrop) return <span className="relative inline-flex items-center justify-center max-w-full">{children}</span>;
-
   // The page's per-line glyph box is `fontSize` tall and as wide as the letters (`lineGlyphBoxes`).
   // The *geometry* is authored for that box, while the CSS percentages are resolved against the
   // span's own box — the line box is ~25 % taller than the type, and padding around it drew a fatter
@@ -174,5 +169,25 @@ export const WordArtPlatePreview: React.FC<{
       )}
       {children}
     </span>
+  );
+};
+
+export const WordArtPlatePreview: React.FC<{
+  /** Nothing to paint for a style without a plate — skips layout measurement & ResizeObserver. */
+  backdrop?: WordArtBackdrop;
+  /** Unique per instance, for gradient ids. */
+  uid: string;
+  marker?: string;
+  /** The tile's type size: the plate's padding is proportional to it, exactly like the page's. */
+  fontSize: number;
+  children: React.ReactNode;
+}> = ({ backdrop, uid, marker, fontSize, children }) => {
+  if (!backdrop) {
+    return <span className="relative inline-flex items-center justify-center max-w-full">{children}</span>;
+  }
+  return (
+    <MeasuredWordArtPlatePreview backdrop={backdrop} uid={uid} marker={marker} fontSize={fontSize}>
+      {children}
+    </MeasuredWordArtPlatePreview>
   );
 };

@@ -152,9 +152,9 @@ export const SmartPalette: React.FC<SmartPaletteProps> = ({
               )}
             </div>
             <div className={`flex flex-wrap ${size === 'touch' ? 'gap-2 mt-1.5' : 'gap-1 mt-1'}`}>
-              {group.swatches.map((swatch) => (
+              {group.swatches.map((swatch, index) => (
                 <SwatchButton
-                  key={`${group.id}-${swatch.hex}`}
+                  key={`${group.id}-${swatch.hex}-${index}`}
                   swatch={swatch}
                   active={swatch.hex.toLowerCase() === (value || '').toLowerCase()}
                   target={target}

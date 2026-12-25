@@ -83,7 +83,10 @@ export const DesignerToolRail: React.FC = () => {
     if (!studioPanelRequest) return;
     setActiveDrawer(studioPanelRequest.drawer);
     setDrawerOpen(true);
-    clearStudioPanelRequest();
+    // When a sub-tab is requested (e.g. `stock` → `kits`), let the target panel consume and clear it.
+    if (!studioPanelRequest.subTab) {
+      clearStudioPanelRequest();
+    }
   }, [studioPanelRequest, clearStudioPanelRequest]);
 
   // The canvas can ask the rail to fold its drawer, so an empty-canvas click clears the workspace in
@@ -306,7 +309,9 @@ export const DesignerToolRail: React.FC = () => {
       ? 'Tools'
       : pane === 'brand'
       ? 'Brand Studio'
-      : 'Settings';
+      : activeDrawer === 'pages'
+        ? 'Pages'
+        : 'Settings';
 
   return (
     <div className="flex h-full flex-shrink-0 z-30 relative select-none touch-manipulation">

@@ -262,7 +262,7 @@ export const DesignerEditPanel: React.FC = () => {
             >
               {PAGE_SIZES.map((size) => (
                 <option key={size.name} value={size.name}>
-                  {size.name}
+                  {size.displayName}
                 </option>
               ))}
             </select>

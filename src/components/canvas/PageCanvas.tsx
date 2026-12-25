@@ -654,6 +654,8 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     let raf: number | null = null;
     let latest: MouseEvent | null = null;
 
+    beginInteraction();
+
     const apply = () => {
       raf = null;
       if (!latest) return;
@@ -670,10 +672,14 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
           flipV: element.flipV,
         }
       );
-      updateElement(element.id, {
-        panX: Math.round(next.panX * 10) / 10,
-        panY: Math.round(next.panY * 10) / 10,
-      });
+      updateElement(
+        element.id,
+        {
+          panX: Math.round(next.panX * 10) / 10,
+          panY: Math.round(next.panY * 10) / 10,
+        },
+        { transient: true }
+      );
     };
 
     const onMove = (ev: MouseEvent) => {
@@ -685,6 +691,7 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
       window.removeEventListener('mouseup', onUp);
       if (raf !== null) cancelAnimationFrame(raf);
       apply();
+      endInteraction();
     };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);

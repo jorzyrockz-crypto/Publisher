@@ -586,7 +586,7 @@ export const DesignerBrandPanel: React.FC = () => {
                         : 'border-[#e5e9ee] bg-white hover:bg-[#f8fafb] text-[#4a5661]'
                     }`}
                   >
-                    <span className="truncate">{sz.name}</span>
+                    <span className="truncate">{sz.displayName}</span>
                     {checked && <Check size={12} className="flex-shrink-0" />}
                   </button>
                 );
