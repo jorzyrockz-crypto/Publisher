@@ -1744,7 +1744,9 @@ const ImageRenderer: React.FC<{
   // An empty slot traces the frame it will have: a picture with corners of its own shows those corners dashed, from
   // the same `cornerPath` the picture itself will be clipped by once one is dropped in.
   const slotCorners = imageCornerShape(element, element.width, element.height);
-  const slotOutline = maskOutlinePath(slotOpening, element.width, element.height, 1, slotCorners);
+  const slotOutline = !element.src
+    ? maskOutlinePath(slotOpening, element.width, element.height, 1, slotCorners)
+    : '';
   // One chain, one builder: `buildImageCssFilter` is the same string the exporter paints
   // (`canvasRenderer.drawImageElement`), so a preset cannot look right here and wrong in the PNG.
   // `''` means nothing applies; `undefined` keeps React from writing an empty `filter` property.
@@ -1879,17 +1881,25 @@ const ImageRenderer: React.FC<{
 
     if (w2 > 0) {
       const r2 = w1 + w2;
+      const isLarge = Math.max(element.width, element.height) > 640;
       const d2 = Math.max(1, Math.round(r2 * 0.72));
-      const offsets2 = [
-        [r2, 0],
-        [-r2, 0],
-        [0, r2],
-        [0, -r2],
-        [d2, d2],
-        [-d2, d2],
-        [d2, -d2],
-        [-d2, -d2],
-      ];
+      const offsets2 = isLarge
+        ? [
+            [r2, 0],
+            [-r2, 0],
+            [0, r2],
+            [0, -r2],
+          ]
+        : [
+            [r2, 0],
+            [-r2, 0],
+            [0, r2],
+            [0, -r2],
+            [d2, d2],
+            [-d2, d2],
+            [d2, -d2],
+            [-d2, -d2],
+          ];
       offsets2.forEach(([ox, oy]) => {
         parts.push(`drop-shadow(${ox}px ${oy}px 0px ${c2})`);
       });
@@ -1915,6 +1925,7 @@ const ImageRenderer: React.FC<{
         overflow: 'visible',
         backgroundColor: 'transparent',
         boxSizing: 'border-box',
+        contain: 'layout style',
       };
     }
 
@@ -2180,6 +2191,7 @@ const ImageRenderer: React.FC<{
                 filter: [getStickerContourFilter(), getFilterStyle()]
                   .filter((f) => f && f !== 'none')
                   .join(' ') || undefined,
+                imageRendering: 'auto',
                 pointerEvents: 'none',
               }}
             />

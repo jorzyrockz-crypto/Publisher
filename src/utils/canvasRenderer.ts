@@ -1072,6 +1072,8 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
         sil.height = Math.max(2, Math.round(drawH));
         const sCtx = sil.getContext('2d');
         if (!sCtx) return;
+        sCtx.imageSmoothingEnabled = true;
+        sCtx.imageSmoothingQuality = 'high';
         // The silhouette is cut from what is actually painted, so a knocked-out doodle's rim
         // follows the drawing's holes rather than the photograph's rectangle.
         sCtx.drawImage(paint, 0, 0, sil.width, sil.height);
@@ -1111,6 +1113,8 @@ async function drawImageElement(ctx: CanvasRenderingContext2D, el: ImageElement)
         sheen.height = Math.max(1, Math.round(drawH));
         const shCtx = sheen.getContext('2d');
         if (shCtx) {
+          shCtx.imageSmoothingEnabled = true;
+          shCtx.imageSmoothingQuality = 'high';
           shCtx.drawImage(paint, 0, 0, sheen.width, sheen.height);
           shCtx.globalCompositeOperation = 'source-atop';
           const grad = shCtx.createLinearGradient(0, 0, sheen.width * 0.75, sheen.height * 0.75);
@@ -1517,6 +1521,8 @@ export async function renderPageModelToCanvas(
   canvas.height = Math.round(page.height * scale);
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   // Ensure all fonts (including WordArt display weights) are ready before measuring or painting.
   const pageFontFamilies = new Set<string>();
