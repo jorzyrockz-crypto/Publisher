@@ -146,9 +146,39 @@ function stylesheetId(family: string): string {
   return `gfont-${family.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
 }
 
-/** True when this family's stylesheet is already on the page (or self-hosted). */
+const LOCAL_SYSTEM_FONTS = new Set([
+  ...SYSTEM_FONTS.map((font) => font.family.trim().toLowerCase()),
+  'arial',
+  'helvetica',
+  'segoe ui',
+  'georgia',
+  'times new roman',
+  'verdana',
+  'trebuchet ms',
+  'courier new',
+  'tahoma',
+  'impact',
+  'comic sans ms',
+  'calibri',
+  'cambria',
+  'consolas',
+  'lucida console',
+  'palatino linotype',
+  'garamond',
+  'bookman',
+  'system-ui',
+  'sans-serif',
+  'serif',
+  'monospace',
+]);
+
+function isLocalFont(family: string): boolean {
+  return SELF_HOSTED_FONTS.has(family) || LOCAL_SYSTEM_FONTS.has(family.trim().toLowerCase());
+}
+
+/** True when this family's stylesheet is already on the page (or self-hosted/system). */
 export function hasFontStylesheet(family: string): boolean {
-  if (SELF_HOSTED_FONTS.has(family)) return true;
+  if (isLocalFont(family)) return true;
   try {
     return Boolean(document.getElementById(stylesheetId(family)));
   } catch {
@@ -157,7 +187,7 @@ export function hasFontStylesheet(family: string): boolean {
 }
 
 export function loadGoogleFontStylesheet(family: string): Promise<void> {
-  if (SELF_HOSTED_FONTS.has(family)) {
+  if (isLocalFont(family)) {
     return Promise.resolve();
   }
   if (typeof document === 'undefined' || typeof document.getElementById !== 'function' || !document.head) {

@@ -647,7 +647,7 @@ export const KitsAndClipartPanel: React.FC<KitsAndClipartPanelProps> = ({ onBack
             <span className="mb-0.5 flex items-center gap-1 font-bold text-accent-ink">
               <CaretsToAxisDashedHorizontal size={11} /> One corner, four corners
             </span>
-            Select a corner or side border, then use <span className="font-semibold">Format ▸ Flip H / Flip V</span> to mirror it across the other three.
+            Select a corner or side border, then use the <span className="font-semibold">Flip horizontal / Flip vertical</span> buttons in the floating toolbar to mirror it across the other three.
           </div>
         )}
       </div>

@@ -69,7 +69,8 @@ check('the pressed element is named before the drag', canvas.includes('setPresse
 check('pressing promotes the layer', canvas.includes("pressedElementId === element.id"));
 check('releasing demotes it', canvas.includes("window.addEventListener(\n      'mouseup',"));
 check('the drag still throttles to a frame', canvas.includes('rafId = window.requestAnimationFrame(applyDragMove)'));
-const dragBody = canvas.slice(canvas.indexOf('const applyDragMove = () =>'), canvas.indexOf('beginInteraction();'));
+const dragStart = canvas.indexOf('const applyDragMove = () =>');
+const dragBody = canvas.slice(dragStart, canvas.indexOf('beginInteraction();', dragStart));
 check(
   'a drag frame writes no document state at all',
   dragBody.length > 0 && !/updateElement\(|updateElementsBatch\(|commitProject\(/.test(dragBody)

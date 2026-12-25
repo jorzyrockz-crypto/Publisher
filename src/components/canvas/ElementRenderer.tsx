@@ -203,21 +203,29 @@ export const ElementRenderer: React.FC<ElementRendererProps> = React.memo(
 const WordArtBackdrops: React.FC<{
   element: TextElement;
   boxes: GlyphBox[];
-}> = ({ element, boxes }) => {
+}> = React.memo(({ element, boxes }) => {
   // The plate belongs to the preset — `resolveWordArtBackdrop` returns nothing for a style that never
   // had one — and the box may recolour it, resize it or hide it.
-  const plate = resolveWordArtBackdrop(element);
-  if (!plate) return null;
-  // `block` scope is one banner around the whole headline: a two-line title, one plate.
-  const painted =
-    element.wordArtConfig?.backdropScope === 'block' && boxes.length > 1
-      ? [unionBackdropBox(boxes)]
-      : boxes;
-  return (
-    <>
-      {painted.map((box, index) => {
+  const plates = useMemo(() => {
+    const plate = resolveWordArtBackdrop(element);
+    if (!plate) return null;
+    // `block` scope is one banner around the whole headline: a two-line title, one plate.
+    const painted =
+      element.wordArtConfig?.backdropScope === 'block' && boxes.length > 1
+        ? [unionBackdropBox(boxes)]
+        : boxes;
+    return painted
+      .map((box, index) => {
         const backdrop = wordArtBackdropLayers(plate, box, element.fontSize);
         if (!backdrop) return null;
+        return { backdrop, index };
+      })
+      .filter((entry): entry is { backdrop: NonNullable<ReturnType<typeof wordArtBackdropLayers>>; index: number } => entry !== null);
+  }, [element, boxes]);
+  if (!plates || plates.length === 0) return null;
+  return (
+    <>
+      {plates.map(({ backdrop, index }) => {
         const { box: padded } = backdrop;
         return (
           <WordArtPlate
@@ -236,7 +244,7 @@ const WordArtBackdrops: React.FC<{
       })}
     </>
   );
-};
+});
 
 const TextRenderer: React.FC<{
   element: TextElement;

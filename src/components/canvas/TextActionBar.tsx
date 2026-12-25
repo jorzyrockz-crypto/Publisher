@@ -113,7 +113,7 @@ export const TextActionBar: React.FC = () => {
         }`}
       >
         <span className="flex flex-col items-center leading-none">
-          <span className="text-[13px] font-bold text-[#161a22]">A</span>
+          <span className="text-[13px] font-bold text-[#161a22] dark:text-slate-100">A</span>
           <span
             className="mt-0.5 h-[3px] w-4 rounded-full"
             style={{ background: mixed.color ? '#9aa4af' : primary.color || '#161a22' }}

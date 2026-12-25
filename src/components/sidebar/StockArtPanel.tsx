@@ -277,14 +277,25 @@ const UNSPLASH_ORDER_OPTIONS = [
 ] as const;
 
 export const StockArtPanel: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
-  const { addImage, activePage } = usePublisher();
+  const { addImage, activePage, studioPanelRequest, clearStudioPanelRequest } = usePublisher();
   // Always live: the panel only exists inside a drawer now (Designer ▸ Stock Art).
   const isActive = true;
 
   // Opens neutral. A hardcoded starter query greeted every design with the same results
   // (and fired a nine-source search) no matter what the page was about.
   const [query, setQuery] = useState('');
-  const [stockMode, setStockMode] = useState<'online' | 'kits'>('online');
+  const [stockMode, setStockMode] = useState<'online' | 'kits'>(() =>
+    studioPanelRequest?.drawer === 'stock' && studioPanelRequest.subTab === 'kits' ? 'kits' : 'online'
+  );
+
+  useEffect(() => {
+    if (studioPanelRequest?.drawer === 'stock' && studioPanelRequest.subTab) {
+      if (studioPanelRequest.subTab === 'kits' || studioPanelRequest.subTab === 'online') {
+        setStockMode(studioPanelRequest.subTab);
+      }
+      clearStudioPanelRequest();
+    }
+  }, [studioPanelRequest, clearStudioPanelRequest]);
   const [sourceFilter, setSourceFilter] = useState<StockSourceFilter>('all');
   const [svgOnly, setSvgOnly] = useState(false);
 

@@ -108,6 +108,13 @@ export const PAGE_SIZES: PageSizeDefinition[] = [
     category: 'Card & Social',
   },
   {
+    name: 'ig-portrait',
+    displayName: 'Instagram / FB Portrait 4:5 (1080 × 1350 px)',
+    width: 1080,
+    height: 1350,
+    category: 'Card & Social',
+  },
+  {
     name: 'ig-story',
     displayName: 'Instagram Story / Reel (1080 × 1920 px)',
     width: 1080,

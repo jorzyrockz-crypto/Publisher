@@ -54,13 +54,25 @@ export const TemplatePagePreview: React.FC<{
       <div
         {...PAPER_CANVAS}
         className="relative shadow-md border border-line overflow-hidden bg-white"
-        style={{
-          width: `${scaledW}px`,
-          height: `${scaledH}px`,
-          backgroundColor: page.backgroundColor || '#ffffff',
-          ...buildPatternBackgroundStyle(page.backgroundPattern, scale),
-          filter: grayscale ? 'grayscale(100%)' : undefined,
-        }}
+        style={(() => {
+          const patternStyle = buildPatternBackgroundStyle(page.backgroundPattern, scale);
+          const gradient = page.backgroundGradient
+            ? `linear-gradient(${page.backgroundGradient.angle ?? 135}deg, ${page.backgroundGradient.color1}, ${page.backgroundGradient.color2})`
+            : undefined;
+          // Composite pattern on top of gradient when both are set (first CSS layer paints above).
+          const backgroundImage =
+            patternStyle.backgroundImage && gradient
+              ? `${patternStyle.backgroundImage}, ${gradient}`
+              : (patternStyle.backgroundImage ?? gradient);
+          return {
+            width: `${scaledW}px`,
+            height: `${scaledH}px`,
+            backgroundColor: page.backgroundGradient?.color1 || page.backgroundColor || '#ffffff',
+            ...patternStyle,
+            ...(backgroundImage ? { backgroundImage } : {}),
+            filter: grayscale ? 'grayscale(100%)' : undefined,
+          };
+        })()}
       >
         <div
           className="pointer-events-none select-none"

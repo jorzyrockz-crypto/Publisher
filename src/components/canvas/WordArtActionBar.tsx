@@ -41,7 +41,7 @@ const MAX_SIZE = 600;
  * different app.
  */
 const chip = (open = false) =>
-  `h-10 px-1.5 rounded-[10px] flex items-center gap-1.5 border text-[11.5px] font-semibold whitespace-nowrap min-w-0 flex-shrink transition cursor-pointer active:scale-95 touch-manipulation ${
+  `h-10 px-2 rounded-[10px] flex items-center gap-1.5 border text-[11.5px] font-semibold whitespace-nowrap flex-shrink-0 transition cursor-pointer active:scale-95 touch-manipulation ${
     open
       ? 'border-[#6e56cf] bg-[#efeafd] text-[#5c4bb8]'
       : 'border-[#e5e9ee] bg-[#f8fafb] text-[#161a22] hover:bg-white hover:border-[#cfc4f5]'
@@ -112,7 +112,7 @@ export const WordArtActionBar: React.FC<{ element: TextElement }> = ({ element }
   return (
     <div
       data-wordart-bar="true"
-      className="pointer-events-auto max-w-[96%] bg-white/95 backdrop-blur-md border border-[#e5e9ee] rounded-2xl shadow-[0_8px_28px_rgba(22,26,34,0.10)] px-2 py-1 flex flex-nowrap items-center justify-center gap-0.5 select-none touch-manipulation"
+      className="pointer-events-auto max-w-[96%] bg-white/95 backdrop-blur-md border border-[#e5e9ee] rounded-2xl shadow-[0_8px_28px_rgba(22,26,34,0.10)] px-2 py-1 flex flex-nowrap items-center justify-start gap-1 overflow-x-auto select-none touch-manipulation"
     >
       {/* 1. The preset, named. The chevron is the promise that this opens a gallery. */}
       <button

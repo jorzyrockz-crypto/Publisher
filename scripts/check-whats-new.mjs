@@ -202,6 +202,26 @@ check(
 // wherever it sits in the history.
 const RELEASE_TOPICS = [
   {
+    release: '2026.12.27',
+    topics: [
+      {
+        topic: 'autosave and gesture performance',
+        pattern: /\bFaster autosave and smoother canvas gestures\b[\s\S]{0,260}\bphoto-pan drags commit as a single undo step\b/i,
+        why: 'the performance pass stopped redundant autosave serialization and undo flooding',
+      },
+      {
+        topic: 'gradient print previews and contrast checks',
+        pattern: /\bAccurate gradient print previews and contrast checks\b[\s\S]{0,260}\bpage gradient instead of assuming white\b/i,
+        why: 'print previews and Design Ideas now respect page gradients',
+      },
+      {
+        topic: '4:5 social portrait size and readable page names',
+        pattern: /\bInstagram & Facebook 4:5 portrait size\b[\s\S]{0,220}\b1080 × 1350 px\b/i,
+        why: 'social posters need the 4:5 portrait preset and human-readable page size names',
+      },
+    ],
+  },
+  {
     release: '2026.12.26',
     topics: [
       {

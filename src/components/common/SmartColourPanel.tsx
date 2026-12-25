@@ -188,6 +188,10 @@ export const SmartColourPanel: React.FC<SmartColourPanelProps> = ({
     });
   };
 
+  const hasEyeDropper =
+    typeof window !== 'undefined' &&
+    Boolean((window as unknown as { EyeDropper?: unknown }).EyeDropper);
+
   const openEyedropper = () => {
     const Ctor = (
       window as unknown as {
@@ -262,15 +266,17 @@ export const SmartColourPanel: React.FC<SmartColourPanelProps> = ({
               />
             </span>
           </button>
-          <button
-            type="button"
-            title="Pick a colour from the screen"
-            aria-label="Pick a colour from the screen"
-            onClick={openEyedropper}
-            className="w-11 h-11 rounded-full border border-[#d3c9f9] bg-white flex items-center justify-center text-[#4a5661] active:scale-95 transition cursor-pointer touch-manipulation"
-          >
-            <Pipette size={18} />
-          </button>
+          {hasEyeDropper && (
+            <button
+              type="button"
+              title="Pick a colour from the screen"
+              aria-label="Pick a colour from the screen"
+              onClick={openEyedropper}
+              className="w-11 h-11 rounded-full border border-[#d3c9f9] bg-white flex items-center justify-center text-[#4a5661] active:scale-95 transition cursor-pointer touch-manipulation"
+            >
+              <Pipette size={18} />
+            </button>
+          )}
           <span
             title={value}
             aria-label={`Current colour ${value}`}

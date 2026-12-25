@@ -290,8 +290,43 @@ function clearLegacyKeys() {
   }
 }
 
-/** Content-only signature: the timestamp must not defeat the no-op check. */
-let lastSavedContent: string | null = null;
+interface SavedSignature {
+  activeTabId: string;
+  tabs: Array<{ id: string; project: DocumentProject; tabColor?: string }>;
+}
+
+/** Reference-based content signature: avoids retaining/stringifying full workspaces. */
+let lastSavedSig: SavedSignature | null = null;
+
+function isSameSnapshot(sig: SavedSignature | null, snapshot: WorkspaceSnapshot): boolean {
+  if (!sig) return false;
+  if (sig.activeTabId !== snapshot.activeTabId) return false;
+  if (sig.tabs.length !== snapshot.tabs.length) return false;
+  for (let i = 0; i < sig.tabs.length; i++) {
+    const prev = sig.tabs[i];
+    const next = snapshot.tabs[i];
+    if (prev.id !== next.id || prev.project !== next.project || prev.tabColor !== next.tabColor) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function captureSignature(snapshot: WorkspaceSnapshot): SavedSignature {
+  return {
+    activeTabId: snapshot.activeTabId,
+    tabs: snapshot.tabs.map((t) => ({ id: t.id, project: t.project, tabColor: t.tabColor })),
+  };
+}
+
+function writeRaw(key: string, json: string): boolean {
+  try {
+    localStorage.setItem(key, json);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Persists one snapshot. Cheap when nothing changed; always reports the backend
@@ -299,6 +334,16 @@ let lastSavedContent: string | null = null;
  */
 export async function saveWorkspace(snapshot: WorkspaceSnapshot): Promise<SaveInfo> {
   const savedAt = Date.now();
+
+  // Identical content (selection changes, re-renders): skip serialization and
+  // the disk write, while still reporting a fresh save time.
+  if (isSameSnapshot(lastSavedSig, snapshot) && readStorageMarker()?.mode === 'indexeddb') {
+    const prevBytes = lastSaveInfo?.bytes ?? readStorageMarker()?.bytes ?? 0;
+    const info: SaveInfo = { mode: 'indexeddb', savedAt, bytes: prevBytes, persisted: await requestPersistentStorage() };
+    publishSaveInfo(info);
+    return info;
+  }
+
   const payload = {
     id: RECORD_ID,
     version: WORKSPACE_VERSION,
@@ -308,38 +353,25 @@ export async function saveWorkspace(snapshot: WorkspaceSnapshot): Promise<SaveIn
   };
   const json = JSON.stringify(payload);
   const bytes = byteLength(json);
-  const content = JSON.stringify({ tabs: snapshot.tabs, activeTabId: snapshot.activeTabId });
-
-  // Identical content (selection changes, re-renders): skip the disk write but
-  // still report a fresh save time, so the UI stays truthful.
-  if (content === lastSavedContent && readStorageMarker()?.mode === 'indexeddb') {
-    const info: SaveInfo = { mode: 'indexeddb', savedAt, bytes, persisted: await requestPersistentStorage() };
-    publishSaveInfo(info);
-    return info;
-  }
 
   const record: StoredWorkspace = { ...payload, bytes };
   let mode: 'indexeddb' | 'local' = 'local';
 
   if (await writeToDb(record)) {
     mode = 'indexeddb';
-    lastSavedContent = content;
+    lastSavedSig = captureSignature(snapshot);
     // The document is safely on disk: the old keys are pure overhead now.
     clearLegacyKeys();
   } else {
     // No IndexedDB (or the write failed): fall back to the old behaviour rather
     // than losing the document, accepting the old size ceiling.
-    lastSavedContent = null;
-    try {
-      localStorage.setItem(LEGACY_TABS_KEY, json);
-    } catch {
-      // quota exceeded — the mirror below is the last resort
-    }
+    lastSavedSig = null;
+    writeRaw(LEGACY_TABS_KEY, json);
   }
 
-  // Mirror for a fast boot, only while it comfortably fits.
+  // Mirror for a fast boot, only while it comfortably fits (reusing `json` to avoid a second stringify).
   if (bytes <= MIRROR_LIMIT) {
-    if (!writeJson(MIRROR_KEY, record)) {
+    if (!writeRaw(MIRROR_KEY, json)) {
       try {
         localStorage.removeItem(MIRROR_KEY);
       } catch {
@@ -367,6 +399,10 @@ export async function saveWorkspace(snapshot: WorkspaceSnapshot): Promise<SaveIn
  * IndexedDB from the previous debounce tick.
  */
 export function flushMirrorSync(snapshot: WorkspaceSnapshot): void {
+  // Already flushed to IndexedDB with identical tab/project references.
+  if (isSameSnapshot(lastSavedSig, snapshot) && readStorageMarker()?.mode === 'indexeddb') {
+    return;
+  }
   const savedAt = Date.now();
   const payload = {
     id: RECORD_ID,
@@ -378,8 +414,7 @@ export function flushMirrorSync(snapshot: WorkspaceSnapshot): void {
   const json = JSON.stringify(payload);
   const bytes = byteLength(json);
   if (bytes > MIRROR_LIMIT) return;
-  const record: StoredWorkspace = { ...payload, bytes };
-  if (!writeJson(MIRROR_KEY, record)) return;
+  if (!writeRaw(MIRROR_KEY, json)) return;
   const previous = readStorageMarker();
   writeJson(STORAGE_MARKER_KEY, {
     mode: previous?.mode ?? 'local',
@@ -402,7 +437,7 @@ export function formatBytes(bytes: number): string {
  * corrupted session can recover cleanly.
  */
 export async function clearWorkspaceStorage(options?: { resetCaches?: boolean }): Promise<void> {
-  lastSavedContent = null;
+  lastSavedSig = null;
   lastSaveInfo = null;
 
   try {

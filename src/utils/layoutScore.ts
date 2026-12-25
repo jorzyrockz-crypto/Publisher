@@ -553,13 +553,40 @@ function scoreMeasure(elements: TextElement[]): number {
   return scores.reduce((a, b) => a + b, 0) / scores.length;
 }
 
+function effectivePageBackground(page: {
+  backgroundColor?: string;
+  backgroundGradient?: Page['backgroundGradient'];
+}): string {
+  const grad = page.backgroundGradient;
+  if (grad?.color1 && grad?.color2) {
+    const parse = (hex: string): [number, number, number] | null => {
+      const clean = hex.trim().replace(/^#/, '');
+      if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(clean)) return null;
+      const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+      const n = Number.parseInt(full, 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    };
+    const a = parse(grad.color1);
+    const b = parse(grad.color2);
+    if (a && b) {
+      const hex = (v: number) => Math.round(v).toString(16).padStart(2, '0');
+      return `#${hex((a[0] + b[0]) / 2)}${hex((a[1] + b[1]) / 2)}${hex((a[2] + b[2]) / 2)}`;
+    }
+    return grad.color1;
+  }
+  return page.backgroundColor || '#ffffff';
+}
+
 export function scoreElements(
   elements: PublisherElement[],
-  page: Pick<Page, 'width' | 'height' | 'margins'> & { backgroundColor?: string }
+  page: Pick<Page, 'width' | 'height' | 'margins'> & {
+    backgroundColor?: string;
+    backgroundGradient?: Page['backgroundGradient'];
+  }
 ): LayoutScore {
   const visible = elements.filter((el) => el.visible !== false);
   const textElements = visible.filter((el): el is TextElement => el.type === 'text');
-  const background = page.backgroundColor || '#ffffff';
+  const background = effectivePageBackground(page);
 
   const content = visible.filter((el) => !isPageBackground(el, page.width, page.height));
   const alignment = scoreAlignment(content);
