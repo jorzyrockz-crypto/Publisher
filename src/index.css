@@ -4873,3 +4873,253 @@ html.dark .home-ground {
     ),
     linear-gradient(180deg, var(--sp-canvas) 0, var(--sp-canvas) 300px);
 }
+
+/* ============================================================
+   StudioPress Controls — Unified Dropdowns & Sliders
+   Harmonized with the Iris Violet token system across both
+   light and dark modes, with explicit property transitions
+   and reduced-motion support.
+   ============================================================ */
+
+/* Native <select> dropdowns — unlayered so component `px-*` / `rounded-*`
+   utilities cannot collapse the chevron clearance or break visual parity. */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--sp-surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b6673' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 12px 12px;
+  border-color: var(--sp-line);
+  border-radius: 9px;
+  color: var(--sp-ink);
+  padding-right: 1.75rem;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(22, 26, 34, 0.04);
+  transition:
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+select:not([multiple]):not([size]):hover:not(:disabled) {
+  border-color: var(--sp-accent-line);
+  background-color: var(--sp-surface);
+  box-shadow: 0 1px 3px rgba(22, 26, 34, 0.06);
+}
+
+select:not([multiple]):not([size]):focus,
+select:not([multiple]):not([size]):focus-visible {
+  outline: none;
+  border-color: var(--sp-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sp-accent) 18%, transparent);
+}
+
+select:not([multiple]):not([size]):disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@layer base {
+  /* Native <input type="range"> sliders */
+  input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+    height: 18px;
+    accent-color: var(--sp-accent);
+    vertical-align: middle;
+  }
+
+  input[type='range']:focus {
+    outline: none;
+  }
+
+  input[type='range']:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+
+  /* WebKit track */
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 9999px;
+    background-color: var(--sp-line);
+    box-shadow: inset 0 1px 1px rgba(22, 26, 34, 0.08);
+    transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  input[type='range']:hover:not(:disabled)::-webkit-slider-runnable-track {
+    background-color: color-mix(in srgb, var(--sp-accent) 24%, var(--sp-line));
+  }
+
+  /* WebKit thumb */
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    margin-top: -5px;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    border: 2.5px solid var(--sp-accent);
+    box-shadow:
+      0 1px 3px rgba(22, 26, 34, 0.2),
+      0 0 0 1px rgba(110, 86, 207, 0.08);
+    transition:
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  input[type='range']:hover:not(:disabled)::-webkit-slider-thumb {
+    border-color: var(--sp-accent-hover);
+    transform: scale(1.12);
+    box-shadow:
+      0 2px 6px rgba(22, 26, 34, 0.22),
+      0 0 0 3px color-mix(in srgb, var(--sp-accent) 14%, transparent);
+  }
+
+  input[type='range']:active:not(:disabled)::-webkit-slider-thumb {
+    border-color: var(--sp-accent-hover);
+    transform: scale(1.04);
+    box-shadow:
+      0 1px 4px rgba(22, 26, 34, 0.24),
+      0 0 0 5px color-mix(in srgb, var(--sp-accent) 20%, transparent);
+  }
+
+  input[type='range']:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 1px 3px rgba(22, 26, 34, 0.2),
+      0 0 0 4px color-mix(in srgb, var(--sp-accent) 24%, transparent);
+  }
+
+  /* Firefox track, filled progress & thumb */
+  input[type='range']::-moz-range-track {
+    height: 5px;
+    border-radius: 9999px;
+    background-color: var(--sp-line);
+    box-shadow: inset 0 1px 1px rgba(22, 26, 34, 0.08);
+  }
+
+  input[type='range']::-moz-range-progress {
+    height: 5px;
+    border-radius: 9999px;
+    background-color: var(--sp-accent);
+  }
+
+  input[type='range']::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    box-sizing: border-box;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    border: 2.5px solid var(--sp-accent);
+    box-shadow:
+      0 1px 3px rgba(22, 26, 34, 0.2),
+      0 0 0 1px rgba(110, 86, 207, 0.08);
+    transition:
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  input[type='range']:hover:not(:disabled)::-moz-range-thumb {
+    border-color: var(--sp-accent-hover);
+    transform: scale(1.12);
+    box-shadow:
+      0 2px 6px rgba(22, 26, 34, 0.22),
+      0 0 0 3px color-mix(in srgb, var(--sp-accent) 14%, transparent);
+  }
+
+  input[type='range']:active:not(:disabled)::-moz-range-thumb {
+    border-color: var(--sp-accent-hover);
+    transform: scale(1.04);
+    box-shadow:
+      0 1px 4px rgba(22, 26, 34, 0.24),
+      0 0 0 5px color-mix(in srgb, var(--sp-accent) 20%, transparent);
+  }
+}
+
+/* Dark-mode dropdowns & sliders */
+html.dark select:not([multiple]):not([size]) {
+  background-color: #1a1f2b;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa4b2' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  border-color: #2e3646;
+  color: #e6ebf2;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+html.dark select:not([multiple]):not([size]):hover:not(:disabled) {
+  border-color: #6b58c8;
+  background-color: #202636;
+}
+
+html.dark select:not([multiple]):not([size]):focus,
+html.dark select:not([multiple]):not([size]):focus-visible {
+  border-color: #8a6ff0;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #8a6ff0 26%, transparent);
+}
+
+html.dark input[type='range']::-webkit-slider-runnable-track {
+  background-color: #2b3343;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+html.dark input[type='range']:hover:not(:disabled)::-webkit-slider-runnable-track {
+  background-color: color-mix(in srgb, #8a6ff0 30%, #2b3343);
+}
+
+html.dark input[type='range']::-webkit-slider-thumb {
+  background-color: #1a1f2b;
+  border-color: #8a6ff0;
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(138, 111, 240, 0.22);
+}
+
+html.dark input[type='range']::-moz-range-track {
+  background-color: #2b3343;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+
+html.dark input[type='range']::-moz-range-progress {
+  background-color: #8a6ff0;
+}
+
+html.dark input[type='range']::-moz-range-thumb {
+  background-color: #1a1f2b;
+  border-color: #8a6ff0;
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(138, 111, 240, 0.22);
+}
+
+@media (pointer: coarse) {
+  input[type='range']::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    margin-top: -7.5px;
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  select:not([multiple]):not([size]),
+  input[type='range']::-webkit-slider-runnable-track,
+  input[type='range']::-webkit-slider-thumb,
+  input[type='range']::-moz-range-thumb {
+    transition: none;
+  }
+  input[type='range']:hover:not(:disabled)::-webkit-slider-thumb,
+  input[type='range']:active:not(:disabled)::-webkit-slider-thumb,
+  input[type='range']:hover:not(:disabled)::-moz-range-thumb,
+  input[type='range']:active:not(:disabled)::-moz-range-thumb {
+    transform: none;
+  }
+}

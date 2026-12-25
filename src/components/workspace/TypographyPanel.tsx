@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ChevronDown, List, ListOrdered } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
 import { FloatingDropdown } from '../common/FloatingDropdown';
+import { ModernSelect } from '../common/ModernSelect';
 import { resizeTextBox } from '../../utils/textResize';
 import { inferFontRole, ROLE_HINT, ROLE_LABEL } from '../../utils/fontCustomization';
 import { DrawerCard as Card } from './DrawerCard';
@@ -126,21 +127,18 @@ export const TypographyPanel: React.FC<{ text: TextElement; mode?: 'full' | 'sty
         <div className="space-y-2">
           {/* A preset forces its own weight (a required `paint.weight`), so the select would change nothing. */}
           {!wordArt && (
-            <label className="block">
+            <div className="block">
               <span className="mb-0.5 block text-[10px] font-semibold text-[#4a5661]">Weight</span>
-              <select
+              <ModernSelect
+                ariaLabel="Font weight"
                 value={weight}
-                onChange={(event) => patch({ fontWeight: event.target.value as TextElement['fontWeight'] })}
-                aria-label="Font weight"
-                className="h-7 w-full cursor-pointer rounded-[7px] border border-[#e5e9ee] bg-white px-1.5 text-[11px] font-semibold text-[#161a22] outline-none"
-              >
-                {WEIGHTS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={(value) => patch({ fontWeight: value as TextElement['fontWeight'] })}
+                options={WEIGHTS.map((option) => ({
+                  value: option.value,
+                  label: option.label,
+                }))}
+              />
+            </div>
           )}
           {/* A slider like every other magnitude in this panel, not a typed number: the bar's stepper is
               there for the exact value. It re-measures, because a size change changes what fits on a line. */}

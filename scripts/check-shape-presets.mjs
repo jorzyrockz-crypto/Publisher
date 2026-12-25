@@ -60,8 +60,8 @@ const REQUIRED = [
 
 // ── 1. the catalogue ────────────────────────────────────────────────────────────────────────────
 check(
-  `there are twelve presets, in three rows of four`,
-  SHAPE_PRESETS.length === 12,
+  `there are twenty presets, in five rows of four`,
+  SHAPE_PRESETS.length === 20,
   `${SHAPE_PRESETS.length} presets`
 );
 check(
@@ -74,7 +74,7 @@ check(
   SHAPE_PRESETS.filter((p) => !p.useFor || p.useFor.length <= 20).map((p) => p.id).join(', ')
 );
 check(
-  'the twelve are the twelve asked for',
+  'the twenty are the twenty expected',
   SHAPE_PRESETS.map((p) => p.id).join(',') ===
     [
       'elevated-card',
@@ -89,6 +89,14 @@ check(
       'dark-specular',
       'neon-glow',
       'dashed-callout',
+      'newsprint-ink',
+      'riso-duotone',
+      'gallery-matte',
+      'cobalt-acid',
+      'sunset-wash',
+      'velvet-plum',
+      'cherry-capsule',
+      'dotted-ticket',
     ].join(','),
   SHAPE_PRESETS.map((p) => p.id).join(',')
 );

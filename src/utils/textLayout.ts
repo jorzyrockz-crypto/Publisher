@@ -549,10 +549,14 @@ export function layoutText(el: TextElement, options: TextLayoutOptions = {}): Te
   // Read from `effectRoom`, not `effectInset`: a box saved before the field existed has an inset that was never
   // room, and its arc was shaped from the whole padding.
   const effectRoom = Math.min(padding, Math.max(0, el.effectRoom ?? 0));
+  const padLeft = Math.max(0, el.paddingLeft ?? padding);
+  const padRight = Math.max(0, el.paddingRight ?? padding);
+  const padTop = Math.max(0, el.paddingTop ?? padding);
+  const padBottom = Math.max(0, el.paddingBottom ?? padding);
   const columnCount = Math.max(1, Math.min(3, el.columns || 1));
   const columnGap = el.columnGap ?? 16;
-  const boxW = Math.max(1, el.width - padding * 2);
-  const boxH = Math.max(1, el.height - padding * 2);
+  const boxW = Math.max(1, el.width - padLeft - padRight);
+  const boxH = Math.max(1, el.height - padTop - padBottom);
   const columnWidth = Math.max(20, (boxW - columnGap * (columnCount - 1)) / columnCount);
 
   const scriptScale = el.script && el.script !== 'normal' ? 0.68 : 1;
@@ -562,13 +566,15 @@ export function layoutText(el: TextElement, options: TextLayoutOptions = {}): Te
   const baseSize = Math.max(1, (options.fontSize ?? el.fontSize) * scriptScale);
   const font = buildFontString(el, baseSize);
   const lineHeight = baseSize * lineHeightFactor;
-  const baselineShift =
+  const scriptShift =
     el.script === 'super' ? -baseSize * 0.35 : el.script === 'sub' ? baseSize * 0.2 : 0;
+  // Positive baselineShift raises glyphs (smaller y); negative lowers them.
+  const baselineShift = scriptShift - (el.baselineShift || 0);
 
   const listStyle = el.listStyle || 'none';
   const hanging = el.hangingIndent ?? (listStyle !== 'none' ? 22 : 0);
   const listIndent = el.listIndent ?? 0;
-  const textLeft = padding + listIndent + hanging;
+  const textLeft = padLeft + listIndent + hanging;
   const textWidth = Math.max(20, columnWidth - listIndent - hanging);
 
   const rawText = applyTextTransform(el.text || '', el);
@@ -678,7 +684,7 @@ export function layoutText(el: TextElement, options: TextLayoutOptions = {}): Te
   for (let i = 0; i < rawLines.length; i += 1) {
     const line = rawLines[i];
     const chunkIndex = columnCount > 1 ? Math.floor(i / Math.max(1, perColumn)) : 0;
-    const columnX = padding + chunkIndex * (columnWidth + columnGap);
+    const columnX = padLeft + chunkIndex * (columnWidth + columnGap);
     const lineInChunk = columnCount > 1 ? i % Math.max(1, perColumn) : i;
     const y = lineInChunk * lineHeight;
 
@@ -746,10 +752,13 @@ export function layoutText(el: TextElement, options: TextLayoutOptions = {}): Te
 
       const width = measureRun(line.text, font, letterSpacing, wordSpacing);
       const words = line.text ? line.text.split(' ') : [];
+      const lineIsLastInParagraph =
+        i === rawLines.length - 1 || Boolean(rawLines[i + 1]?.isParagraphStart);
       const lineIsLastInColumn =
-        columnCount > 1
+        lineIsLastInParagraph ||
+        (columnCount > 1
           ? lineInChunk === Math.min(perColumn, rawLines.length - chunkIndex * perColumn) - 1
-          : i === rawLines.length - 1;
+          : i === rawLines.length - 1);
       const justify =
         el.textAlign === 'justify' &&
         !lineIsLastInColumn &&
@@ -798,13 +807,13 @@ export function layoutText(el: TextElement, options: TextLayoutOptions = {}): Te
 
     // Alignment lives in the run geometry, not only in CSS: the canvas / PNG
     // / PDF exporters draw runs at their x, so a centred or right-aligned
-    // block used to export flush left. List markers and drop caps set their
-    // own indents, so they stay where they are.
-    if ((el.textAlign === 'center' || el.textAlign === 'right') && listStyle === 'none' && !hasDropCap) {
-      const body = runs.filter((run) => run.kind !== 'marker');
-      if (body.length) {
-        const left = Math.min(...body.map((run) => run.x));
-        const right = Math.max(...body.map((run) => run.x + run.width));
+    // block used to export flush left. Drop caps set their own indents so they
+    // stay where they are; list items shift together with their marker.
+    if ((el.textAlign === 'center' || el.textAlign === 'right') && !hasDropCap) {
+      const targetRuns = listStyle === 'none' ? runs.filter((run) => run.kind !== 'marker') : runs;
+      if (targetRuns.length) {
+        const left = Math.min(...targetRuns.map((run) => run.x));
+        const right = Math.max(...targetRuns.map((run) => run.x + run.width));
         const columnRight = columnX + columnWidth;
         const delta =
           el.textAlign === 'center'
@@ -1154,8 +1163,35 @@ function buildRiseLayout(
  * before the field existed — renders exactly as it always did.
  */
 export function verticalOffset(layout: TextLayoutResult, el: TextElement): number {
-  const boxH = Math.max(1, el.height - layout.padding * 2);
+  const hasPerSide =
+    el.paddingTop !== undefined ||
+    el.paddingRight !== undefined ||
+    el.paddingBottom !== undefined ||
+    el.paddingLeft !== undefined;
   const room = layout.curve ? 0 : Math.min(layout.padding, Math.max(0, el.effectRoom ?? 0));
+  if (hasPerSide && !layout.curve) {
+    const padTop = Math.max(0, el.paddingTop ?? room);
+    const padBottom = Math.max(0, el.paddingBottom ?? layout.padding);
+    const boxH = Math.max(1, el.height - padTop - padBottom);
+    if (el.verticalAlign === 'middle') return padTop + Math.max(0, (boxH - layout.contentHeight) / 2);
+    if (el.verticalAlign === 'bottom') return padTop + Math.max(0, boxH - layout.contentHeight);
+    return padTop;
+  }
+  // For `middle` and `bottom`, center/anchor within the actual inset frame `[padding, height - padding]`
+  // (or the full box when content exceeds `height - padding * 2`), so uniform padding never slams text to y=0.
+  if (!layout.curve && (el.verticalAlign === 'middle' || el.verticalAlign === 'bottom')) {
+    const pad = Math.max(0, layout.padding);
+    const innerH = el.height - pad * 2;
+    if (el.verticalAlign === 'middle') {
+      return innerH >= layout.contentHeight
+        ? pad + (innerH - layout.contentHeight) / 2
+        : Math.max(0, (el.height - layout.contentHeight) / 2);
+    }
+    return innerH >= layout.contentHeight
+      ? el.height - pad - layout.contentHeight
+      : Math.max(0, el.height - layout.contentHeight);
+  }
+  const boxH = Math.max(1, el.height - layout.padding * 2);
   if (el.verticalAlign === 'middle') return room + Math.max(0, (boxH - layout.contentHeight) / 2);
   if (el.verticalAlign === 'bottom') return room + Math.max(0, boxH - layout.contentHeight);
   return room;

@@ -336,12 +336,33 @@ const TextRenderer: React.FC<{
     });
   }, [isEditing, element.id, element.text]);
 
+  const maxBoxRadius = Math.min(element.width, element.height) / 2;
+  const clampedBoxRadius = element.borderRadius ? Math.min(element.borderRadius, maxBoxRadius) : 0;
+  const hasBoxGradient =
+    element.boxFillType === 'linear-gradient' &&
+    Boolean(element.backgroundColor) &&
+    element.backgroundColor !== 'transparent' &&
+    Boolean(element.boxGradientColor2);
+  const boxShadowCss = element.boxShadow
+    ? (element.boxShadowBlur ?? 0) === 0
+      ? `3px 4px 0px ${element.boxShadowColor || 'rgba(15, 23, 42, 0.2)'}`
+      : `0 6px ${element.boxShadowBlur ?? 18}px ${element.boxShadowColor || 'rgba(15, 23, 42, 0.14)'}`
+    : element.boxGlow
+      ? `0 0 ${element.boxGlowSize ?? 12}px ${element.boxGlowColor || '#38bdf8'}`
+      : undefined;
+
   const boxStyle: React.CSSProperties = {
-    backgroundColor: element.backgroundColor || 'transparent',
-    border: element.borderWidth
+    backgroundColor: hasBoxGradient ? undefined : element.backgroundColor || 'transparent',
+    backgroundImage: hasBoxGradient
+      ? `linear-gradient(${element.boxGradientAngle ?? 135}deg, ${element.backgroundColor}, ${element.boxGradientColor2})`
+      : undefined,
+    border: element.borderWidth && element.borderStyle !== 'none'
       ? `${element.borderWidth}px ${element.borderStyle || 'solid'} ${element.borderColor || '#000'}`
       : 'none',
-    borderRadius: element.borderRadius ? `${element.borderRadius}px` : undefined,
+    borderRadius: clampedBoxRadius ? `${clampedBoxRadius}px` : undefined,
+    boxShadow: boxShadowCss,
+    boxSizing: 'border-box',
+    overflow: element.isWordArt ? 'visible' : 'hidden',
     outline: 'none',
   };
 
@@ -395,7 +416,7 @@ const TextRenderer: React.FC<{
           style={{
           width: '100%',
           height: '100%',
-          padding: `${element.padding}px`,
+          padding: `${element.paddingTop ?? element.padding}px ${element.paddingRight ?? element.padding}px ${element.paddingBottom ?? element.padding}px ${element.paddingLeft ?? element.padding}px`,
           position: 'relative',
           zIndex: 1,
           color: waCss.color ?? element.color,
@@ -692,6 +713,7 @@ const TextRenderer: React.FC<{
               fontSize: `${run.fontSize}px`,
               lineHeight: 1,
               letterSpacing: element.letterSpacing ? `${element.letterSpacing}px` : undefined,
+              wordSpacing: element.wordSpacing ? `${element.wordSpacing}px` : undefined,
               color: isSpace ? 'transparent' : color,
               // Room for the overhang, pulled back by the same amount: the box grows, the glyphs
               // stay on their measured x, and the gradient's origin is corrected in `gradientStyle`.
@@ -874,6 +896,7 @@ const TextRenderer: React.FC<{
           fontStyle: waCss.fontStyle ?? element.fontStyle,
           fontKerning: element.kerning === false ? 'none' : 'normal',
           fontVariantLigatures: element.ligatures ? 'common-ligatures' : 'none',
+          fontVariant: element.fontVariant === 'small-caps' ? 'small-caps' : undefined,
           userSelect: 'none',
         }}
       >

@@ -40,6 +40,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { usePublisher } from '../../context/PublisherContext';
+import { ModernSelect } from '../common/ModernSelect';
 import { PAGE_SIZES } from '../../constants/pageSizes';
 import { resizeTextBox } from '../../utils/textResize';
 import { isStickerImage } from '../../utils/stickerStyle';
@@ -254,18 +255,17 @@ export const DesignerEditPanel: React.FC = () => {
       <Group title="Page">
         <div className="space-y-2">
           <div className="flex items-center gap-1.5">
-            <select
-              value={project.pageSizeName}
-              onChange={(e) => setPageSize(e.target.value)}
-              className="flex-1 min-w-0 h-7 px-2 rounded-[7px] border border-[#e5e9ee] bg-white text-[11px] font-medium text-[#161a22] outline-none cursor-pointer"
-              title="Page size"
-            >
-              {PAGE_SIZES.map((size) => (
-                <option key={size.name} value={size.name}>
-                  {size.displayName}
-                </option>
-              ))}
-            </select>
+            <div className="flex-1 min-w-0">
+              <ModernSelect
+                ariaLabel="Page size"
+                value={project.pageSizeName}
+                onChange={(value) => setPageSize(value)}
+                options={PAGE_SIZES.map((size) => ({
+                  value: size.name,
+                  label: size.displayName,
+                }))}
+              />
+            </div>
             <button
               type="button"
               onClick={() =>
@@ -327,7 +327,13 @@ export const DesignerEditPanel: React.FC = () => {
               title="Page fill — smart colours"
               aria-label="Page fill colour"
               className="w-8 h-6 rounded-[6px] border border-[#e5e9ee] cursor-pointer"
-              style={{ backgroundColor: activePage.backgroundColor || '#ffffff' }}
+              style={
+                activePage.backgroundGradient
+                  ? {
+                      background: `linear-gradient(${activePage.backgroundGradient.angle ?? 135}deg, ${activePage.backgroundGradient.color1}, ${activePage.backgroundGradient.color2})`,
+                    }
+                  : { backgroundColor: activePage.backgroundColor || '#ffffff' }
+              }
             />
           </div>
         </div>
@@ -344,18 +350,17 @@ export const DesignerEditPanel: React.FC = () => {
       >
         <div className="space-y-2">
           <div className="flex items-center gap-1.5">
-            <select
-              value={activeMasterId}
-              onChange={(e) => selectMasterPage(e.target.value)}
-              className="flex-1 min-w-0 h-7 px-2 rounded-[7px] border border-[#e5e9ee] bg-white text-[11px] font-medium text-[#161a22] outline-none cursor-pointer"
-              title="Master page"
-            >
-              {masterPages.map((master) => (
-                <option key={master.id} value={master.id}>
-                  {master.name}
-                </option>
-              ))}
-            </select>
+            <div className="flex-1 min-w-0">
+              <ModernSelect
+                ariaLabel="Master page"
+                value={activeMasterId}
+                onChange={(value) => selectMasterPage(value)}
+                options={masterPages.map((master) => ({
+                  value: master.id,
+                  label: master.name,
+                }))}
+              />
+            </div>
             <button
               type="button"
               onClick={() => setIsEditingMaster(!isEditingMaster)}
@@ -674,27 +679,29 @@ export const DesignerEditPanel: React.FC = () => {
           <span className="text-[10px] font-semibold uppercase tracking-wide text-[#9aa4af] w-10 flex-shrink-0">
             Blend
           </span>
-          <select
-            value={primary.blendMode || 'normal'}
-            onChange={(e) =>
-              patchPrimary({
-                blendMode: e.target.value as
-                  | 'normal'
-                  | 'multiply'
-                  | 'screen'
-                  | 'overlay'
-                  | 'darken',
-              })
-            }
-            aria-label="Blend mode"
-            className="h-7 flex-1 min-w-0 rounded-[7px] border border-[#e5e9ee] bg-white px-1.5 text-[11px] font-semibold capitalize text-[#161a22] outline-none cursor-pointer"
-          >
-            <option value="normal">Normal</option>
-            <option value="multiply">Multiply</option>
-            <option value="screen">Screen</option>
-            <option value="overlay">Overlay</option>
-            <option value="darken">Darken</option>
-          </select>
+          <div className="flex-1 min-w-0">
+            <ModernSelect
+              ariaLabel="Blend mode"
+              value={primary.blendMode || 'normal'}
+              onChange={(value) =>
+                patchPrimary({
+                  blendMode: value as NonNullable<PublisherElement['blendMode']>,
+                })
+              }
+              options={[
+                { value: 'normal', label: 'Normal' },
+                { value: 'multiply', label: 'Multiply' },
+                { value: 'screen', label: 'Screen' },
+                { value: 'overlay', label: 'Overlay' },
+                { value: 'darken', label: 'Darken' },
+                { value: 'lighten', label: 'Lighten' },
+                { value: 'soft-light', label: 'Soft Light' },
+                { value: 'hard-light', label: 'Hard Light' },
+                { value: 'color-dodge', label: 'Color Dodge' },
+                { value: 'difference', label: 'Difference' },
+              ]}
+            />
+          </div>
         </label>
         {/* A clip set by the batch tools needs somewhere to be undone for one element: a shape undoes it
             in ShapePanel and a picture in PicturePanel, so this row is for the rest. */}

@@ -1,7 +1,7 @@
 import type React from 'react';
 import { COLOR_SCHEMES } from '../constants/colorSchemes';
 import { contrastRatio, mixHex } from './documentPalette';
-import type { ColorScheme, ShapeElement } from '../types/publisher';
+import type { ColorScheme, ShapeElement, TextElement } from '../types/publisher';
 
 /**
  * Shape presets — the twelve styles in ShapePanel's “Quick styles” gallery.
@@ -337,6 +337,152 @@ export const SHAPE_PRESETS: ShapePreset[] = [
       labelColor: scheme.dark,
     }),
   },
+
+  /* ── Row 4 — Editorial & Print ────────────────────────────────────────────────────────────── */
+  {
+    id: 'newsprint-ink',
+    name: 'Newsprint Ink',
+    useFor: 'Editorial callouts, flyers and crisp zine schedule blocks',
+    themed: false,
+    patch: () => ({
+      ...BASE,
+      fillColor: '#f6f1e7',
+      strokeColor: '#141413',
+      strokeWidth: 2,
+      shadow: true,
+      shadowColor: '#141413',
+      shadowBlur: 0,
+      labelColor: '#141413',
+    }),
+  },
+  {
+    id: 'riso-duotone',
+    name: 'Riso Tint',
+    useFor: 'Layered soy-ink poster tags with playful offset colour',
+    themed: false,
+    patch: () => ({
+      ...BASE,
+      fillColor: '#5ec8e5',
+      strokeColor: '#0078bf',
+      strokeWidth: 1.5,
+      shadow: true,
+      shadowColor: '#ffe800',
+      shadowBlur: 0,
+      opacity: 0.9,
+      labelColor: '#081226',
+    }),
+  },
+  {
+    id: 'gallery-matte',
+    name: 'Gallery Matte',
+    useFor: 'Archival frames, certificates and quiet quote plaques',
+    themed: false,
+    patch: () => ({
+      ...BASE,
+      fillColor: '#f4f1ea',
+      strokeColor: '#d5cfc2',
+      strokeWidth: 1.5,
+      shadow: true,
+      shadowColor: 'rgba(20, 20, 19, 0.12)',
+      shadowBlur: 24,
+      labelColor: '#1e1f22',
+    }),
+  },
+  {
+    id: 'cobalt-acid',
+    name: 'Cobalt Acid',
+    useFor: 'High-voltage event pills and bold announcement cards',
+    themed: false,
+    patch: () => ({
+      ...BASE,
+      fillType: 'linear-gradient',
+      fillColor: '#0038a8',
+      gradientColor2: '#0052e0',
+      gradientAngle: 135,
+      strokeColor: '#ccff00',
+      strokeWidth: 2,
+      shadow: true,
+      shadowColor: 'rgba(0, 56, 168, 0.35)',
+      shadowBlur: 18,
+      labelColor: '#ffffff',
+    }),
+  },
+
+  /* ── Row 5 — Poster & Tactile ─────────────────────────────────────────────────────────────── */
+  {
+    id: 'sunset-wash',
+    name: 'Sunset Wash',
+    useFor: 'Creative promo ribbons and vibrant hero feature cards',
+    themed: false,
+    patch: () => ({
+      ...BASE,
+      fillType: 'linear-gradient',
+      fillColor: '#d93848',
+      gradientColor2: '#8a2be2',
+      gradientAngle: 135,
+      strokeColor: 'rgba(255, 255, 255, 0.45)',
+      strokeWidth: 0,
+      glow: true,
+      glowColor: 'rgba(217, 56, 72, 0.45)',
+      glowSize: 16,
+      labelColor: '#ffffff',
+    }),
+  },
+  {
+    id: 'velvet-plum',
+    name: 'Velvet Plum',
+    useFor: 'Gala invitations, VIP badges and warm luxury dark cards',
+    themed: false,
+    patch: () => ({
+      ...BASE,
+      fillType: 'linear-gradient',
+      fillColor: '#2b142e',
+      gradientColor2: '#170b1c',
+      gradientAngle: 160,
+      strokeColor: '#c9a46c',
+      strokeWidth: 1.5,
+      shadow: true,
+      shadowColor: 'rgba(14, 6, 18, 0.50)',
+      shadowBlur: 24,
+      labelColor: '#faf4ea',
+    }),
+  },
+  {
+    id: 'cherry-capsule',
+    name: 'Cherry Pill',
+    useFor: 'Primary action buttons, event CTAs and festive sale tags',
+    themed: false,
+    patch: () => ({
+      ...BASE,
+      fillType: 'linear-gradient',
+      fillColor: '#e11d48',
+      gradientColor2: '#9f1239',
+      gradientAngle: 180,
+      strokeColor: 'rgba(255, 255, 255, 0.35)',
+      strokeWidth: 1,
+      shadow: true,
+      shadowColor: 'rgba(159, 18, 57, 0.32)',
+      shadowBlur: 16,
+      labelColor: '#ffffff',
+    }),
+  },
+  {
+    id: 'dotted-ticket',
+    name: 'Dotted Ticket',
+    useFor: 'Coupons, admission passes and friendly notice stamps',
+    themed: true,
+    patch: (scheme) => ({
+      ...BASE,
+      fillColor: mixHex('#ffffff', scheme.primary, 0.09),
+      strokeColor: scheme.primary,
+      strokeWidth: 1.5,
+      strokeDash: 'dotted',
+      shadow: true,
+      shadowColor: alpha(scheme.primary, 0.14),
+      shadowBlur: 10,
+      labelColor: scheme.dark,
+    }),
+  },
 ];
 
 export const presetById = (id: string) => SHAPE_PRESETS.find((preset) => preset.id === id);
@@ -378,3 +524,29 @@ export const PRESET_FIELDS = Object.keys(BASE) as (keyof ShapePresetPatch)[];
 
 /** Convenience for the panel: the patch as `Partial<ShapeElement>`, which is what `updateElement` takes. */
 export const asShapePatch = (patch: ShapePresetPatch): Partial<ShapeElement> => ({ ...patch });
+
+/**
+ * Map a ShapePresetPatch onto a TextElement's dedicated box-frame fields so applying a card/pill
+ * preset never collides with glyph `shadow` / `textFillType` or triggers `fitTextBoxToEffects`.
+ */
+export const asTextBoxPatch = (
+  patch: ShapePresetPatch,
+  options?: { preserveTextColor?: boolean }
+): Partial<TextElement> => ({
+  boxFillType: patch.fillType === 'linear-gradient' ? 'linear-gradient' : 'solid',
+  backgroundColor: patch.fillColor,
+  boxGradientColor2: patch.gradientColor2,
+  boxGradientAngle: patch.gradientAngle,
+  borderColor: patch.strokeColor,
+  borderWidth: patch.strokeWidth,
+  borderStyle: patch.strokeDash,
+  boxShadow: patch.shadow,
+  boxShadowColor: patch.shadowColor,
+  boxShadowBlur: patch.shadowBlur,
+  boxGlow: patch.glow,
+  boxGlowColor: patch.glowColor,
+  boxGlowSize: patch.glowSize,
+  opacity: patch.opacity,
+  blendMode: patch.blendMode,
+  ...(options?.preserveTextColor ? {} : { color: patch.labelColor }),
+});

@@ -10,6 +10,7 @@ import { openShortcutsModal } from '../../utils/uiEvents';
 import { ArtboardChip } from './ArtboardChip';
 import { DisplayPopover } from './DisplayPopover';
 import { ZoomMenu } from './ZoomMenu';
+import { ModernSelect } from '../common/ModernSelect';
 import { convertDocumentColorMode, countConvertibleDocumentColors } from '../../utils/documentColorMode';
 import type { DocumentColorMode } from '../../types/publisher';
 import { WhatsNewChip } from './WhatsNewChip';
@@ -153,16 +154,21 @@ export const StatusBar: React.FC = () => {
       <div className="flex items-center gap-1.5 tabular-nums flex-shrink-0">
         <label className="flex items-center gap-1.5 whitespace-nowrap" title="Document working colour mode">
           <span className="hidden sm:inline text-[10px] text-[#8a8fa3]">Color</span>
-          <select
-            aria-label="Document color mode"
-            value={colorMode}
-            onChange={(event) => handleColorModeChange(event.target.value as DocumentColorMode)}
-            className="h-6 rounded-[6px] border border-[#e5e9ee] bg-white px-1.5 text-[10px] font-semibold text-[#4a5661] outline-none focus-visible:ring-2 focus-visible:ring-[#b3a4f2]"
-          >
-            <option value="rgb">RGB</option>
-            <option value="cmyk">CMYK</option>
-            <option value="grayscale">Grayscale</option>
-          </select>
+          <div className="w-[88px]">
+            <ModernSelect
+              ariaLabel="Document color mode"
+              placement="up"
+              menuClassName="w-[148px]"
+              triggerClassName="h-6 px-2 text-[10px] font-semibold"
+              value={colorMode}
+              onChange={(value) => handleColorModeChange(value as DocumentColorMode)}
+              options={[
+                { value: 'rgb', label: 'RGB' },
+                { value: 'cmyk', label: 'CMYK' },
+                { value: 'grayscale', label: 'Grayscale' },
+              ]}
+            />
+          </div>
         </label>
         <button
           onClick={zoomOut}

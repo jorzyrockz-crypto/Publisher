@@ -306,6 +306,9 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
     groupSelected,
     ungroupSelected,
     liveBackdropPreview,
+    formatPainterStyle,
+    clearFormatPainter,
+    applyFormatPainter,
   } = usePublisher();
 
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
@@ -857,6 +860,12 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
 
     if (!isActivePage && !isEditingMaster) {
       setActivePageIndex(targetPageIndex);
+    }
+
+    if (formatPainterStyle && !element.locked) {
+      applyFormatPainter(element.id);
+      selectElement(element.id, false);
+      return;
     }
 
     const isMulti = e.shiftKey || e.ctrlKey || e.metaKey;
@@ -1802,6 +1811,10 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
         onMouseMove={handleCanvasMouseMove}
         onMouseDown={(e) => {
           setContextMenu(null);
+          if (formatPainterStyle && (e.target === canvasRef.current || (e.target as HTMLElement).classList.contains('canvas-bg'))) {
+            clearFormatPainter();
+            return;
+          }
           if (!isActivePage && !isEditingMaster) {
             setActivePageIndex(targetPageIndex);
           }
@@ -2391,6 +2404,11 @@ export const PageCanvas: React.FC<PageCanvasProps> = React.memo(({
                   style={{ clipPath: imageMaskClip(element) }}
                 >
                   <div className="absolute inset-0 border-2 border-dashed border-[#6e56cf]/80 rounded-[inherit]" />
+                  {/* Rule-of-thirds guides while adjusting framing */}
+                  <div className="absolute inset-y-0 left-1/3 w-px bg-white/70 shadow-[0_0_1px_rgba(0,0,0,0.45)]" />
+                  <div className="absolute inset-y-0 left-2/3 w-px bg-white/70 shadow-[0_0_1px_rgba(0,0,0,0.45)]" />
+                  <div className="absolute inset-x-0 top-1/3 h-px bg-white/70 shadow-[0_0_1px_rgba(0,0,0,0.45)]" />
+                  <div className="absolute inset-x-0 top-2/3 h-px bg-white/70 shadow-[0_0_1px_rgba(0,0,0,0.45)]" />
                 </div>
                 <div className="absolute left-1/2 -translate-x-1/2 -top-7 whitespace-nowrap pointer-events-none bg-[#6e56cf] text-white text-[9.5px] font-semibold px-2 py-0.5 rounded-full shadow-sm">
                   Drag to move · scroll to resize · click outside to crop

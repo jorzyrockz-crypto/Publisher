@@ -166,7 +166,17 @@ export interface BaseElement {
   opacity?: number;
   flipH?: boolean;
   flipV?: boolean;
-  blendMode?: 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken';
+  blendMode?:
+    | 'normal'
+    | 'multiply'
+    | 'screen'
+    | 'overlay'
+    | 'darken'
+    | 'lighten'
+    | 'soft-light'
+    | 'hard-light'
+    | 'color-dodge'
+    | 'difference';
   collageMeta?: CollageMeta;
   /**
    * Which of this element's colour fields follow the document's colour scheme.
@@ -287,12 +297,28 @@ export interface TextElement extends BaseElement {
   borderWidth?: number;
   borderStyle?: 'solid' | 'dashed' | 'dotted' | 'none';
   borderRadius?: number;
+  /** Optional box-frame gradient (distinct from glyph `textFillType`). */
+  boxFillType?: 'solid' | 'linear-gradient';
+  boxGradientColor2?: string;
+  boxGradientAngle?: number;
+  /** Optional box-frame shadow & glow (distinct from glyph `shadow` / `textEffect`). */
+  boxShadow?: boolean;
+  boxShadowColor?: string;
+  boxShadowBlur?: number;
+  boxGlow?: boolean;
+  boxGlowColor?: string;
+  boxGlowSize?: number;
   textAlign: 'left' | 'center' | 'right' | 'justify';
   verticalAlign: 'top' | 'middle' | 'bottom';
   columns: 1 | 2 | 3;
   columnGap: number;
   lineHeight: number;
   padding: number;
+  /** Optional per-side inside margins (px). When omitted, falls back to uniform `padding`. */
+  paddingTop?: number;
+  paddingRight?: number;
+  paddingBottom?: number;
+  paddingLeft?: number;
   /**
    * How much of `padding` was added to make room for the text effect's paint (shadows, glows,
    * extrusions). Kept separately so the box can shrink back when the effect is removed.
@@ -448,6 +474,7 @@ export interface ImageElement extends BaseElement {
   sepia?: number; // 0 to 100
   blur?: number; // 0 to 10
   hueRotate?: number; // 0 to 360
+  invert?: number; // 0 to 100
   /**
    * The three parameters of the *pixel* effects (`line-art`, `doodle`) — the ones a CSS chain cannot
    * express, so they drive a derived bitmap instead (`utils/lineArtFilter.ts`).

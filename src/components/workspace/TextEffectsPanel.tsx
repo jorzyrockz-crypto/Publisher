@@ -11,6 +11,7 @@ import {
 import { resolveTextCurve } from '../../utils/textLayout';
 import { WORD_ART_STYLES } from '../../utils/wordArt';
 import { TEXT_EFFECTS_CARD } from '../../utils/revealDrawerCard';
+import { asTextBoxPatch, presetSwatch, schemeFor, SHAPE_PRESETS } from '../../utils/shapePresets';
 import { DrawerCard as Card } from './DrawerCard';
 import { SaveLookButton } from './SaveLookButton';
 import { DrawerSlider as Slider } from './DrawerSlider';
@@ -102,7 +103,7 @@ const ColourButton: React.FC<{
 };
 
 export const TextEffectsPanel: React.FC<{ text: TextElement }> = ({ text }) => {
-  const { updateElement, openTextControl, requestStudioPanel } = usePublisher();
+  const { project, updateElement, openTextControl, requestStudioPanel } = usePublisher();
 
   const patch = (values: Partial<TextElement>) => updateElement(text.id, values);
 
@@ -114,6 +115,18 @@ export const TextEffectsPanel: React.FC<{ text: TextElement }> = ({ text }) => {
 
   /** The padding that belongs to an effect (`fitTextBoxToEffects`), not to the user. */
   const room = text.effectInset ?? 0;
+  const baseInset = Math.max(0, (text.padding ?? 8) - room);
+  const hasPerSideInsets =
+    text.paddingTop !== undefined ||
+    text.paddingRight !== undefined ||
+    text.paddingBottom !== undefined ||
+    text.paddingLeft !== undefined;
+  const sideInset = (field: 'paddingTop' | 'paddingRight' | 'paddingBottom' | 'paddingLeft') =>
+    Math.max(0, (text[field] ?? text.padding ?? 8) - room);
+  const clampInset = (raw: string) => {
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isFinite(parsed) ? Math.max(0, Math.min(120, parsed)) : 0;
+  };
   const hasFill = Boolean(text.backgroundColor) && text.backgroundColor !== 'transparent';
   const wordArtStyle = text.isWordArt ? WORD_ART_STYLES.find((style) => style.id === text.wordArtStyle) : undefined;
 
@@ -279,22 +292,141 @@ export const TextEffectsPanel: React.FC<{ text: TextElement }> = ({ text }) => {
       </Card>
 
       <Card title="Frame" hint="The box the words sit in.">
-        <Slider
-          label="Inset"
-          title="Frame inset (padding)"
-          // The user's share of the padding. A box that was fitted to an effect (a WordArt style's paint, or any
-          // box edited on a master page) carries the room the effect needs *inside* `padding` and records it in
-          // `effectInset`. The Inspector read and wrote raw `padding`, so there the slider showed that room as
-          // if it were yours, pinned at its 48 px stop for a deep effect, and writing a smaller number moved the
-          // letters into the paint's room and cut it off. This reads and writes only what is yours; for every box
-          // that was never fitted `effectInset` is 0 and the two are the same number.
-          value={Math.max(0, (text.padding ?? 8) - room)}
-          min={0}
-          max={48}
-          format={px}
-          resetTo={8}
-          onChange={(inset) => patch({ padding: inset + room })}
-        />
+        {(() => {
+          const scheme = schemeFor(project.colorScheme);
+          const presets = SHAPE_PRESETS.map((preset) => ({ preset, values: preset.patch(scheme) }));
+          const worn = presets.find(
+            ({ values }) =>
+              (text.backgroundColor || 'transparent') === values.fillColor &&
+              (text.boxFillType || 'solid') ===
+                (values.fillType === 'linear-gradient' ? 'linear-gradient' : 'solid') &&
+              (text.borderColor || '') === values.strokeColor &&
+              (text.borderWidth ?? 0) === values.strokeWidth &&
+              (text.borderStyle || 'solid') === values.strokeDash &&
+              Boolean(text.boxShadow) === values.shadow &&
+              Boolean(text.boxGlow) === values.glow
+          );
+          return (
+            <div className="space-y-1.5 pb-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold text-[#4a5661]">Quick styles</span>
+                {worn && (
+                  <span className="text-[9.5px] font-medium text-[#5c4bb8] truncate max-w-[120px]">
+                    {worn.preset.name}
+                  </span>
+                )}
+              </div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {presets.map(({ preset, values }) => {
+                  const active = worn?.preset.id === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() =>
+                        patch(asTextBoxPatch(values, { preserveTextColor: Boolean(text.isWordArt) }))
+                      }
+                      aria-pressed={active}
+                      title={`${preset.name} — ${preset.useFor}`}
+                      className={`flex flex-col items-center gap-1 rounded-[8px] border p-1 transition cursor-pointer ${
+                        active
+                          ? 'border-[#6e56cf] bg-[#efeafd] ring-1 ring-[#6e56cf]/30'
+                          : 'border-[#e5e9ee] bg-white hover:border-[#d3c9f9] hover:bg-[#f8fafb]'
+                      }`}
+                    >
+                      <span
+                        className="h-3.5 w-full rounded-[4px]"
+                        style={presetSwatch(values)}
+                      />
+                      <span className="w-full truncate text-center text-[8.5px] font-medium text-[#4a5661]">
+                        {preset.name.split(' ')[0]}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-semibold text-[#4a5661]">Inside margin</span>
+            <button
+              type="button"
+              onClick={() => {
+                if (hasPerSideInsets) {
+                  patch({
+                    paddingTop: undefined,
+                    paddingRight: undefined,
+                    paddingBottom: undefined,
+                    paddingLeft: undefined,
+                  });
+                } else {
+                  const v = Math.max(0, Math.round(baseInset)) + room;
+                  patch({
+                    paddingTop: v,
+                    paddingRight: v,
+                    paddingBottom: v,
+                    paddingLeft: v,
+                  });
+                }
+              }}
+              aria-pressed={hasPerSideInsets}
+              className={`px-1.5 py-0.5 rounded-[6px] border text-[9.5px] font-semibold transition cursor-pointer ${
+                hasPerSideInsets
+                  ? 'border-[#d3c9f9] bg-[#efeafd] text-[#5c4bb8]'
+                  : 'border-[#e5e9ee] bg-white text-[#5b6673] hover:text-[#5c4bb8]'
+              }`}
+              title={hasPerSideInsets ? 'Switch back to uniform inset' : 'Set top, right, bottom, left margins separately'}
+            >
+              {hasPerSideInsets ? 'Per side' : 'Uniform'}
+            </button>
+          </div>
+          {!hasPerSideInsets ? (
+            <Slider
+              label="Inset"
+              title="Frame inset (padding)"
+              value={baseInset}
+              min={0}
+              max={48}
+              format={px}
+              resetTo={8}
+              onChange={(inset) =>
+                patch({
+                  padding: inset + room,
+                  paddingTop: undefined,
+                  paddingRight: undefined,
+                  paddingBottom: undefined,
+                  paddingLeft: undefined,
+                })
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-4 gap-1">
+              {(
+                [
+                  { field: 'paddingTop', label: 'Top' },
+                  { field: 'paddingRight', label: 'Right' },
+                  { field: 'paddingBottom', label: 'Bottom' },
+                  { field: 'paddingLeft', label: 'Left' },
+                ] as const
+              ).map(({ field, label }) => (
+                <label key={field} className="block">
+                  <span className="mb-0.5 block text-[9.5px] font-medium text-[#5b6673]">{label}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={120}
+                    value={sideInset(field)}
+                    onChange={(e) => patch({ [field]: clampInset(e.target.value) + room })}
+                    aria-label={`${label} inside margin`}
+                    className="h-7 w-full rounded-[7px] border border-[#e5e9ee] bg-white px-1.5 text-[11px] font-semibold text-[#161a22] tabular-nums outline-none focus:border-[#6e56cf]"
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-1.5">
           <div className="flex gap-1">
             {/* `backgroundColor` is what the Smart Colour panel calls Highlight, so that is its name here too — a
@@ -311,7 +443,7 @@ export const TextEffectsPanel: React.FC<{ text: TextElement }> = ({ text }) => {
             />
             <button
               type="button"
-              onClick={() => patch({ backgroundColor: 'transparent' })}
+              onClick={() => patch({ backgroundColor: 'transparent', boxFillType: 'solid' })}
               aria-pressed={!hasFill}
               aria-label="Clear highlight"
               title="No highlight"
@@ -339,15 +471,40 @@ export const TextEffectsPanel: React.FC<{ text: TextElement }> = ({ text }) => {
           resetTo={0}
           onChange={(borderWidth) => patch({ borderWidth })}
         />
-        <Slider
-          label="Corner radius"
-          value={text.borderRadius ?? 0}
-          min={0}
-          max={40}
-          format={px}
-          resetTo={0}
-          onChange={(borderRadius) => patch({ borderRadius })}
-        />
+        {(() => {
+          const maxRadius = Math.max(1, Math.round(Math.min(text.width, text.height) / 2));
+          const isPill = (text.borderRadius ?? 0) >= maxRadius;
+          return (
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold text-[#4a5661]">Corner radius</span>
+                <button
+                  type="button"
+                  onClick={() => patch({ borderRadius: isPill ? 0 : 9999 })}
+                  aria-pressed={isPill}
+                  title={isPill ? 'Reset corner radius to 0' : 'Make full pill shape (tracks resize)'}
+                  className={`px-1.5 py-0.5 rounded-[6px] border text-[9.5px] font-semibold transition cursor-pointer ${
+                    isPill
+                      ? 'border-[#d3c9f9] bg-[#efeafd] text-[#5c4bb8]'
+                      : 'border-[#e5e9ee] bg-white text-[#5b6673] hover:text-[#5c4bb8]'
+                  }`}
+                >
+                  Pill
+                </button>
+              </div>
+              <Slider
+                label="Radius"
+                title="Corner radius"
+                value={Math.min(text.borderRadius ?? 0, maxRadius)}
+                min={0}
+                max={maxRadius}
+                format={px}
+                resetTo={0}
+                onChange={(borderRadius) => patch({ borderRadius })}
+              />
+            </div>
+          );
+        })()}
       </Card>
     </div>
   );
